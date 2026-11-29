@@ -188,7 +188,8 @@ def make_air(src):
     d.rep("  .free{margin-top:8px}", "  .free{margin-top:8px}\n"
           "  .mic-wrap{position:relative}.mic-wrap>textarea,.mic-wrap>input{padding-right:52px}\n"
           "  .mic-btn{position:absolute;right:6px;bottom:6px;width:40px;height:40px;border-radius:50%;border:1.5px solid var(--line);background:#fff;font-size:19px;line-height:1}\n"
-          "  .mic-btn.on{background:#fee2e2;border-color:#ef4444;animation:micp 1s infinite}@keyframes micp{50%{transform:scale(1.08)}}")
+          "  .mic-btn.on{background:#fee2e2;border-color:#ef4444;animation:micp 1s infinite}@keyframes micp{50%{transform:scale(1.08)}}\n"
+          "  .mic-live{display:none;margin-top:4px;padding:6px 8px;border-radius:8px;background:#fef2f2;font-size:13px;color:#7f1d1d;line-height:1.5}")
     d.rep("/* ---------- 画面描画 ---------- */", open(os.path.join(ROOT, 'tools', 'nippo_mic.js'), encoding='utf-8').read() + "\n/* ---------- 画面描画 ---------- */")
     d.rep("  ki.oninput=()=>{c.comment=ki.value;save()};k.appendChild(ki);", "  ki.oninput=()=>{c.comment=ki.value;save()};k.appendChild(ki);addMic(ki);")
     d.rep("  li.oninput=()=>{c.label=li.value;save()};l.appendChild(li);", "  li.oninput=()=>{c.label=li.value;save()};l.appendChild(li);addMic(li);")
