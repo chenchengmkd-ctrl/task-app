@@ -195,7 +195,7 @@
   <div class="card">
     <h2>記録済み <span id="custCount" class="sub"></span><span class="sub">記録した組は営業報告に載ります（設定で変えられます）</span>
       <button class="small-btn r" id="addCust">＋手で追加</button></h2>
-    <div class="undo-row"><button class="small-btn" id="btnUndo">↶ 元に戻す</button><button class="small-btn" id="btnRedo">↷ やり直す</button></div>
+    <div class="undo-row"><button class="small-btn" id="btnUndo">↶ 取り消す</button><button class="small-btn" id="btnRedo">↷ 取り消しをやめる</button></div>
     <div id="custList"></div>
   </div>
 
@@ -580,13 +580,17 @@ let UNDO=[],REDO=[];
 const panelState=()=>({qN,qTake,qSqs:qSqs.slice(),qNone,qAuto,qSex:qSex.slice(),qAge:qAge.slice(),qSrcs:Object.assign({},qSrcs),qReg,qOrd:Object.assign({},qOrd),qOther,qWho:qWho.slice(),qReact:qReact.slice(),qWhoText,qReactText,qCountry});
 function setPanel(x){qN=x.qN;qTake=x.qTake;qSqs=(x.qSqs||[]).slice();qNone=!!x.qNone;qAuto=!!x.qAuto;qSex.length=0;qSex.push(...(x.qSex||[]));qAge.length=0;qAge.push(...(x.qAge||[]));qSrcs=Object.assign({},x.qSrcs);qReg=x.qReg;qOrd=Object.assign({},x.qOrd);qOther=x.qOther;qWho.length=0;qWho.push(...x.qWho);qReact.length=0;qReact.push(...x.qReact);qWhoText=x.qWhoText||'';qReactText=x.qReactText||'';qCountry=x.qCountry||''}
 const snapNow=()=>({r:JSON.stringify(R),q:panelState()});
-function updUndo(){$('btnUndo').disabled=!UNDO.length;$('btnRedo').disabled=!REDO.length}
-function pushUndo(){UNDO.push(snapNow());if(UNDO.length>40)UNDO.shift();REDO=[];updUndo()}
+// 取り消せる操作があるときだけボタンを出し、何を取り消すのかをボタンに書く
+function updUndo(){const u=UNDO[UNDO.length-1],r=REDO[REDO.length-1];
+  $('btnUndo').style.display=u?'':'none';$('btnRedo').style.display=r?'':'none';
+  $('btnUndo').textContent='↶ 取り消す：'+(u&&u.l||'さっきの操作');$('btnRedo').textContent='↷ 取り消しをやめる：'+(r&&r.l||'さっきの操作');
+  $('btnUndo').parentNode.style.display=u||r?'':'none'}
+function pushUndo(l){UNDO.push(Object.assign(snapNow(),{l}));if(UNDO.length>40)UNDO.shift();REDO=[];updUndo()}
 function applySnap(e){R=JSON.parse(e.r);openId=null;setPanel(e.q);renderAll();save();updUndo()}
-function undo(){if(!UNDO.length){toast('戻せる操作はありません');return}REDO.push(snapNow());applySnap(UNDO.pop());toast('元に戻しました')}
-function redo(){if(!REDO.length){toast('やり直せる操作はありません');return}UNDO.push(snapNow());applySnap(REDO.pop());toast('やり直しました')}
+function undo(){if(!UNDO.length){toast('取り消せる操作はありません');return}const e=UNDO.pop();REDO.push(Object.assign(snapNow(),{l:e.l}));applySnap(e);toast('「'+(e.l||'さっきの操作')+'」を取り消しました')}
+function redo(){if(!REDO.length){toast('戻せる操作はありません');return}const e=REDO.pop();UNDO.push(Object.assign(snapNow(),{l:e.l}));applySnap(e);toast('「'+(e.l||'さっきの操作')+'」を元どおりにしました')}
 $('whoText').oninput=()=>{qWhoText=$('whoText').value;drawCountry()};$('reactText').oninput=()=>{qReactText=$('reactText').value};
-$('btnUndo').onclick=undo;$('btnRedo').onclick=redo;
+$('btnUndo').onclick=undo;$('btnRedo').onclick=redo;updUndo();
 function resetPanel(){qN=1;qTake=false;qSqs=[];qNone=false;qAuto=true;qOrd={};qOther='';qWho.length=0;qReact.length=0;qSex.length=0;qAge.length=0;qSrcs={};qReg=null;qWhoText='';qReactText='';qCountry=''}
 $('panelReset').onclick=()=>{resetPanel();renderQuick();toast('選び直せます')};
 
@@ -737,7 +741,7 @@ function renderSqBox(){
   else{const h=document.createElement('div');h.className='hint';h.style.margin='-6px 0 10px';h.textContent=`未記録 ${list.length}件（USENレジ ${SQ.orders.length}件・${SQ.at}更新）。1組で別々に会計したときは、両方押して選べます`;box.appendChild(h)}
 }
 function doRecord(map,regId){
-  pushUndo();
+  pushUndo('会計の記録（'+qN+'名）');
   const sel=qSqs.map(id=>SQ&&SQ.orders.find(x=>x.id===id)).filter(Boolean);
   const keys=Object.keys(map);
   const c={id:Date.now(),src:mainSrc(map),srcs:keys.length>1?Object.assign({},map):null,n:qN,takeout:qTake,ord:Object.assign({},qOrd),other:qOther,label:qWho.concat(qWhoText.trim()?[qWhoText.trim()]:[]).join('・'),country:isInbound(qWho.concat([qWhoText]))?qCountry:'',comment:qReact.join('')+qReactText.trim(),regId,
@@ -1323,7 +1327,7 @@ function renderCustomers(){
     const _t=custTitle(c),_i=_t.indexOf('｜'),_ty=_t.slice(0,_i);
     d.innerHTML=`<div class="sum"><div class="tx"><b><span class="tag ${_ty==='リピーター'?'rep':''}">${_ty}</span>${esc(c.time||'')} ${esc(_t.slice(_i+1))}</b><small>${esc(ordLine(c)||'注文なし')}${c.comment?'　💬'+esc(c.comment):''}</small></div></div>`;
     if(openId!==c.id){const b=document.createElement('button');b.className='small-btn';b.textContent=c.comment?'編集':'反応を書く';
-      b.onclick=()=>{pushUndo();openId=c.id;renderCustomers()};d.querySelector('.sum').appendChild(b)}
+      b.onclick=()=>{pushUndo((c.time||'')+'の組の編集');openId=c.id;renderCustomers()};d.querySelector('.sum').appendChild(b)}
     else d.appendChild(editor(c));
     box.appendChild(d);
   });
@@ -1391,7 +1395,7 @@ function editor(c){
   o.appendChild(or);e.appendChild(o);
   const btns=document.createElement('div');btns.className='row';
   const del=document.createElement('button');del.className='del-btn';del.textContent='削除';
-  del.onclick=()=>{pushUndo();R.customers=R.customers.filter(x=>x!==c);openId=null;save();renderCustomers();renderSqBox();renderSales();toast('削除しました',undo)};
+  del.onclick=()=>{pushUndo((c.time||'')+'の組の削除');R.customers=R.customers.filter(x=>x!==c);openId=null;save();renderCustomers();renderSqBox();renderSales();toast('削除しました',undo)};
   const ok=document.createElement('button');ok.className='done-btn';ok.textContent='完了';
   ok.onclick=()=>{openId=null;renderCustomers()};
   btns.append(del,ok);e.appendChild(btns);
@@ -1510,7 +1514,7 @@ $('date').addEventListener('change',()=>{
 });
 $('addCust').onclick=()=>{
   const c={id:Date.now(),src:'',n:1,takeout:false,ord:{},label:'',comment:'',time:new Date().toTimeString().slice(0,5)};
-  pushUndo();R.customers.unshift(c);openId=c.id;save();renderCustomers();
+  pushUndo('手で追加');R.customers.unshift(c);openId=c.id;save();renderCustomers();
 };
 $('btnSq').onclick=()=>fetchSquare(true);
 $('btnCsv').onclick=()=>$('csvFile').click();
