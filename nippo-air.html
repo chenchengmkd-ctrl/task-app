@@ -408,7 +408,7 @@ async function syncNow(){
   if(syncAgain){syncAgain=false;syncSoon()}
 }
 // 来店経緯のボタン。「＋追加」で足した項目（nippo_src_custom）は「聞けなかった」の前に並ぶ
-const SRC_BASE=['看板','グーグル','ご近所','リピーター','インフルエンサー','通りすがり','BA','インスタ','スレッズ','チラシ','紹介'];
+const SRC_BASE=['看板','グーグル','リピーター','インフルエンサー','通りすがり','BA','インスタ','スレッズ','チラシ','紹介'];
 const SRC_UNKNOWN='聞けなかった';
 const customSrcs=()=>ls.get('nippoair_src_custom',[]);
 const sources=()=>SRC_BASE.concat(customSrcs().filter(x=>x&&!SRC_BASE.includes(x)&&x!==SRC_UNKNOWN),[SRC_UNKNOWN]);
