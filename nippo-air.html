@@ -41,6 +41,7 @@
   .chip.on{background:var(--g);border-color:transparent;color:#fff;font-weight:600}
   .chips.kw{margin-top:8px}
   .chips.kw .chip{padding:6px 11px;font-size:13px}
+  .card.deliv{border:2px solid #f59e0b;background:#fffbeb}
   .chip.kid{margin-left:10px}
   .chip.add{background:var(--soft)!important;border-style:dashed;color:var(--muted)}
   .ke-row{display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
@@ -212,6 +213,11 @@
 <!-- ===== 最後の入力（申し送り・インバウンド・実績）===== -->
 <div class="page" id="p-end">
   <button class="sumline" id="btnBackForm">‹ 会計の記録に戻る</button>
+  <div class="card deliv"><h2>🛵 デリバリー売上<span class="sub">手で入力（自動では入りません）</span></h2>
+    <div class="row">
+      <div><label class="t">Uber（円）</label><input type="number" inputmode="numeric" id="uber" placeholder="なければ 0"></div>
+      <div><label class="t">ロケットナウ（円）</label><input type="number" inputmode="numeric" id="rocket" placeholder="なければ 0"></div>
+    </div><div class="hint">それぞれのアプリの管理画面で、今日の売上を見て入れてください。日報には「別途」として載ります</div></div>
   <div class="card"><h2>営業の流れ<span class="sub">時間帯の混み具合・人通りなど</span></h2><textarea id="flow" placeholder="例：オープン直後から13時半頃まで途切れず来店。12時頃ほぼ満席。"></textarea></div>
   <div class="card"><h2>気づき・課題</h2><textarea id="handover" placeholder="キーボードのマイク🎤で話して入力もできます"></textarea><div id="handKw"></div></div>
 
@@ -233,10 +239,6 @@
     <div class="row" style="margin-top:10px">
       <div><label class="t">うち現金（円）</label><input type="number" inputmode="numeric" id="cash"><div class="hint">Airレジのレシートから自動</div></div>
       <div><label class="t">お子様（記録で入れていない分）</label><div class="step" data-num="kids"></div></div>
-    </div>
-    <div class="row" style="margin-top:10px">
-      <div><label class="t">Uber売上（円・別途）</label><input type="number" inputmode="numeric" id="uber"></div>
-      <div><label class="t">ロケットナウ売上（円・別途）</label><input type="number" inputmode="numeric" id="rocket"></div>
     </div>
     <div class="stat"><span>客数（自動）</span><span class="big" id="guestTotal">0人</span></div>
     <div class="src-grid" id="srcSum"></div>
@@ -1384,7 +1386,7 @@ function renderSales(){
   const pc=prevCum(),first=!latestBefore(R.date),sm=sqMonth();
   $('cumBaseBox').style.display=first&&sm==null?'':'none';
   if(first)$('cumBase').value=R.cumBase||'';
-  $('cumHint').textContent=sm!=null?`Squareの${+R.date.slice(5,7)}/1〜${+R.date.slice(5,7)}/${+R.date.slice(8,10)}の合計から自動`+(cumTouched?'（手入力中）':'')
+  $('cumHint').textContent=sm!=null?`Airレジの${+R.date.slice(5,7)}/1〜${+R.date.slice(5,7)}/${+R.date.slice(8,10)}の合計から自動`+(cumTouched?'（手入力中）':'')
     :pc==null?'下の「前日までの累計」を入れると、本日売上と足して自動で出ます'
     :`${first?'前日までの累計':'前回の累計'} ${yen(pc)} ＋ 本日売上 で自動計算`+(cumTouched?'（手入力中）':'');
 }
@@ -1512,6 +1514,8 @@ async function copy(t){
 }
 function check(){
   if(!R.regChecked){toast('「申し送り・実績」の画面で、Airレジの精算画面と見比べたチェックを入れてください');go('end');return false}
+  if(String(R.uber||'').trim()===''||String(R.rocket||'').trim()===''){
+    if(!confirm('Uber・ロケットナウの売上がまだ入っていません。0円として進めますか？\n（入れる場合は「キャンセル」→ 一番上の「デリバリー売上」に入力）')){go('end');scrollTo({top:0,behavior:'smooth'});return false}}
   const left=SQ&&SQ.date===R.date?unassigned().length:0;
   if(left&&!confirm(`来店経緯が未記録の会計が${left}件あります。このまま進めますか？`))return false;
   const miss=R.customers.filter(c=>!c.src).length;

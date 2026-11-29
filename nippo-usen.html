@@ -1413,7 +1413,7 @@ function renderSales(){
   const pc=prevCum(),first=!latestBefore(R.date),sm=sqMonth();
   $('cumBaseBox').style.display=first&&sm==null?'':'none';
   if(first)$('cumBase').value=R.cumBase||'';
-  $('cumHint').textContent=sm!=null?`Squareの${+R.date.slice(5,7)}/1〜${+R.date.slice(5,7)}/${+R.date.slice(8,10)}の合計から自動`+(cumTouched?'（手入力中）':'')
+  $('cumHint').textContent=sm!=null?`USENレジの${+R.date.slice(5,7)}/1〜${+R.date.slice(5,7)}/${+R.date.slice(8,10)}の合計から自動`+(cumTouched?'（手入力中）':'')
     :pc==null?'下の「前日までの累計」を入れると、本日売上と足して自動で出ます'
     :`${first?'前日までの累計':'前回の累計'} ${yen(pc)} ＋ 本日売上 で自動計算`+(cumTouched?'（手入力中）':'');
 }

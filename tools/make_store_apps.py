@@ -53,6 +53,7 @@ def common(d, ls_prefix, sync_store, title, reg_name, bot_url=None):
 ['sales','cum'].forEach(f=>$(f).addEventListener('input',()=>{if(R.regChecked){R.regChecked=false;$('regChk').checked=false;save()}}));
 $('cumBase').addEventListener('input',""")
     d.rep("function renderSales(){", "function renderSales(){\n  $('regChk').checked=!!R.regChecked;")
+    d.rep("`Squareの${+R.date.slice(5,7)}/1〜", "`"+reg_name+"の${+R.date.slice(5,7)}/1〜")
     # 設定：Squareの説明を外す（合言葉はスマホ同期にだけ使う）
     d.rep("<h2>Square連携・スマホ同期</h2>", "<h2>スマホ同期</h2>")
     d.rep("""<div class="hint">入れると、本日売上と会計ごとの注文がSquareから自動で入ります。<br>スマホでも""", """<div class="hint">スマホでも""")
@@ -165,11 +166,20 @@ def make_air(src):
           '      <div><label class="t">うち現金（円）</label><input type="number" inputmode="numeric" id="cash"><div class="hint">Airレジのレシートから自動</div></div>\n'
           '      <div><label class="t">お子様（人）</label><div class="step" data-num="kids"></div></div>\n'
           '    </div>\n'
-          '    <div class="row" style="margin-top:10px">\n'
-          '      <div><label class="t">Uber売上（円・別途）</label><input type="number" inputmode="numeric" id="uber"></div>\n'
-          '      <div><label class="t">ロケットナウ売上（円・別途）</label><input type="number" inputmode="numeric" id="rocket"></div>\n'
-          '    </div>\n'
           '    <div class="stat"><span>客数（自動）</span><span class="big" id="guestTotal">0人</span></div>')
+    # デリバリー売上は手で入れるので、申し送り・実績の画面の一番上に目立つ枠で置く。空のまま送ろうとしたら確認する
+    d.rep('<button class="sumline" id="btnBackForm">‹ 会計の記録に戻る</button>',
+          '<button class="sumline" id="btnBackForm">‹ 会計の記録に戻る</button>\n'
+          '  <div class="card deliv"><h2>🛵 デリバリー売上<span class="sub">手で入力（自動では入りません）</span></h2>\n'
+          '    <div class="row">\n'
+          '      <div><label class="t">Uber（円）</label><input type="number" inputmode="numeric" id="uber" placeholder="なければ 0"></div>\n'
+          '      <div><label class="t">ロケットナウ（円）</label><input type="number" inputmode="numeric" id="rocket" placeholder="なければ 0"></div>\n'
+          '    </div><div class="hint">それぞれのアプリの管理画面で、今日の売上を見て入れてください。日報には「別途」として載ります</div></div>')
+    d.rep("  .chip.add{", "  .card.deliv{border:2px solid #f59e0b;background:#fffbeb}\n  .chip.add{")
+    d.rep("  const left=SQ&&SQ.date===R.date?unassigned().length:0;",
+          "  if(String(R.uber||'').trim()===''||String(R.rocket||'').trim()===''){\n"
+          "    if(!confirm('Uber・ロケットナウの売上がまだ入っていません。0円として進めますか？\\n（入れる場合は「キャンセル」→ 一番上の「デリバリー売上」に入力）')){go('end');scrollTo({top:0,behavior:'smooth'});return false}}\n"
+          "  const left=SQ&&SQ.date===R.date?unassigned().length:0;")
     d.rep("const TEXT=['date','who','sales','cum','handover','inbound'];", "const TEXT=['date','who','sales','cum','handover','inbound','flow','cash','uber','rocket'];")
     # 現金はAirレジのレシートから（「Airレジ更新」を押したとき）
     d.rep("SQ={total:j.total,count:j.count,month:j.month_total,orders:j.orders||[],at:new Date().toTimeString().slice(0,5),date:R.date};airSave(R.date,SQ);",
