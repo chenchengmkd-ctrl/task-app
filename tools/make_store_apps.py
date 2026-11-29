@@ -201,12 +201,6 @@ def make_air(src):
           "  .mic-btn.on{background:#fee2e2;border-color:#ef4444;animation:micp 1s infinite}@keyframes micp{50%{transform:scale(1.08)}}\n"
           "  .mic-live{display:none;margin-top:4px;padding:6px 8px;border-radius:8px;background:#fef2f2;font-size:13px;color:#7f1d1d;line-height:1.5}")
     d.rep("/* ---------- 画面描画 ---------- */", open(os.path.join(ROOT, 'tools', 'nippo_mic.js'), encoding='utf-8').read() + "\n/* ---------- 画面描画 ---------- */")
-    # 取り消す（元に戻す・やり直す）は使わない：ボタンを出さず、記録・削除の後の「取り消す」も出さない。削除は確認してから
-    d.rep('<div class="undo-row">', '<div class="undo-row" hidden>')
-    d.rep("  .undo-row{", "  .undo-row[hidden]{display:none!important}\n  .undo-row{")
-    d.rep("keys[0]} ${c.n}名`,undo);", "keys[0]} ${c.n}名`);")
-    d.rep("del.onclick=()=>{pushUndo((c.time||'')+'の組の削除');", "del.onclick=()=>{if(!confirm('この組の記録を削除しますか？（元に戻せません）'))return;")
-    d.rep("renderSales();toast('削除しました',undo)};", "renderSales();toast('削除しました')};")
     # お子様ボタン：会計を記録するとき（とカードの編集）に、お子様の人数を押すたびに 0→1→2→3→0 で入れる。
     # 客数（大人）とは別に数え、日報の「お子様◯名」はこの合計＋締めの画面で足した分
     d.rep("let qN=1,qTake=false;", "let qN=1,qTake=false,qKids=0;")
