@@ -175,7 +175,7 @@
   <div class="hint warn" id="syncBar" style="display:none;margin:-4px 4px 10px"></div>
 
   <div class="card quick">
-    <h2>会計を記録<span class="sub">1組ぶん選んで、いちばん下の「記録する」を押すと完了です</span>
+    <h2>会計を記録<span class="sub">1組分を選んで、一番下の「記録する」を押すと完了です</span>
       <span class="r"><button class="link" id="panelReset">選び直す</button><button class="link" id="btnSq">Airレジ更新</button></span></h2>
     <div id="sqBox"></div>
     <div class="q-label">人数</div>
@@ -617,14 +617,14 @@ const mainSrc=m=>Object.keys(m).sort((a,b)=>m[b]-m[a])[0]||'';
 function tapSrc(m,total,src){
   if(src in m){
     if(Object.keys(m).length===1){delete m[src];return''}   // 1つだけ選んでいるとき：もう一度押すと外す
-    if(srcSum(m)<total){m[src]++;return''}                   // 足りないぶんがあれば、そこに足す
+    if(srcSum(m)<total){m[src]++;return''}                   // 足りない分があれば、そこに足す
     const o=Object.keys(m).filter(k=>k!==src).sort((a,b)=>m[b]-m[a])[0];  // 足りなければ、他から1人もらう
     m[o]--;if(!m[o])delete m[o];m[src]++;return''
   }
   if(!Object.keys(m).length){m[src]=total;return''}
   if(srcSum(m)<total){m[src]=total-srcSum(m);return''}
   const big=Object.keys(m).filter(k=>m[k]>1).sort((a,b)=>m[b]-m[a])[0];
-  if(!big)return'人数を増やしてください（今の人数は全員ぶん選ばれています）';
+  if(!big)return'人数を増やしてください（今の人数は全員分選ばれています）';
   m[big]--;m[src]=1;return'';
 }
 // 人数が変わったときに合計を合わせる
@@ -685,18 +685,18 @@ function renderSrc(){
   const note=$('srcNote');
   note.className='hint'+(sum&&sum!==qN?' warn':'');
   note.textContent=!keys.length?'人ごとに来店経緯が違うときは、別のボタンも押します。同じボタンをもう一度押すと、その人数が1人増えます（例：3名で インスタ1・看板2）'
-    :sum<qN?`あと${qN-sum}人ぶん、別の来店経緯を押してください（内訳：${keys.map(k=>k+qSrcs[k]).join('・')}）`
+    :sum<qN?`あと${qN-sum}人分、別の来店経緯を押してください（内訳：${keys.map(k=>k+qSrcs[k]).join('・')}）`
     :sum>qN?`${sum-qN}人多くなっています。人数を増やすか、来店経緯を外してください`
     :keys.length>1?`内訳：${keys.map(k=>k+qSrcs[k]+'名').join('・')}（同じボタンを押すと、その人数が1人増えます）`:'';
   const ok=keys.length>0&&sum===qN;
   const bc=$('btnCommit');bc.classList.toggle('off',!ok);
-  bc.textContent=!keys.length?'来店経緯を選んでください':!ok?(sum<qN?`あと${qN-sum}人ぶん選んでください`:'人数と内訳が合いません')
+  bc.textContent=!keys.length?'来店経緯を選んでください':!ok?(sum<qN?`あと${qN-sum}人分選んでください`:'人数と内訳が合いません')
     :`この会計を記録する（${qN}名・${keys.length>1?keys.map(k=>k+qSrcs[k]).join('・'):keys[0]}）`;
 }
 $('btnCommit').onclick=()=>{
   const keys=Object.keys(qSrcs);
   if(!keys.length){toast('来店経緯を選んでください');return}
-  if(srcSum(qSrcs)!==qN){toast(srcSum(qSrcs)<qN?`あと${qN-srcSum(qSrcs)}人ぶん、来店経緯を選んでください`:'人数と内訳が合いません');return}
+  if(srcSum(qSrcs)!==qN){toast(srcSum(qSrcs)<qN?`あと${qN-srcSum(qSrcs)}人分、来店経緯を選んでください`:'人数と内訳が合いません');return}
   doRecord(Object.assign({},qSrcs),qReg);scrollTo({top:0,behavior:'smooth'});
 };
 function renderOrdRow(){
