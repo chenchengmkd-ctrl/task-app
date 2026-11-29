@@ -94,6 +94,8 @@
   .src-btns button:active{transform:scale(.96)}
   .regchk{display:flex;gap:10px;align-items:flex-start;margin-top:14px;padding:12px;border:1.5px solid var(--line);border-radius:12px;font-size:14px;font-weight:700;line-height:1.5}
   .regchk input{width:22px;height:22px;flex:0 0 22px;margin-top:1px}
+  .now{margin:-6px 4px 8px;font-size:12px;color:#666;white-space:nowrap;overflow-x:auto}.now b{color:#222}.now .link{font-size:12px;margin-left:6px}
+  @media(max-width:480px){.now,.now .link{font-size:10.5px}}
   .hint.warn{color:var(--warn);font-weight:600}
   .gap{margin-top:8px;padding:8px 12px;border-radius:10px;background:#fbf3e4;color:var(--warn);font-size:13px}
   .stat{display:flex;justify-content:space-between;align-items:center;padding:10px 0 6px}
@@ -167,6 +169,7 @@
 
   <button class="sumline" id="btnStart"></button>
   <div class="hint warn" id="syncBar" style="display:none;margin:-4px 4px 10px"></div>
+  <div class="now" id="nowStats"></div>
 
   <div class="card quick">
     <h2>会計を記録<span class="sub">1組分を選んで、一番下の「記録する」を押すと完了です</span>
@@ -722,7 +725,19 @@ function applySq(){
 function toggleSq(id){qAuto=false;qNone=false;const i=qSqs.indexOf(id);if(i>=0)qSqs.splice(i,1);else qSqs.push(id);applySq();renderSqBox()}
 function unassigned(){if(!SQ)return[];const used=new Set();R.customers.forEach(c=>{(c.sqIds||[]).concat(c.sqId?[c.sqId]:[]).forEach(id=>used.add(id))});
   return SQ.orders.filter(o=>!used.has(o.id)).slice().reverse()} // 新しい順
+const NIGHT_FROM='16:00'; // この時刻からの会計は夜
+function renderNow(){const e=$('nowStats');if(!e)return;
+  const u=SQ&&SQ.date===R.date,today=R.date===todayStr();
+  const rows=u?SQ.orders.map(o=>({t:o.time||'',n:+o.guests||0,y:+o.total||0})):R.customers.map(c=>({t:c.time||'',n:+c.n||0,y:null}));
+  const agg=f=>{const r=rows.filter(f);return{g:r.length,n:r.reduce((s,x)=>s+x.n,0),y:u?r.reduce((s,x)=>s+x.y,0):null}};
+  const day=agg(x=>x.t&&x.t<NIGHT_FROM),night=agg(x=>!x.t||x.t>=NIGHT_FROM),all=agg(()=>true);
+  if(!u)all.y=+R.sales||0; // 記録した分のときは、売上は入力した本日売上（昼・夜には分けられない）
+  const h=u?(today?`${esc(SQ.at)}時点`:'1日分'):'記録分';
+  const f=(k,a)=>`${k} <b>${a.g}組${a.n}人${a.y==null?'':' '+yen(a.y)}</b>`;
+  e.innerHTML=`${h}　${f('昼',day)}｜${f('夜',night)}｜${f('計',all)}${u&&today?'<button class="link" id="nowUpd">更新</button>':''}`;
+  const b=$('nowUpd');if(b)b.onclick=()=>fetchSquare(true)}
 function renderSqBox(){
+  renderNow();
   const box=$('sqBox');box.innerHTML='';
   if(!ls.get('nippousen_sqkey','')){box.innerHTML='<div class="hint" style="margin:-4px 0 10px">設定で合言葉を入れると、USENレジの会計がここに並びます</div>';return}
   if(!SQ){box.innerHTML='<div class="hint" style="margin:-4px 0 10px">'+(sqErr?'⚠️ USENレジを読めませんでした（'+esc(sqErr)+'）。右上の「読込」で伝票明細のPDF・CSVを読み込むこともできます。会計なしでも記録はできます':'まだ読み込んでいません。右上の「USEN更新」を押すと、USENレジの会計がここに並びます')+'</div>';return}
