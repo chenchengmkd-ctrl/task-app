@@ -4,6 +4,7 @@ Vercelは requirements.txt しか無いPythonプロジェクトで /api/*.py が
 （ルート直下の app.py・トップレベル変数 app）に統一している。
 URLパス自体は従来通り /api/webhook・/api/cron_* のまま（vercel.jsonのcrons設定もこのまま）。
 """
+import hmac
 import json
 from urllib.parse import parse_qs
 
@@ -29,9 +30,11 @@ from linebot import receipt as receipt_mod
 from linebot import weekly_cf as weekly_cf_mod
 from linebot.weekly_actual import check_weekly_actual, build_weekly_actual_report
 from linebot.square import check_midday_sales
+from linebot.dash import backfill_step as dash_backfill_step
+from linebot.due import notify_step as due_notify_step
 
 # デプロイが反映されたかを /api/health で確認するための版数。コードを直すたびに上げる。
-APP_VERSION = 116
+APP_VERSION = 120
 
 
 def _respond(start_response, status, body, cors=False):
@@ -124,6 +127,8 @@ def _run_poll(environ, start_response):
         (check_daily_plan, 'check_daily_plan'),
         (check_weekly_actual, 'check_weekly_actual'),
         (check_midday_sales, 'check_midday_sales'),
+        (due_notify_step, 'due_notify_step'),
+        (dash_backfill_step, 'dash_backfill_step'),
     ):
         try:
             fn(push_text, get_users)
@@ -166,6 +171,7 @@ def _handle_health(environ, start_response):
             'AIRREGI_API_TOKEN': describe(config.AIRREGI_API_TOKEN),
             'AIRREGI_LOGIN_ID': bool(config.AIRREGI_LOGIN_ID),
             'AIRREGI_LOGIN_PASSWORD': describe(config.AIRREGI_LOGIN_PASSWORD),
+            'NIPPO_TOKEN_AIR': bool(config.NIPPO_TOKEN_AIR),
             'USEN_COMPANY_CODE': bool(config.USEN_COMPANY_CODE),
             'USEN_USER_ID': bool(config.USEN_USER_ID),
             'USEN_PASSWORD': describe(config.USEN_PASSWORD),
@@ -501,11 +507,23 @@ def _handle_nippo_usen_sales(environ, start_response):
     return _respond(start_response, '200 OK' if result.get('ok') else '502 Bad Gateway', result, cors=True)
 
 
+def _store_token(store):
+    """その店の日報アプリの合言葉。ハンバーグ日和（air）は NIPPO_TOKEN_AIR（未設定なら NIPPO_TOKEN）、ほかは NIPPO_TOKEN。"""
+    if store == 'air' and config.NIPPO_TOKEN_AIR:
+        return config.NIPPO_TOKEN_AIR
+    return config.NIPPO_TOKEN
+
+
+def _token_ok(environ, store):
+    want = _store_token(store)
+    return bool(want) and hmac.compare_digest(environ.get('HTTP_X_APP_TOKEN', '').strip(), want)
+
+
 def _handle_nippo_air_sales(environ, start_response):
     """日報アプリ（Airレジ店）用。その日のAirレジの会計と売上を返す。形は /api/nippo_sales と同じ。"""
-    if not config.NIPPO_TOKEN:
-        return _respond(start_response, '503 Service Unavailable', {'ok': False, 'error': 'NIPPO_TOKEN が未設定です'}, cors=True)
-    if environ.get('HTTP_X_APP_TOKEN', '') != config.NIPPO_TOKEN:
+    if not _store_token('air'):
+        return _respond(start_response, '503 Service Unavailable', {'ok': False, 'error': 'NIPPO_TOKEN_AIR が未設定です'}, cors=True)
+    if not _token_ok(environ, 'air'):
         return _respond(start_response, '401 Unauthorized', {'ok': False, 'error': '合言葉が違います'}, cors=True)
     body = _read_json_body(environ)
     if not body or not body.get('date'):
@@ -532,7 +550,9 @@ def _handle_airregi_probe(environ, start_response):
                         {'ok': False, 'error': 'AIRREGI_LOGIN_ID / AIRREGI_LOGIN_PASSWORD が未設定です'}, cors=True)
     body = _read_json_body(environ) or {}
     try:
-        if body.get('menu'):
+        if body.get('cash_date'):
+            result = airregi_web.probe_cash(body['cash_date'])
+        elif body.get('menu'):
             result = airregi_web.menu_names()
         elif body.get('receipt_date'):
             result = airregi_web.probe_receipt(body['receipt_date'])
@@ -546,19 +566,20 @@ def _handle_airregi_probe(environ, start_response):
 
 
 def _handle_nippo_sync(environ, start_response):
-    """日報アプリ（nippo.html）の端末間同期。iPadとスマホで同じ日報を編集・送信できるようにする。"""
-    if not config.NIPPO_TOKEN:
-        return _respond(start_response, '503 Service Unavailable',
-                        {'error': 'NIPPO_TOKEN が未設定です。Vercelの環境変数に追加してRedeployしてください。'},
-                        cors=True)
-    if environ.get('HTTP_X_APP_TOKEN', '') != config.NIPPO_TOKEN:
-        return _respond(start_response, '401 Unauthorized', {'error': '合言葉が違います'}, cors=True)
+    """日報アプリ（nippo.html）の端末間同期。iPadとスマホで同じ日報を編集・送信できるようにする。
+    合言葉は店ごと（ハンバーグ日和は NIPPO_TOKEN_AIR）。ほかの店の合言葉では、その店の日報は読めない。"""
     body = _read_json_body(environ)
     if body is None:
         return _respond(start_response, '400 Bad Request', {'error': 'JSONが読めません'}, cors=True)
+    store = body.get('store') or ''
+    if not _store_token(store):
+        return _respond(start_response, '503 Service Unavailable',
+                        {'error': 'NIPPO_TOKEN が未設定です。Vercelの環境変数に追加してRedeployしてください。'},
+                        cors=True)
+    if not _token_ok(environ, store):
+        return _respond(start_response, '401 Unauthorized', {'error': '合言葉が違います'}, cors=True)
     from linebot import nippo_sync
     try:
-        store = body.get('store') or ''
         if store not in nippo_sync.STORES:
             return _respond(start_response, '400 Bad Request', {'ok': False, 'error': f'店舗 {store} はありません'}, cors=True)
         if body.get('op') == 'push':
@@ -569,6 +590,141 @@ def _handle_nippo_sync(environ, start_response):
         return _respond(start_response, '500 Internal Server Error', {'error': repr(e)}, cors=True)
     status = '200 OK' if result.get('ok') else '502 Bad Gateway'
     return _respond(start_response, status, result, cors=True)
+
+
+def _handle_teiki_sync(environ, start_response):
+    """定期報告アプリ（teiki.html）のスマホ・iPad同期。日報とは別の、自分で決めた合言葉で使う。
+    Vercelの設定は不要。合言葉ごとに保存場所が分かれる（合言葉そのものは保存しない）。"""
+    try:
+        if int(environ.get('CONTENT_LENGTH') or 0) > 3_000_000:
+            return _respond(start_response, '413 Payload Too Large', {'error': 'データが大きすぎます'}, cors=True)
+    except ValueError:
+        pass
+    body = _read_json_body(environ)
+    if body is None:
+        return _respond(start_response, '400 Bad Request', {'error': 'JSONが読めません'}, cors=True)
+    key = str(body.get('key') or '')
+    if len(key) < 8:
+        return _respond(start_response, '400 Bad Request', {'error': '合言葉は8文字以上にしてください'}, cors=True)
+    from linebot import nippo_sync
+    store = nippo_sync.teiki_store(key)
+    try:
+        if body.get('op') == 'push':
+            reports = body.get('reports') or {}
+            if not isinstance(reports, dict) or len(reports) > 500:
+                return _respond(start_response, '400 Bad Request', {'error': '一度に送る量が多すぎます'}, cors=True)
+            result = nippo_sync.push(reports, None, store)
+        else:
+            result = nippo_sync.pull(body.get('since'), store)
+    except Exception as e:
+        return _respond(start_response, '500 Internal Server Error', {'error': repr(e)}, cors=True)
+    status = '200 OK' if result.get('ok') else '502 Bad Gateway'
+    return _respond(start_response, status, result, cors=True)
+
+
+def _handle_dash(environ, start_response):
+    """毎朝のダッシュボード（dash.html）。今日の予定・売上・朝のメールのまとめを返す（見るだけ）。"""
+    body = _read_json_body(environ)
+    if body is None:
+        return _respond(start_response, '400 Bad Request', {'error': 'JSONが読めません'}, cors=True)
+    from linebot import dash
+    try:
+        ok, registered = dash.check_key(body.get('key'))
+    except Exception as e:
+        return _respond(start_response, '500 Internal Server Error', {'error': repr(e)}, cors=True)
+    if not ok:
+        return _respond(start_response, '401 Unauthorized', {'error': '合言葉が違います（8文字以上）'}, cors=True)
+    today = body.get('date') or config.today_iso()
+    if not config.parse_date(today):
+        return _respond(start_response, '400 Bad Request', {'error': 'date の形が違います'}, cors=True)
+    if body.get('ana') or body.get('fill'):
+        # 店の数字（日・週・月）と、その注文の中身の続きを読む
+        sid, start, end = str(body.get('ana') or body.get('fill')), body.get('start'), body.get('end')
+        if not (config.parse_date(start) and config.parse_date(end)) or start > end:
+            return _respond(start_response, '400 Bad Request', {'error': 'start / end の形が違います'}, cors=True)
+        if (config.parse_date(end) - config.parse_date(start)).days > 62:
+            return _respond(start_response, '400 Bad Request', {'error': '期間は2か月までです'}, cors=True)
+        try:
+            res = dash.fill(sid, start, end) if body.get('fill') else dash.store_range(sid, start, end)
+        except Exception as e:
+            return _respond(start_response, '502 Bad Gateway', {'ok': False, 'error': str(e)[:200]}, cors=True)
+        return _respond(start_response, '200 OK' if res.get('ok') else '502 Bad Gateway', res, cors=True)
+    try:
+        result = dash.build(today, fresh=bool(body.get('fresh')))
+    except Exception as e:
+        return _respond(start_response, '500 Internal Server Error', {'error': repr(e)}, cors=True)
+    result['registered'] = registered
+    return _respond(start_response, '200 OK', result, cors=True)
+
+
+def _handle_due(environ, start_response):
+    """お金の期日（kigen.html）。合言葉は定期報告・ダッシュボードと同じ。"""
+    body = _read_json_body(environ)
+    if body is None:
+        return _respond(start_response, '400 Bad Request', {'error': 'JSONが読めません'}, cors=True)
+    from linebot import dash, due
+    op = str(body.get('op') or 'list')
+    try:
+        if op == 'vapid':
+            return _respond(start_response, '200 OK', {'ok': True, 'key': due.public_key()}, cors=True)
+        ok, registered = dash.check_key(body.get('key'))
+        if not ok:
+            return _respond(start_response, '401 Unauthorized', {'error': '合言葉が違います（8文字以上）'}, cors=True)
+        res = {'ok': True, 'registered': registered}
+        if op in ('save', 'done', 'undo', 'delete'):
+            res['items'] = due.apply(op, body)
+        elif op == 'subscribe':
+            res['subs'] = due.subscribe(body.get('sub'), body.get('label'))
+        elif op == 'unsubscribe':
+            res['subs'] = due.unsubscribe(str(body.get('endpoint') or ''))
+        elif op == 'test':
+            res['sent'] = due.push_all([{'title': 'テスト通知', 'body': '期日のお知らせはこのように届きます', 'tag': 'due-test'}])
+        else:
+            res['items'] = due.list_items()
+        if op != 'test':
+            res['subs'] = res.get('subs', due.sub_count())
+    except ValueError as e:
+        return _respond(start_response, '400 Bad Request', {'error': str(e)}, cors=True)
+    except Exception as e:
+        return _respond(start_response, '500 Internal Server Error', {'error': repr(e)[:200]}, cors=True)
+    return _respond(start_response, '200 OK', res, cors=True)
+
+
+def _handle_shift_read(environ, start_response):
+    """定期報告アプリ（予定タブ）からシフト表の写真を受け取り、日ごとの出勤者を返す。登録はアプリ側で確認してから。"""
+    try:
+        if int(environ.get('CONTENT_LENGTH') or 0) > 4_000_000:
+            return _respond(start_response, '413 Payload Too Large', {'error': '写真が大きすぎます'}, cors=True)
+    except ValueError:
+        pass
+    body = _read_json_body(environ)
+    if body is None:
+        return _respond(start_response, '400 Bad Request', {'error': 'JSONが読めません'}, cors=True)
+    from linebot import dash, shift
+    try:
+        ok, _ = dash.check_key(body.get('key'))
+    except Exception as e:
+        return _respond(start_response, '500 Internal Server Error', {'error': repr(e)[:200]}, cors=True)
+    if not ok:
+        return _respond(start_response, '401 Unauthorized', {'error': '合言葉が違います（8文字以上）'}, cors=True)
+    import base64 as _b64
+    mime = str(body.get('mime') or 'image/jpeg')
+    if mime not in ('image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'):
+        return _respond(start_response, '400 Bad Request', {'error': '写真の形式に対応していません'}, cors=True)
+    try:
+        img = _b64.b64decode(str(body.get('image') or ''), validate=False)
+    except Exception:
+        img = b''
+    if not img:
+        return _respond(start_response, '400 Bad Request', {'error': '写真が空です'}, cors=True)
+    try:
+        days = shift.read_shift(img, mime, names_only=True)
+    except Exception as e:
+        return _respond(start_response, '502 Bad Gateway', {'error': 'AIの読み取りでエラーが出ました：' + str(e)[:120]}, cors=True)
+    if not days:
+        return _respond(start_response, '422 Unprocessable Entity',
+                        {'error': 'シフト表として読み取れませんでした。表全体が入るように、明るいところで撮り直してください。'}, cors=True)
+    return _respond(start_response, '200 OK', {'ok': True, 'days': days}, cors=True)
 
 
 def app(environ, start_response):
@@ -604,6 +760,28 @@ def app(environ, start_response):
             return _respond(start_response, '204 No Content', {}, cors=True)
         if method == 'POST':
             return _handle_usen_probe(environ, start_response)
+
+    if path == '/api/teiki_sync':
+        if method == 'OPTIONS':
+            return _respond(start_response, '204 No Content', {}, cors=True)
+        if method == 'POST':
+            return _handle_teiki_sync(environ, start_response)
+
+    if path == '/api/shift_read':
+        if method == 'OPTIONS':
+            return _respond(start_response, '204 No Content', {}, cors=True)
+        if method == 'POST':
+            return _handle_shift_read(environ, start_response)
+    if path == '/api/due':
+        if method == 'OPTIONS':
+            return _respond(start_response, '204 No Content', {}, cors=True)
+        if method == 'POST':
+            return _handle_due(environ, start_response)
+    if path == '/api/dash':
+        if method == 'OPTIONS':
+            return _respond(start_response, '204 No Content', {}, cors=True)
+        if method == 'POST':
+            return _handle_dash(environ, start_response)
 
     if path == '/api/nippo_sync':
         if method == 'OPTIONS':

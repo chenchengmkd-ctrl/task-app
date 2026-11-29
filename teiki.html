@@ -6,6 +6,9 @@
 <meta name="theme-color" content="#0f9f8f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="定期報告">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="teiki.webmanifest">
+<link rel="apple-touch-icon" href="line-assets/teiki-icon-180.png">
 <title>定期報告</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%92%B4%3C/text%3E%3C/svg%3E">
 <style>
@@ -19,6 +22,7 @@
   header h1{font-size:19px;font-weight:700;letter-spacing:.02em;flex:1}
   header h1 small{font-size:13px;font-weight:600;color:rgba(255,255,255,.85);margin-left:8px}
   header button{color:#fff;padding:8px 9px;font-size:14px;font-weight:700;border-radius:8px}
+  header .hlink{color:#fff;text-decoration:none;padding:6px 8px;font-size:17px;border-radius:8px}
   header button:active{background:rgba(255,255,255,.22)}
   main{max-width:760px;margin:0 auto;padding:12px 14px}
   .card{background:var(--card);border:1px solid rgba(14,124,134,.12);border-radius:18px;padding:16px;margin-bottom:12px;box-shadow:0 6px 20px rgba(14,124,134,.07)}
@@ -73,6 +77,7 @@
   #toast button{color:#fff;font-weight:700;text-decoration:underline}
   .tabs{display:flex;gap:6px;margin-bottom:12px;background:rgba(255,255,255,.7);border:1px solid var(--line);border-radius:14px;padding:4px}
   .tabs button{flex:1;padding:9px 4px;border-radius:10px;font-weight:700;font-size:14px;color:var(--muted);position:relative}
+  @media (max-width:400px){.tabs button{font-size:13px;padding:9px 2px}}
   .tabs button.on{background:var(--g);color:#fff;box-shadow:0 3px 10px rgba(14,124,134,.3)}
   .tabs .dot{position:absolute;top:5px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--neg)}
   .tabs .dot.soon{background:#f59e0b}
@@ -163,7 +168,7 @@
   .rrow .x{flex:0 0 34px;height:34px;border-radius:9px;background:var(--soft);color:var(--neg);font-weight:700}
   .kwsel{width:100%;height:46px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:16px;font-weight:700;padding:0 12px;margin-bottom:10px;color:var(--ink)}
   #p-plan{--c-sc:#6250d6}
-  #p-plan{--c-sh:#e87ba4;--c-sc:#6250d6}
+  #p-plan{--c-sh:#e87ba4;--c-sc:#6250d6;--c-pay:#e8853d}
   .tk .dueb{font-size:11px;font-weight:700;margin-left:6px;color:var(--muted)}.tk .dueb.late{color:var(--neg)}.tk .dueb.soon{color:var(--warn)}
   .tk .drow{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:12px;color:var(--muted)}.tk .drow input{flex:0 0 150px;padding:6px 8px;font-size:13px}
   #calF{margin-bottom:8px}
@@ -264,12 +269,48 @@
   .brow .tr{height:10px;background:var(--soft);border-radius:4px;overflow:hidden}
   .brow .tr i{display:block;height:100%;border-radius:0 4px 4px 0;background:var(--accent)}
   .brow .vv{font-weight:700;font-variant-numeric:tabular-nums;min-width:76px;text-align:right}
+  /* ===== 期日タブ ===== */
+  #p-kg{--warnbg:#fff4e5;--negbg:#fdecec;--ok:#047857;--k-invoice:#2a78d6;--k-pay:#e8853d;--k-renew:#6250d6;--k-tax:#d4558a}
+  .kg-kinds{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .kg-kinds button{padding:8px 2px;border-radius:10px;background:var(--soft);font-size:12px;font-weight:700;color:var(--muted);line-height:1.25}
+  .kg-kinds button.on{color:#fff;background:var(--kc,var(--accent))}
+  .kg-f{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+  .kg-f label{display:block;font-size:11px;font-weight:700;color:var(--muted)}.kg-f .w{grid-column:1/-1}
+  .kg-f input{width:100%;margin-top:2px;min-width:0}
+  .kg-acts{display:flex;gap:8px;margin-top:10px}
+  .kg-btn{flex:1;padding:11px;border-radius:12px;background:var(--g);color:#fff;font-weight:800}
+  .kg-btn.sub{flex:0 0 auto;background:var(--soft);color:var(--ink);font-weight:700;padding:11px 14px}
+  .kg-btn:disabled{opacity:.5}
+  .kg-it{display:flex;gap:10px;align-items:center;padding:10px;margin:0 -6px;border-radius:12px;border-top:1px solid var(--line)}
+  .kg-it:first-child{border-top:none}
+  .kg-it.soon{background:var(--warnbg);border-top-color:transparent}.kg-it.soon + .kg-it{border-top-color:transparent}
+  .kg-it.over{background:var(--negbg);border-top-color:transparent}.kg-it.over + .kg-it{border-top-color:transparent}
+  .kg-it .when{flex:0 0 76px;text-align:center;line-height:1.2}
+  .kg-it .when b{display:block;font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.02em}
+  .kg-it .when small{font-size:11px;color:var(--muted);font-weight:700}
+  .kg-it.soon .when small{color:var(--warn)}.kg-it.over .when small{color:var(--neg)}
+  .kg-it .body{flex:1;min-width:0;text-align:left}
+  .kg-it .nm{font-weight:700;word-break:break-word}
+  .kg-it .mt{font-size:12px;color:var(--muted);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .kg-tag{font-size:10px;font-weight:800;border-radius:5px;padding:1px 6px;color:#fff;background:var(--kc)}
+  .kg-amt{color:var(--ink);font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:14px}
+  .kg-done{flex:0 0 auto;padding:7px 10px;border-radius:10px;background:#fff;border:1px solid var(--line);font-size:13px;font-weight:700;color:var(--ok)}
+  .kg-mini{flex:0 0 auto;padding:6px 9px;border-radius:9px;background:var(--soft);font-size:12px;font-weight:700}.kg-mini.del{color:var(--neg)}
+  .kg-empty{padding:18px 0;text-align:center;color:var(--muted);font-size:13px}
+  .kg-legend{display:flex;gap:12px;font-size:11px;color:var(--muted);margin-top:8px}
+  .kg-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;vertical-align:-1px;margin-right:4px}
+  .kg-toggle{width:100%;text-align:center;padding:4px;font-size:13px;font-weight:700;color:var(--accent)}
+  #kgDoneList .kg-it{opacity:.6}#kgDoneList .nm{text-decoration:line-through}
+  .kg-note{border-radius:14px;padding:12px 14px;font-size:13px;background:#e8f6f4;color:#0b5f66;margin-bottom:12px}
+  .kg-note.warn{background:var(--warnbg);color:#8a4b08}.kg-note b{display:block;margin-bottom:2px}
+  .kg-note .kg-btn{margin-top:8px;display:block;width:100%}
   @media (max-width:600px){main{padding:10px}.card{padding:14px}}
 </style>
 </head>
 <body>
 <header>
   <h1>定期報告<small id="hDate"></small></h1>
+  <a class="hlink" href="dash.html" aria-label="ダッシュボード">📊</a>
   <button data-go="hist">履歴</button>
   <button data-go="set">設定</button>
   <button id="btnNew">今日</button>
@@ -346,9 +387,12 @@
 <div class="page" id="p-plan">
   <div class="hint" id="plHint" style="margin:0 4px 10px"></div>
   <div class="card" id="shPaste">
-    <button class="small-btn" id="shPasteTog" style="width:100%">📋 お店のシフトを貼り付けて登録</button>
+    <button class="small-btn" id="shPasteTog" style="width:100%">📷 お店のシフトを写真から登録</button>
     <div id="shPasteBody" style="display:none;margin-top:10px">
-      <div class="hint" style="margin:0 0 6px">チャットで読み取ったシフトの文章を貼り付けます。1日1行で「11/5 かな、江夏」の形です（休みの日は「11/8 なし」）。</div>
+      <button class="commit2 b3" id="shPhotoBtn" type="button" style="width:100%">📷 シフト表の写真を選ぶ</button>
+      <input type="file" id="shPhoto" accept="image/*" multiple style="display:none">
+      <div class="hint" id="shPhotoSt" style="margin:6px 0 10px">写真を選ぶと自動で読み取ります。前半・後半など、何枚かまとめて選べます。読み取った内容は下に出るので、確認してから登録します。</div>
+      <div class="hint" style="margin:0 0 6px">読み取った内容（間違っていたら直せます。文章を貼り付けてもOK。1日1行で「11/5 かな、江夏」、休みの日は「11/8 なし」）</div>
       <textarea id="shText" style="min-height:140px;font-size:14px" placeholder="11/5 かな、江夏&#10;11/6 上原、江夏&#10;11/8 なし"></textarea>
       <button class="small-btn addrow" id="shRead">読み取る</button>
       <div id="shPrev"></div>
@@ -360,6 +404,40 @@
     </div>
   </div>
   <div id="plDays"></div>
+  <!-- お金の期日（請求書・支払い・契約更新・税金）。サーバーに置き、前日と当日の朝9時に通知する -->
+  <div id="p-kg">
+  <div id="kgNotice"></div>
+  <div class="card" id="kgForm">
+    <h2 id="kgFormTitle">お金の期日を登録</h2>
+    <div class="kg-kinds" id="kgKinds"></div>
+    <div class="kg-f">
+      <div class="w"><label for="kgName">名前</label><input id="kgName" type="text" placeholder="例：山田商店への請求書" maxlength="80" autocomplete="off"></div>
+      <div><label for="kgAmt">金額（円）</label><input id="kgAmt" type="text" inputmode="numeric" placeholder="例：62000" autocomplete="off"></div>
+      <div><label for="kgDate" id="kgDateL">日付</label><input id="kgDate" type="date"></div>
+    </div>
+    <div class="kg-acts">
+      <button class="kg-btn sub" id="kgCancel" hidden>やめる</button>
+      <button class="kg-btn sub" id="kgDel" hidden style="color:var(--neg)">削除</button>
+      <button class="kg-btn" id="kgSave">登録する</button>
+    </div>
+    <div class="hint warn" id="kgErr" hidden></div>
+  </div>
+  <div class="card">
+    <h2>お金の期日<span class="sub" style="margin-left:6px">近い順</span> <span class="sub" id="kgAt"></span></h2>
+    <div id="kgList"></div>
+    <div class="kg-legend"><span><i style="background:#fdecec;border:1px solid #f3c4c4"></i>期限切れ</span><span><i style="background:#fff4e5;border:1px solid #f6d7a8"></i>7日以内</span></div>
+  </div>
+  <div class="card" id="kgDoneCard" hidden>
+    <button class="kg-toggle" id="kgDoneToggle"></button>
+    <div id="kgDoneList" hidden></div>
+  </div>
+  <div class="card">
+    <h2>期日の通知</h2>
+    <div class="hint" style="margin-top:0">期日の前日と当日の朝9時に、この端末へ通知します（アプリを閉じていても届きます）。</div>
+    <div class="kg-acts"><button class="kg-btn sub" id="kgNotifOff" hidden>この端末の通知をやめる</button><button class="kg-btn sub" id="kgTest">テスト通知</button></div>
+    <div class="hint" id="kgNotifState"></div>
+  </div>
+</div>
 </div>
 
 <!-- ===== 資金繰り（支払い日前の報告）===== -->
@@ -492,11 +570,11 @@
 <div class="page" id="p-set">
   <div class="card">
     <h2>スマホとiPadの同期<span class="sub">同じ合言葉を入れた端末どうしで、データが自動で同じになります</span></h2>
-    <label class="t">合言葉</label>
-    <div style="display:flex;gap:8px"><input type="password" id="syKey" autocomplete="off" placeholder="日報アプリと同じ合言葉" style="flex:1"><button class="small-btn" id="syKeyShow" type="button">表示</button></div>
+    <label class="t">合言葉（自分で決める・8文字以上）</label>
+    <div style="display:flex;gap:8px"><input type="password" id="syKey" autocomplete="off" placeholder="例：自分だけがわかる言葉" style="flex:1"><button class="small-btn" id="syKeyShow" type="button">表示</button></div>
     <div class="hint" id="syState" style="margin-top:6px"></div>
     <button class="small-btn addrow" id="syNow">今すぐ同期</button>
-    <div class="hint">はじめては、データが入っている方の端末で先に合言葉を入れてください。あとから入れた端末は、同じ日・同じ項目はサーバーの内容になり、その端末にしかないものは追加されます。</div>
+    <div class="hint">日報アプリの合言葉とは別です。もう1台にも同じ合言葉を入れてください。人に推測されにくい言葉にしてください。<br>はじめては、データが入っている方の端末で先に合言葉を入れてください。あとから入れた端末は、同じ日・同じ項目はサーバーの内容になり、その端末にしかないものは追加されます。</div>
   </div>
   <div class="card">
     <h2>見出しの名前</h2>
@@ -534,12 +612,12 @@
 const $=id=>document.getElementById(id);
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},
           set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-/* ---------- スマホとiPadの同期（日報アプリと同じ仕組み・同じ合言葉。保存場所は teiki） ----------
+/* ---------- スマホとiPadの同期（日報とは別の、自分で決めた合言葉。合言葉ごとに保存場所が分かれる） ----------
    資金報告は日付ごと、ほかのデータは「k.保存名」ごとに1件として送る。新しく保存した方が勝つ。 */
-const SYNC_API='https://task-app-nine-liard.vercel.app/api/nippo_sync';
-const SYNC_KEYS=['teiki_cfg','teiki_cf','shin_tasks','shin_days','shin_recent','teiki_rt','teiki_rtlog','teiki_plan','teiki_shift','teiki_staff','teiki_recur','teiki_once','teiki_reji','teiki_plan_rule','teiki_plan_none'];
+const SYNC_API='https://task-app-nine-liard.vercel.app/api/teiki_sync';
+const SYNC_KEYS=['teiki_dash','teiki_cfg','teiki_cf','shin_tasks','shin_days','shin_recent','teiki_rt','teiki_rtlog','teiki_plan','teiki_shift','teiki_staff','teiki_recur','teiki_once','teiki_reji','teiki_plan_rule','teiki_plan_none'];
 let syApplying=false,syTimer=null,syBusy=false,sySnap=null,syAllTimer=null,syMsg='';
-const syKey=()=>ls.get('nippo_sqkey','');
+const syKey=()=>ls.get('teiki_sync_key','');
 function lsRaw(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 // 変わった項目と、その時刻（ms）を覚えておく
 function syMark(e){const u=ls.get('teiki_sync_u',{});u[e]=Date.now();lsRaw('teiki_sync_u',u);const q=ls.get('teiki_sync_dirty',[]);if(!q.includes(e)){q.push(e);lsRaw('teiki_sync_dirty',q)}sySoon()}
@@ -554,7 +632,7 @@ function sySoon(){clearTimeout(syTimer);syTimer=setTimeout(syncNow,2000)}
 function syVal(e){const u=ls.get('teiki_sync_u',{})[e]||Date.now();
   if(e.startsWith('k.'))return {_u:u,v:ls.get(e.slice(2),null)};
   const a=ls.get('teiki_all',{});return a[e]?Object.assign({},a[e],{_u:u}):{date:e,_del:true,_u:u}}
-async function syPost(body){const r=await fetch(SYNC_API,{method:'POST',headers:{'Content-Type':'application/json','X-App-Token':syKey()},body:JSON.stringify(Object.assign({store:'teiki'},body))});
+async function syPost(body){const r=await fetch(SYNC_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({key:syKey()},body))});
   const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw new Error(j.error||('エラー '+r.status));return j}
 // サーバーから来た分を入れる（この端末の方が新しいものはそのまま）
 function syApply(entries){const u=ls.get('teiki_sync_u',{}),dirty=new Set(ls.get('teiki_sync_dirty',[]));let changed=false;syApplying=true;
@@ -566,7 +644,7 @@ function syApply(entries){const u=ls.get('teiki_sync_u',{}),dirty=new Set(ls.get
     if(aCh){_lsSet('teiki_all',a);CACHE=null;sySnap=snapAll()}
     lsRaw('teiki_sync_u',u);lsRaw('teiki_sync_dirty',[...dirty])}finally{syApplying=false}
   return changed}
-async function syncNow(){if(!syKey()||syBusy)return;syBusy=true;
+async function syncNow(){if(syKey().length<8||syBusy)return;syBusy=true;
   try{let changed=false;
     // はじめての同期：先にサーバーの分を入れてから、この端末にしかないものを送る
     if(!ls.get('teiki_sync_init',false)){const j=await syPost({op:'pull',since:0});changed=syApply(j.reports)||changed;const have=new Set(Object.keys(j.reports||{}));
@@ -585,7 +663,7 @@ function syRefresh(){T=ls.get('shin_tasks',[]);TD=ls.get('shin_days',{});syRende
 function syRender(){const ae=document.activeElement;if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&ae.id!=='syKey'){setTimeout(syRender,3000);return}
   const a=allReports();if(a[R.date])R=JSON.parse(JSON.stringify(a[R.date]));go(page)}
 function syShow(){$('syKey').value=syKey();const st=$('syState');st.className='hint'+(/⚠/.test(syMsg)?' warn':'');
-  st.textContent=!syKey()?'合言葉を入れると同期が始まります（今はこの端末だけに保存しています）':syMsg||'同期待ち…'}
+  st.textContent=!syKey()?'合言葉を入れると同期が始まります（今はこの端末だけに保存しています）':syKey().length<8?'⚠ 合言葉は8文字以上にしてください':syMsg||'同期待ち…';if(/⚠/.test(st.textContent))st.className='hint warn'}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=v=>{const n=+String(v==null?'':v).replace(/[,，円\s]/g,'').replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248));return isFinite(n)?n:0};
 const fmt=n=>(n<0?'−':'')+Math.abs(Math.round(n)).toLocaleString('ja-JP');
@@ -827,6 +905,7 @@ function check(){
 let page='form',lastMain='form';
 const TABS=['form','task','cf','plan'];
 function go(p){
+  if(p==='kg'){go('plan');setTimeout(()=>$('p-kg').scrollIntoView({block:'start'}),50);return}
   page=p;if(TABS.includes(p))lastMain=p;
   ['form','prev','cf','task','tsend','hist','set','plan','reji'].forEach(x=>$('p-'+x).style.display=x===p?'block':'none');
   $('bar').style.display=(p==='form'||p==='prev')?'flex':'none';
@@ -840,7 +919,7 @@ function go(p){
   if(p==='hist'){renderHist();renderTHist()}
   if(p==='set')renderSettings();
   if(p==='cf')renderCf();
-  if(p==='plan')renderPlan();
+  if(p==='plan'){renderPlan();kgRefresh()}
   if(p==='form'){renderAll();rjLink()}
   if(p==='reji')renderReji();
   scrollTo(0,0);
@@ -1271,11 +1350,12 @@ function plDates(k){const t=new Date();if(k==='m1'){const y=t.getFullYear(),m=t.
 // 自分の予定とお店のシフトを1つのカレンダーで見る（シフトは写真を読み取った文章を貼るだけなので、別の画面にしない）
 function renderPlan(){
   if(plDay===null)plDay=todayStr();
-  $('plHint').textContent='日にちを押すと、下にその日の予定とお店のシフトが開きます。入れた予定は、前の日の資金報告の「明日の予定」に自動で入ります。';
+  $('plHint').textContent='日にちを押すと、下にその日の予定とお店のシフトが開きます。入れた予定は、前の日の資金報告の「明日の予定」に自動で入ります。¥はお金の期日（登録は下の「お金の期日を登録」）です。';
   renderMyCal();renderStaff();
 }
 // カレンダーの1マス：お店のシフト（ピンク）と予定（紫）
 function plCell(ds,dayNum,l,sh,src,hol){const items=[];
+  (typeof KG!=='undefined'?KG:[]).filter(x=>!x.done&&x.date===ds).forEach(x=>items.push(`<span class="e kgc" style="border-color:var(--c-pay)">¥ ${esc(x.name)}</span>`));
   if(sh.length)items.push(`<span class="e" style="border-color:var(--c-sh)">${esc(shSum(sh))}</span>`);
   l.forEach(x=>items.push(`<span class="e${src==='rule'?' rl':''}" style="border-color:var(--c-sc)">${x.s?tm(x.s)+' ':''}${esc((x.t||'').trim())}</span>`));
   return `<span class="n">${dayNum}${hol?'<small class="hol">祝</small>':''}</span>${items.slice(0,3).join('')}${items.length>3?`<span class="more">+${items.length-3}</span>`:''}`}
@@ -1327,6 +1407,8 @@ function renderMyCal(){const now=new Date(),t=todayStr();if(!plYM)plYM=[now.getF
       names.forEach(n=>{const b=document.createElement('button'),inn=sl.some(x=>x.n===n);b.className='chip'+(inn?' on':'');b.textContent=n;
         b.onclick=()=>{const k=sl.findIndex(x=>x.n===n);if(k>=0)sl.splice(k,1);else sl.push({n});sl.sort((x,y)=>names.indexOf(x.n)-names.indexOf(y.n));shPut(sa);renderPlan()};ch.appendChild(b)});
       blk.appendChild(ch)}
+    const kd=KG.filter(x=>!x.done&&x.date===d);if(kd.length){const c3=document.createElement('div');c3.className='chl';c3.style.marginTop='14px';c3.textContent='お金の期日';blk.appendChild(c3);
+      kd.forEach(x=>{const r=document.createElement('button');r.className='up-i';r.style.cssText='width:100%;text-align:left;font-size:14px';r.innerHTML=`<span class="k">${esc(x.name)} <small style="color:var(--muted)">${esc(KG_KIND[x.kind]?.name||'')}</small></span>${x.amount!=null?`<b>${fmt(x.amount)}円</b>`:''}`;r.onclick=()=>kgEditItem(x.id);blk.appendChild(r)})}
     const c2=document.createElement('div');c2.className='chl';c2.style.marginTop='14px';c2.textContent='自分の予定';blk.appendChild(c2)}
   const a=plGet(),ep=effPlan(d,rs,a),l=a[d]=ep.src==='me'?a[d]:ep.l.map(x=>({...x}));
   // 保存のたびに、定期の予定がある日を空にしたら「この日はなし」として覚える
@@ -1372,13 +1454,13 @@ function shParse(text){const out=[],bad=[],t=new Date();
         if(tm2&&tm2[1].trim())ppl.push({n:tm2[1].trim(),s:hm(tm2[2]),e:hm(tm2[3])});else if(!/\d/.test(x))ppl.push({n:x,s:'',e:''});else bad.push(raw)});
     out.push({date,ppl})});
   const by={};out.forEach(r=>by[r.date]=r);return {days:Object.values(by).sort((a,b)=>a.date.localeCompare(b.date)),bad}}
-let SHP=null;
+let SHP=null,SH_UNSURE=new Set();
 function renderShPrev(){const box=$('shPrev');box.innerHTML='';if(!SHP)return;const {days,bad}=SHP,cur=shGet(),st=staff();
   if(!days.length){box.innerHTML='<div class="hint warn">日付の行が見つかりませんでした</div>';return}
   const newN=[...new Set(days.flatMap(d=>d.ppl.map(x=>x.n)))].filter(n=>!st.includes(n));
   let h=`<div class="ln-h"><span>${days.length}日分（${md(days[0].date)}〜${md(days[days.length-1].date)}）</span></div>`;
   days.forEach(d=>{const dt=new Date(d.date+'T00:00'),had=(cur[d.date]||[]).length;
-    h+=`<div class="ln-i"><b>${md(d.date)}（${WD[dt.getDay()]}）</b>${had?' <small style="display:inline">今のシフトと入れ替えます</small>':''}<small>${esc(d.ppl.length?shSum(d.ppl):'出る人なし')}</small></div>`});
+    h+=`<div class="ln-i"${SH_UNSURE.has(d.date)?' style="background:#fff4e5;border-radius:8px;padding-left:6px"':''}><b>${md(d.date)}（${WD[dt.getDay()]}）</b>${SH_UNSURE.has(d.date)?' <small style="display:inline;color:#b45309;font-weight:700">⚠要確認</small>':''}${had?' <small style="display:inline">今のシフトと入れ替えます</small>':''}<small>${esc(d.ppl.length?shSum(d.ppl):'出る人なし')}</small></div>`});
   if(newN.length)h+=`<div class="hint">スタッフに新しく追加します：${esc(newN.join('、'))}</div>`;
   if(bad.length)h+=`<div class="hint warn">読めなかった行：${esc(bad.join(' ／ '))}</div>`;
   box.innerHTML=h;const b=document.createElement('button');b.className='commit2 b3';b.style.cssText='width:100%;margin-top:12px';b.textContent=`${days.length}日分を登録する`;
@@ -1391,6 +1473,25 @@ function renderShPrev(){const box=$('shPrev');box.innerHTML='';if(!SHP)return;co
   box.appendChild(b)}
 $('shPasteTog').onclick=()=>{const b=$('shPasteBody');b.style.display=b.style.display==='none'?'':'none'};
 $('shRead').onclick=()=>{SHP=shParse($('shText').value);renderShPrev()};
+$('shText').addEventListener('input',()=>SH_UNSURE.clear());
+// 写真からシフトを読む：端末の中で縮めてからサーバー（AI）に送り、「11/5 かな、江夏」の形の文章にして上の欄に入れる
+const SH_API='https://task-app-nine-liard.vercel.app/api/shift_read';
+function shShrink(file){return new Promise((ok,ng)=>{const url=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{const M=2000,k=Math.min(1,M/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);
+    const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);ok(c.toDataURL('image/jpeg',0.85).split(',')[1])};
+  im.onerror=()=>{URL.revokeObjectURL(url);ng(new Error('写真を開けませんでした'))};im.src=url})}
+$('shPhotoBtn').onclick=()=>{if(syKey().length<8){toast('先に「設定」で同期の合言葉を決めてください');return}$('shPhoto').click()};
+$('shPhoto').onchange=async e=>{const files=[...e.target.files];e.target.value='';if(!files.length)return;
+  const st=$('shPhotoSt'),btn=$('shPhotoBtn'),lines=[],errs=[];btn.disabled=true;SH_UNSURE=new Set();
+  for(let i=0;i<files.length;i++){st.className='hint';st.textContent=`読み取り中…（${i+1}/${files.length}枚）20秒ほどかかります`;
+    try{const image=await shShrink(files[i]);
+      const r=await fetch(SH_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:syKey(),image,mime:'image/jpeg'})});
+      const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw new Error(j.error||('エラー '+r.status));
+      j.days.forEach(d=>{if(d.unsure)SH_UNSURE.add(d.date)});j.days.forEach(d=>lines.push(`${+d.date.slice(5,7)}/${+d.date.slice(8,10)} ${d.labels.length?d.labels.join('、'):'なし'}`))}
+    catch(err){errs.push((files.length>1?`${i+1}枚目：`:'')+err.message)}}
+  btn.disabled=false;
+  if(lines.length){$('shText').value=lines.join('\n');SHP=shParse($('shText').value);renderShPrev();$('shPrev').scrollIntoView({behavior:'smooth',block:'nearest'})}
+  st.className='hint'+(errs.length||SH_UNSURE.size?' warn':'');st.textContent=(lines.length?`${lines.length}日分を読み取りました。`+(SH_UNSURE.size?`⚠ ${[...SH_UNSURE].sort().map(md).join('・')} は読み取りが2回で食い違ったので、表と見比べてください。`:'下で表と見比べて「登録する」を押してください。'):'')+(errs.length?(lines.length?'　':'')+errs.join(' ／ '):'')};
 /* ---------- レジ金（使ったとき・戻したときだけ記録） ---------- */
 // teiki_reji：{base:30000, log:[{id,d,type:'use'|'back',v,k}]}
 const rjGet=()=>Object.assign({base:30000,log:[]},ls.get('teiki_reji',{})),rjPut=o=>ls.set('teiki_reji',o);
@@ -1734,10 +1835,90 @@ $('btnNew').onclick=()=>{load(allReports()[todayStr()]||blank(todayStr()));go(TA
 function load(o){R=JSON.parse(JSON.stringify(o));save();if(page==='form')renderAll()}
 
 load(allReports()[todayStr()]||blank(todayStr()));
-go(TABS.includes(location.hash.slice(1))?location.hash.slice(1):'form');renderTabDot();
-$('syKey').addEventListener('change',()=>{lsRaw('nippo_sqkey',$('syKey').value.trim());syMsg='';syShow();syncNow()});
+/* ---------- 期日（請求書・支払い・契約更新・税金）。サーバーに置き、前日と当日の朝9時に通知する ---------- */
+const KG_API='https://task-app-nine-liard.vercel.app/api/due';
+const KG_KINDS=[{id:'invoice',name:'請求書の発行',date:'発行日'},{id:'pay',name:'支払い',date:'支払い期日'},{id:'renew',name:'契約の更新',date:'更新日'},{id:'tax',name:'税金の納付',date:'納付期限'}];
+const KG_KIND=Object.fromEntries(KG_KINDS.map(k=>[k.id,k]));
+let KG=ls.get('kigen_cache',[]),kgSubs=null,kgKind='pay',kgEdit=null,kgShowDone=false,kgReg=null,kgMySub=null;
+const kgDays=s=>Math.round((new Date(s+'T00:00')-new Date(dstr(new Date())+'T00:00'))/864e5);
+const kgMd=s=>md(s)+'('+WD[new Date(s+'T00:00').getDay()]+')';
+async function kgCall(op,extra){
+  const r=await fetch(KG_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,key:syKey(),...extra})});
+  let j={};try{j=await r.json()}catch(e){}
+  if(!r.ok)throw new Error(j.error||('通信エラー '+r.status));
+  if(j.items){KG=j.items;lsRaw('kigen_cache',KG);lsRaw('kigen_at',Date.now())}
+  if(typeof j.subs==='number')kgSubs=j.subs;
+  return j}
+function kgKinds(){$('kgKinds').innerHTML=KG_KINDS.map(k=>`<button data-kk="${k.id}" class="${k.id===kgKind?'on':''}" style="--kc:var(--k-${k.id})">${k.name.replace('の','の<br>')}</button>`).join('');$('kgDateL').textContent=KG_KIND[kgKind].date}
+$('kgKinds').onclick=e=>{const b=e.target.closest('[data-kk]');if(b){kgKind=b.dataset.kk;kgKinds()}};
+function kgReset(){kgEdit=null;$('kgName').value=$('kgAmt').value=$('kgDate').value='';$('kgFormTitle').textContent='お金の期日を登録';$('kgSave').textContent='登録する';$('kgCancel').hidden=$('kgDel').hidden=$('kgErr').hidden=true;kgKinds()}
+function kgErr(m){$('kgErr').textContent=m;$('kgErr').hidden=false}
+function kgEditItem(id){const it=KG.find(x=>x.id===id);if(!it)return;kgEdit=id;kgKind=it.kind;kgKinds();$('kgName').value=it.name;$('kgAmt').value=it.amount??'';$('kgDate').value=it.date;
+  $('kgFormTitle').textContent='期日を直す';$('kgSave').textContent='保存する';$('kgCancel').hidden=$('kgDel').hidden=false;$('kgErr').hidden=true;$('kgForm').scrollIntoView({behavior:'smooth',block:'start'})}
+$('kgCancel').onclick=kgReset;
+$('kgDel').onclick=async()=>{if(!kgEdit||!confirm('この期日を削除しますか？'))return;try{await kgCall('delete',{id:kgEdit});kgReset();kgRender();toast('削除しました')}catch(e){kgErr(e.message)}};
+$('kgSave').onclick=async()=>{
+  const name=$('kgName').value.trim(),amt=$('kgAmt').value.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/[,，円\s]/g,''),date=$('kgDate').value;
+  if(!name)return kgErr('名前を入れてください');if(amt&&!/^-?\d+$/.test(amt))return kgErr('金額は数字で入れてください');if(!date)return kgErr('日付を選んでください');
+  if(syKey().length<8)return kgErr('先に「設定」で同期の合言葉を決めてください（期日はその合言葉で保存します）');
+  $('kgSave').disabled=true;try{await kgCall('save',{id:kgEdit,item:{kind:kgKind,name,amount:amt,date}});toast(kgEdit?'保存しました':'登録しました');kgReset();kgRender()}
+  catch(e){kgErr(e.message)}finally{$('kgSave').disabled=false}};
+function kgWhen(n){return n<0?`${-n}日過ぎ`:n===0?'今日':n===1?'明日':`あと${n}日`}
+function kgRow(it,done){const n=kgDays(it.date),c=done?'':n<0?'over':n<=7?'soon':'';
+  return `<div class="kg-it ${c}"><div class="when"><b>${kgMd(it.date)}</b><small>${done?'済み':kgWhen(n)}</small></div>
+    <button class="body" data-kedit="${esc(it.id)}"><div class="nm">${esc(it.name)}</div><div class="mt"><span class="kg-tag" style="--kc:var(--k-${it.kind})">${esc(KG_KIND[it.kind]?.name||'')}</span>${it.amount!=null?`<span class="kg-amt">${fmt(it.amount)}円</span>`:''}</div></button>
+    ${done?`<button class="kg-mini" data-kundo="${esc(it.id)}">戻す</button><button class="kg-mini del" data-kdel="${esc(it.id)}">削除</button>`:`<button class="kg-done" data-kdone="${esc(it.id)}">済み</button>`}</div>`}
+function kgRender(){if(page==='plan'&&kgRender.ready)renderMyCal();kgRender.ready=true;
+  const open=KG.filter(x=>!x.done).sort((a,b)=>a.date.localeCompare(b.date)||a.name.localeCompare(b.name,'ja')),done=KG.filter(x=>x.done).sort((a,b)=>b.date.localeCompare(a.date));
+  $('kgList').innerHTML=open.length?open.map(x=>kgRow(x,false)).join(''):`<div class="kg-empty">${syKey().length<8?'「設定」で同期の合言葉を決めると使えます':'登録された期日はありません'}</div>`;
+  $('kgDoneCard').hidden=!done.length;$('kgDoneToggle').textContent=(kgShowDone?'▲ 済みを隠す':'▼ 済みを表示')+`（${done.length}）`;
+  $('kgDoneList').hidden=!kgShowDone;$('kgDoneList').innerHTML=done.map(x=>kgRow(x,true)).join('');
+  const at=ls.get('kigen_at',0);$('kgAt').textContent=at?new Date(at).toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'})+' 更新':'';
+  kgNotice();kgDot()}
+function kgDot(){const b=document.querySelector('[data-tab=plan]');if(!b)return;let dot=b.querySelector('.dot');const ns=KG.filter(x=>!x.done).map(x=>kgDays(x.date));
+  const cls=ns.some(n=>n<=1)?'dot':ns.some(n=>n<=7)?'dot soon':'';if(!cls){dot&&dot.remove();return}
+  if(!dot){dot=document.createElement('i');b.appendChild(dot)}dot.className=cls}
+$('kgDoneToggle').onclick=()=>{kgShowDone=!kgShowDone;kgRender()};
+$('p-kg').addEventListener('click',async e=>{const b=e.target.closest('[data-kdone],[data-kundo],[data-kdel],[data-kedit]');if(!b)return;
+  if(b.dataset.kedit)return kgEditItem(b.dataset.kedit);
+  const id=b.dataset.kdone||b.dataset.kundo||b.dataset.kdel,op=b.dataset.kdone?'done':b.dataset.kundo?'undo':'delete';
+  if(op==='delete'&&!confirm('完全に削除しますか？'))return;
+  b.disabled=true;try{await kgCall(op,{id});kgRender();toast(op==='done'?'済みにしました':op==='undo'?'一覧に戻しました':'削除しました')}catch(err){b.disabled=false;toast(err.message)}});
+// 通知（Web Push）。iPhoneはホーム画面に追加したときだけ使える
+const kgIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const kgStandalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const kgPushOK='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+function kgState(){if(!kgPushOK)return kgIOS&&!kgStandalone?'needhome':'unsupported';if(Notification.permission==='denied')return 'denied';return kgMySub?'on':'off'}
+function kgNotice(){const s=kgState();let h='';
+  if(s==='needhome')h=`<div class="kg-note warn"><b>通知を受け取るには、このアプリをホーム画面に追加してください</b>Safariの共有ボタン（□↑）→「ホーム画面に追加」→ ホーム画面の「定期報告」から開いて、通知をオンにします。</div>`;
+  else if(s==='off')h=`<div class="kg-note"><b>期日の前日と当日の朝9時に通知します</b>アプリを閉じていても届きます。<button class="kg-btn" id="kgNotifOn">この端末で通知をオンにする</button></div>`;
+  else if(s==='denied')h=`<div class="kg-note warn"><b>通知が許可されていません</b>端末の設定 → 通知 →「定期報告」で許可してください。</div>`;
+  else if(s==='unsupported')h=`<div class="kg-note warn"><b>このブラウザは通知に対応していません</b>iPhoneは iOS 16.4 以降で、ホーム画面に追加すると使えます。</div>`;
+  $('kgNotice').innerHTML=h;const b=$('kgNotifOn');if(b)b.onclick=kgEnable;
+  $('kgNotifState').textContent='この端末：'+{on:'オン',off:'オフ',denied:'許可されていません',needhome:'ホーム画面から開いてください',unsupported:'未対応'}[s]+(kgSubs==null?'':`／通知が届く端末：${kgSubs}台`);
+  $('kgNotifOff').hidden=s!=='on'}
+const kgB64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');const r=atob(s+'='.repeat((4-s.length%4)%4));return Uint8Array.from(r,c=>c.charCodeAt(0))};
+async function kgEnable(){
+  if(syKey().length<8)return toast('先に「設定」で同期の合言葉を決めてください');
+  try{const p=await Notification.requestPermission();if(p!=='granted'){kgNotice();return toast('通知が許可されませんでした')}
+    kgReg=kgReg||await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;
+    const {key}=await kgCall('vapid'),want=kgB64(key);let sub=await kgReg.pushManager.getSubscription();
+    if(sub&&sub.options&&sub.options.applicationServerKey){const cur=new Uint8Array(sub.options.applicationServerKey);if(cur.length!==want.length||cur.some((v,i)=>v!==want[i])){await sub.unsubscribe();sub=null}}
+    sub=sub||await kgReg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:want});
+    const ua=navigator.userAgent,label=/iPhone/.test(ua)?'iPhone':kgIOS?'iPad':/Android/.test(ua)?'Android':'パソコン';
+    await kgCall('subscribe',{sub:sub.toJSON(),label});kgMySub=sub;kgNotice();toast('通知をオンにしました')}
+  catch(e){toast('通知をオンにできませんでした：'+e.message)}}
+$('kgNotifOff').onclick=async()=>{if(!kgMySub)return;try{await kgCall('unsubscribe',{endpoint:kgMySub.endpoint});await kgMySub.unsubscribe();kgMySub=null;kgNotice();toast('この端末への通知をやめました')}catch(e){toast(e.message)}};
+$('kgTest').onclick=async()=>{if(syKey().length<8)return toast('先に「設定」で同期の合言葉を決めてください');try{const j=await kgCall('test');toast(j.sent?`テスト通知を送りました（${j.sent}件）`:'通知が届く端末がありません。先に通知をオンにしてください')}catch(e){toast(e.message)}};
+async function kgRefresh(){kgRender();if(syKey().length<8)return;try{await kgCall('list')}catch(e){toast('期日：'+e.message)}kgRender();if(page==='plan')renderMyCal()}
+(async()=>{if('serviceWorker' in navigator){try{kgReg=await navigator.serviceWorker.register('sw.js');kgMySub=await kgReg.pushManager?.getSubscription()}catch(e){}}kgKinds();kgRefresh()})();
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.go==='kg')go('kg')});
+go(location.hash==='#kg'?'kg':TABS.includes(location.hash.slice(1))?location.hash.slice(1):'form');renderTabDot();
+// 合言葉を変えたら、新しい保存場所とはじめての同期をやり直す
+$('syKey').addEventListener('change',()=>{const v=$('syKey').value.trim();if(v===syKey())return;lsRaw('teiki_sync_key',v);lsRaw('teiki_sync_init',false);lsRaw('teiki_sync_pull',0);lsRaw('teiki_sync_u',{});lsRaw('teiki_sync_dirty',[]);syMsg='';syShow();syncNow()});
 $('syKeyShow').onclick=()=>{const i=$('syKey');i.type=i.type==='password'?'text':'password';$('syKeyShow').textContent=i.type==='password'?'表示':'隠す'};
-$('syNow').onclick=()=>{if(!syKey()){toast('合言葉を入れてください');return}syMsg='同期中…';syShow();syncNow()};
+$('syNow').onclick=()=>{if(syKey().length<8){toast('合言葉（8文字以上）を入れてください');return}syMsg='同期中…';syShow();syncNow()};
+
 syncNow();setInterval(()=>{if(!document.hidden)syncNow()},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncNow()});
 </script>

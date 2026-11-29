@@ -5,8 +5,8 @@
 nippo.html を直したら、これを実行し直すと nippo-air.html / nippo-usen.html にも反映される。
 置き換える場所が見つからないとエラーで止まる（nippo.html 側の書き方が変わったときは、ここを合わせる）。
 
-- nippo-air.html  … Airレジの店。「Airレジ更新」を押すと、サーバーがAirレジの管理画面（取引履歴）から会計を取ってくる
-- nippo-usen.html … USENレジの店。サーバーがUSENレジの管理画面（伝票明細）から会計を取ってくる。
+- nippo-air.html  … Airレジの店（ハンバーグ日和）。LINEは hamburg-biyori-bot から送る。「Airレジ更新」を押すと、サーバーがAirレジの管理画面（取引履歴）から会計を取ってくる
+- nippo-usen.html … USENレジの店（六本木）。サーバーがUSENレジの管理画面（伝票明細）から会計を取ってくる。
                     つながらないときは、伝票明細のPDF・汎用検索のCSVも読み込める
 どちらも、ブラウザの保存場所・サーバーの同期の保存場所を今の店と分け、
 LINEは勤怠Bot（今の店のグループに投稿する）ではなく共有メニューで送る。
@@ -29,7 +29,7 @@ class Doc:
         self.s = self.s.replace(old, new)
 
 
-def common(d, ls_prefix, sync_store, title, reg_name):
+def common(d, ls_prefix, sync_store, title, reg_name, bot_url=None):
     """どの店にも共通の変更。"""
     d.s = d.s.replace("'nippo_", f"'{ls_prefix}_")  # 同じサイト上の今の店のアプリと、端末内の保存場所を分ける
     # 在庫の「今の在庫表の品目を入れる」は今の店(鰻)の品目なので、ほかの店では出さない
@@ -55,6 +55,7 @@ def common(d, ls_prefix, sync_store, title, reg_name):
 ['sales','cum'].forEach(f=>$(f).addEventListener('input',()=>{if(R.regChecked){R.regChecked=false;$('regChk').checked=false;save()}}));
 $('cumBase').addEventListener('input',""")
     d.rep("function renderSales(){", "function renderSales(){\n  $('regChk').checked=!!R.regChecked;")
+    d.rep("`Squareの${+R.date.slice(5,7)}/1〜", "`"+reg_name+"の${+R.date.slice(5,7)}/1〜")
     # 設定：Squareの説明を外す（合言葉はスマホ同期にだけ使う）
     d.rep("<h2>Square連携・スマホ同期</h2>", "<h2>スマホ同期</h2>")
     d.rep("""<div class="hint">入れると、本日売上と会計ごとの注文がSquareから自動で入ります。<br>スマホでも""", """<div class="hint">スマホでも""")
@@ -63,14 +64,19 @@ $('cumBase').addEventListener('input',""")
           f"var SYNC_API='https://task-app-nine-liard.vercel.app/api/nippo_sync',SYNC_STORE='{sync_store}'; // 今の店（鰻）と別の場所に保存する")
     d.rep("body:JSON.stringify(body)});\n  const j=await res.json().catch(()=>({}));",
           "body:JSON.stringify(Object.assign({store:SYNC_STORE},body))});\n  const j=await res.json().catch(()=>({}));")
-    # LINE：勤怠Botは今の店のグループに投稿するので使わない
-    d.rep("  if(!key){shareSend(t);return}",
-          "  shareSend(t);return; // この店では勤怠Botを使わない（今の店のグループに投稿されるため）。共有メニュー・コピーで送る\n  if(!key){shareSend(t);return}")
+    # LINE：その店の勤怠Botがあれば、そのBotからその店のスタッフのグループに投稿する。
+    # 無ければ共有メニュー（今の店の勤怠Botは、今の店のグループに投稿してしまうので使わない）
+    if bot_url:
+        d.rep("const SEND_API='https://line-kintai-vercel.vercel.app/api/nippo_post';",
+              f"const SEND_API='{bot_url}/api/nippo_post'; // この店の勤怠Bot（この店のスタッフのグループに投稿する）")
+    else:
+        d.rep("  if(!key){shareSend(t);return}",
+              "  shareSend(t);return; // この店では勤怠Botを使わない（今の店のグループに投稿されるため）。共有メニュー・コピーで送る\n  if(!key){shareSend(t);return}")
 
 
 def make_air(src):
     d = Doc(src)
-    common(d, 'nippoair', 'air', 'Airレジ店', 'Airレジ')
+    common(d, 'nippoair', 'air', 'ハンバーグ日和', 'Airレジ', bot_url='https://hamburg-biyori-bot.vercel.app')
     # 会計と売上は、「Airレジ更新」を押すと、サーバー（/api/nippo_air_sales）がAirレジの管理画面（取引履歴）から取ってくる。
     # （公式の「データ連携API」の審査が通ったら、そちらに切り替える）。規約への配慮で、押したときだけ読みに行く
     d.rep("const API='https://task-app-nine-liard.vercel.app/api/nippo_sales';",
@@ -101,6 +107,44 @@ def make_air(src):
           '<h2>実績<span class="sub">最後の確認用。売上はAirレジから自動で入ります</span></h2>')
     d.rep("<h2>スマホ同期</h2>", "<h2>Airレジ連携・スマホ同期</h2>")
     d.rep('<div class="hint">スマホでも', '<div class="hint">入れると、会計と本日売上がAirレジ（取引履歴）から入ります（「Airレジ更新」を押したとき）。<br>スマホでも')
+    # 来店経緯のボタン：この店の過去の日報（LINE、2026/10〜11）に書かれた来店経緯を数えて、多かった順。
+    # 看板113組・グーグル27・ご近所/近くで働く方15・インフルエンサー10・通りすがり9・BA7・インスタ5・スレッズ3・チラシ3・紹介2
+    # （「聞けなかった」は最後に自動で付く）
+    d.rep("const SRC_BASE=['リピーター','インスタ','スレッズ','X','看板','グーグル','チラシ','紹介','インフルエンサー','出前','声かけ','通りがかり'];",
+          "const SRC_BASE=['看板','グーグル','リピーター','インフルエンサー','通りすがり','BA','インスタ','スレッズ','チラシ','紹介'];")  # ご近所はオーナーの判断で外した（2026-11-29）
+    # 申し送りのよく使う言葉：この店の過去の日報に多かった話題（炊飯・お断り・Uber・売り切れ・満席・インフルエンサー・人通り・雨）
+    i0 = d.s.index('const KW_HAND=[')
+    i1 = d.s.index('];', i0) + 2
+    d.s = d.s[:i0] + """const KW_HAND=[
+  ['人通り多い','人通りが多かったです。'],['人通り少ない','人通りが少なかったです。'],['雨','雨で人通りが少なかったです。'],
+  ['12:30〜13:00に集中','12:30〜13:00頃に来店が集中しました。'],['途切れず来店','開店から途切れることなくご来店いただきました。'],
+  ['満席','満席の時間帯がありました。'],['お断りあり','◯組お断りしました。'],['綺麗に売り切れ','お断りなく綺麗に売り切れました。'],
+  ['400gが売り切れ','400gが売り切れました。'],['ご飯が足りない','ご飯が足りなくなりました。'],['ご飯の追い炊き','ご飯の追い炊きが必要でした。'],
+  ['Uberの注文','Uberの注文がありました。'],['お弁当の問い合わせ','お弁当の問い合わせがありました。'],['インフルエンサー来店','インフルエンサーの方がご来店されました。'],
+  ['インバウンド来店','インバウンドのお客様がご来店されました。'],['オペレーションの課題','オペレーションで課題がありました：'],['備品切れ','◯◯がもうないです。'],
+];""" + d.s[i1:]
+    # スタッフの名前（勤怠記録アプリに登録されている人。同期でも配る）
+    d.rep("const NAMES_DEFAULT=['江夏','工藤','上原','都丸'];",
+          "const NAMES_DEFAULT=['江夏','河場','山下（慎）','ユリア','荻野','石川','千葉','氏原','山下（司）','西森'];")
+    d.rep("（鰻と米は今までどおり在庫日報へ）", "")
+    d.rep('placeholder="例：鰻のタレ"', 'placeholder="例：デミグラスソース"')
+    # 端末に元の店（鰻）の名前が保存されていたら、一度だけこの店のスタッフに入れ替える
+    d.rep("(()=>{const q=ls.get('nippoair_names',null);if(q&&q.includes('向井')){",
+          "(()=>{const q=ls.get('nippoair_names',null);if(q&&!ls.get('nippoair_names_fixed',false)&&q.some(n=>['工藤','上原','都丸','向井'].includes(n))){ls.set('nippoair_names',NAMES_DEFAULT)}ls.set('nippoair_names_fixed',true)})();\n"
+          "(()=>{const q=ls.get('nippoair_names',null);if(q&&q.includes('向井')){")
+    # 「どんなお客さん」「反応」のよく使う言葉：この店の過去の日報の書き方から
+    i0 = d.s.index('const KW_REACT=[')
+    i1 = d.s.index('];', i0) + 2
+    d.s = d.s[:i0] + """const KW_REACT=[
+  ['美味しかった','「美味しかった」とのお声。'],['中が柔らかい','「中が柔らかい」とのお声。'],['提供が早い','「ハンバーグが早く出てくる」とのお声。'],
+  ['コンソメが美味しい','「コンソメスープが美味しい」とのお声。'],['満足','満足していただきました。'],['完食','完食していただきました。'],
+  ['また来ます','「また来ます」とのお言葉。'],['口コミを書いてくれた','口コミを書いていただきました。'],['ストーリー投稿','ストーリーでメンションしていただきました。'],
+  ['400gを注文','400gを注文されました。'],['250gを注文','250gを注文されました。'],['お弁当を聞かれた','お弁当について聞かれました。'],
+  ['少し残された','少し残されていました。'],['ご飯を残された','ご飯を残されていました。'],
+  ['ボリュームのご意見','ご意見：価格に対してボリュームが少ない。'],['焼き加減のご意見','ご意見：焼き加減について。'],['英語でご案内','英語メニューでご案内しました。'],
+];""" + d.s[i1:]
+    d.rep("const KW_WHO=['出張の方','観光の方','近隣の会社','近所にお住まい','仕事で神田に来られる方','サラリーマン','カップル','ご夫婦','家族連れ','鰻好きの方','インバウンド','海外の方','久しぶりのご来店','以前から気になっていた'];",
+          "const KW_WHO=['近くで働いている方','ご近所の方','サラリーマン','OL','女性1名','男性1名','女性同士','カップル','ご家族','お子様連れ','年配の方','若い女性','インバウンド','インフルエンサー','看板を見て','久しぶりのご来店'];")
     # ハンバーグの店のメニュー（Airレジに登録してあるメニューから決めたもの）。注文の名前でボタンに振り分ける
     d.rep("const MENU=['特上','上','並','おにぎり','混ぜご飯'];", "const MENU=['150g','250g','400g','弁当','ドリンク'];")
     d.rep("""    if(n.includes('おにぎり'))k='おにぎり';
@@ -111,6 +155,114 @@ def make_air(src):
     else if(/250\\s*g/i.test(n))k='250g';
     else if(/400\\s*g/i.test(n))k='400g';
     else if(/コーヒー|珈琲|ジンジャー|コーラ|ジュース|ビール|ワイン|ドリンク|ティー|茶/.test(n))k='ドリンク';""")
+    # ---- 日報の形：この店のLINEの日報（売上・現金・Uber・組数/客数・お弁当・来店経路・流れ・課題）をもとに ----
+    # 締めの画面：「営業の流れ」と「気づき・課題」を分け、現金・デリバリー（Uber・ロケットナウ）・お子様を入れる。話せた方は使わない
+    d.rep('<div class="card"><h2>申し送り事項</h2><textarea id="handover" placeholder="キーボードのマイク🎤で話して入力もできます"></textarea><div id="handKw"></div></div>',
+          '<div class="card"><h2>営業の流れ<span class="sub">時間帯の混み具合・人通りなど</span></h2><textarea id="flow" placeholder="例：オープン直後から13時半頃まで途切れず来店。12時頃ほぼ満席。"></textarea></div>\n'
+          '  <div class="card"><h2>気づき・課題</h2><textarea id="handover" placeholder="キーボードのマイク🎤で話して入力もできます"></textarea><div id="handKw"></div></div>')
+    d.rep("""      <div><label class="t">話せた方</label><div class="step" data-num="talked"></div></div>
+      <div><label class="t">口コミ依頼できた人数</label><div class="step" data-num="review"></div></div>""",
+          """      <div><label class="t">口コミ依頼できた人数</label><div class="step" data-num="review"></div></div>""")
+    d.rep('<div class="stat"><span>客数（自動）</span><span class="big" id="guestTotal">0人</span></div>',
+          '<div class="row" style="margin-top:10px">\n'
+          '      <div><label class="t">うち現金（円）</label><input type="number" inputmode="numeric" id="cash"><div class="hint">Airレジのレシートから自動</div></div>\n'
+          '      <div><label class="t">お子様（人）</label><div class="step" data-num="kids"></div></div>\n'
+          '    </div>\n'
+          '    <div class="stat"><span>客数（自動）</span><span class="big" id="guestTotal">0人</span></div>')
+    # デリバリー売上は手で入れるので、申し送り・実績の画面の一番上に目立つ枠で置く。空のまま送ろうとしたら確認する
+    d.rep('<button class="sumline" id="btnBackForm">‹ 会計の記録に戻る</button>',
+          '<button class="sumline" id="btnBackForm">‹ 会計の記録に戻る</button>\n'
+          '  <div class="card deliv"><h2>🛵 デリバリー売上<span class="sub">手で入力（自動では入りません）</span></h2>\n'
+          '    <div class="row">\n'
+          '      <div><label class="t">Uber（円）</label><input type="number" inputmode="numeric" id="uber" placeholder="なければ 0"></div>\n'
+          '      <div><label class="t">ロケットナウ（円）</label><input type="number" inputmode="numeric" id="rocket" placeholder="なければ 0"></div>\n'
+          '    </div><div class="hint">それぞれのアプリの管理画面で、今日の売上を見て入れてください。日報には「別途」として載ります</div></div>')
+    d.rep("  .chip.add{", "  .card.deliv{border:2px solid #f59e0b;background:#fffbeb}\n  .chip.add{")
+    d.rep("  const left=SQ&&SQ.date===R.date?unassigned().length:0;",
+          "  if(String(R.uber||'').trim()===''||String(R.rocket||'').trim()===''){\n"
+          "    if(!confirm('Uber・ロケットナウの売上がまだ入っていません。0円として進めますか？\\n（入れる場合は「キャンセル」→ 一番上の「デリバリー売上」に入力）')){go('end');scrollTo({top:0,behavior:'smooth'});return false}}\n"
+          "  const left=SQ&&SQ.date===R.date?unassigned().length:0;")
+    d.rep("const TEXT=['date','who','sales','cum','handover','inbound'];", "const TEXT=['date','who','sales','cum','handover','inbound','flow','cash','uber','rocket'];")
+    # 現金はAirレジのレシートから（「Airレジ更新」を押したとき）
+    d.rep("SQ={total:j.total,count:j.count,month:j.month_total,orders:j.orders||[],at:new Date().toTimeString().slice(0,5),date:R.date};airSave(R.date,SQ);",
+          "SQ={total:j.total,count:j.count,month:j.month_total,orders:j.orders||[],at:new Date().toTimeString().slice(0,5),date:R.date};airSave(R.date,SQ);"
+          "if(j.cash!=null){R.cash=String(j.cash);$('cash').value=R.cash}")
+    # 日報の文面
+    i0 = d.s.index('function reportText(){')
+    i1 = d.s.index('\n}\n', i0) + 3
+    d.s = d.s[:i0] + open(os.path.join(ROOT, 'tools', 'nippo_air_report.js'), encoding='utf-8').read().rstrip() + '\n' + d.s[i1:]
+    # 「どんなお客さん」から、性別・年代のボタンで入れられる言葉は外す
+    d.rep("'近くで働いている方','ご近所の方','サラリーマン','OL','女性1名','男性1名','女性同士','カップル','ご家族','お子様連れ','年配の方','若い女性','インバウンド','インフルエンサー','看板を見て','久しぶりのご来店'",
+          "'近くで働いている方','ご近所の方','サラリーマン','OL','カップル','ご家族','お子様連れ','インバウンド','インフルエンサー','看板を見て','久しぶりのご来店'")
+    d.rep('placeholder="今回のお客さんを書く（例：名古屋からの出張の方々）"', 'placeholder="今回のお客さんを書く（例：近くの会社にお勤めの方々）"')
+    d.s = d.s.replace("placeholder='例：名古屋からの出張の方々'", "placeholder='例：近くの会社にお勤めの方々'")
+    # 文字の欄ぜんぶに🎤（音声入力）を付ける
+    d.rep("  .free{margin-top:8px}", "  .free{margin-top:8px}\n"
+          "  .mic-wrap{position:relative}.mic-wrap>textarea,.mic-wrap>input{padding-right:52px}\n"
+          "  .mic-btn{position:absolute;right:6px;bottom:6px;width:40px;height:40px;border-radius:50%;border:1.5px solid var(--line);background:#fff;font-size:19px;line-height:1}\n"
+          "  .mic-btn.on{background:#fee2e2;border-color:#ef4444;animation:micp 1s infinite}@keyframes micp{50%{transform:scale(1.08)}}\n"
+          "  .mic-live{display:none;margin-top:4px;padding:6px 8px;border-radius:8px;background:#fef2f2;font-size:13px;color:#7f1d1d;line-height:1.5}")
+    d.rep("/* ---------- 画面描画 ---------- */", open(os.path.join(ROOT, 'tools', 'nippo_mic.js'), encoding='utf-8').read() + "\n/* ---------- 画面描画 ---------- */")
+    # お子様ボタン：会計を記録するとき（とカードの編集）に、お子様の人数を押すたびに 0→1→2→3→0 で入れる。
+    # 客数（大人）とは別に数え、日報の「お子様◯名」はこの合計＋締めの画面で足した分
+    d.rep("let qN=1,qTake=false;", "let qN=1,qTake=false,qKids=0;")
+    d.rep("const panelState=()=>({qN,qTake,", "const panelState=()=>({qN,qTake,qKids,")
+    d.rep("function setPanel(x){qN=x.qN;qTake=x.qTake;", "function setPanel(x){qN=x.qN;qTake=x.qTake;qKids=+x.qKids||0;")
+    d.rep("function resetPanel(){qN=1;qTake=false;", "function resetPanel(){qN=1;qTake=false;qKids=0;")
+    # 記録パネル：「男性・女性」の並びの最後に「お子様」を置く（押した後も消えないよう、性別ボタンを描き直すたびに付け足す）
+    d.rep("function toggleChips(el,list,sel,limit){", "function toggleChips(el,list,sel,limit,extra){")
+    d.rep("toggleChips(el,list,sel,limit)};el.appendChild(b)});", "toggleChips(el,list,sel,limit,extra)};el.appendChild(b)});\n  if(extra)extra(el);")
+    d.rep("toggleChips($('sexRow'),SEXES,qSex,()=>qN);",
+          "toggleChips($('sexRow'),SEXES,qSex,()=>qN,el=>{const kb=document.createElement('button');kb.className='chip kid'+(qKids?' on':'');\n"
+          "    kb.textContent=qKids?'👶お子様 '+qKids+'名':'👶お子様';kb.onclick=()=>{qKids=(qKids+1)%4;renderQuick()};el.appendChild(kb)});")
+    d.rep('<div class="q-label">性別・年代（任意・人数分まで選べます）</div>', '<div class="q-label">性別・年代（任意）</div>')
+    d.rep("  .chip.add{", "  .chip.kid{margin-left:14px;position:relative}.chip.kid::before{content:'';position:absolute;left:-9px;top:20%;bottom:20%;border-left:1px solid var(--line)}\n  .chip.add{")
+    # カードの編集：性別の並びの最後にお子様
+    d.rep("b.onclick=()=>{pickLimited(arr,t,+c.n||1);tog(el,list,arr);save()};el.appendChild(b)})};",
+          "b.onclick=()=>{pickLimited(arr,t,+c.n||1);drawSA();save()};el.appendChild(b)})};")
+    d.rep("tog(sr,SEXES,c.sex);tog(ar,AGES,c.age)};",
+          "tog(sr,SEXES,c.sex);tog(ar,AGES,c.age);\n"
+          "    const kb=document.createElement('button');kb.className='chip kid'+(c.kids?' on':'');kb.textContent=c.kids?'👶お子様 '+c.kids+'名':'👶お子様';\n"
+          "    kb.onclick=()=>{c.kids=((+c.kids||0)+1)%4;drawSA();save()};sr.appendChild(kb)};")
+    d.rep("n:qN,takeout:qTake,", "n:qN,takeout:qTake,kids:qKids,")
+    d.rep("  if(!c.srcs)parts.push((+c.n||1)+'名');", "  if(!c.srcs)parts.push((+c.n||1)+'名');\n  if(+c.kids)parts.push('お子様'+c.kids+'名');")
+    d.rep('<label class="t">お子様（人）</label>', '<label class="t">お子様（記録で入れていない分）</label>')
+
+    d.rep("  ki.oninput=()=>{c.comment=ki.value;save()};k.appendChild(ki);", "  ki.oninput=()=>{c.comment=ki.value;save()};k.appendChild(ki);addMic(ki);")
+    d.rep("  li.oninput=()=>{c.label=li.value;save()};l.appendChild(li);", "  li.oninput=()=>{c.label=li.value;save()};l.appendChild(li);addMic(li);")
+    d.rep("load(allReports()[todayStr()]||blank());\ngo(R.started?'form':'start');",
+          "['whoText','reactText','flow','handover','inbound'].forEach(id=>addMic($(id)));\nload(allReports()[todayStr()]||blank());\ngo(R.started?'form':'start');")
+    # 記入者は勤怠（hamburg-biyori-bot の打刻）から：その日に出勤した人を自動で選ぶ。「勤怠から入れる」で入れ直せる
+    d.rep('<div class="q-label" style="margin-top:18px">記入者（複数選べます）<button class="link" id="nameDel">名前を整理</button></div>',
+          '<div class="q-label" style="margin-top:18px">記入者（複数選べます）<button class="link" id="kintaiBtn">勤怠から入れる</button><button class="link" id="nameDel">名前を整理</button></div>\n'
+          '    <div class="hint" id="kintaiHint" style="margin:-4px 0 8px"></div>')
+    d.rep("function renderStart(){renderNames();renderWeather();updBegin()}",
+          """// 勤怠の打刻から、その日に出勤した人を記入者に入れる（名前のボタンは名字。「山下（慎）」のように括弧の字でも見分ける）
+const KINTAI_STAFF_API='https://hamburg-biyori-bot.vercel.app/api/nippo_staff';
+function matchName(full,chip){const f=String(full).replace(/[\\s　]/g,''),base=chip.replace(/[（(].*?[）)]/g,''),hint=(chip.match(/[（(](.*?)[）)]/)||[])[1]||'';
+  return !!base&&f.startsWith(base)&&(!hint||f.slice(base.length).includes(hint))}
+let kintaiAt='';
+async function kintaiWriters(manual){
+  const key=ls.get('nippoair_sqkey','');
+  if(!key){if(manual)toast('設定で合言葉を入れると、勤怠から記入者を入れられます');return}
+  try{
+    const res=await fetch(KINTAI_STAFF_API,{method:'POST',headers:{'Content-Type':'application/json','X-App-Token':key},body:JSON.stringify({date:R.date})});
+    const j=await res.json().catch(()=>({}));if(!res.ok||!j.ok)throw new Error(j.error||res.status);
+    const names=getNames(),picked=[];(j.working||[]).forEach(full=>{const n=names.find(c=>matchName(full,c));if(n&&!picked.includes(n))picked.push(n)});
+    kintaiAt=R.date;$('kintaiHint').textContent=(j.working||[]).length?`勤怠：${j.working.join('・')} が出勤`:'勤怠：まだ誰も出勤していません';
+    if(picked.length&&(manual||!whosOf().length)){setWhos(picked);save();renderNames();updBegin();renderSummary();if(manual)toast('勤怠から記入者を入れました')}
+    else if(manual&&!picked.length)toast('出勤している人が、名前のボタンに見つかりませんでした');
+  }catch(e){if(manual)toast('勤怠を読めませんでした：'+(e.message||e))}
+}
+function renderStart(){renderNames();renderWeather();updBegin();if(kintaiAt!==R.date)kintaiWriters(false)}""")
+    d.rep("$('nameDel').onclick=()=>{nameDel=!nameDel;renderNames()};", "$('nameDel').onclick=()=>{nameDel=!nameDel;renderNames()};\n$('kintaiBtn').onclick=()=>kintaiWriters(true);")
+    # 名前の一覧が空になっていたら（名前を整理で全部消した、など）、この店のスタッフを出す
+    d.rep("const getNames=()=>ls.get('nippoair_names',NAMES_DEFAULT);",
+          "const getNames=()=>{const q=ls.get('nippoair_names',null);return Array.isArray(q)&&q.length?q:NAMES_DEFAULT};")
+    # 勤怠で出勤しているのに名前のボタンが無い人は、ボタンを足してから選ぶ
+    d.rep("const names=getNames(),picked=[];(j.working||[]).forEach(full=>{const n=names.find(c=>matchName(full,c));if(n&&!picked.includes(n))picked.push(n)});",
+          "const names=getNames().slice(),picked=[];let added=false;(j.working||[]).forEach(full=>{let n=names.find(c=>matchName(full,c));"
+          "if(!n){n=String(full).replace(/[\\s　]+/g,'');names.push(n);added=true}if(!picked.includes(n))picked.push(n)});if(added)ls.set('nippoair_names',names);")
     # 会計を選んだら、Airレジの人数を人数に入れる
     d.rep("  qOrd=ord;qOther=other.join('・');\n  if(qSqs.length){qTake=take;",
           "  qOrd=ord;qOther=other.join('・');\n"
@@ -224,7 +376,7 @@ async function importCsv(file){
 
 def make_usen(src):
     d = Doc(src)
-    common(d, 'nippousen', 'usen', 'USENレジ店', 'USENレジ')
+    common(d, 'nippousen', 'usen', '六本木', 'USENレジ')
     # 会計と売上は、「USEN更新」を押すと、サーバー（/api/nippo_usen_sales）がUSENレジの「伝票明細」から取ってくる。
     # つながらないときの予備として、伝票明細のPDF・汎用検索のCSVも読み込める
     d.rep("const API='https://task-app-nine-liard.vercel.app/api/nippo_sales';",
@@ -265,9 +417,39 @@ def make_usen(src):
     d.rep("$('btnSq').onclick=()=>fetchSquare(true);",
           "$('btnSq').onclick=()=>fetchSquare(true);\n$('btnCsv').onclick=()=>$('csvFile').click();\n"
           "$('csvFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importCsv(f)};")
-    # USENレジ店のメニュー名（例「ひつまぶし)特上」）も、特上・上・並に振り分ける
-    d.rep("    else if(n.includes('重'))k=n.includes('特')?'特上':n.includes('並')?'並':'上';",
-          "    else if(/重|ひつまぶし|まぶし|丼|蒲焼/.test(n))k=n.includes('特')?'特上':n.includes('並')?'並':'上';")
+    # 六本木のメニュー（USENレジの伝票 2026/11/26〜27 にあった名前）：「うな重)特上」「ひつまぶし)並」「6600円コース」。
+    # うな重・ひつまぶしは特上・上・並ごとにボタン。「特特上」「国産鰻重」「蒲焼き・白焼き」・一品・ドリンクは「他」として表示だけ
+    d.rep("const MENU=['特上','上','並','おにぎり','混ぜご飯'];",
+          "const MENU=['うな重特上','うな重上','うな重並','ひつまぶし特上','ひつまぶし上','ひつまぶし並','コース'];")
+    d.rep("""    if(n.includes('おにぎり'))k='おにぎり';
+    else if(n.includes('混ぜ'))k='混ぜご飯';
+    else if(n.includes('重'))k=n.includes('特')?'特上':n.includes('並')?'並':'上';""",
+          """    const g=/\\)\\s*(特上|上|並)\\s*$/.exec(n); // 「うな重)特上」の ) のあとが等級
+    if(/コース/.test(n))k='コース';
+    else if(g&&/^うな重/.test(n))k='うな重'+g[1];
+    else if(g&&/^ひつまぶし/.test(n))k='ひつまぶし'+g[1];""")
+    d.rep("// Squareの品名 → 特上/上/並（鰻重だけ数える。それ以外は「他」として表示だけ）",
+          "// USENレジの品名 → うな重・ひつまぶしの特上/上/並、コース（それ以外は「他」として表示だけ）")
+    d.rep("'仕事で神田に来られる方'", "'仕事で六本木に来られる方'")
+    # 最初のページ（会計を記録）の一番上に、その時点の組数・人数・売上を昼・夜・合計で（小さく1行）。
+    # USENレジを読んだ時点の数字（読んでいなければ記録した分）。会計の時刻が16時より前なら昼、16時からは夜
+    d.rep('<div class="hint warn" id="syncBar" style="display:none;margin:-4px 4px 10px"></div>',
+          '<div class="hint warn" id="syncBar" style="display:none;margin:-4px 4px 10px"></div>\n  <div class="now" id="nowStats"></div>')
+    d.rep("  .hint.warn{", "  .now{margin:-6px 4px 8px;font-size:12px;color:#666;white-space:nowrap;overflow-x:auto}.now b{color:#222}.now .link{font-size:12px;margin-left:6px}\n  @media(max-width:480px){.now,.now .link{font-size:10.5px}}\n  .hint.warn{")
+    d.rep("function renderSqBox(){\n", """const NIGHT_FROM='16:00'; // この時刻からの会計は夜
+function renderNow(){const e=$('nowStats');if(!e)return;
+  const u=SQ&&SQ.date===R.date,today=R.date===todayStr();
+  const rows=u?SQ.orders.map(o=>({t:o.time||'',n:+o.guests||0,y:+o.total||0})):R.customers.map(c=>({t:c.time||'',n:+c.n||0,y:null}));
+  const agg=f=>{const r=rows.filter(f);return{g:r.length,n:r.reduce((s,x)=>s+x.n,0),y:u?r.reduce((s,x)=>s+x.y,0):null}};
+  const day=agg(x=>x.t&&x.t<NIGHT_FROM),night=agg(x=>!x.t||x.t>=NIGHT_FROM),all=agg(()=>true);
+  if(!u)all.y=+R.sales||0; // 記録した分のときは、売上は入力した本日売上（昼・夜には分けられない）
+  const h=u?(today?`${esc(SQ.at)}時点`:'1日分'):'記録分';
+  const f=(k,a)=>`${k} <b>${a.g}組${a.n}人${a.y==null?'':' '+yen(a.y)}</b>`;
+  e.innerHTML=`${h}　${f('昼',day)}｜${f('夜',night)}｜${f('計',all)}${u&&today?'<button class="link" id="nowUpd">更新</button>':''}`;
+  const b=$('nowUpd');if(b)b.onclick=()=>fetchSquare(true)}
+function renderSqBox(){
+  renderNow();
+""")
     d.rep("/* ---------- 画面描画 ---------- */", USEN_CSV_JS + "\n/* ---------- 画面描画 ---------- */")
     return d.s
 
