@@ -47,6 +47,50 @@ def _calendar(today_iso):
     return {'enabled': True, 'events': evs}
 
 
+def _calendar_week(today_iso, days=7):
+    """明日から days-1 日ぶんのGoogleカレンダーの予定を1回で読む。→ {date: [{title,start,end,all_day}]}"""
+    from . import gcal
+    if not gcal.is_enabled():
+        return {}
+    import requests
+    token = gcal._access_token()
+    if not token:
+        return {}
+    d0 = config.parse_date(today_iso) + timedelta(days=1)
+    d1 = config.parse_date(today_iso) + timedelta(days=days)
+    url = (f'{gcal._API}/calendars/{quote(config.GOOGLE_CALENDAR_ID, safe="")}/events'
+           f'?timeMin={quote(d0.strftime("%Y-%m-%dT00:00:00+09:00"), safe="")}'
+           f'&timeMax={quote(d1.strftime("%Y-%m-%dT00:00:00+09:00"), safe="")}'
+           '&singleEvents=true&orderBy=startTime&maxResults=250')
+    res = requests.get(url, headers={'Authorization': f'Bearer {token}'}, timeout=20)
+    if res.status_code != 200:
+        raise RuntimeError(f'Googleカレンダー {res.status_code}')
+    want = {config.iso_of_date(d0 + timedelta(days=i)) for i in range(days - 1)}
+    out = {}
+    for ev in res.json().get('items', []):
+        if ev.get('status') == 'cancelled' or ev.get('transparency') == 'transparent':
+            continue
+        title = ev.get('summary') or '(無題)'
+        st, en = ev.get('start') or {}, ev.get('end') or {}
+        if st.get('date'):                     # 終日（終わりの日は含まない）
+            d, e = config.parse_date(st['date']), config.parse_date(en.get('date') or st['date'])
+            stop = max(e, d + timedelta(days=1))
+            while d < stop:
+                k = config.iso_of_date(d)
+                if k in want:
+                    out.setdefault(k, []).append({'title': title, 'start': '', 'end': '', 'all_day': True})
+                d += timedelta(days=1)
+            continue
+        sd, ed = config.parse_timestamp(st.get('dateTime')), config.parse_timestamp(en.get('dateTime'))
+        if not sd:
+            continue
+        k = config.iso_of_date(sd)
+        if k in want:
+            out.setdefault(k, []).append({'title': title, 'start': sd.strftime('%H:%M'), 'all_day': False,
+                                          'end': ed.strftime('%H:%M') if ed and config.iso_of_date(ed) == k else ''})
+    return out
+
+
 def _square(y, first):
     from . import square
     if not square.is_enabled():
@@ -455,6 +499,10 @@ def build(today_iso, fresh=False):
         out['calendar'] = _calendar(today_iso)
     except Exception as e:
         out['calendar'] = {'enabled': True, 'events': [], 'error': str(e)[:120]}
+    try:
+        out['week'] = _calendar_week(today_iso)
+    except Exception as e:
+        out['week'] = {'_error': str(e)[:120]}
     out['sales'] = _sales(today_iso, fresh)
     try:
         out['costs'] = _costs(today_iso)

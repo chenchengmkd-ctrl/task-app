@@ -32,6 +32,13 @@
   .ev .k{flex:1;min-width:0;word-break:break-word}.ev .s{font-size:11px;color:var(--muted);white-space:nowrap}
   .ev i{flex:0 0 8px;height:8px;border-radius:2px;align-self:center}
   .ev.now .t{color:var(--accent)}.ev.past{opacity:.45}
+  .wk{display:flex;gap:10px;padding:7px 0;border-top:1px solid var(--line);align-items:flex-start}.wk:first-of-type{border-top:none}
+  .wk>b{flex:0 0 74px;font-size:13px;white-space:nowrap}.wk>b small{font-size:11px;font-weight:600}.wk>b small.hol{color:#c2410c;margin-left:2px}
+  .wk>b.su{color:#c2410c}.wk>b.sa{color:#2563eb}.wk.td>b{color:var(--accent)}
+  .wk>div{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:3px 10px;font-size:13px}
+  .wi{display:inline-flex;align-items:center;gap:4px;word-break:break-word}.wi i{flex:0 0 6px;height:6px;border-radius:2px}
+  .wi.due{color:#b45309;font-weight:700}.wi.none{color:var(--muted)}
+  .wsh{flex:0 0 100%;font-size:12px;color:#9d2c5b}
   .shift{margin-top:8px;font-size:13px;background:#fdf0f5;border-radius:10px;padding:6px 10px;color:#9d2c5b}
   .big{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.01em}
   .kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
@@ -104,7 +111,7 @@
 </header>
 <main>
   <section class="card" id="cSched">
-    <h2><span class="n">1</span>今日の予定<span class="sub" id="schedSub"></span></h2>
+    <h2><span class="n">1</span>予定<span class="sub" id="schedSub"></span></h2>
     <div id="sched"><div class="skel">読み込み中…</div></div>
   </section>
   <section class="card" id="cSales">
@@ -172,10 +179,12 @@ const isHol=d=>jpHol(+d.slice(0,4)).has(d);
 /* ---------- 定期報告アプリのデータ（この端末） ---------- */
 const REP=ls.get('teiki_all',{});
 // 今日の自分の予定：昨日の定期報告の「明日の予定」（いちばん優先）→ 予定タブで入れたもの → 定期の予定
-function myPlanToday(){const y=REP[YDAY];if(y&&filled(y.sched).length)return {l:filled(y.sched),src:'昨日の報告'};
-  const me=filled(ls.get('teiki_plan',{})[TODAY]);if(me.length)return {l:me,src:'予定'};
-  if(ls.get('teiki_plan_none',[]).includes(TODAY))return {l:[],src:''};
-  const wd=new Date(TODAY+'T00:00').getDay(),h=isHol(TODAY);
+// 明日以降も同じ決め方（前の日の報告の「明日の予定」→ 予定タブ → 定期の予定）
+function myPlanToday(){return myPlan(TODAY)}
+function myPlan(D){const y=REP[addDays(D,-1)];if(y&&filled(y.sched).length)return {l:filled(y.sched),src:D===TODAY?'昨日の報告':'前日の報告'};
+  const me=filled(ls.get('teiki_plan',{})[D]);if(me.length)return {l:me,src:'予定'};
+  if(ls.get('teiki_plan_none',[]).includes(D))return {l:[],src:''};
+  const wd=new Date(D+'T00:00').getDay(),h=isHol(D);
   const r=ls.get('teiki_plan_rule',[]).filter(x=>((x.days||[]).includes(wd)||(x.hol&&h))&&(x.s||(x.t||'').trim()));return {l:r,src:'定期の予定'}}
 // 今月の経費（定期報告の出金。口座どうしの移し替えは数えない）と人件費
 const MOVE=/法人入金|個人入金|銀行入金|移動|振替|差額調整|内訳なし/,LABOR=/人件費|給与|給料|バイト代|タイミー|日当/;
@@ -203,21 +212,38 @@ function reji(){const o=Object.assign({base:30000,log:[]},ls.get('teiki_reji',{}
 let SRV=null,srvErr='';
 function nowMin(){const d=new Date();return d.getHours()*60+d.getMinutes()}
 const toMin=t=>{const m=String(t||'').match(/(\d{1,2}):(\d{2})/);return m?+m[1]*60+ +m[2]:null};
-function renderSched(){const box=$('sched'),items=[],mp=myPlanToday(),cal=SRV&&SRV.calendar;
-  (cal&&cal.events||[]).forEach(e=>items.push({s:e.all_day?'':e.start,e:e.end,t:e.title,src:'Google',c:'var(--c-g)',allDay:e.all_day}));
+// その日の予定（Googleカレンダー＋自分の予定）を時刻順に。同じ時刻・同じ内容は1つにまとめる
+function dayItems(D){const items=[],mp=myPlan(D),cal=SRV&&SRV.calendar,wk=SRV&&SRV.week||{};
+  const evs=D===TODAY?(cal&&cal.events||[]):(wk[D]||[]);
+  evs.forEach(e=>items.push({s:e.all_day?'':e.start,e:e.end,t:e.title,src:'Google',c:'var(--c-g)',allDay:e.all_day}));
   mp.l.forEach(x=>items.push({s:x.s||'',e:x.e||'',t:(x.t||'').trim(),src:mp.src,c:'var(--c-sc)'}));
-  // 同じ時刻・同じ内容は1つにまとめる
-  const seen=new Set(),list=items.filter(x=>{const k=(x.s||'')+'|'+x.t;if(seen.has(k))return false;seen.add(k);return true})
-    .sort((a,b)=>(a.allDay?-1:0)-(b.allDay?-1:0)||(toMin(a.s)??9999)-(toMin(b.s)??9999));
-  const nm=nowMin();
-  let h=list.length?'':'<div class="hint">今日の予定はまだ入っていません</div>';
-  list.forEach((x,i)=>{const st=toMin(x.s),en=toMin(x.e)??(st!=null?st+60:null),past=en!=null&&en<nm,now=st!=null&&st<=nm&&(en==null||nm<en);
-    h+=`<div class="ev${past?' past':''}${now?' now':''}"><i style="background:${x.c}"></i><span class="t">${x.allDay?'終日':x.s?tm(x.s)+(x.e?'〜'+tm(x.e):'〜'):'時間未定'}</span><span class="k">${esc(x.t||'（内容なし）')}</span><span class="s">${esc(x.src)}</span></div>`});
-  const sh=ls.get('teiki_shift',{})[TODAY]||[];
-  if(sh.length)h+=`<div class="shift">お店のシフト：${esc(sh.map(x=>x.n).join('・'))}</div>`;
+  const seen=new Set();return items.filter(x=>{const k=(x.s||'')+'|'+x.t;if(seen.has(k))return false;seen.add(k);return true})
+    .sort((a,b)=>(a.allDay?-1:0)-(b.allDay?-1:0)||(toMin(a.s)??9999)-(toMin(b.s)??9999))}
+const dueOn=D=>(SRV&&SRV.due||[]).filter(x=>x.date===D);
+const shiftOn=D=>(ls.get('teiki_shift',{})[D]||[]).map(x=>x.n);
+const dLabel=D=>{const d=new Date(D+'T00:00');return `${d.getMonth()+1}/${d.getDate()}（${WD[d.getDay()]}）`};
+let schedMode=ls.get('dash_sched_mode','today');
+function renderSched(){const box=$('sched'),cal=SRV&&SRV.calendar,TOM=addDays(TODAY,1);
+  let h=`<div class="seg" id="schedSeg">${[['today','今日'],['tom','明日'],['week','この先7日']].map(([k,n])=>`<button data-m="${k}" class="${schedMode===k?'on':''}">${n}</button>`).join('')}</div>`,count=0;
+  const evRow=(x,live)=>{const nm=nowMin(),st=toMin(x.s),en=toMin(x.e)??(st!=null?st+60:null),past=live&&en!=null&&en<nm,now=live&&st!=null&&st<=nm&&(en==null||nm<en);
+    return `<div class="ev${past?' past':''}${now?' now':''}"><i style="background:${x.c}"></i><span class="t">${x.allDay?'終日':x.s?tm(x.s)+(x.e?'〜'+tm(x.e):'〜'):'時間未定'}</span><span class="k">${esc(x.t||'（内容なし）')}</span><span class="s">${esc(x.src)}</span></div>`};
+  if(schedMode==='week'){
+    for(let i=0;i<7;i++){const D=addDays(TODAY,i),l=dayItems(D),sh=shiftOn(D),du=dueOn(D),wd=new Date(D+'T00:00').getDay(),hol=isHol(D);count+=l.length;
+      const bits=l.map(x=>`<span class="wi"><i style="background:${x.c}"></i>${x.allDay?'終日 ':x.s?tm(x.s)+' ':''}${esc(x.t||'（内容なし）')}</span>`)
+        .concat(du.map(x=>`<span class="wi due">¥ ${esc(x.name)}</span>`));
+      h+=`<div class="wk${i===0?' td':''}"><b class="${wd===0||hol?'su':wd===6?'sa':''}">${i===0?'今日':i===1?'明日':dLabel(D).replace(/（/,'<small>（').replace(/）/,'）</small>')}${hol?'<small class="hol">祝</small>':''}</b>
+        <div>${bits.length?bits.join(''):'<span class="wi none">予定なし</span>'}${sh.length?`<div class="wsh">シフト：${esc(sh.join('・'))}</div>`:''}</div></div>`}
+  }else{
+    const D=schedMode==='tom'?TOM:TODAY,list=dayItems(D),sh=shiftOn(D),du=dueOn(D);count=list.length;
+    if(schedMode==='tom')h+=`<div class="hint" style="margin:-2px 0 4px">${dLabel(D)}${isHol(D)?'・祝日':''}</div>`;
+    h+=list.length?list.map(x=>evRow(x,schedMode==='today')).join(''):`<div class="hint">${schedMode==='tom'?'明日':'今日'}の予定はまだ入っていません</div>`;
+    du.forEach(x=>{h+=`<div class="ev"><i style="background:var(--c-pay)"></i><span class="t">お金の期日</span><span class="k">${esc(x.name)}${x.amount!=null?' '+fmt(x.amount)+'円':''}</span><span class="s"></span></div>`});
+    if(sh.length)h+=`<div class="shift">お店のシフト：${esc(sh.join('・'))}</div>`}
   if(cal&&!cal.enabled)h+='<div class="hint" style="margin-top:6px">Googleカレンダーはbotにつながっていないため出ていません</div>';
   else if(!SRV&&srvErr)h+=`<div class="hint warn" style="margin-top:6px">Googleカレンダーを読めませんでした（${esc(srvErr)}）</div>`;
-  box.innerHTML=h;$('schedSub').textContent=`${list.length}件${isHol(TODAY)?'・祝日':''}`}
+  else if(schedMode!=='today'&&SRV&&SRV.week&&SRV.week._error)h+=`<div class="hint warn" style="margin-top:6px">明日以降のGoogleカレンダーを読めませんでした</div>`;
+  box.innerHTML=h;$('schedSub').textContent=`${count}件${schedMode==='today'&&isHol(TODAY)?'・祝日':''}`;
+  box.querySelectorAll('#schedSeg [data-m]').forEach(b=>b.onclick=()=>{schedMode=b.dataset.m;ls.set('dash_sched_mode',schedMode);renderSched()})}
 // 屋台うなぎ（Square）が自分の店。定期報告の出金は屋台うなぎの分なので、利益・人件費は屋台うなぎの売上だけで出す。
 // ハンバーグ日和（Airレジ）と鰻いち（USENレジ）は別会社なので、売上だけを別に並べ、合計には足さない。
 // 3店を同じ大きさで並べる（屋台うなぎ → 鰻いち → ハンバーグ日和）。それぞれ「昨日・今月・着地予想」。押すとその店の数字（日・週・月）。
