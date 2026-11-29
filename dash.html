@@ -105,7 +105,7 @@
 <body>
 <header>
   <div class="d"><small id="hDay"></small><b id="hDate"></b></div>
-  <a href="teiki.html#kg" aria-label="お金の期日" style="color:#fff;font-weight:700;font-size:13px;padding:7px 10px;border-radius:9px;background:rgba(255,255,255,.18);text-decoration:none">🗓 期日</a>
+  <a href="yotei.html#kg" aria-label="お金の期日" style="color:#fff;font-weight:700;font-size:13px;padding:7px 10px;border-radius:9px;background:rgba(255,255,255,.18);text-decoration:none">🗓 期日</a>
   <button id="btnReload" aria-label="更新">↻ 更新</button>
   <button id="btnSet" aria-label="設定">⚙</button>
 </header>
@@ -127,7 +127,7 @@
     <div class="mini" id="more"></div>
   </section>
 </main>
-<footer><span id="upd"></span><a href="teiki.html">定期報告を開く →</a></footer>
+<footer><span id="upd"></span><a href="yotei.html">予定アプリを開く →</a></footer>
 
 <dialog id="dlgStore" class="wide-dlg">
   <h2 style="margin:0 0 8px">店の数字<span class="sub">日・週・月で見られます</span></h2>
@@ -139,7 +139,7 @@
 </dialog>
 <dialog id="dlg">
   <h2 style="margin:0">ダッシュボードの設定</h2>
-  <label>合言葉（定期報告の同期と同じ・8文字以上）</label>
+  <label>合言葉（予定アプリの同期と同じ・8文字以上）</label>
   <input type="password" id="fKey" autocomplete="off">
   <div class="hint" style="margin-top:10px">このページは見るだけです。メールの送信や予定の変更はしません。</div>
   <div class="btns"><button id="dCancel">閉じる</button><button class="p" id="dSave">保存</button></div>
@@ -275,7 +275,7 @@ function renderSales(){const box=$('sales'),s=SRV&&SRV.sales,c=monthCost();
           (k.fixed_items||[]).map(f=>`<div class="st"><span>固定費：${esc(f.label)}${f.day?`（${f.day}日）`:''}</span><b>${fmt(f.amount)}</b></div>`).join('')+
           `<div class="st"><span><b style="color:var(--ink)">経費の合計</b></span><b>${fmt(variable+fixed)}</b></div></div>`;
         h+=`<div class="hint" style="margin-top:6px">利益＝今月の売上 − 経費の合計。人件費は勤怠アプリ、原材料・消耗品は勤怠botのレシートから（昨日まで）。固定費は今月分をまるごと入れています。</div>`}
-      else h+=`<div class="hint warn" style="margin-top:6px">勤怠アプリのデータを読めなかったので、定期報告の出金（${c.days}日分）${man(c.cost)}円で出しています。</div>`}}
+      else h+=`<div class="hint warn" style="margin-top:6px">勤怠アプリのデータを読めなかったので、資金報告の出金（${c.days}日分）${man(c.cost)}円で出しています。</div>`}}
   box.innerHTML=h;$('salesSub').textContent=s.at?`${s.at} 時点`:'';
   const tg=$('salesTog');if(tg)tg.onclick=()=>{salesOpen=!salesOpen;renderSales()};
   box.querySelectorAll('[data-store]').forEach(b=>b.onclick=()=>openAna(b.dataset.store))}
