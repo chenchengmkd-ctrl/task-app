@@ -11,7 +11,7 @@ function reportText(){
   const mc={};MENU.forEach(k=>mc[k]=0);
   if(sq)sq.forEach(o=>{const m=mapItems(o.items);Object.keys(m.ord).forEach(k=>mc[k]=(mc[k]||0)+m.ord[k])});
   else R.customers.forEach(c=>Object.keys(c.ord||{}).forEach(k=>mc[k]=(mc[k]||0)+(+c.ord[k]||0)));
-  const kids=+R.kids||0;
+  const kids=R.customers.reduce((s,c)=>s+(+c.kids||0),0)+(+R.kids||0); // 記録で押したお子様＋締めで足した分
   const L=[`【日報】ハンバーグ日和 ${d.getMonth()+1}月${d.getDate()}日（${wd}）`,`天気：${R.weather||''}　記入者：${R.who||''}`,SEP,
     '▼売上（税込）',`総売上：${yen(R.sales)}`,`　うち現金：${yen(R.cash)}`,`累計売上：${yen(R.cum)}`,
     `デリバリー（別途）：Uber ${yen(R.uber)} ／ ロケットナウ ${yen(R.rocket)}`,SEP,

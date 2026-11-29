@@ -230,7 +230,7 @@
     </div>
     <div class="row" style="margin-top:10px">
       <div><label class="t">うち現金（円）</label><input type="number" inputmode="numeric" id="cash"><div class="hint">Airレジのレシートから自動</div></div>
-      <div><label class="t">お子様（人）</label><div class="step" data-num="kids"></div></div>
+      <div><label class="t">お子様（記録で入れていない分）</label><div class="step" data-num="kids"></div></div>
     </div>
     <div class="row" style="margin-top:10px">
       <div><label class="t">Uber売上（円・別途）</label><input type="number" inputmode="numeric" id="uber"></div>
@@ -533,7 +533,7 @@ function toast(m,undo){const t=$('toast');t.innerHTML='';const s=document.create
 let R;              // 編集中の日報
 let openId=null;    // 開いているお客さんカード
 let cumTouched=false;
-let qN=1,qTake=false;
+let qN=1,qTake=false,qKids=0;
 let qWhoText='',qReactText='',qCountry='';
 const qSex=[],qAge=[];
 let qSqs=[],qNone=false,qAuto=true; // 選んだSquareの会計（複数可）／「会計なし」／一番新しい会計を自動で選ぶか
@@ -589,8 +589,8 @@ function mapItems(items){
 
 /* ---------- 元に戻す／やり直す ---------- */
 let UNDO=[],REDO=[];
-const panelState=()=>({qN,qTake,qSqs:qSqs.slice(),qNone,qAuto,qSex:qSex.slice(),qAge:qAge.slice(),qSrcs:Object.assign({},qSrcs),qReg,qOrd:Object.assign({},qOrd),qOther,qWho:qWho.slice(),qReact:qReact.slice(),qWhoText,qReactText,qCountry});
-function setPanel(x){qN=x.qN;qTake=x.qTake;qSqs=(x.qSqs||[]).slice();qNone=!!x.qNone;qAuto=!!x.qAuto;qSex.length=0;qSex.push(...(x.qSex||[]));qAge.length=0;qAge.push(...(x.qAge||[]));qSrcs=Object.assign({},x.qSrcs);qReg=x.qReg;qOrd=Object.assign({},x.qOrd);qOther=x.qOther;qWho.length=0;qWho.push(...x.qWho);qReact.length=0;qReact.push(...x.qReact);qWhoText=x.qWhoText||'';qReactText=x.qReactText||'';qCountry=x.qCountry||''}
+const panelState=()=>({qN,qTake,qKids,qSqs:qSqs.slice(),qNone,qAuto,qSex:qSex.slice(),qAge:qAge.slice(),qSrcs:Object.assign({},qSrcs),qReg,qOrd:Object.assign({},qOrd),qOther,qWho:qWho.slice(),qReact:qReact.slice(),qWhoText,qReactText,qCountry});
+function setPanel(x){qN=x.qN;qTake=x.qTake;qKids=+x.qKids||0;qSqs=(x.qSqs||[]).slice();qNone=!!x.qNone;qAuto=!!x.qAuto;qSex.length=0;qSex.push(...(x.qSex||[]));qAge.length=0;qAge.push(...(x.qAge||[]));qSrcs=Object.assign({},x.qSrcs);qReg=x.qReg;qOrd=Object.assign({},x.qOrd);qOther=x.qOther;qWho.length=0;qWho.push(...x.qWho);qReact.length=0;qReact.push(...x.qReact);qWhoText=x.qWhoText||'';qReactText=x.qReactText||'';qCountry=x.qCountry||''}
 const snapNow=()=>({r:JSON.stringify(R),q:panelState()});
 function updUndo(){$('btnUndo').disabled=!UNDO.length;$('btnRedo').disabled=!REDO.length}
 function pushUndo(){UNDO.push(snapNow());if(UNDO.length>40)UNDO.shift();REDO=[];updUndo()}
@@ -599,7 +599,7 @@ function undo(){if(!UNDO.length){toast('戻せる操作はありません');retu
 function redo(){if(!REDO.length){toast('やり直せる操作はありません');return}UNDO.push(snapNow());applySnap(REDO.pop());toast('やり直しました')}
 $('whoText').oninput=()=>{qWhoText=$('whoText').value;drawCountry()};$('reactText').oninput=()=>{qReactText=$('reactText').value};
 $('btnUndo').onclick=undo;$('btnRedo').onclick=redo;
-function resetPanel(){qN=1;qTake=false;qSqs=[];qNone=false;qAuto=true;qOrd={};qOther='';qWho.length=0;qReact.length=0;qSex.length=0;qAge.length=0;qSrcs={};qReg=null;qWhoText='';qReactText='';qCountry=''}
+function resetPanel(){qN=1;qTake=false;qKids=0;qSqs=[];qNone=false;qAuto=true;qOrd={};qOther='';qWho.length=0;qReact.length=0;qSex.length=0;qAge.length=0;qSrcs={};qReg=null;qWhoText='';qReactText='';qCountry=''}
 $('panelReset').onclick=()=>{resetPanel();renderQuick();toast('選び直せます')};
 
 /* ---------- 来店経緯の人数わけ（1組の中で人ごとに違うとき）---------- */
@@ -642,6 +642,8 @@ function renderQuick(){
   if(qN>6){$('nRow').children[5].textContent=qN;$('nRow').children[5].className='on'}
   const tk=document.createElement('button');tk.className='tk'+(qTake?' on':'');tk.textContent='テイクアウト';
   tk.onclick=()=>{qTake=!qTake;renderQuick()};$('nRow').appendChild(tk);
+  const kb=document.createElement('button');kb.className='tk'+(qKids?' on':'');kb.textContent=qKids?'お子様'+qKids:'お子様';
+  kb.onclick=()=>{qKids=(qKids+1)%4;renderQuick()};$('nRow').appendChild(kb);
   renderOrdRow();
   $('whoText').value=qWhoText;$('reactText').value=qReactText;
   trimLimited(qSex,qN);trimLimited(qAge,qN);
@@ -752,7 +754,7 @@ function doRecord(map,regId){
   pushUndo();
   const sel=qSqs.map(id=>SQ&&SQ.orders.find(x=>x.id===id)).filter(Boolean);
   const keys=Object.keys(map);
-  const c={id:Date.now(),src:mainSrc(map),srcs:keys.length>1?Object.assign({},map):null,n:qN,takeout:qTake,ord:Object.assign({},qOrd),other:qOther,label:qWho.concat(qWhoText.trim()?[qWhoText.trim()]:[]).join('・'),country:isInbound(qWho.concat([qWhoText]))?qCountry:'',comment:qReact.join('')+qReactText.trim(),regId,
+  const c={id:Date.now(),src:mainSrc(map),srcs:keys.length>1?Object.assign({},map):null,n:qN,takeout:qTake,kids:qKids,ord:Object.assign({},qOrd),other:qOther,label:qWho.concat(qWhoText.trim()?[qWhoText.trim()]:[]).join('・'),country:isInbound(qWho.concat([qWhoText]))?qCountry:'',comment:qReact.join('')+qReactText.trim(),regId,
     sex:qSex.slice(),age:qAge.slice(),
     sqIds:sel.map(o=>o.id),time:sel.length?sel.map(o=>o.time).sort()[0]:new Date().toTimeString().slice(0,5)};
   R.customers.unshift(c);save();
@@ -1271,6 +1273,7 @@ function custTitle(c){
   else if(c.src&&c.src!=='リピーター'&&c.src!==SRC_UNKNOWN)parts.push(c.src+(['声かけ','通りがかり','その他'].includes(c.src)?'':'経由'));
   const rg=c.regId&&regById(c.regId);if(rg)parts.push(san(rg.name));
   if(!c.srcs)parts.push((+c.n||1)+'名');
+  if(+c.kids)parts.push('お子様'+c.kids+'名');
   (c.sex||[]).concat(c.age||[]).forEach(x=>parts.push(x));
   if(c.label)parts.push(c.label);
   if(c.country&&!(c.label||'').includes(c.country))parts.push(c.country);
@@ -1345,6 +1348,8 @@ function editor(c){
   const tk=document.createElement('div');tk.innerHTML='<label class="t">形態</label>';
   const tb=document.createElement('button');tb.className='chip'+(c.takeout?' on':'');tb.textContent='テイクアウト';
   tb.onclick=()=>{c.takeout=!c.takeout;tb.classList.toggle('on',c.takeout);save()};tk.appendChild(tb);
+  const kb=document.createElement('button');const kl=()=>{kb.className='chip'+(c.kids?' on':'');kb.textContent=c.kids?'お子様'+c.kids:'お子様'};kl();
+  kb.onclick=()=>{c.kids=((+c.kids||0)+1)%4;kl();save()};tk.appendChild(kb);
   r.append(n,tk);e.appendChild(r);
   const o=document.createElement('div');o.innerHTML='<label class="t">注文</label>';
   const or=document.createElement('div');or.className='row';c.ord=c.ord||{};
@@ -1392,7 +1397,7 @@ function reportText(){
   const mc={};MENU.forEach(k=>mc[k]=0);
   if(sq)sq.forEach(o=>{const m=mapItems(o.items);Object.keys(m.ord).forEach(k=>mc[k]=(mc[k]||0)+m.ord[k])});
   else R.customers.forEach(c=>Object.keys(c.ord||{}).forEach(k=>mc[k]=(mc[k]||0)+(+c.ord[k]||0)));
-  const kids=+R.kids||0;
+  const kids=R.customers.reduce((s,c)=>s+(+c.kids||0),0)+(+R.kids||0); // 記録で押したお子様＋締めで足した分
   const L=[`【日報】ハンバーグ日和 ${d.getMonth()+1}月${d.getDate()}日（${wd}）`,`天気：${R.weather||''}　記入者：${R.who||''}`,SEP,
     '▼売上（税込）',`総売上：${yen(R.sales)}`,`　うち現金：${yen(R.cash)}`,`累計売上：${yen(R.cum)}`,
     `デリバリー（別途）：Uber ${yen(R.uber)} ／ ロケットナウ ${yen(R.rocket)}`,SEP,

@@ -191,6 +191,24 @@ def make_air(src):
           "  .mic-btn.on{background:#fee2e2;border-color:#ef4444;animation:micp 1s infinite}@keyframes micp{50%{transform:scale(1.08)}}\n"
           "  .mic-live{display:none;margin-top:4px;padding:6px 8px;border-radius:8px;background:#fef2f2;font-size:13px;color:#7f1d1d;line-height:1.5}")
     d.rep("/* ---------- 画面描画 ---------- */", open(os.path.join(ROOT, 'tools', 'nippo_mic.js'), encoding='utf-8').read() + "\n/* ---------- 画面描画 ---------- */")
+    # お子様ボタン：会計を記録するとき（とカードの編集）に、お子様の人数を押すたびに 0→1→2→3→0 で入れる。
+    # 客数（大人）とは別に数え、日報の「お子様◯名」はこの合計＋締めの画面で足した分
+    d.rep("let qN=1,qTake=false;", "let qN=1,qTake=false,qKids=0;")
+    d.rep("const panelState=()=>({qN,qTake,", "const panelState=()=>({qN,qTake,qKids,")
+    d.rep("function setPanel(x){qN=x.qN;qTake=x.qTake;", "function setPanel(x){qN=x.qN;qTake=x.qTake;qKids=+x.qKids||0;")
+    d.rep("function resetPanel(){qN=1;qTake=false;", "function resetPanel(){qN=1;qTake=false;qKids=0;")
+    d.rep("  tk.onclick=()=>{qTake=!qTake;renderQuick()};$('nRow').appendChild(tk);",
+          "  tk.onclick=()=>{qTake=!qTake;renderQuick()};$('nRow').appendChild(tk);\n"
+          "  const kb=document.createElement('button');kb.className='tk'+(qKids?' on':'');kb.textContent=qKids?'お子様'+qKids:'お子様';\n"
+          "  kb.onclick=()=>{qKids=(qKids+1)%4;renderQuick()};$('nRow').appendChild(kb);")
+    d.rep("n:qN,takeout:qTake,", "n:qN,takeout:qTake,kids:qKids,")
+    d.rep("  tb.onclick=()=>{c.takeout=!c.takeout;tb.classList.toggle('on',c.takeout);save()};tk.appendChild(tb);",
+          "  tb.onclick=()=>{c.takeout=!c.takeout;tb.classList.toggle('on',c.takeout);save()};tk.appendChild(tb);\n"
+          "  const kb=document.createElement('button');const kl=()=>{kb.className='chip'+(c.kids?' on':'');kb.textContent=c.kids?'お子様'+c.kids:'お子様'};kl();\n"
+          "  kb.onclick=()=>{c.kids=((+c.kids||0)+1)%4;kl();save()};tk.appendChild(kb);")
+    d.rep("  if(!c.srcs)parts.push((+c.n||1)+'名');", "  if(!c.srcs)parts.push((+c.n||1)+'名');\n  if(+c.kids)parts.push('お子様'+c.kids+'名');")
+    d.rep('<label class="t">お子様（人）</label>', '<label class="t">お子様（記録で入れていない分）</label>')
+
     d.rep("  ki.oninput=()=>{c.comment=ki.value;save()};k.appendChild(ki);", "  ki.oninput=()=>{c.comment=ki.value;save()};k.appendChild(ki);addMic(ki);")
     d.rep("  li.oninput=()=>{c.label=li.value;save()};l.appendChild(li);", "  li.oninput=()=>{c.label=li.value;save()};l.appendChild(li);addMic(li);")
     d.rep("load(allReports()[todayStr()]||blank());\ngo(R.started?'form':'start');",
