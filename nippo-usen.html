@@ -94,9 +94,8 @@
   .src-btns button:active{transform:scale(.96)}
   .regchk{display:flex;gap:10px;align-items:flex-start;margin-top:14px;padding:12px;border:1.5px solid var(--line);border-radius:12px;font-size:14px;font-weight:700;line-height:1.5}
   .regchk input{width:22px;height:22px;flex:0 0 22px;margin-top:1px}
-  .now{padding:12px 16px}.now-h{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#666;font-weight:700;margin-bottom:4px}
-  .now-t{width:100%;border-collapse:collapse;text-align:right}.now-t th{font-size:12px;color:#888;font-weight:700;padding:2px 6px}.now-t td{font-size:20px;font-weight:700;padding:4px 6px;border-top:1px solid var(--line)}
-  .now-t th:first-child,.now-t td:first-child{text-align:left;font-size:14px;width:3.5em}.now-t tr.sum td{font-size:24px}
+  .now{margin:-6px 4px 8px;font-size:12px;color:#666;white-space:nowrap;overflow-x:auto}.now b{color:#222}.now .link{font-size:12px;margin-left:6px}
+  @media(max-width:480px){.now,.now .link{font-size:10.5px}}
   .hint.warn{color:var(--warn);font-weight:600}
   .gap{margin-top:8px;padding:8px 12px;border-radius:10px;background:#fbf3e4;color:var(--warn);font-size:13px}
   .stat{display:flex;justify-content:space-between;align-items:center;padding:10px 0 6px}
@@ -170,7 +169,7 @@
 
   <button class="sumline" id="btnStart"></button>
   <div class="hint warn" id="syncBar" style="display:none;margin:-4px 4px 10px"></div>
-  <div class="card now" id="nowStats"></div>
+  <div class="now" id="nowStats"></div>
 
   <div class="card quick">
     <h2>会計を記録<span class="sub">1組分を選んで、一番下の「記録する」を押すと完了です</span>
@@ -733,10 +732,9 @@ function renderNow(){const e=$('nowStats');if(!e)return;
   const agg=f=>{const r=rows.filter(f);return{g:r.length,n:r.reduce((s,x)=>s+x.n,0),y:u?r.reduce((s,x)=>s+x.y,0):null}};
   const day=agg(x=>x.t&&x.t<NIGHT_FROM),night=agg(x=>!x.t||x.t>=NIGHT_FROM),all=agg(()=>true);
   if(!u)all.y=+R.sales||0; // 記録した分のときは、売上は入力した本日売上（昼・夜には分けられない）
-  const h=u?(today?`USENレジ ${esc(SQ.at)} 時点`:`USENレジ（${+R.date.slice(5,7)}/${+R.date.slice(8,10)}の1日分）`):'記録した分（「USEN更新」でUSENレジの数字に）';
-  const tr=(k,a,c)=>`<tr${c?' class="'+c+'"':''}><td>${k}</td><td>${a.g}組</td><td>${a.n}人</td><td>${a.y==null?'—':yen(a.y)}</td></tr>`;
-  e.innerHTML=`<div class="now-h"><span>${h}</span>${u&&today?'<button class="link" id="nowUpd">更新</button>':''}</div>`+
-    `<table class="now-t"><tr><th></th><th>組数</th><th>人数</th><th>売上</th></tr>${tr('昼',day)}${tr('夜',night)}${tr('合計',all,'sum')}</table>`;
+  const h=u?(today?`${esc(SQ.at)}時点`:'1日分'):'記録分';
+  const f=(k,a)=>`${k} <b>${a.g}組${a.n}人${a.y==null?'':' '+yen(a.y)}</b>`;
+  e.innerHTML=`${h}　${f('昼',day)}｜${f('夜',night)}｜${f('計',all)}${u&&today?'<button class="link" id="nowUpd">更新</button>':''}`;
   const b=$('nowUpd');if(b)b.onclick=()=>fetchSquare(true)}
 function renderSqBox(){
   renderNow();
