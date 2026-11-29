@@ -429,17 +429,24 @@ def make_usen(src):
     d.rep("// Squareの品名 → 特上/上/並（鰻重だけ数える。それ以外は「他」として表示だけ）",
           "// USENレジの品名 → うな重・ひつまぶしの特上/上/並、コース（それ以外は「他」として表示だけ）")
     d.rep("'仕事で神田に来られる方'", "'仕事で六本木に来られる方'")
-    # 最初のページ（会計を記録）の一番上に、その時点の組数・人数・売上。USENレジを読んだ時点の数字（読んでいなければ記録した分）
+    # 最初のページ（会計を記録）の一番上に、その時点の組数・人数・売上を昼・夜・合計で。
+    # USENレジを読んだ時点の数字（読んでいなければ記録した分）。会計の時刻が16時より前なら昼、16時からは夜
     d.rep('<div class="hint warn" id="syncBar" style="display:none;margin:-4px 4px 10px"></div>',
           '<div class="hint warn" id="syncBar" style="display:none;margin:-4px 4px 10px"></div>\n  <div class="card now" id="nowStats"></div>')
-    d.rep("  .hint.warn{", "  .now{padding:12px 16px}.now-h{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#666;font-weight:700;margin-bottom:6px}\n"
-          "  .now-g{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:8px;text-align:center}.now-g span{display:block;font-size:12px;color:#888}.now-g b{font-size:24px}\n  .hint.warn{")
-    d.rep("function renderSqBox(){\n", """function renderNow(){const e=$('nowStats');if(!e)return;
+    d.rep("  .hint.warn{", "  .now{padding:12px 16px}.now-h{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#666;font-weight:700;margin-bottom:4px}\n"
+          "  .now-t{width:100%;border-collapse:collapse;text-align:right}.now-t th{font-size:12px;color:#888;font-weight:700;padding:2px 6px}.now-t td{font-size:20px;font-weight:700;padding:4px 6px;border-top:1px solid var(--line)}\n"
+          "  .now-t th:first-child,.now-t td:first-child{text-align:left;font-size:14px;width:3.5em}.now-t tr.sum td{font-size:24px}\n  .hint.warn{")
+    d.rep("function renderSqBox(){\n", """const NIGHT_FROM='16:00'; // この時刻からの会計は夜
+function renderNow(){const e=$('nowStats');if(!e)return;
   const u=SQ&&SQ.date===R.date,today=R.date===todayStr();
-  const g=u?SQ.orders.length:R.customers.length,n=u?SQ.orders.reduce((s,o)=>s+(+o.guests||0),0):guestTotal(),s=u?+SQ.total||0:+R.sales||0;
+  const rows=u?SQ.orders.map(o=>({t:o.time||'',n:+o.guests||0,y:+o.total||0})):R.customers.map(c=>({t:c.time||'',n:+c.n||0,y:null}));
+  const agg=f=>{const r=rows.filter(f);return{g:r.length,n:r.reduce((s,x)=>s+x.n,0),y:u?r.reduce((s,x)=>s+x.y,0):null}};
+  const day=agg(x=>x.t&&x.t<NIGHT_FROM),night=agg(x=>!x.t||x.t>=NIGHT_FROM),all=agg(()=>true);
+  if(!u)all.y=+R.sales||0; // 記録した分のときは、売上は入力した本日売上（昼・夜には分けられない）
   const h=u?(today?`USENレジ ${esc(SQ.at)} 時点`:`USENレジ（${+R.date.slice(5,7)}/${+R.date.slice(8,10)}の1日分）`):'記録した分（「USEN更新」でUSENレジの数字に）';
+  const tr=(k,a,c)=>`<tr${c?' class="'+c+'"':''}><td>${k}</td><td>${a.g}組</td><td>${a.n}人</td><td>${a.y==null?'—':yen(a.y)}</td></tr>`;
   e.innerHTML=`<div class="now-h"><span>${h}</span>${u&&today?'<button class="link" id="nowUpd">更新</button>':''}</div>`+
-    `<div class="now-g"><div><span>組数</span><b>${g}組</b></div><div><span>人数</span><b>${n}人</b></div><div><span>売上</span><b>${yen(s)}</b></div></div>`;
+    `<table class="now-t"><tr><th></th><th>組数</th><th>人数</th><th>売上</th></tr>${tr('昼',day)}${tr('夜',night)}${tr('合計',all,'sum')}</table>`;
   const b=$('nowUpd');if(b)b.onclick=()=>fetchSquare(true)}
 function renderSqBox(){
   renderNow();
