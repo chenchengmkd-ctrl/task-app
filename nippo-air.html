@@ -28,6 +28,9 @@
   label.t{display:block;font-weight:600;margin-bottom:6px;font-size:13px;color:var(--muted)}
   .row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:130px}
   input[type=text],input[type=number],input[type=date],input[type=password],textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px 12px;background:#fff;font-size:16px}
+  /* iPhone・iPadのSafariは日付の欄に最低の幅があり、カードからはみ出すので、幅いっぱいに収める */
+  input[type=date]{display:block;box-sizing:border-box;min-width:0;max-width:100%;-webkit-appearance:none;appearance:none;text-align:left}
+  input[type=date]::-webkit-date-and-time-value{text-align:left}
   textarea{min-height:84px;resize:vertical}
   input:focus,textarea:focus{outline:none;border-color:#ff7a45;box-shadow:0 0 0 3px rgba(255,122,69,.15)}
   .chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -1124,7 +1127,7 @@ const NAMES_DEFAULT=['江夏','河場','山下（慎）','ユリア','荻野','�
 // 以前に保存した一覧に「向井」が残っていたら「上原」に入れ替える
 (()=>{const q=ls.get('nippoair_names',null);if(q&&!ls.get('nippoair_names_fixed',false)&&q.some(n=>['工藤','上原','都丸','向井'].includes(n))){ls.set('nippoair_names',NAMES_DEFAULT)}ls.set('nippoair_names_fixed',true)})();
 (()=>{const q=ls.get('nippoair_names',null);if(q&&q.includes('向井')){ls.set('nippoair_names',q.map(n=>n==='向井'?'上原':n).filter((n,i,a)=>a.indexOf(n)===i))}})();
-const getNames=()=>ls.get('nippoair_names',NAMES_DEFAULT);
+const getNames=()=>{const q=ls.get('nippoair_names',null);return Array.isArray(q)&&q.length?q:NAMES_DEFAULT};
 const whosOf=()=>R.whos||[];
 function setWhos(arr){R.whos=arr;R.who=arr.join('・');$('who').value=R.who}
 let nameDel=false;
@@ -1157,7 +1160,7 @@ async function kintaiWriters(manual){
   try{
     const res=await fetch(KINTAI_STAFF_API,{method:'POST',headers:{'Content-Type':'application/json','X-App-Token':key},body:JSON.stringify({date:R.date})});
     const j=await res.json().catch(()=>({}));if(!res.ok||!j.ok)throw new Error(j.error||res.status);
-    const names=getNames(),picked=[];(j.working||[]).forEach(full=>{const n=names.find(c=>matchName(full,c));if(n&&!picked.includes(n))picked.push(n)});
+    const names=getNames().slice(),picked=[];let added=false;(j.working||[]).forEach(full=>{let n=names.find(c=>matchName(full,c));if(!n){n=String(full).replace(/[\s　]+/g,'');names.push(n);added=true}if(!picked.includes(n))picked.push(n)});if(added)ls.set('nippoair_names',names);
     kintaiAt=R.date;$('kintaiHint').textContent=(j.working||[]).length?`勤怠：${j.working.join('・')} が出勤`:'勤怠：まだ誰も出勤していません';
     if(picked.length&&(manual||!whosOf().length)){setWhos(picked);save();renderNames();updBegin();renderSummary();if(manual)toast('勤怠から記入者を入れました')}
     else if(manual&&!picked.length)toast('出勤している人が、名前のボタンに見つかりませんでした');

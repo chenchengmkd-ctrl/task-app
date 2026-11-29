@@ -28,6 +28,9 @@
   label.t{display:block;font-weight:600;margin-bottom:6px;font-size:13px;color:var(--muted)}
   .row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:130px}
   input[type=text],input[type=number],input[type=date],input[type=password],textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px 12px;background:#fff;font-size:16px}
+  /* iPhone・iPadのSafariは日付の欄に最低の幅があり、カードからはみ出すので、幅いっぱいに収める */
+  input[type=date]{display:block;box-sizing:border-box;min-width:0;max-width:100%;-webkit-appearance:none;appearance:none;text-align:left}
+  input[type=date]::-webkit-date-and-time-value{text-align:left}
   textarea{min-height:84px;resize:vertical}
   input:focus,textarea:focus{outline:none;border-color:#ff7a45;box-shadow:0 0 0 3px rgba(255,122,69,.15)}
   .chips{display:flex;flex-wrap:wrap;gap:6px}

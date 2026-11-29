@@ -218,6 +218,13 @@ async function kintaiWriters(manual){
 }
 function renderStart(){renderNames();renderWeather();updBegin();if(kintaiAt!==R.date)kintaiWriters(false)}""")
     d.rep("$('nameDel').onclick=()=>{nameDel=!nameDel;renderNames()};", "$('nameDel').onclick=()=>{nameDel=!nameDel;renderNames()};\n$('kintaiBtn').onclick=()=>kintaiWriters(true);")
+    # 名前の一覧が空になっていたら（名前を整理で全部消した、など）、この店のスタッフを出す
+    d.rep("const getNames=()=>ls.get('nippoair_names',NAMES_DEFAULT);",
+          "const getNames=()=>{const q=ls.get('nippoair_names',null);return Array.isArray(q)&&q.length?q:NAMES_DEFAULT};")
+    # 勤怠で出勤しているのに名前のボタンが無い人は、ボタンを足してから選ぶ
+    d.rep("const names=getNames(),picked=[];(j.working||[]).forEach(full=>{const n=names.find(c=>matchName(full,c));if(n&&!picked.includes(n))picked.push(n)});",
+          "const names=getNames().slice(),picked=[];let added=false;(j.working||[]).forEach(full=>{let n=names.find(c=>matchName(full,c));"
+          "if(!n){n=String(full).replace(/[\\s　]+/g,'');names.push(n);added=true}if(!picked.includes(n))picked.push(n)});if(added)ls.set('nippoair_names',names);")
     # 会計を選んだら、Airレジの人数を人数に入れる
     d.rep("  qOrd=ord;qOther=other.join('・');\n  if(qSqs.length){qTake=take;",
           "  qOrd=ord;qOther=other.join('・');\n"
