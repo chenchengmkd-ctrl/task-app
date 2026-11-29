@@ -212,15 +212,15 @@ def make_air(src):
     d.rep("toggleChips(el,list,sel,limit)};el.appendChild(b)});", "toggleChips(el,list,sel,limit,extra)};el.appendChild(b)});\n  if(extra)extra(el);")
     d.rep("toggleChips($('sexRow'),SEXES,qSex,()=>qN);",
           "toggleChips($('sexRow'),SEXES,qSex,()=>qN,el=>{const kb=document.createElement('button');kb.className='chip kid'+(qKids?' on':'');\n"
-          "    kb.textContent=qKids?'お子様'+qKids+'名':'お子様';kb.onclick=()=>{qKids=(qKids+1)%4;renderQuick()};el.appendChild(kb)});")
-    d.rep('<div class="q-label">性別・年代（任意・人数分まで選べます）</div>', '<div class="q-label">性別・お子様・年代（任意・人数分まで選べます。お子様は押すたびに1→2→3名→なし）</div>')
-    d.rep("  .chip.add{", "  .chip.kid{margin-left:10px}\n  .chip.add{")
+          "    kb.textContent=qKids?'👶お子様 '+qKids+'名':'👶お子様';kb.onclick=()=>{qKids=(qKids+1)%4;renderQuick()};el.appendChild(kb)});")
+    d.rep('<div class="q-label">性別・年代（任意・人数分まで選べます）</div>', '<div class="q-label">性別・年代（任意）</div>')
+    d.rep("  .chip.add{", "  .chip.kid{margin-left:14px;position:relative}.chip.kid::before{content:'';position:absolute;left:-9px;top:20%;bottom:20%;border-left:1px solid var(--line)}\n  .chip.add{")
     # カードの編集：性別の並びの最後にお子様
     d.rep("b.onclick=()=>{pickLimited(arr,t,+c.n||1);tog(el,list,arr);save()};el.appendChild(b)})};",
           "b.onclick=()=>{pickLimited(arr,t,+c.n||1);drawSA();save()};el.appendChild(b)})};")
     d.rep("tog(sr,SEXES,c.sex);tog(ar,AGES,c.age)};",
           "tog(sr,SEXES,c.sex);tog(ar,AGES,c.age);\n"
-          "    const kb=document.createElement('button');kb.className='chip kid'+(c.kids?' on':'');kb.textContent=c.kids?'お子様'+c.kids+'名':'お子様';\n"
+          "    const kb=document.createElement('button');kb.className='chip kid'+(c.kids?' on':'');kb.textContent=c.kids?'👶お子様 '+c.kids+'名':'👶お子様';\n"
           "    kb.onclick=()=>{c.kids=((+c.kids||0)+1)%4;drawSA();save()};sr.appendChild(kb)};")
     d.rep("n:qN,takeout:qTake,", "n:qN,takeout:qTake,kids:qKids,")
     d.rep("  if(!c.srcs)parts.push((+c.n||1)+'名');", "  if(!c.srcs)parts.push((+c.n||1)+'名');\n  if(+c.kids)parts.push('お子様'+c.kids+'名');")
