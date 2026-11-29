@@ -1150,8 +1150,9 @@ $('stockAdd').onclick=()=>{const it={id:Date.now(),name:'',cat:'備品',unit:'',
 
 /* ---------- Square ---------- */
 let sqBusy=false,sqErr='';
-async function fetchSquare(manual){
-  if(!manual){const st=csvStore()[R.date];if(st&&(!SQ||SQ.date!==R.date)){SQ=st;renderSqBox();renderSales()}return} // 自動では読みに行かない
+const AUTO_HOURS=['11:00','23:00'],AUTO_MIN=30; // この時間の間だけ、30分ごとに自動で読む
+async function fetchSquare(manual,auto){
+  if(!manual&&!auto){const st=csvStore()[R.date];if(st&&(!SQ||SQ.date!==R.date)){SQ=st;renderSqBox();renderSales()}return} // 自動では読みに行かない
   const key=ls.get('nippousen_sqkey','');if(!key||sqBusy)return;
   if(R.date!==todayStr()&&!manual)return;
   sqBusy=true;$('btnSq').textContent='読込中…';
@@ -1159,7 +1160,7 @@ async function fetchSquare(manual){
     const res=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','X-App-Token':key},body:JSON.stringify({date:R.date})});
     const j=await res.json();
     if(!res.ok||!j.ok)throw new Error(j.error||res.status);
-    SQ={total:j.total,count:j.count,month:j.month_total,orders:j.orders||[],at:new Date().toTimeString().slice(0,5),date:R.date};csvSave(R.date,SQ);
+    SQ={total:j.total,count:j.count,month:j.month_total,orders:j.orders||[],at:new Date().toTimeString().slice(0,5),ts:Date.now(),date:R.date};csvSave(R.date,SQ);
     R.sales=String(j.total);$('sales').value=R.sales;autoCum();save(true);
     sqErr='';if(manual)toast('USENレジから更新しました');
   }catch(e){sqErr=e.message||'通信エラー';if(manual)toast('USENレジを読めませんでした：'+sqErr);if(!SQ||SQ.date!==R.date){const st=csvStore()[R.date];if(st)SQ=st}} // つながらないときは、読み込んだPDF・CSVの会計を出す
@@ -1533,6 +1534,19 @@ $('addCust').onclick=()=>{
   pushUndo('手で追加');R.customers.unshift(c);openId=c.id;save();renderCustomers();
 };
 $('btnSq').onclick=()=>fetchSquare(true);
+// 自動の読み取り：今日の日報を開いていて、画面が表示されていて、営業時間中で、前に読んでから30分たったとき
+let autoFail=0;
+function autoCheck(){
+  if(document.visibilityState!=='visible'||R.date!==todayStr()||!ls.get('nippousen_sqkey','')||sqBusy)return;
+  const now=new Date().toTimeString().slice(0,5);if(now<AUTO_HOURS[0]||now>=AUTO_HOURS[1])return;
+  const last=SQ&&SQ.date===R.date?(SQ.ts||0):0;
+  if(Date.now()-Math.max(last,autoFail)<AUTO_MIN*60000)return;
+  autoFail=Date.now(); // 失敗しても30分は待つ
+  fetchSquare(false,true);
+}
+setInterval(autoCheck,60000);
+document.addEventListener('visibilitychange',autoCheck);
+setTimeout(autoCheck,3000);
 $('btnCsv').onclick=()=>$('csvFile').click();
 $('csvFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importCsv(f)};
 $('btnNew').onclick=()=>{

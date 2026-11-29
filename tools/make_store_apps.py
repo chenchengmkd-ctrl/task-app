@@ -448,6 +448,27 @@ function renderNow(){const e=$('nowStats');if(!e)return;
 function renderSqBox(){
   renderNow();
 """)
+    # 営業時間中は、アプリを開いている間、30分ごとに自動でUSENレジを読む（オーナーの判断で。表示されていないときは読まない）
+    d.rep("""async function fetchSquare(manual){
+  if(!manual){""", """const AUTO_HOURS=['11:00','23:00'],AUTO_MIN=30; // この時間の間だけ、30分ごとに自動で読む
+async function fetchSquare(manual,auto){
+  if(!manual&&!auto){""")
+    d.rep("SQ={total:j.total,count:j.count,month:j.month_total,orders:j.orders||[],at:new Date().toTimeString().slice(0,5),date:R.date};csvSave(R.date,SQ);",
+          "SQ={total:j.total,count:j.count,month:j.month_total,orders:j.orders||[],at:new Date().toTimeString().slice(0,5),ts:Date.now(),date:R.date};csvSave(R.date,SQ);")
+    d.rep("$('btnSq').onclick=()=>fetchSquare(true);", """$('btnSq').onclick=()=>fetchSquare(true);
+// 自動の読み取り：今日の日報を開いていて、画面が表示されていて、営業時間中で、前に読んでから30分たったとき
+let autoFail=0;
+function autoCheck(){
+  if(document.visibilityState!=='visible'||R.date!==todayStr()||!ls.get('nippousen_sqkey','')||sqBusy)return;
+  const now=new Date().toTimeString().slice(0,5);if(now<AUTO_HOURS[0]||now>=AUTO_HOURS[1])return;
+  const last=SQ&&SQ.date===R.date?(SQ.ts||0):0;
+  if(Date.now()-Math.max(last,autoFail)<AUTO_MIN*60000)return;
+  autoFail=Date.now(); // 失敗しても30分は待つ
+  fetchSquare(false,true);
+}
+setInterval(autoCheck,60000);
+document.addEventListener('visibilitychange',autoCheck);
+setTimeout(autoCheck,3000);""")
     d.rep("/* ---------- 画面描画 ---------- */", USEN_CSV_JS + "\n/* ---------- 画面描画 ---------- */")
     return d.s
 
