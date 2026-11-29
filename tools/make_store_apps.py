@@ -429,6 +429,21 @@ def make_usen(src):
     d.rep("// Squareの品名 → 特上/上/並（鰻重だけ数える。それ以外は「他」として表示だけ）",
           "// USENレジの品名 → うな重・ひつまぶしの特上/上/並、コース（それ以外は「他」として表示だけ）")
     d.rep("'仕事で神田に来られる方'", "'仕事で六本木に来られる方'")
+    # 最初のページ（会計を記録）の一番上に、その時点の組数・人数・売上。USENレジを読んだ時点の数字（読んでいなければ記録した分）
+    d.rep('<div class="hint warn" id="syncBar" style="display:none;margin:-4px 4px 10px"></div>',
+          '<div class="hint warn" id="syncBar" style="display:none;margin:-4px 4px 10px"></div>\n  <div class="card now" id="nowStats"></div>')
+    d.rep("  .hint.warn{", "  .now{padding:12px 16px}.now-h{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#666;font-weight:700;margin-bottom:6px}\n"
+          "  .now-g{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:8px;text-align:center}.now-g span{display:block;font-size:12px;color:#888}.now-g b{font-size:24px}\n  .hint.warn{")
+    d.rep("function renderSqBox(){\n", """function renderNow(){const e=$('nowStats');if(!e)return;
+  const u=SQ&&SQ.date===R.date,today=R.date===todayStr();
+  const g=u?SQ.orders.length:R.customers.length,n=u?SQ.orders.reduce((s,o)=>s+(+o.guests||0),0):guestTotal(),s=u?+SQ.total||0:+R.sales||0;
+  const h=u?(today?`USENレジ ${esc(SQ.at)} 時点`:`USENレジ（${+R.date.slice(5,7)}/${+R.date.slice(8,10)}の1日分）`):'記録した分（「USEN更新」でUSENレジの数字に）';
+  e.innerHTML=`<div class="now-h"><span>${h}</span>${u&&today?'<button class="link" id="nowUpd">更新</button>':''}</div>`+
+    `<div class="now-g"><div><span>組数</span><b>${g}組</b></div><div><span>人数</span><b>${n}人</b></div><div><span>売上</span><b>${yen(s)}</b></div></div>`;
+  const b=$('nowUpd');if(b)b.onclick=()=>fetchSquare(true)}
+function renderSqBox(){
+  renderNow();
+""")
     d.rep("/* ---------- 画面描画 ---------- */", USEN_CSV_JS + "\n/* ---------- 画面描画 ---------- */")
     return d.s
 
