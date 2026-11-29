@@ -57,6 +57,7 @@
   .sumline span{color:var(--muted);font-weight:600;font-size:12px;margin-left:auto}
   .chips.names .chip{padding:10px 18px;font-size:16px}
   .chip.del{border-color:#fca5a5;color:#b91c1c}
+  .undo-row[hidden]{display:none!important}
   .undo-row{display:flex;gap:8px;margin:-2px 0 6px}
   .undo-row .small-btn:disabled{opacity:.35}
   .quick{padding:16px 16px 18px}
@@ -200,7 +201,7 @@
   <div class="card">
     <h2>記録済み <span id="custCount" class="sub"></span><span class="sub">記録した組は営業報告に載ります（設定で変えられます）</span>
       <button class="small-btn r" id="addCust">＋手で追加</button></h2>
-    <div class="undo-row"><button class="small-btn" id="btnUndo">↶ 取り消す</button><button class="small-btn" id="btnRedo">↷ 取り消しをやめる</button></div>
+    <div class="undo-row" hidden><button class="small-btn" id="btnUndo">↶ 取り消す</button><button class="small-btn" id="btnRedo">↷ 取り消しをやめる</button></div>
     <div id="custList"></div>
   </div>
 
@@ -766,7 +767,7 @@ function doRecord(map,regId){
   resetPanel();
   renderQuick();renderCustomers();renderSales();
   const rg=regId&&regById(regId);
-  toast(`記録しました：${rg&&keys.length===1?san(rg.name):keys.length>1?keys.map(k=>k+map[k]).join('・'):keys[0]} ${c.n}名`,undo);
+  toast(`記録しました：${rg&&keys.length===1?san(rg.name):keys.length>1?keys.map(k=>k+map[k]).join('・'):keys[0]} ${c.n}名`);
 }
 
 /* ---------- 常連（リピーター） ---------- */
@@ -1365,7 +1366,7 @@ function editor(c){
   o.appendChild(or);e.appendChild(o);
   const btns=document.createElement('div');btns.className='row';
   const del=document.createElement('button');del.className='del-btn';del.textContent='削除';
-  del.onclick=()=>{pushUndo((c.time||'')+'の組の削除');R.customers=R.customers.filter(x=>x!==c);openId=null;save();renderCustomers();renderSqBox();renderSales();toast('削除しました',undo)};
+  del.onclick=()=>{if(!confirm('この組の記録を削除しますか？（元に戻せません）'))return;R.customers=R.customers.filter(x=>x!==c);openId=null;save();renderCustomers();renderSqBox();renderSales();toast('削除しました')};
   const ok=document.createElement('button');ok.className='done-btn';ok.textContent='完了';
   ok.onclick=()=>{openId=null;renderCustomers()};
   btns.append(del,ok);e.appendChild(btns);
