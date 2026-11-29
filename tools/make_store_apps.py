@@ -450,7 +450,7 @@ function renderSqBox(){
 """)
     # 営業時間中は、アプリを開いている間、30分ごとに自動でUSENレジを読む（オーナーの判断で。表示されていないときは読まない）
     d.rep("""async function fetchSquare(manual){
-  if(!manual){""", """const AUTO_HOURS=['11:00','23:00'],AUTO_MIN=30; // この時間の間だけ、30分ごとに自動で読む
+  if(!manual){""", """const AUTO_HOURS=[['11:00','15:00'],['17:00','21:00']],AUTO_MIN=30; // 六本木の営業時間（昼・夜）の間だけ、30分ごとに自動で読む
 async function fetchSquare(manual,auto){
   if(!manual&&!auto){""")
     d.rep("SQ={total:j.total,count:j.count,month:j.month_total,orders:j.orders||[],at:new Date().toTimeString().slice(0,5),date:R.date};csvSave(R.date,SQ);",
@@ -460,7 +460,7 @@ async function fetchSquare(manual,auto){
 let autoFail=0;
 function autoCheck(){
   if(document.visibilityState!=='visible'||R.date!==todayStr()||!ls.get('nippousen_sqkey','')||sqBusy)return;
-  const now=new Date().toTimeString().slice(0,5);if(now<AUTO_HOURS[0]||now>=AUTO_HOURS[1])return;
+  const now=new Date().toTimeString().slice(0,5);if(!AUTO_HOURS.some(([a,b])=>now>=a&&now<b))return;
   const last=SQ&&SQ.date===R.date?(SQ.ts||0):0;
   if(Date.now()-Math.max(last,autoFail)<AUTO_MIN*60000)return;
   autoFail=Date.now(); // 失敗しても30分は待つ
