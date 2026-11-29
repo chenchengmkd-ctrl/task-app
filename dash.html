@@ -40,6 +40,14 @@
   .sum3 span b{font-size:21px;font-variant-numeric:tabular-nums}
   .sum3 i{grid-column:1/-1;font-style:normal;font-size:11px;font-weight:700;color:var(--accent);text-align:center;padding-top:2px}
   .sum3:active{background:#e3ecea}
+  .stbl{display:grid;gap:2px}
+  .sth,.str{display:grid;grid-template-columns:minmax(0,1.5fr) 1fr 1fr 1fr;gap:4px;align-items:center;text-align:right;width:100%}
+  .sth{font-size:11px;font-weight:700;color:var(--muted);padding:0 8px}
+  .str{background:var(--soft);border-radius:10px;padding:6px 8px;font-variant-numeric:tabular-nums;font-size:15px;font-weight:700}
+  .str:active{background:#e3ecea}
+  .str b{text-align:left;font-size:13px;line-height:1.2;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.str b small{display:block;font-size:10px;color:var(--muted);font-weight:600}
+  .str .msg{grid-column:2/-1;text-align:left;font-size:12px;font-weight:600;color:var(--muted)}
+  .str.err .msg{color:var(--neg)}.str.off{opacity:.7}
   .sblk{margin-top:10px}.sblk:first-of-type{margin-top:0}
   .sh{display:flex;align-items:baseline;gap:8px;margin-bottom:4px}.sh b{font-size:15px}.sh small{font-size:11px;color:var(--muted)}
   .sum3.err{background:#fdf2f2}.sum3.err b{color:var(--neg)}
@@ -75,7 +83,7 @@
   .seg button{flex:1;padding:7px 2px;border-radius:8px;font-size:13px;font-weight:700;color:var(--muted)}.seg button.on{background:var(--g);color:#fff}
   .anav{display:flex;align-items:center;gap:8px;margin:2px 0 8px}.anav b{flex:1;text-align:center;font-size:16px}
   .anav button{width:44px;height:36px;border-radius:10px;background:var(--soft);color:var(--accent);font-weight:700}.anav button:disabled{opacity:.3}
-  .anbtn{width:100%;margin-top:8px;padding:9px;border-radius:12px;background:#fff;border:1px solid var(--line);color:var(--accent);font-weight:700;font-size:13px}
+  .anbtn{width:100%;margin-top:6px;padding:7px;border-radius:10px;background:#fff;border:1px solid var(--line);color:var(--accent);font-weight:700;font-size:13px}
   .cmp{font-size:11px;color:var(--muted);margin-top:1px}
   .dbars{display:flex;align-items:flex-end;gap:2px;height:110px;padding-top:6px}
   .db{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0}
@@ -219,13 +227,12 @@ const SALES_ORDER=['square','usen','air'];
 function renderSales(){const box=$('sales'),s=SRV&&SRV.sales,c=monthCost();
   if(!s){box.innerHTML=srvErr?`<div class="hint warn">売上を読めませんでした（${esc(srvErr)}）</div>`:'<div class="skel">読み込み中…</div>';return}
   const t=new Date(TODAY+'T00:00'),dim=new Date(t.getFullYear(),t.getMonth()+1,0).getDate(),passed=t.getDate()-1,fc=m=>passed?m/passed*dim:0;
-  let h=`<div class="hint" style="margin-bottom:6px">昨日＝${md(s.yesterday_date)}・今月＝昨日まで・着地予想＝今のペースで月末まで</div>`;
+  let h='<div class="stbl"><div class="sth"><span></span><span>昨日</span><span>今月</span><span>着地予想</span></div>';
   SALES_ORDER.forEach(id=>{const x=s.stores.find(z=>z.id===id),name=STORE[id];
-    h+=`<div class="sblk"><div class="sh"><b>${esc(name)}</b><small>${x?esc(x.name)+(x.count!=null&&!x.error?`・昨日${x.count}件`:''):''}</small></div>`;
-    if(!x)h+=`<div class="hint">レジがbotにつながっていないため出せません</div>`;
-    else if(x.error)h+=`<button class="sum3 err" data-store="${id}"><span style="grid-column:1/-1"><small>読めませんでした</small><b style="font-size:13px">${esc(x.error)}</b></span><i>押すと店の数字を開きます ›</i></button>`;
-    else h+=`<button class="sum3" data-store="${id}"><span><small>昨日</small><b>${man(x.yesterday)}</b></span><span><small>今月</small><b>${man(x.month)}</b></span><span><small>着地予想</small><b>${passed?man(fc(x.month)):'—'}</b></span><i>日・週・月の数字 ›</i></button>`;
-    h+='</div>'});
+    if(!x)h+=`<div class="str off"><b>${esc(name)}</b><span class="msg">レジがbotにつながっていません</span></div>`;
+    else if(x.error)h+=`<button class="str err" data-store="${id}"><b>${esc(name)}</b><span class="msg">読めませんでした：${esc(x.error)}</span></button>`;
+    else h+=`<button class="str" data-store="${id}"><b>${esc(name)}<small>${x.count!=null?`昨日${x.count}件`:''}</small></b><span>${man(x.yesterday)}</span><span>${man(x.month)}</span><span>${passed?man(fc(x.month)):'—'}</span></button>`});
+  h+=`</div><div class="hint" style="margin-top:4px">${md(s.yesterday_date)}まで・着地予想＝今のペースで月末まで・押すと詳細</div>`;
   const own=s.stores.find(x=>x.id==='square');
   if(own&&!own.error){
     const k=SRV.costs&&!SRV.costs.error?SRV.costs:null,labor=k?k.labor:c.labor,variable=k?k.variable:c.cost,fixed=k?k.fixed:0;
