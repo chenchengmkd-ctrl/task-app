@@ -735,7 +735,7 @@ function renderNow(){const e=$('nowStats');if(!e)return;
   const day=agg(x=>x.t&&x.t<NIGHT_FROM),night=agg(x=>!x.t||x.t>=NIGHT_FROM),all=agg(()=>true);
   if(!u)all.y=+R.sales||0; // 記録した分のときは、売上は入力した本日売上（昼・夜には分けられない）
   const h=u?(today?`${esc(SQ.at)}時点`:'1日分'):'記録分';
-  const f=(k,a)=>`${k} <b>${a.g}組${a.n}人${a.y==null?'':' '+yen(a.y)}</b>`;
+  const f=(k,a)=>`${k} <b>${a.g}組${a.n}人${a.y==null?'':' '+yen(a.y)}</b>${a.y!=null&&a.n?` 単価<b>${yen(Math.round(a.y/a.n))}</b>`:''}`; // 客単価＝売上÷人数
   e.innerHTML=`${h}　${f('昼',day)}｜${f('夜',night)}｜${f('計',all)}${u&&today?'<button class="link" id="nowUpd">更新</button>':''}`;
   const b=$('nowUpd');if(b)b.onclick=()=>fetchSquare(true)}
 function renderSqBox(){
