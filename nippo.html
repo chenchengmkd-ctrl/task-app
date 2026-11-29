@@ -42,6 +42,12 @@
   .chips.kw{margin-top:8px}
   .chips.kw .chip{padding:6px 11px;font-size:13px}
   .chip.add{background:var(--soft)!important;border-style:dashed;color:var(--muted)}
+  .ke-row{display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+  .ke-lab{flex:1;min-width:0;text-align:left;background:none;border:none;font-size:15px;padding:6px 2px}
+  .ke-lab small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+  .ke-btn{width:40px;height:40px;flex:0 0 40px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:16px}
+  .ke-btn:disabled{opacity:.3}
+  .ke-add{display:flex;gap:8px;margin-top:12px}.ke-add input{flex:1;min-width:0}
   .hint{color:var(--muted);font-size:12px;margin-top:5px}
   .big{font-size:22px;font-weight:700}
   .small-btn{padding:7px 12px;border-radius:9px;background:var(--g-soft);color:#c2410c;font-size:13px;font-weight:700}
@@ -322,7 +328,7 @@ const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.par
    日報は1日ずつ、常連・名前・よく使う言葉・表示設定はまとめてサーバーに置く。
    各データの _u（最終更新時刻）が新しい方が勝つ。合言葉（設定）が入っている端末だけ同期する。 */
 var SYNC_API='https://task-app-nine-liard.vercel.app/api/nippo_sync';
-var SHARED_KEYS=['nippo_src_custom','nippo_regs','nippo_stock_items','nippo_vendors','nippo_names','nippo_kw_who','nippo_countries','nippo_kw_react','nippo_kw_hand','nippo_cummode','nippo_repmode'];
+var SHARED_KEYS=['nippo_src_custom','nippo_regs','nippo_stock_items','nippo_vendors','nippo_names','nippo_kw_who','nippo_countries','nippo_kw_react','nippo_kw_hand','nippo_kw_who_list','nippo_kw_react_list','nippo_kw_hand_list','nippo_cummode','nippo_repmode'];
 var syncApplying=false,syncTimer=null,syncBusy=false,syncAgain=false,syncMsg='',onRemote=null;
 function onLsSet(k){if(syncApplying||!SHARED_KEYS.includes(k))return;ls.set('nippo_shared_u',Date.now());ls.set('nippo_shared_dirty',true);syncSoon()}
 function markDirty(d){const q=ls.get('nippo_dirty',[]);if(!q.includes(d)){q.push(d);ls.set('nippo_dirty',q)}syncSoon()}
@@ -441,12 +447,65 @@ const KW_HAND=[
 ];
 // 文章欄の末尾に言葉を足す（前の文と改行でつなぐ）
 function addText(el,t){const v=el.value.replace(/\s+$/,'');el.value=v?(v.endsWith('。')||v.endsWith('」')?v+t:v+'。'+t):t;el.dispatchEvent(new Event('input'))}
+/* よく使う言葉ボタンの並び。「✏️編集」で並べ替え・削除・名前の変更をしたら、その並びを key+'_list' に保存する
+   （端末間で同期）。まだ編集していなければ、最初から入っている言葉＋「＋追加」で足した言葉 */
+function kwList(defs,key){const L=ls.get(key+'_list',null);const pair=d=>Array.isArray(d)?d:[d,d];
+  if(Array.isArray(L))return L.map(pair);
+  return defs.map(pair).concat(ls.get(key,[]).filter(x=>!defs.some(d=>pair(d)[0]===x)).map(x=>[x,x]))}
+function kwAdd(defs,key,w){w=(w||'').trim();if(!w)return false;const L=kwList(defs,key);
+  if(L.some(d=>d[0]===w||d[1]===w)){toast('「'+w+'」はもうあります');return false}
+  if(Array.isArray(ls.get(key+'_list',null)))ls.set(key+'_list',L.concat([[w,w]]));else ls.set(key,ls.get(key,[]).concat(w));return true}
+// 言葉ボタンの最後に付ける「＋追加」「✏️編集」
+function kwTail(box,defs,key,title,redraw){
+  const a=document.createElement('button');a.className='chip add';a.textContent='＋追加';
+  a.onclick=()=>{if(kwAdd(defs,key,prompt('いつも使う言葉を、ボタンとして追加します')))redraw()};box.appendChild(a);
+  const e=document.createElement('button');e.className='chip add';e.textContent='✏️編集';
+  e.onclick=()=>openKwEditor(title,defs,key,redraw);box.appendChild(e);
+}
+// 言葉ボタンの編集シート（並べ替え・削除・名前の変更・追加・最初に戻す）
+function openKwEditor(title,defs,key,onDone){
+  let L=kwList(defs,key).map(d=>d.slice());
+  const bg=document.createElement('div');bg.className='sheet-bg';
+  const sh=document.createElement('div');sh.className='sheet';bg.appendChild(sh);
+  const save=()=>ls.set(key+'_list',L.map(([l,t])=>l===t?l:[l,t]));
+  const close=()=>{bg.remove();onDone&&onDone()};
+  bg.onclick=ev=>{if(ev.target===bg)close()};
+  sh.innerHTML=`<h2>${esc(title)}のボタンを編集<button class="small-btn r" id="keClose">完了</button></h2>
+    <div class="hint" style="margin:0 0 8px">↑↓で並べ替え、🗑で削除、言葉を押すと名前を変えられます。変えた内容は、ほかの端末にも反映されます</div>
+    <div id="keList"></div>
+    <div class="ke-add"><input type="text" id="keNew" placeholder="追加する言葉"><button class="small-btn" id="keAddBtn">追加</button></div>
+    <button class="small-btn" id="keReset" style="margin-top:12px">最初の並びに戻す</button>`;
+  document.body.appendChild(bg);
+  const body=sh.querySelector('#keList');
+  function draw(){body.innerHTML='';
+    L.forEach((d,i)=>{const row=document.createElement('div');row.className='ke-row';
+      const lab=document.createElement('button');lab.className='ke-lab';
+      lab.innerHTML=esc(d[0])+(d[1]!==d[0]?'<small>'+esc(d[1])+'</small>':'');
+      lab.onclick=()=>{const n=(prompt('ボタンの名前',d[0])||'').trim();if(!n)return;
+        if(d[1]===d[0])d[1]=n;else{const t=(prompt('押したときに入る文',d[1])||'').trim();if(t)d[1]=t}
+        d[0]=n;save();draw()};
+      const mk=(txt,fn,dis)=>{const b=document.createElement('button');b.className='ke-btn';b.textContent=txt;b.disabled=!!dis;b.onclick=fn;return b};
+      row.append(lab,mk('↑',()=>{[L[i-1],L[i]]=[L[i],L[i-1]];save();draw()},i===0),
+        mk('↓',()=>{[L[i+1],L[i]]=[L[i],L[i+1]];save();draw()},i===L.length-1),
+        mk('🗑',()=>{if(!confirm('「'+d[0]+'」を消しますか？'))return;L.splice(i,1);save();draw()}));
+      body.appendChild(row)});
+    if(!L.length)body.innerHTML='<div class="hint">ボタンがありません。下から追加してください</div>';
+  }
+  const add=()=>{const inp=sh.querySelector('#keNew');const w=inp.value.trim();if(!w)return;
+    if(L.some(d=>d[0]===w)){toast('「'+w+'」はもうあります');return}L.push([w,w]);inp.value='';save();draw()};
+  sh.querySelector('#keAddBtn').onclick=add;
+  sh.querySelector('#keNew').onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();add()}};
+  sh.querySelector('#keReset').onclick=()=>{if(!confirm('最初から入っているボタンだけの並びに戻しますか？（追加した言葉は消えます）'))return;
+    L=defs.map(d=>Array.isArray(d)?d.slice():[d,d]);save();draw()};
+  sh.querySelector('#keClose').onclick=close;
+  draw();
+}
+const KW_TITLE={'nippo_kw_who':'どんなお客さん','nippo_kw_react':'反応','nippo_kw_hand':'よく使う言葉'};
 function kwChips(defs,onTap,customKey){
   const box=document.createElement('div');box.className='chips kw';
-  defs.map(d=>Array.isArray(d)?d:[d,d]).concat(ls.get(customKey,[]).filter(x=>!defs.some(d=>(Array.isArray(d)?d[0]:d)===x)).map(x=>[x,x])).forEach(([lab,t])=>{const b=document.createElement('button');b.className='chip';b.textContent=lab;b.onclick=()=>onTap(t,b);box.appendChild(b)});
-  const a=document.createElement('button');a.className='chip add';a.textContent='＋追加';
-  a.onclick=()=>{const w=prompt('いつも使う言葉を、ボタンとして追加します');if(w&&w.trim()){const q=ls.get(customKey,[]);q.push(w.trim());ls.set(customKey,q);box.replaceWith(kwChips(defs,onTap,customKey))}};
-  box.appendChild(a);return box;
+  kwList(defs,customKey).forEach(([lab,t])=>{const b=document.createElement('button');b.className='chip';b.textContent=lab;b.onclick=()=>onTap(t,b);box.appendChild(b)});
+  kwTail(box,defs,customKey,KW_TITLE[customKey]||'言葉',()=>box.replaceWith(kwChips(defs,onTap,customKey)));
+  return box;
 }
 const TEXT=['date','who','sales','cum','handover','inbound'];
 const yen=n=>'¥'+Number(n||0).toLocaleString();
@@ -626,12 +685,10 @@ $('ordClear').onclick=()=>{qOrd={};qOther='';renderOrdRow()};
 // 押すたびに選択／解除できる言葉ボタン（記録パネル用）
 function panelChips(el,defs,key,sel,onChange){
   el.innerHTML='';
-  defs.map(d=>Array.isArray(d)?d:[d,d]).concat(ls.get(key,[]).filter(x=>!defs.some(d=>(Array.isArray(d)?d[0]:d)===x)).map(x=>[x,x])).forEach(([lab,t])=>{
+  kwList(defs,key).forEach(([lab,t])=>{
     const b=document.createElement('button');b.className='chip'+(sel.includes(t)?' on':'');b.textContent=lab;
     b.onclick=()=>{const i=sel.indexOf(t);if(i>=0)sel.splice(i,1);else sel.push(t);b.classList.toggle('on',i<0);if(onChange)onChange()};el.appendChild(b)});
-  const a=document.createElement('button');a.className='chip add';a.textContent='＋追加';
-  a.onclick=()=>{const w=prompt('いつも使う言葉を、ボタンとして追加します');if(w&&w.trim()){const q=ls.get(key,[]);q.push(w.trim());ls.set(key,q);panelChips(el,defs,key,sel,onChange)}};
-  el.appendChild(a);
+  kwTail(el,defs,key,KW_TITLE[key]||'言葉',()=>panelChips(el,defs,key,sel,onChange));
 }
 // 押すたびに選択／解除（追加ボタンなし）
 // 性別・年代は人数までしか選べない（1名なら1つだけ。上限を超えたら、先に選んだものと入れ替える）
