@@ -184,6 +184,11 @@
   .qh{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;margin:14px 2px 2px;font-size:13px;font-weight:800}.qh small{flex:0 0 100%;font-weight:500;font-size:11px;color:var(--muted)}
   .qh.q1{color:var(--neg)}.qh.q2{color:#2b6650}
   .tip2{font-size:12px;color:#0b5f66;background:#e8f6f4;border-radius:10px;padding:8px 10px;margin-top:10px}
+  .tk .cat{font-size:11px;font-weight:700;padding:0 7px;border-radius:999px;background:#ede9f6;color:#5b3fa6}.tk .cat.u{background:#fdecec;color:var(--neg)}.tk .cat.c{background:#e6eef8;color:#2a5aa0}
+  .tk .src{font-size:10px;font-weight:800;padding:0 6px;border-radius:5px;background:#e6f7ea;color:#06873a}
+  .rl{display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--line);font-size:14px}.rl:first-child{border-top:none}
+  .rl .tx{flex:1;min-width:0;word-break:break-word}.rl .tx small{display:block;font-size:11px;color:var(--muted)}
+  .rl .x{flex:0 0 28px;height:28px;border-radius:8px;color:var(--muted);font-size:16px}
   .tk .dueb{font-size:11px;font-weight:700;margin-left:6px;color:var(--muted)}.tk .dueb.late{color:var(--neg)}.tk .dueb.soon{color:var(--warn)}
   .tk .drow{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:12px;color:var(--muted)}.tk .drow input{flex:0 0 150px;padding:6px 8px;font-size:13px}
   #calF{margin-bottom:8px}
@@ -654,6 +659,11 @@
     <div class="tadd" style="margin-top:8px"><input type="text" id="newRt" placeholder="例：チラシ配り、インスタ投稿" enterkeyhint="done"><button id="btnRt">追加</button></div>
   </div>
   <div class="card">
+    <h2>守るルール<span class="sub">言われたこと・決めたこと</span></h2>
+    <div id="rules"></div>
+    <div class="tadd" style="margin-top:8px"><input type="text" id="newRule" placeholder="例：お金を使う前に相談する" enterkeyhint="done"><button id="btnRule">追加</button></div>
+  </div>
+  <div class="card">
     <h2>確認したいこと<span class="sub">任意。報告に入ります</span></h2>
     <textarea id="tAsk" placeholder="例：チラシの印刷部数は300枚で進めてよいでしょうか" style="min-height:60px;font-size:14px"></textarea>
   </div>
@@ -748,7 +758,7 @@ const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.par
 /* ---------- スマホとiPadの同期（日報とは別の、自分で決めた合言葉。合言葉ごとに保存場所が分かれる） ----------
    資金報告は日付ごと、ほかのデータは「k.保存名」ごとに1件として送る。新しく保存した方が勝つ。 */
 const SYNC_API='https://task-app-nine-liard.vercel.app/api/teiki_sync';
-const SYNC_KEYS=['teiki_dash','teiki_cfg','teiki_cf','shin_tasks','shin_days','shin_recent','teiki_rt','teiki_rtlog','teiki_plan','teiki_shift','teiki_staff','teiki_recur','teiki_once','teiki_reji','teiki_plan_rule','teiki_plan_none'];
+const SYNC_KEYS=['teiki_rules','teiki_dash','teiki_cfg','teiki_cf','shin_tasks','shin_days','shin_recent','teiki_rt','teiki_rtlog','teiki_plan','teiki_shift','teiki_staff','teiki_recur','teiki_once','teiki_reji','teiki_plan_rule','teiki_plan_none'];
 let syApplying=false,syTimer=null,syBusy=false,sySnap=null,syAllTimer=null,syMsg='';
 const syKey=()=>ls.get('teiki_sync_key','');
 function lsRaw(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
@@ -777,7 +787,7 @@ function syApply(entries){const u=ls.get('teiki_sync_u',{}),dirty=new Set(ls.get
     if(aCh){_lsSet('teiki_all',a);CACHE=null;sySnap=snapAll()}
     lsRaw('teiki_sync_u',u);lsRaw('teiki_sync_dirty',[...dirty])}finally{syApplying=false}
   return changed}
-async function syncNow(){if(syKey().length<8||syBusy)return;genbaImport();syBusy=true;
+async function syncNow(){if(syKey().length<8||syBusy)return;genbaImport();makotoImport();botSync();syBusy=true;
   try{let changed=false;
     // はじめての同期：先にサーバーの分を入れてから、この端末にしかないものを送る
     if(!ls.get('teiki_sync_init',false)){const j=await syPost({op:'pull',since:0});changed=syApply(j.reports)||changed;const have=new Set(Object.keys(j.reports||{}));
@@ -1785,7 +1795,7 @@ addEventListener('resize',()=>{if(page==='form'&&trOpen)renderTrend()});
 // T：タスク一覧 {id,t,done,doneDate,memo,added}　TD：日ごとの記録 {deadline,plan:{at,text},prog:{at,text}}
 let T=ls.get('shin_tasks',[]),TD=ls.get('shin_days',{}),tToday=todayStr(),tMode='plan';
 const hm=d=>pad(d.getHours())+':'+pad(d.getMinutes());
-function saveT(){ls.set('shin_tasks',T)}
+function saveT(){ls.set('shin_tasks',T);if(typeof botPushDone==='function')botPushDone()}
 function saveTD(){ls.set('shin_days',TD)}
 function tDay(){return TD[tToday]||(TD[tToday]={deadline:'',plan:null,prog:null})}
 // 日が変わったら、前の日までに完了したタスクを片付ける（未完了はそのまま残る）
@@ -1811,7 +1821,7 @@ const tkProg=x=>{const st=tkSteps(x);return st.length?[st.filter(y=>y.done).leng
 function todayItems(){const t=tToday,out=[];
   T.forEach(x=>{const st=tkSteps(x);
     if(st.length)st.forEach(y=>{if((y.d&&y.d<=t&&!y.done)||(y.done&&y.doneDate===t)||(y.moved===t&&!y.done))out.push({kind:'st',x,o:y,t:y.t,sub:x.t,on:y.done,late:!y.done&&y.d<t?y.d:''})});
-    else if(x.dropped)return;
+    else if(x.dropped||(x.pool&&!x.d&&!x.done))return;
     else if(!x.done&&(!x.d||x.d<=t)||x.done&&x.doneDate===t||x.moved===t&&!x.done)out.push({kind:'tk',x,o:x,t:x.t,sub:x.due?`期限 ${md(x.due)}`:'',on:x.done,late:!x.done&&x.d&&x.d<t?x.d:''})});
   out.forEach(it=>{it.wip=!it.on&&it.o.wip===t;it.moved=!it.on&&it.o.moved===t&&it.o.d>t});
   return out}
@@ -1873,9 +1883,9 @@ function tkSel(opts,v,on){const e=document.createElement('select');e.innerHTML=o
 function tkCard(x){const i=T.indexOf(x),st=tkSteps(x),[dn,all]=tkProg(x),open=tkOpen===x.id,e=document.createElement('div');e.className='tk'+(x.done?' done':'');
     const dl=!x.done&&x.due?(x.due<tToday?' late':x.due<=nextDay(tToday)?' soon':''):'';
     const next=st.filter(y=>!y.done).sort((a,b)=>(a.d||'9').localeCompare(b.d||'9'))[0],nodate=st.filter(y=>!y.done&&!y.d).length,over=x.due?st.filter(y=>!y.done&&y.d&&y.d>x.due).length:0;
-    const bd=tkBadge(x),g=TK_GROUPS[x.group]?x.group:'';
+    const bd=tkBadge(x),g=TK_GROUPS[x.group]?x.group:'',cc=x.cat==='今日・期限切れ'?' u':x.cat==='要確認'?' c':'';
     e.innerHTML=`<div class="top">${i&&tkView==='add'?'<button class="mv">▲</button>':''}<button class="tg"><span class="ttl">${esc(x.t)}</span></button><button class="ck">${x.done?(x.dropped?'やめた':'✓ 完了'):'完了'}</button><button class="x">×</button></div>
-      <div class="meta">${bd?`<span class="bd ${bd[0]}">${bd[1]}</span>`:''}${g?`<span class="gt ${g}">${TK_GROUPS[g]}</span>`:''}${x.due?`<span class="dueb${dl}" style="margin:0">期限 ${md(x.due)}${x.time?' '+(x.time==='24:00'?'24時':x.time)+'まで':''}${x.due<tToday&&!x.done?'（過ぎています）':''}</span>`:'<span>期限なし</span>'}${x.origDue&&x.origDue!==x.due?`<span class="mvd">当初 ${md(x.origDue)} から変更${x.postponed?`（延期${x.postponed}回）`:''}</span>`:''}${st.length?`<span>${dn}/${all} できた</span>`:''}${next?`<span>次：${esc(next.t)}${next.d?'（'+md(next.d)+'）':'（いつやるか未定）'}</span>`:''}${nodate?`<span style="color:var(--warn)">やる日未定 ${nodate}</span>`:''}${over?`<span style="color:var(--neg)">⚠ 期限より後 ${over}</span>`:''}</div>
+      <div class="meta">${x.bid?'<span class="src">LINE</span>':''}${x.cat?`<span class="cat${cc}">${esc(x.cat)}</span>`:''}${bd?`<span class="bd ${bd[0]}">${bd[1]}</span>`:''}${x.area?`<span>${esc(x.area)}</span>`:''}${x.pool&&!x.d&&!x.done?'<span style="color:var(--muted)">やる日未定</span>':''}${g?`<span class="gt ${g}">${TK_GROUPS[g]}</span>`:''}${x.due?`<span class="dueb${dl}" style="margin:0">期限 ${md(x.due)}${x.time?' '+(x.time==='24:00'?'24時':x.time)+'まで':''}${x.due<tToday&&!x.done?'（過ぎています）':''}</span>`:'<span>期限なし</span>'}${x.origDue&&x.origDue!==x.due?`<span class="mvd">当初 ${md(x.origDue)} から変更${x.postponed?`（延期${x.postponed}回）`:''}</span>`:''}${st.length?`<span>${dn}/${all} できた</span>`:''}${next?`<span>次：${esc(next.t)}${next.d?'（'+md(next.d)+'）':'（いつやるか未定）'}</span>`:''}${nodate?`<span style="color:var(--warn)">やる日未定 ${nodate}</span>`:''}${over?`<span style="color:var(--neg)">⚠ 期限より後 ${over}</span>`:''}</div>
       ${x.next&&!x.done?`<div class="nx"><b>次にやること</b> ${esc(x.next)}</div>`:''}${x.notes&&!open?`<div class="nt">${esc(x.notes)}</div>`:''}
       ${st.length?`<div class="pbar"><i style="width:${dn/all*100}%"></i></div>`:''}`;
     e.querySelector('.tg').onclick=()=>{tkOpen=open?null:x.id;renderTasks()};
@@ -1916,7 +1926,7 @@ function tkCard(x){const i=T.indexOf(x),st=tkSteps(x),[dn,all]=tkProg(x),open=tk
     else if(!x.done&&!st.length&&!x.memo&&!x.next&&!x.notes)e.insertAdjacentHTML('beforeend','<div class="meta"><span>押すと、期限や区分・次にやることを入れられます</span></div>');
     return e}
 function renderTasks(){
-  renderToday();renderRoutines();renderTomorrow();$('tAsk').value=tDay().ask||'';
+  renderToday();renderRoutines();renderRules();renderTomorrow();$('tAsk').value=tDay().ask||'';
   const vb=$('tkView');vb.innerHTML=[['add','追加順'],['pri','やる順'],['due','期限順']].map(([k,n])=>`<button data-v="${k}" class="${tkView===k?'on':''}">${n}</button>`).join('');
   vb.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{tkView=b.dataset.v;ls.set('teiki_tview',tkView);renderTasks()});
   const box=$('tasks');box.innerHTML='';
@@ -2091,13 +2101,45 @@ $('kgTest').onclick=async()=>{if(syKey().length<8)return toast('先に「設定�
 async function kgRefresh(){kgRender();if(syKey().length<8)return;try{await kgCall('list')}catch(e){toast('期日：'+e.message)}kgRender();if(page==='plan')renderMyCal()}
 (async()=>{if('serviceWorker' in navigator){try{kgReg=await navigator.serviceWorker.register('sw.js');kgMySub=await kgReg.pushManager?.getSubscription()}catch(e){}}kgKinds();kgRefresh()})();
 // 「現場タスク管理」（claude.aiのArtifact）に残っていた未完了のタスクを1回だけ取り込む（同じ名前があれば足さない）
+// ---- 守るルール teiki_rules：[{id,t,n,a}] ----
+const rules2=()=>ls.get('teiki_rules',[]);
+function renderRules(){const box=$('rules'),l=rules2();box.innerHTML=l.length?'':'<div class="hint">まだありません</div>';
+  l.forEach((r,i)=>{const e=document.createElement('div');e.className='rl';e.innerHTML=`<span>📌</span><span class="tx">${esc(r.t)}${r.n||r.a?`<small>${esc([r.a,r.n].filter(Boolean).join('・'))}</small>`:''}</span><button class="x" aria-label="消す">×</button>`;
+    e.querySelector('.x').onclick=()=>{const a=rules2();a.splice(i,1);ls.set('teiki_rules',a);renderRules();toast('ルールを消しました',()=>{const b=rules2();b.splice(i,0,r);ls.set('teiki_rules',b);renderRules()})};box.appendChild(e)})}
+function ruleAdd(){const v=$('newRule').value.trim();if(!v)return;const a=rules2();if(!a.some(x=>x.t===v))a.push({id:Date.now(),t:v,n:'',a:''});ls.set('teiki_rules',a);$('newRule').value='';renderRules()}
+$('btnRule').onclick=ruleAdd;$('newRule').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing)ruleAdd()});
+// ---- 「誠さん タスク管理」（claude.aiのArtifact）を1回だけ取り込む ----
+// 「今日・期限切れ」は今日のタスクへ。ほかは「やる日未定」として一覧に入れ、やる日を決めたら今日のタスクに出る
+let makotoBusy=false;
+async function makotoImport(){if(makotoBusy||ls.get('makoto_imported',false)||syKey().length<8)return;makotoBusy=true;
+  try{const j=await kgCall('import_tasks',{name:'makoto'});const add=(j.tasks||[]).filter(g=>!T.some(x=>x.t===g.t));
+    add.forEach((g,k)=>T.push({id:Date.now()+100+k,t:g.t,done:false,doneDate:'',memo:'',added:tToday,due:g.urgent?tToday:'',time:'',d:'',steps:[],group:g.group,imp:g.imp,est:'',next:'',notes:g.notes||'',area:g.area||'',cat:g.cat||'',pool:!g.urgent}));
+    const rs=rules2(),nr=(j.rules||[]).filter(r=>!rs.some(x=>x.t===r.t));nr.forEach((r,k)=>rs.push({id:Date.now()+500+k,t:r.t,n:r.n||'',a:r.a||''}));if(nr.length)ls.set('teiki_rules',rs);
+    lsRaw('makoto_imported',true);if(add.length)saveT();if(page==='task')renderTasks();
+    if(add.length||nr.length)toast(`「誠さん タスク管理」からタスク${add.length}件・ルール${nr.length}件を取り込みました`)}
+  catch(e){}finally{makotoBusy=false}}
+// ---- LINEのタスクbot：新しく送ったタスクを取り込み、終わったら両方に反映する ----
+const BOT_EST={'10分':'10','30分':'30','1時間':'60'};
+var botBusy=false,botDone=null;
+function botSnap(){botDone={};T.forEach(x=>{if(x.bid)botDone[x.bid]=!!x.done})}
+// 予定アプリで完了・やめた・戻したタスクを、botにも伝える（botの夕方の候補から消える）
+function botPushDone(){if(!botDone)return;T.forEach(x=>{if(!x.bid)return;const d=!!x.done;if(botDone[x.bid]!==undefined&&botDone[x.bid]!==d)kgCall('bot_done',{id:x.bid,done:d}).catch(()=>{});botDone[x.bid]=d})}
+async function botSync(){if(botBusy||syKey().length<8)return;botBusy=true;
+  try{const since=ls.get('bot_task_since',''),j=await kgCall('bot_tasks',{since});let n=0,ch=false,last=since;
+    (j.tasks||[]).forEach(r=>{if(r.updated_at&&r.updated_at>last)last=r.updated_at;const x=T.find(y=>y.bid===r.id);
+      if(r.deleted){if(x&&!x.done){T.splice(T.indexOf(x),1);ch=true}return}
+      if(!x){if(r.done)return;T.push({id:Date.now()+n,bid:r.id,t:r.title,done:false,doneDate:'',memo:'',added:tToday,due:r.due||'',time:r.due_time||'',d:r.due||'',steps:[],group:'other',imp:r.priority==='high'?'high':undefined,est:BOT_EST[r.estimate]||'',next:'',notes:r.note||''});n++;ch=true;return}
+      if(!!r.done!==!!x.done){x.done=!!r.done;x.doneDate=x.done?tToday:'';ch=true}});
+    lsRaw('bot_task_since',last);if(ch){botSnap();saveT();if(page==='task')renderTasks();if(page==='home'&&window.homeShow)homeShow()}
+    if(n)toast(`LINEのタスクbotから${n}件のタスクを追加しました`)}
+  catch(e){}finally{botBusy=false}}
 let genbaBusy=false;
 async function genbaImport(){if(genbaBusy||ls.get('genba_imported',false)||syKey().length<8)return;genbaBusy=true;
   try{const j=await kgCall('import_tasks');const add=(j.tasks||[]).filter(g=>!T.some(x=>x.t===g.t));
     add.forEach((g,k)=>T.push({id:Date.now()+k,t:g.t,done:false,doneDate:'',memo:'',added:tToday,due:g.due||'',time:g.time||'',d:g.d||'',steps:[],group:g.group,imp:g.imp,est:g.est||'',next:g.next||'',notes:g.notes||'',origDue:g.origDue||'',postponed:g.postponed||0,wip:g.doing?tToday:''}));
     lsRaw('genba_imported',true);if(add.length){saveT();if(page==='task')renderTasks();toast(`「現場タスク管理」から${add.length}件のタスクを取り込みました（タスクタブ）`)}}
   catch(e){}finally{genbaBusy=false}}
-genbaImport();
+botSnap();genbaImport();makotoImport();botSync();
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.go==='kg')go('kg')});
 /* ---------- ホーム（もとのダッシュボード） ---------- */
 (function(){
@@ -2150,7 +2192,7 @@ function monthCost(){const m=TODAY.slice(0,7);let cost=0,labor=0,days=0;
 // 今日のタスク（定期報告のタスクタブと同じ決め方）
 function todayTasks(){const out=[];ls.get('shin_tasks',[]).forEach(x=>{const st=x.steps||[];
   if(st.length)st.forEach(y=>{if(!y.done&&y.d&&y.d<=TODAY)out.push({t:y.t,sub:x.t,late:y.d<TODAY?y.d:'',due:x.due})});
-  else if(!x.done&&(!x.d||x.d<=TODAY))out.push({t:x.t,late:x.d&&x.d<TODAY?x.d:'',due:x.due})});return out}
+  else if(!x.done&&!x.dropped&&!(x.pool&&!x.d)&&(!x.d||x.d<=TODAY))out.push({t:x.t,late:x.d&&x.d<TODAY?x.d:'',due:x.due})});return out}
 function dueSoon(){return ls.get('shin_tasks',[]).filter(x=>!x.done&&x.due&&x.due<=addDays(TODAY,3)).map(x=>({t:x.t,due:x.due}))}
 // 近い支払い（7日以内）：毎月・不定期・入出金予定
 function payments(){const end=addDays(TODAY,7),out=[],isInc=k=>/入金|売上|受取|返金/.test(k||'');

@@ -678,9 +678,29 @@ def _handle_due(environ, start_response):
         elif op == 'unsubscribe':
             res['subs'] = due.unsubscribe(str(body.get('endpoint') or ''))
         elif op == 'import_tasks':
-            # 「現場タスク管理」（claude.aiのArtifact）から移すタスク。定期報告アプリが1回だけ取り込む
+            # claude.aiのArtifact（現場タスク管理・誠さん タスク管理）から移すタスク。予定アプリが1回だけ取り込む
             from linebot.supabase_client import get_state
-            res['tasks'] = get_state('teiki:import:genba') or []
+            name = 'makoto' if body.get('name') == 'makoto' else 'genba'
+            v = get_state('teiki:import:' + name) or []
+            res['tasks'] = v.get('tasks', []) if isinstance(v, dict) else v
+            res['rules'] = v.get('rules', []) if isinstance(v, dict) else []
+        elif op == 'bot_tasks':
+            # LINEのタスクbotに送ったタスク（取り込み開始より後に作られたもの）で、since より後に変わったもの
+            from urllib.parse import quote as _q
+            from linebot.supabase_client import get_state, get_supabase
+            cutoff = str(get_state('teiki:bot_cutoff') or '2026-11-29T00:00:00+00:00')
+            since = str(body.get('since') or '')
+            q = (f'created_at=gt.{_q(cutoff)}' + (f'&updated_at=gt.{_q(since)}' if since else '') +
+                 '&select=id,title,due,due_time,estimate,priority,note,done,deleted,updated_at&order=updated_at.asc&limit=300')
+            res['tasks'] = get_supabase('tasks', q)
+        elif op == 'bot_done':
+            # 予定アプリで完了・やめた・元に戻したタスクを、botのタスクにも反映する
+            from urllib.parse import quote as _q
+            from linebot.supabase_client import patch_supabase
+            done = bool(body.get('done'))
+            now = config.now_iso()
+            res['updated'] = bool(patch_supabase('tasks', f"id=eq.{_q(str(body.get('id') or ''))}",
+                                                 {'done': done, 'completed_at': now if done else None, 'updated_at': now}))
         elif op == 'test':
             res['sent'] = due.push_all([{'title': 'テスト通知', 'body': '期日のお知らせはこのように届きます', 'tag': 'due-test'}])
         else:
