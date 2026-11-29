@@ -206,7 +206,7 @@
     <div id="custList"></div>
   </div>
 
-  <button class="commit" id="btnToEnd" style="margin-top:4px">申し送り・実績へ →</button>
+  <button class="commit" id="btnToEnd" style="margin-top:4px">営業おわり → 申し送り・実績へ</button>
 
 </div>
 
@@ -742,7 +742,7 @@ function unassigned(){if(!SQ)return[];const used=new Set();R.customers.forEach(c
 function renderSqBox(){
   const box=$('sqBox');box.innerHTML='';
   if(!ls.get('nippoair_sqkey','')){box.innerHTML='<div class="hint" style="margin:-4px 0 10px">設定で合言葉を入れると、Airレジの会計がここに並びます</div>';return}
-  if(!SQ){box.innerHTML='<div class="hint" style="margin:-4px 0 10px">'+(sqErr?'⚠️ Airレジを読めませんでした（'+esc(sqErr)+'）。会計なしでも記録はできます（売上は「申し送り・実績」の画面で手入力できます）':'まだ読み込んでいません。右上の「Airレジ更新」を押すと、Airレジの会計がここに並びます')+'</div>';return}
+  if(!SQ){box.innerHTML='<div class="hint" style="margin:-4px 0 10px">'+(sqErr?'⚠️ Airレジを読めませんでした（'+esc(sqErr)+'）。会計なしでも記録はできます（売上は「営業おわり」で手入力できます）':'まだ読み込んでいません。右上の「Airレジ更新」を押すと、Airレジの会計がここに並びます')+'</div>';return}
   const list=unassigned();
   qSqs=qSqs.filter(id=>list.some(o=>o.id===id));
   if(qAuto&&!qNone&&!qSqs.length&&list.length&&!Object.keys(qOrd).length){qSqs=[list[0].id];applySq()}
@@ -1513,7 +1513,7 @@ async function copy(t){
   toast('コピーしました。LINEに貼り付けてください');
 }
 function check(){
-  if(!R.regChecked){toast('「申し送り・実績」の画面で、Airレジの精算画面と見比べたチェックを入れてください');go('end');return false}
+  if(!R.regChecked){toast('「営業おわり」の画面で、Airレジの精算画面と見比べたチェックを入れてください');go('end');return false}
   if(String(R.uber||'').trim()===''||String(R.rocket||'').trim()===''){
     if(!confirm('Uber・ロケットナウの売上がまだ入っていません。0円として進めますか？\n（入れる場合は「キャンセル」→ 一番上の「デリバリー売上」に入力）')){go('end');scrollTo({top:0,behavior:'smooth'});return false}}
   const left=SQ&&SQ.date===R.date?unassigned().length:0;
