@@ -31,6 +31,9 @@
   /* iPhone・iPadのSafariは日付の欄に最低の幅があり、カードからはみ出すので、幅いっぱいに収める */
   input[type=date]{display:block;box-sizing:border-box;min-width:0;max-width:100%;-webkit-appearance:none;appearance:none;text-align:left}
   input[type=date]::-webkit-date-and-time-value{text-align:left}
+  /* それでも縮まない端末のため、枠は外側の箱に持たせ、はみ出す分は箱の中で切る */
+  .datebox{border:1px solid var(--line);border-radius:10px;background:#fff;overflow:hidden;max-width:100%}
+  .datebox input[type=date]{border:none;border-radius:0;width:100%;background:transparent}
   textarea{min-height:84px;resize:vertical}
   input:focus,textarea:focus{outline:none;border-color:#ff7a45;box-shadow:0 0 0 3px rgba(255,122,69,.15)}
   .chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -228,7 +231,7 @@
   <div class="card start">
     <h2 style="font-size:20px">今日の日報</h2>
     <div class="hint" style="margin:-6px 0 14px">最初に1回だけ入れます。入れたあとは、この画面は出ません。</div>
-    <label class="t">日付</label><input type="date" id="date">
+    <label class="t">日付</label><div class="datebox"><input type="date" id="date"></div>
     <input type="hidden" id="who">
     <div class="q-label" style="margin-top:18px">記入者（複数選べます）<button class="link" id="nameDel">名前を整理</button></div>
     <div class="chips" id="nameChips"></div>
