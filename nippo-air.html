@@ -41,6 +41,7 @@
   .chip.on{background:var(--g);border-color:transparent;color:#fff;font-weight:600}
   .chips.kw{margin-top:8px}
   .chips.kw .chip{padding:6px 11px;font-size:13px}
+  .chip.kid{margin-left:10px}
   .chip.add{background:var(--soft)!important;border-style:dashed;color:var(--muted)}
   .ke-row{display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
   .ke-lab{flex:1;min-width:0;text-align:left;background:none;border:none;font-size:15px;padding:6px 2px}
@@ -183,7 +184,7 @@
     <div class="q-label">来店経緯</div>
     <div class="src-btns" id="srcBtns"></div>
     <div class="hint" id="srcNote"></div>
-    <div class="q-label">性別・年代（任意・人数分まで選べます）</div>
+    <div class="q-label">性別・お子様・年代（任意・人数分まで選べます。お子様は押すたびに1→2→3名→なし）</div>
     <div class="scroll-row" id="sexRow"></div>
     <div class="scroll-row" id="ageRow" style="margin-top:6px"></div>
     <div class="q-label">どんなお客さん（任意）</div>
@@ -646,12 +647,11 @@ function renderQuick(){
   if(qN>6){$('nRow').children[5].textContent=qN;$('nRow').children[5].className='on'}
   const tk=document.createElement('button');tk.className='tk'+(qTake?' on':'');tk.textContent='テイクアウト';
   tk.onclick=()=>{qTake=!qTake;renderQuick()};$('nRow').appendChild(tk);
-  const kb=document.createElement('button');kb.className='tk'+(qKids?' on':'');kb.textContent=qKids?'お子様'+qKids:'お子様';
-  kb.onclick=()=>{qKids=(qKids+1)%4;renderQuick()};$('nRow').appendChild(kb);
   renderOrdRow();
   $('whoText').value=qWhoText;$('reactText').value=qReactText;
   trimLimited(qSex,qN);trimLimited(qAge,qN);
-  toggleChips($('sexRow'),SEXES,qSex,()=>qN);toggleChips($('ageRow'),AGES,qAge,()=>qN);
+  toggleChips($('sexRow'),SEXES,qSex,()=>qN,el=>{const kb=document.createElement('button');kb.className='chip kid'+(qKids?' on':'');
+    kb.textContent=qKids?'お子様'+qKids+'名':'お子様';kb.onclick=()=>{qKids=(qKids+1)%4;renderQuick()};el.appendChild(kb)});toggleChips($('ageRow'),AGES,qAge,()=>qN);
   panelChips($('whoRow'),KW_WHO,'nippoair_kw_who',qWho,drawCountry);
   drawCountry();
   panelChips($('reactRow'),KW_REACT,'nippoair_kw_react',qReact);
@@ -716,10 +716,11 @@ function panelChips(el,defs,key,sel,onChange){
 // 性別・年代は人数までしか選べない（1名なら1つだけ。上限を超えたら、先に選んだものと入れ替える）
 function pickLimited(sel,t,limit){const i=sel.indexOf(t);if(i>=0){sel.splice(i,1);return}sel.push(t);while(sel.length>Math.max(1,limit))sel.shift()}
 function trimLimited(sel,limit){while(sel.length>Math.max(1,limit))sel.shift()}
-function toggleChips(el,list,sel,limit){
+function toggleChips(el,list,sel,limit,extra){
   el.innerHTML='';
   list.forEach(t=>{const b=document.createElement('button');b.className='chip'+(sel.includes(t)?' on':'');b.textContent=t;
-    b.onclick=()=>{if(limit)pickLimited(sel,t,limit());else{const i=sel.indexOf(t);if(i>=0)sel.splice(i,1);else sel.push(t)}toggleChips(el,list,sel,limit)};el.appendChild(b)});
+    b.onclick=()=>{if(limit)pickLimited(sel,t,limit());else{const i=sel.indexOf(t);if(i>=0)sel.splice(i,1);else sel.push(t)}toggleChips(el,list,sel,limit,extra)};el.appendChild(b)});
+  if(extra)extra(el);
 }
 // 選んだ会計（複数可）の中身を「食べたもの」に入れる
 function applySq(){
@@ -1336,8 +1337,10 @@ function editor(c){
   c.sex=c.sex||[];c.age=c.age||[];
   const sr=document.createElement('div');sr.className='chips';const ar=document.createElement('div');ar.className='chips';ar.style.marginTop='6px';
   const tog=(el,list,arr)=>{el.innerHTML='';list.forEach(t=>{const b=document.createElement('button');b.className='chip'+(arr.includes(t)?' on':'');b.textContent=t;
-    b.onclick=()=>{pickLimited(arr,t,+c.n||1);tog(el,list,arr);save()};el.appendChild(b)})};
-  const drawSA=()=>{trimLimited(c.sex,+c.n||1);trimLimited(c.age,+c.n||1);tog(sr,SEXES,c.sex);tog(ar,AGES,c.age)};
+    b.onclick=()=>{pickLimited(arr,t,+c.n||1);drawSA();save()};el.appendChild(b)})};
+  const drawSA=()=>{trimLimited(c.sex,+c.n||1);trimLimited(c.age,+c.n||1);tog(sr,SEXES,c.sex);tog(ar,AGES,c.age);
+    const kb=document.createElement('button');kb.className='chip kid'+(c.kids?' on':'');kb.textContent=c.kids?'お子様'+c.kids+'名':'お子様';
+    kb.onclick=()=>{c.kids=((+c.kids||0)+1)%4;drawSA();save()};sr.appendChild(kb)};
   drawSA();sa.append(sr,ar);e.appendChild(sa);
   e.prepend(s,sa,l,k); // 来店経緯 → 性別・年代 → どんなお客さん → 反応 の順に並べる
   // 常連カードとの紐付け（新規のお客さんも、ここで登録しておけば次回から選べる）
@@ -1352,8 +1355,6 @@ function editor(c){
   const tk=document.createElement('div');tk.innerHTML='<label class="t">形態</label>';
   const tb=document.createElement('button');tb.className='chip'+(c.takeout?' on':'');tb.textContent='テイクアウト';
   tb.onclick=()=>{c.takeout=!c.takeout;tb.classList.toggle('on',c.takeout);save()};tk.appendChild(tb);
-  const kb=document.createElement('button');const kl=()=>{kb.className='chip'+(c.kids?' on':'');kb.textContent=c.kids?'お子様'+c.kids:'お子様'};kl();
-  kb.onclick=()=>{c.kids=((+c.kids||0)+1)%4;kl();save()};tk.appendChild(kb);
   r.append(n,tk);e.appendChild(r);
   const o=document.createElement('div');o.innerHTML='<label class="t">注文</label>';
   const or=document.createElement('div');or.className='row';c.ord=c.ord||{};
