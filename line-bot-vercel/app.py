@@ -677,6 +677,10 @@ def _handle_due(environ, start_response):
             res['subs'] = due.subscribe(body.get('sub'), body.get('label'))
         elif op == 'unsubscribe':
             res['subs'] = due.unsubscribe(str(body.get('endpoint') or ''))
+        elif op == 'import_tasks':
+            # 「現場タスク管理」（claude.aiのArtifact）から移すタスク。定期報告アプリが1回だけ取り込む
+            from linebot.supabase_client import get_state
+            res['tasks'] = get_state('teiki:import:genba') or []
         elif op == 'test':
             res['sent'] = due.push_all([{'title': 'テスト通知', 'body': '期日のお知らせはこのように届きます', 'tag': 'due-test'}])
         else:

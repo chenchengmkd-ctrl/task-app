@@ -169,6 +169,21 @@
   .kwsel{width:100%;height:46px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:16px;font-weight:700;padding:0 12px;margin-bottom:10px;color:var(--ink)}
   #p-plan{--c-sc:#6250d6}
   #p-plan{--c-sh:#e87ba4;--c-sc:#6250d6;--c-pay:#e8853d}
+  .tk .gt{display:inline-flex;align-items:center;gap:4px}.tk .gt::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--gc,#7a8a82)}
+  .tk .gt.money{--gc:#3568a8}.tk .gt.high{--gc:#2b6650}
+  .tk .bd{font-size:11px;font-weight:700;padding:0 7px;border-radius:999px;background:var(--soft);color:var(--muted)}
+  .tk .bd.now{background:#fdecec;color:var(--neg)}.tk .bd.today{background:#fff4e5;color:var(--warn)}.tk .bd.plan{background:#e1eee7;color:#2b6650}.tk .bd.unset{background:none;border:1px dashed var(--line)}
+  .tk .nx{font-size:13px;margin-top:4px;word-break:break-word}.tk .nx b{color:var(--accent)}
+  .tk .nt{font-size:12px;color:var(--muted);margin-top:2px;white-space:pre-line;word-break:break-word;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .tk .mvd{color:var(--warn)}
+  .tk .opt{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px;margin-top:8px}
+  .tk .opt label{font-size:11px;font-weight:700;color:var(--muted);display:flex;flex-direction:column;gap:2px;min-width:0}
+  .tk .opt select,.tk .opt input,.tk .opt textarea{width:100%;padding:7px 8px;font-size:14px;border:1px solid var(--line);border-radius:9px;background:#fff;min-width:0}
+  .tk .opt .w{grid-column:1/-1}.tk .opt textarea{min-height:64px;font:inherit;font-size:14px}
+  .tk .drop{margin-top:8px;font-size:12px;font-weight:700;color:var(--muted);padding:6px 10px;border-radius:9px;background:var(--soft)}
+  .qh{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;margin:14px 2px 2px;font-size:13px;font-weight:800}.qh small{flex:0 0 100%;font-weight:500;font-size:11px;color:var(--muted)}
+  .qh.q1{color:var(--neg)}.qh.q2{color:#2b6650}
+  .tip2{font-size:12px;color:#0b5f66;background:#e8f6f4;border-radius:10px;padding:8px 10px;margin-top:10px}
   .tk .dueb{font-size:11px;font-weight:700;margin-left:6px;color:var(--muted)}.tk .dueb.late{color:var(--neg)}.tk .dueb.soon{color:var(--warn)}
   .tk .drow{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:12px;color:var(--muted)}.tk .drow input{flex:0 0 150px;padding:6px 8px;font-size:13px}
   #calF{margin-bottom:8px}
@@ -513,6 +528,7 @@
     <h2>タスクの状況<span class="sub">期限と、それまでにやる細かいこと</span></h2>
     <div class="tadd"><input type="text" id="newTask" placeholder="タスクを書く（例：チラシ完成）" enterkeyhint="done"><button id="btnAdd">追加</button></div>
     <div class="chips" id="recent"></div>
+    <div class="seg" id="tkView" style="margin:12px 0 0"></div>
     <div id="tasks"></div>
   </div>
   <div class="card">
@@ -644,7 +660,7 @@ function syApply(entries){const u=ls.get('teiki_sync_u',{}),dirty=new Set(ls.get
     if(aCh){_lsSet('teiki_all',a);CACHE=null;sySnap=snapAll()}
     lsRaw('teiki_sync_u',u);lsRaw('teiki_sync_dirty',[...dirty])}finally{syApplying=false}
   return changed}
-async function syncNow(){if(syKey().length<8||syBusy)return;syBusy=true;
+async function syncNow(){if(syKey().length<8||syBusy)return;genbaImport();syBusy=true;
   try{let changed=false;
     // はじめての同期：先にサーバーの分を入れてから、この端末にしかないものを送る
     if(!ls.get('teiki_sync_init',false)){const j=await syPost({op:'pull',since:0});changed=syApply(j.reports)||changed;const have=new Set(Object.keys(j.reports||{}));
@@ -1673,6 +1689,7 @@ const tkProg=x=>{const st=tkSteps(x);return st.length?[st.filter(y=>y.done).leng
 function todayItems(){const t=tToday,out=[];
   T.forEach(x=>{const st=tkSteps(x);
     if(st.length)st.forEach(y=>{if((y.d&&y.d<=t&&!y.done)||(y.done&&y.doneDate===t)||(y.moved===t&&!y.done))out.push({kind:'st',x,o:y,t:y.t,sub:x.t,on:y.done,late:!y.done&&y.d<t?y.d:''})});
+    else if(x.dropped)return;
     else if(!x.done&&(!x.d||x.d<=t)||x.done&&x.doneDate===t||x.moved===t&&!x.done)out.push({kind:'tk',x,o:x,t:x.t,sub:x.due?`期限 ${md(x.due)}`:'',on:x.done,late:!x.done&&x.d&&x.d<t?x.d:''})});
   out.forEach(it=>{it.wip=!it.on&&it.o.wip===t;it.moved=!it.on&&it.o.moved===t&&it.o.d>t});
   return out}
@@ -1717,23 +1734,45 @@ $('btnTm').onclick=tmAdd;$('newTm').addEventListener('keydown',e=>{if(e.key==='E
 function rtAdd(){const v=$('newRt').value.trim();if(!v)return;const a=rts();if(!a.some(x=>x.t===v))a.push({id:Date.now(),t:v});ls.set('teiki_rt',a);$('newRt').value='';renderTasks()}
 $('tAsk').oninput=()=>{tDay().ask=$('tAsk').value;saveTD()};
 $('btnRt').onclick=rtAdd;$('newRt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing)rtAdd()});
-function renderTasks(){
-  renderToday();renderRoutines();renderTomorrow();$('tAsk').value=tDay().ask||'';
-  const box=$('tasks');box.innerHTML='';
-  if(!T.length)box.innerHTML='<div class="hint" style="margin-top:12px">まだタスクがありません</div>';
-  T.forEach((x,i)=>{const st=tkSteps(x),[dn,all]=tkProg(x),open=tkOpen===x.id,e=document.createElement('div');e.className='tk'+(x.done?' done':'');
+// 区分・重要度・かかる時間（「現場タスク管理」から引き継いだ考え方）
+// 重要度を緊急度より優先し、同じ枠の中ではすぐ終わるものから。10分以内→今すぐ、30分→今日中、1時間→明日まで、1日以上→やる日を決める
+const TK_GROUPS={money:'お金関連',high:'重要度が高い',other:'その他'};
+const TK_EST=[['','未設定'],['10','10分以内'],['30','30分以内'],['60','1時間以内'],['day','半日〜1日'],['long','数日以上']],TK_RANK={'10':0,'30':1,'60':2,day:3,long:4};
+const TK_TIMES=['',...Array.from({length:18},(_,i)=>pad(i+6)+':00'),'24:00'];
+const tkImp=x=>x.imp?x.imp==='high':x.group!=='other';
+const tkUrg=x=>!!x.due&&x.due<=nextDay(tToday);
+const tkQuad=x=>{const i=tkImp(x),u=tkUrg(x);return i&&u?1:i?2:u?3:4};
+const tkRank=x=>x.est in TK_RANK?TK_RANK[x.est]:5;
+function tkBadge(x){if(x.done)return null;if(x.est==='10')return ['now','今すぐ(10分)'];if(x.est==='30')return ['today','今日中(30分)'];if(x.est==='60')return ['today','明日までに(1時間)'];
+  if(x.est==='day'||x.est==='long')return x.d?['plan','やる日 '+md(x.d)]:['unset','やる日を決める'];return null}
+const QUADS=[[1,'① 重要 × 急ぎ','最優先。今日やる'],[2,'② 重要 × まだ急ぎでない','急ぎになる前に進める'],[3,'③ 急ぎだが重要度は低い','すぐ終わらせるか、人に任せる'],[4,'④ 重要度も急ぎも低い','後回し。やらないと決めてもよい']];
+let tkView=ls.get('teiki_tview','add');
+function tkSel(opts,v,on){const e=document.createElement('select');e.innerHTML=opts.map(([k,n])=>`<option value="${k}">${n}</option>`).join('');e.value=v||'';e.onchange=()=>on(e.value);return e}
+function tkCard(x){const i=T.indexOf(x),st=tkSteps(x),[dn,all]=tkProg(x),open=tkOpen===x.id,e=document.createElement('div');e.className='tk'+(x.done?' done':'');
     const dl=!x.done&&x.due?(x.due<tToday?' late':x.due<=nextDay(tToday)?' soon':''):'';
     const next=st.filter(y=>!y.done).sort((a,b)=>(a.d||'9').localeCompare(b.d||'9'))[0],nodate=st.filter(y=>!y.done&&!y.d).length,over=x.due?st.filter(y=>!y.done&&y.d&&y.d>x.due).length:0;
-    e.innerHTML=`<div class="top">${i?'<button class="mv">▲</button>':''}<button class="tg"><span class="ttl">${esc(x.t)}</span></button><button class="ck">${x.done?'✓ 完了':'完了'}</button><button class="x">×</button></div>
-      <div class="meta">${x.due?`<span class="dueb${dl}" style="margin:0">期限 ${md(x.due)}${x.due<tToday&&!x.done?'（過ぎています）':''}</span>`:'<span>期限なし</span>'}${st.length?`<span>${dn}/${all} できた</span>`:''}${next?`<span>次：${esc(next.t)}${next.d?'（'+md(next.d)+'）':'（いつやるか未定）'}</span>`:''}${nodate?`<span style="color:var(--warn)">やる日未定 ${nodate}</span>`:''}${over?`<span style="color:var(--neg)">⚠ 期限より後 ${over}</span>`:''}</div>
+    const bd=tkBadge(x),g=TK_GROUPS[x.group]?x.group:'';
+    e.innerHTML=`<div class="top">${i&&tkView==='add'?'<button class="mv">▲</button>':''}<button class="tg"><span class="ttl">${esc(x.t)}</span></button><button class="ck">${x.done?(x.dropped?'やめた':'✓ 完了'):'完了'}</button><button class="x">×</button></div>
+      <div class="meta">${bd?`<span class="bd ${bd[0]}">${bd[1]}</span>`:''}${g?`<span class="gt ${g}">${TK_GROUPS[g]}</span>`:''}${x.due?`<span class="dueb${dl}" style="margin:0">期限 ${md(x.due)}${x.time?' '+(x.time==='24:00'?'24時':x.time)+'まで':''}${x.due<tToday&&!x.done?'（過ぎています）':''}</span>`:'<span>期限なし</span>'}${x.origDue&&x.origDue!==x.due?`<span class="mvd">当初 ${md(x.origDue)} から変更${x.postponed?`（延期${x.postponed}回）`:''}</span>`:''}${st.length?`<span>${dn}/${all} できた</span>`:''}${next?`<span>次：${esc(next.t)}${next.d?'（'+md(next.d)+'）':'（いつやるか未定）'}</span>`:''}${nodate?`<span style="color:var(--warn)">やる日未定 ${nodate}</span>`:''}${over?`<span style="color:var(--neg)">⚠ 期限より後 ${over}</span>`:''}</div>
+      ${x.next&&!x.done?`<div class="nx"><b>次にやること</b> ${esc(x.next)}</div>`:''}${x.notes&&!open?`<div class="nt">${esc(x.notes)}</div>`:''}
       ${st.length?`<div class="pbar"><i style="width:${dn/all*100}%"></i></div>`:''}`;
     e.querySelector('.tg').onclick=()=>{tkOpen=open?null:x.id;renderTasks()};
-    e.querySelector('.ck').onclick=()=>{x.done=!x.done;x.doneDate=x.done?tToday:'';saveT();renderTasks()};
-    e.querySelector('.x').onclick=()=>{if(!confirm(`「${x.t}」を消しますか？`))return;T.splice(i,1);saveT();renderTasks()};
-    if(i)e.querySelector('.mv').onclick=()=>{T.splice(i-1,0,T.splice(i,1)[0]);saveT();renderTasks()};
+    e.querySelector('.ck').onclick=()=>{x.done=!x.done;x.doneDate=x.done?tToday:'';if(!x.done)x.dropped=false;saveT();renderTasks()};
+    e.querySelector('.x').onclick=()=>{if(!confirm(`「${x.t}」を消しますか？`))return;T.splice(T.indexOf(x),1);saveT();renderTasks()};
+    if(i&&tkView==='add')e.querySelector('.mv').onclick=()=>{T.splice(i-1,0,T.splice(i,1)[0]);saveT();renderTasks()};
     if(open){
       const dr=document.createElement('div');dr.className='drow';dr.innerHTML='<span>期限</span>';
-      const di=document.createElement('input');di.type='date';di.value=x.due||'';di.onchange=()=>{x.due=di.value;saveT();renderTasks()};dr.appendChild(di);e.appendChild(dr);
+      // 期限を延ばしたら、当初の期限と延期の回数を残す
+      const di=document.createElement('input');di.type='date';di.value=x.due||'';di.onchange=()=>{if(x.due&&di.value&&di.value!==x.due){if(!x.origDue)x.origDue=x.due;if(di.value>x.due)x.postponed=(x.postponed||0)+1}x.due=di.value;saveT();renderTasks()};dr.appendChild(di);e.appendChild(dr);
+      const op=document.createElement('div');op.className='opt';const lab=(t,el,w)=>{const l=document.createElement('label');if(w)l.className='w';l.textContent=t;l.appendChild(el);op.appendChild(l)};
+      lab('区分',tkSel(Object.entries(TK_GROUPS),x.group||'other',v=>{x.group=v;saveT();renderTasks()}));
+      lab('重要度',tkSel([['high','高（結果への影響が大きい）'],['low','低']],tkImp(x)?'high':'low',v=>{x.imp=v;saveT();renderTasks()}));
+      lab('かかる時間の目安',tkSel(TK_EST,x.est||'',v=>{x.est=v;saveT();renderTasks()}));
+      lab('時刻',tkSel(TK_TIMES.map(t=>[t,t===''?'指定なし':t==='24:00'?'24時（その日中）':t+'まで']),x.time||'',v=>{x.time=v;saveT();renderTasks()}));
+      const nx=document.createElement('input');nx.type='text';nx.maxLength=120;nx.placeholder='例：伊藤さんに肝5kgの納品日をLINEで確認する';nx.value=x.next||'';nx.onchange=()=>{x.next=nx.value.trim();saveT();renderTasks()};
+      lab('次にやること（誰に・何を・どうするか）',nx,1);
+      const nt=document.createElement('textarea');nt.maxLength=600;nt.placeholder='ゴール：\n今どこまで：\n関係する人・前提：';nt.value=x.notes||'';nt.onchange=()=>{x.notes=nt.value;saveT()};
+      lab('メモ・進め方（1時間後の自分が読んで分かるように）',nt,1);e.appendChild(op);
       // 細かいこと（やる日つき）
       const sb=document.createElement('div');sb.className='steps';sb.innerHTML='<div class="chl" style="margin-top:0">細かいこと（いつやるか）</div>';
       st.forEach((y,k)=>{const r=document.createElement('div');r.className='st'+(y.done?' on':'');
@@ -1750,9 +1789,26 @@ function renderTasks(){
       ad.querySelector('button').onclick=addS;ai.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&!ev.isComposing)addS()});sb.appendChild(ad);
       if(!st.length){const nd=document.createElement('div');nd.className='drow';nd.innerHTML='<span>細かいことがないときのやる日</span>';const ni=document.createElement('input');ni.type='date';ni.value=x.d||'';ni.onchange=()=>{x.d=ni.value;saveT();renderTasks()};nd.appendChild(ni);sb.appendChild(nd)}
       e.appendChild(sb);
-      const m=document.createElement('input');m.type='text';m.className='memo';m.placeholder='報告に書く一言（例：本人確認完了、次はオーナー確認）';m.value=x.memo||'';m.oninput=()=>{x.memo=m.value;saveT()};e.appendChild(m)}
-    else if(!x.done&&!st.length&&!x.memo)e.insertAdjacentHTML('beforeend','<div class="meta"><span>押すと、期限や細かいことを入れられます</span></div>');
-    box.appendChild(e)});
+      const m=document.createElement('input');m.type='text';m.className='memo';m.placeholder='報告に書く一言（例：本人確認完了、次はオーナー確認）';m.value=x.memo||'';m.oninput=()=>{x.memo=m.value;saveT()};e.appendChild(m);
+      if(!x.done){const dp=document.createElement('button');dp.className='drop';dp.textContent='やらないと決める';dp.onclick=()=>{x.done=true;x.dropped=true;x.doneDate=tToday;tkOpen=null;saveT();renderTasks();toast(`「${x.t}」はやらないことにしました`,()=>{x.done=false;x.dropped=false;x.doneDate='';saveT();renderTasks()})};e.appendChild(dp)}}
+    else if(!x.done&&!st.length&&!x.memo&&!x.next&&!x.notes)e.insertAdjacentHTML('beforeend','<div class="meta"><span>押すと、期限や区分・次にやることを入れられます</span></div>');
+    return e}
+function renderTasks(){
+  renderToday();renderRoutines();renderTomorrow();$('tAsk').value=tDay().ask||'';
+  const vb=$('tkView');vb.innerHTML=[['add','追加順'],['pri','やる順'],['due','期限順']].map(([k,n])=>`<button data-v="${k}" class="${tkView===k?'on':''}">${n}</button>`).join('');
+  vb.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{tkView=b.dataset.v;ls.set('teiki_tview',tkView);renderTasks()});
+  const box=$('tasks');box.innerHTML='';
+  if(!T.length){box.innerHTML='<div class="hint" style="margin-top:12px">まだタスクがありません</div>';renderRecent();return}
+  const byDue=(a,b)=>((a.due||'9999')+(a.time||'24:00')).localeCompare((b.due||'9999')+(b.time||'24:00'));
+  if(tkView==='pri'){const open=T.filter(x=>!x.done);
+    const quick=open.filter(x=>x.est==='10').length,noEst=open.filter(x=>!(x.est in TK_RANK)).length;
+    box.insertAdjacentHTML('beforeend',`<div class="tip2">${quick?`10分以内で終わるものが${quick}件あります。先に片づけると次の仕事が早く動きます。<br>`:''}重要度を緊急度より優先し、同じ枠の中では早く終わるものから並べています。${noEst?`<br>かかる時間が未設定のタスクが${noEst}件あります。開いて目安を入れると並びが正確になります。`:''}</div>`);
+    QUADS.forEach(([q,nm,hint])=>{const l=open.filter(x=>tkQuad(x)===q).sort((a,b)=>tkRank(a)-tkRank(b)||byDue(a,b));
+      box.insertAdjacentHTML('beforeend',`<div class="qh q${q}">${nm}<span>${l.length}件</span><small>${hint}</small></div>`);
+      if(!l.length)box.insertAdjacentHTML('beforeend','<div class="hint" style="margin:2px 2px 0">なし</div>');l.forEach(x=>box.appendChild(tkCard(x)))});
+    const dn=T.filter(x=>x.done);if(dn.length){box.insertAdjacentHTML('beforeend',`<div class="qh">今日終わったもの<span>${dn.length}件</span></div>`);dn.forEach(x=>box.appendChild(tkCard(x)))}}
+  else if(tkView==='due')[...T.filter(x=>!x.done).sort(byDue),...T.filter(x=>x.done)].forEach(x=>box.appendChild(tkCard(x)));
+  else T.forEach(x=>box.appendChild(tkCard(x)));
   renderRecent();
 }
 // 報告の期限。タスクのタブにも、遅れそうなら点を出す
@@ -1912,6 +1968,14 @@ $('kgNotifOff').onclick=async()=>{if(!kgMySub)return;try{await kgCall('unsubscri
 $('kgTest').onclick=async()=>{if(syKey().length<8)return toast('先に「設定」で同期の合言葉を決めてください');try{const j=await kgCall('test');toast(j.sent?`テスト通知を送りました（${j.sent}件）`:'通知が届く端末がありません。先に通知をオンにしてください')}catch(e){toast(e.message)}};
 async function kgRefresh(){kgRender();if(syKey().length<8)return;try{await kgCall('list')}catch(e){toast('期日：'+e.message)}kgRender();if(page==='plan')renderMyCal()}
 (async()=>{if('serviceWorker' in navigator){try{kgReg=await navigator.serviceWorker.register('sw.js');kgMySub=await kgReg.pushManager?.getSubscription()}catch(e){}}kgKinds();kgRefresh()})();
+// 「現場タスク管理」（claude.aiのArtifact）に残っていた未完了のタスクを1回だけ取り込む（同じ名前があれば足さない）
+let genbaBusy=false;
+async function genbaImport(){if(genbaBusy||ls.get('genba_imported',false)||syKey().length<8)return;genbaBusy=true;
+  try{const j=await kgCall('import_tasks');const add=(j.tasks||[]).filter(g=>!T.some(x=>x.t===g.t));
+    add.forEach((g,k)=>T.push({id:Date.now()+k,t:g.t,done:false,doneDate:'',memo:'',added:tToday,due:g.due||'',time:g.time||'',d:g.d||'',steps:[],group:g.group,imp:g.imp,est:g.est||'',next:g.next||'',notes:g.notes||'',origDue:g.origDue||'',postponed:g.postponed||0,wip:g.doing?tToday:''}));
+    lsRaw('genba_imported',true);if(add.length){saveT();if(page==='task')renderTasks();toast(`「現場タスク管理」から${add.length}件のタスクを取り込みました（タスクタブ）`)}}
+  catch(e){}finally{genbaBusy=false}}
+genbaImport();
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.go==='kg')go('kg')});
 go(location.hash==='#kg'?'kg':TABS.includes(location.hash.slice(1))?location.hash.slice(1):'form');renderTabDot();
 // 合言葉を変えたら、新しい保存場所とはじめての同期をやり直す
