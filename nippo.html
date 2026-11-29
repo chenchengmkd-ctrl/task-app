@@ -793,14 +793,14 @@ function openRegPicker(onPick){
   function list(){
     const q=sh.querySelector('#rpQ').value.trim();
     body.innerHTML='';
+    const sk=document.createElement('button');sk.className='reg skip';sk.textContent='登録しない（リピーターとだけ記録）';
+    sk.onclick=()=>{close();onPick(null)};body.appendChild(sk); // いちばん使うので一番上に
     const nb=document.createElement('button');nb.className='reg new';nb.textContent='＋ 新しい常連さんとして登録';
     nb.onclick=()=>newRegForm(body,id=>{if(id){close();onPick(id)}else list()});body.appendChild(nb);
     regs().filter(r=>!q||(r.name+r.feature+r.memo).includes(q))
       .map(r=>({r,last:regStats(r.id).last})).sort((a,b)=>b.last.localeCompare(a.last))
       .forEach(({r})=>{const b=document.createElement('button');b.className='reg';
         b.innerHTML=`<b>${esc(r.name)}</b><small>${regLine(r)}</small>`;b.onclick=()=>{close();onPick(r.id)};body.appendChild(b)});
-    const sk=document.createElement('button');sk.className='reg skip';sk.textContent='登録しない（リピーターとだけ記録）';
-    sk.onclick=()=>{close();onPick(null)};body.appendChild(sk);
   }
   sh.querySelector('#rpQ').oninput=list;list();
 }
