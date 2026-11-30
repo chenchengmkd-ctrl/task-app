@@ -1596,16 +1596,17 @@ $('btnShare').onclick=async()=>{
   if(sending||!check())return;const t=reportText();
   const key=ls.get('nippoair_sqkey','');
   if(!key){shareSend(t);return}
-  if(!confirm('勤怠Botから、スタッフのLINEグループにこの日報を送ります。よろしいですか？'))return;
+  if(!confirm('勤怠Botにこの日報を渡します。\nそのあとスタッフのLINEグループで「日報」と送ると、Botが日報を投稿します。よろしいですか？'))return;
   sending=true;const btn=$('btnShare');btn.textContent='送信中…';btn.disabled=true;
-  let err='';
+  let err='',stashMsg='';
   try{
     const res=await fetch(SEND_API,{method:'POST',headers:{'Content-Type':'application/json','X-App-Token':key},body:JSON.stringify({text:t,date:R.date,writers:whosOf()})});
     const j=await res.json().catch(()=>({}));
     if(!res.ok||!j.ok)err=j.error||('エラー '+res.status);
+    else if(j.stashed)stashMsg=j.message||'勤怠Botが日報を預かりました。グループで「日報」と送ると投稿されます'; // LINEの送信数の上限対策：Botが預かり、グループの「日報」への返信で投稿する
   }catch(e){err='通信エラー（電波を確認してください）'}
   sending=false;btn.textContent='LINEで送る';btn.disabled=false;
-  if(!err){afterSent();return}
+  if(!err){if(stashMsg)alert(stashMsg);afterSent();return}
   if(confirm('勤怠Botで送れませんでした：'+err+'\n\n共有メニュー（メール・コピーなど）で送りますか？'))shareSend(t);
 };
 $('btnExport').onclick=()=>{
