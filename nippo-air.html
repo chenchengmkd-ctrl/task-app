@@ -578,8 +578,10 @@ function prevCum(){
 // 「月ごと」のときは、Squareの今月1日からの合計をそのまま使う（前日の日報に足していくと、送信後に入った会計の分がずれたまま残るため）
 const sqMonth=()=>ls.get('nippoair_cummode','month')==='month'&&SQ&&SQ.date===R.date&&SQ.month!=null?+SQ.month:null;
 function autoCum(){if(cumTouched)return;const m=sqMonth();
-  if(m!=null){R.cum=String(m);$('cum').value=R.cum;return}
-  const pc=prevCum();if(pc==null)return;R.cum=String(pc+(+R.sales||0));$('cum').value=R.cum}
+  if(m!=null){R.cum=String(m);R.cumReg=true;$('cum').value=R.cum;return}
+  // レジの今月の合計から出した累計は、レジを読んでいない端末（スマホなど）で前回の日報からの計算に書き換えない
+  if(R.cumReg&&R.cum!==''&&R.cum!=null&&ls.get('nippoair_cummode','month')==='month'){$('cum').value=R.cum;return}
+  const pc=prevCum();if(pc==null)return;R.cumReg=false;R.cum=String(pc+(+R.sales||0));$('cum').value=R.cum}
 // Squareの品名 → 特上/上/並（鰻重だけ数える。それ以外は「他」として表示だけ）
 function mapItems(items){
   const ord={},other=[];
