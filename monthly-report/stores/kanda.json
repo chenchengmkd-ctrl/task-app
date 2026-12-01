@@ -3,16 +3,30 @@
   "name": "株式会社ワンバーグ（屋台うなぎ）・神田",
   "kv_table": "birdmen_kv",
   "kv_prefix": "birdmen:",
-  "report_artifact": "https://claude.ai/artifact/4vd1jpxeL12MuGarMB5hqz",
+  "report_artifact": "https://claude.ai/artifact/Tq1y9j5snhuD4pj3uE2zt2",
   "main_ingredient": {
     "name": "鰻",
     "unit": "尾",
-    "purchase_match": ["鰻"],
+    "purchase_match": [
+      "鰻"
+    ],
     "menu_match": "鰻重",
     "menu_rates": [
-      {"match": "特", "rate": 1.5, "label": "特上"},
-      {"match": "並", "rate": 0.5, "label": "並"},
-      {"match": "", "rate": 1.0, "label": "上"}
+      {
+        "match": "特",
+        "rate": 1.5,
+        "label": "特上"
+      },
+      {
+        "match": "並",
+        "rate": 0.5,
+        "label": "並"
+      },
+      {
+        "match": "",
+        "rate": 1.0,
+        "label": "上"
+      }
     ],
     "units_per_purchase": 100
   },
@@ -22,6 +36,10 @@
     "焦がし・廃棄（尾数）",
     "その月だけの特別な出来事（臨時休業・イベント・値上げなど）"
   ],
-  "nippo_source": null,
-  "notes": "日報（客数・来店経緯・お客様の反応・申し送り）はLINEのスタッフグループに送られている。保存先が決まったら nippo_source に書く。"
+  "nippo_source": {
+    "table": "birdmen_kv",
+    "key": "birdmen:dailylog:YYYY-MM-DD",
+    "fields": "sales.customers / sales.channels / sales.reactions / sales.notes / stock.start・remaining・stocker・burned・note"
+  },
+  "notes": "日報は Supabase の birdmen:dailylog:日付 に保存されている（LINEの日報から自動保存）。月末の鰻の在庫は日報の stock.stocker（ストッカーの尾数）。インフルエンサーへの提供はレジの「特上(PR)」の個数。家賃・通信費・Square/Google One が財務アプリに入っていない月があるので毎月確認する。"
 }
