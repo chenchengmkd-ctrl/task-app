@@ -288,6 +288,9 @@
 
 <!-- ===== 在庫・棚卸 ===== -->
 <div class="page" id="p-stock">
+  <!-- 「数える」（スタッフが毎日使う）と「品目・発注先の設定」を分ける。在庫タブを開くと「数える」から -->
+  <div class="chips" id="stockMode" style="margin:0 4px 12px"></div>
+  <div class="st-count">
   <div class="card" id="stockBringCard" style="display:none">
     <h2>家から持ってくるもの<span class="sub">お店の数が「補充点」以下で、家に残っている品目</span></h2>
     <div id="stockBring"></div>
@@ -303,6 +306,8 @@
     <button class="reg new" id="stockSend" style="margin-top:16px">LINEで送る（画像）</button>
     <div class="hint" id="stockSendHint">勤怠Botから、スタッフのLINEグループに在庫の表の画像を送ります（家から持ってくるもの・発注・今日数えた品目）</div>
   </div>
+  </div>
+  <div class="st-set" style="display:none">
   <div class="card">
     <h2>発注先<span class="sub">発注のしかた・届くまでの日数（リードタイム）・連絡先（スマホとiPadで共有）</span></h2>
     <button class="reg new" id="vendorAdd">＋ 発注先を追加</button>
@@ -316,6 +321,7 @@
     <h2>品目リスト<span class="sub">数えたい食材・調味料・備品を登録します（スマホとiPadで共有）</span></h2>
     <button class="reg new" id="stockAdd">＋ 品目を追加</button>
     <div id="stockItems"></div>
+  </div>
   </div>
 </div>
 
@@ -938,7 +944,7 @@ function countChoices(it,cur,last){const st=stepOf(it);const lc=last!==undefined
   const n=Math.min(400,Math.ceil(hi/st));const out=[];for(let i=0;i<=n;i++)out.push(fmtN(i*st,st));
   if(cur!=null&&!out.includes(cntKey(cur,st)))out.push(cntKey(cur,st));
   return out.sort((a,b)=>a-b)}
-let stockTab='due',stockOpen=null,vendorOpen=null;
+let stockTab='due',stockOpen=null,vendorOpen=null,stockMode='count';
 // 「家から」は買うのではなく家から持ってくる（詰め替えなど）。その発注先の品目は「家から持ってくるもの」に出す
 const HOWS=['買い出し','ネット','電話','メール','LINE','FAX','家から'];
 // 「買い出し」は店に買いに行く(肉のハナマサ・スギ薬局など)。それ以外(ネット・電話…)が「発注」。以前の「店頭」は「買い出し」として扱う
@@ -1083,6 +1089,13 @@ function renderStock(){
         line.append(mv,countSelect(it,'invh',hv,hl,'の数（家）'),u());row.appendChild(line)}
       grid.appendChild(row)});
   });
+  // 「数える」｜「品目・発注先の設定」の切り替え
+  const mb=$('stockMode');mb.innerHTML='';
+  [['count','数える'],['set','品目・発注先の設定']].forEach(([k,l])=>{const b=document.createElement('button');b.className='chip'+(stockMode===k?' on':'');b.textContent=l;
+    b.onclick=()=>{stockMode=k;stockOpen=vendorOpen=null;renderStock();window.scrollTo(0,0)};mb.appendChild(b)});
+  document.querySelector('#p-stock .st-count').style.display=stockMode==='count'?'':'none';
+  document.querySelector('#p-stock .st-set').style.display=stockMode==='set'?'':'none';
+  if(!items.length)$('stockCount').innerHTML='<div class="hint">まだ品目がありません。「品目・発注先の設定」で登録してください</div>';
   renderCountRule();
   renderVendors();
   renderStockItems();
@@ -1554,7 +1567,7 @@ function go(p){
   if(p==='set')renderSettings();
   if(p==='start')renderStart();
   if(p==='reg'){regOpen=null;renderRegs()}
-  if(p==='stock'){stockOpen=null;renderStock()}
+  if(p==='stock'){stockOpen=null;stockMode='count';renderStock()}
   if(p==='form'){renderQuick();fetchSquare(false)}
   if(p==='end'){renderSales();renderCounts();fetchSquare(false)}
   scrollTo(0,0);
