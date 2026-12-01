@@ -309,6 +309,10 @@
     <div id="vendorList"></div>
   </div>
   <div class="card">
+    <h2>数える日<span class="sub">「週ごと」「月ごと」の品目を数える日。全部の品目に共通です（スマホとiPadで共有）</span></h2>
+    <div id="countRule"></div>
+  </div>
+  <div class="card">
     <h2>品目リスト<span class="sub">数えたい食材・調味料・備品を登録します（スマホとiPadで共有）</span></h2>
     <button class="reg new" id="stockAdd">＋ 品目を追加</button>
     <div id="stockItems"></div>
@@ -353,7 +357,7 @@ const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.par
    日報は1日ずつ、常連・名前・よく使う言葉・表示設定はまとめてサーバーに置く。
    各データの _u（最終更新時刻）が新しい方が勝つ。合言葉（設定）が入っている端末だけ同期する。 */
 var SYNC_API='https://task-app-nine-liard.vercel.app/api/nippo_sync',SYNC_STORE='air'; // 今の店（鰻）と別の場所に保存する
-var SHARED_KEYS=['nippoair_src_custom','nippoair_regs','nippoair_stock_items','nippoair_vendors','nippoair_names','nippoair_kw_who','nippoair_countries','nippoair_kw_react','nippoair_kw_hand','nippoair_kw_who_list','nippoair_kw_react_list','nippoair_kw_hand_list','nippoair_cummode','nippoair_repmode'];
+var SHARED_KEYS=['nippoair_src_custom','nippoair_regs','nippoair_stock_items','nippoair_vendors','nippoair_count_rule','nippoair_names','nippoair_kw_who','nippoair_countries','nippoair_kw_react','nippoair_kw_hand','nippoair_kw_who_list','nippoair_kw_react_list','nippoair_kw_hand_list','nippoair_cummode','nippoair_repmode'];
 var syncApplying=false,syncTimer=null,syncBusy=false,syncAgain=false,syncMsg='',onRemote=null;
 function onLsSet(k){if(syncApplying||!SHARED_KEYS.includes(k))return;ls.set('nippoair_shared_u',Date.now());ls.set('nippoair_shared_dirty',true);syncSoon()}
 function markDirty(d){const q=ls.get('nippoair_dirty',[]);if(!q.includes(d)){q.push(d);ls.set('nippoair_dirty',q)}syncSoon()}
@@ -901,7 +905,7 @@ const STOCK_API='https://line-kintai-vercel.vercel.app/api/stock_post';
 // 数えた数は、その日の日報の R.inv = {品目id: 数} に入れる（日報と一緒に同期され、勤怠botからも読める）
 // 発注数は今までのスプレッドシートと同じ計算：在庫が発注点以下なら「発注点 − 在庫 + いつもの発注数」
 const STOCK_CATS=['食材','調味料','備品','その他'];
-const FREQS=[['daily','毎日'],['weekly','曜日を決める'],['monthly','毎月○日']];
+const FREQS=[['daily','毎日'],['weekly','週ごと'],['monthly','月ごと']];
 const WDS='日月火水木金土';
 // 今の店のスプレッドシート【在庫確認】（2026-11-25 時点）の品目。「今の在庫表の品目を入れる」で一度に登録できる
 const STOCK_PRESET=[];
@@ -910,9 +914,13 @@ const VENDOR_PRESET=[];
 const stockItems=()=>ls.get('nippoair_stock_items',[]);
 const saveStockItems=a=>ls.set('nippoair_stock_items',a);
 const hasPar=it=>it.par!==''&&it.par!=null;
-const wdsOf=it=>Array.isArray(it.wds)?it.wds:(it.wd!=null?[+it.wd]:[]);
+// 数える日は頻度ごとに1つ（nippo_count_rule。端末間で共有。2026-12-01 オーナーの要望）：週ごと＝曜日 wds、月ごと＝日 mdays。
+// 品目ごとの wds・mdays は使わない（以前の名残）。勤怠Botの朝の「今日のやること」も同じ設定を読む
+const COUNT_RULE_DEFAULT={wds:[1,5],mdays:[10,25]};
+const countRule=()=>Object.assign({},COUNT_RULE_DEFAULT,ls.get('nippoair_count_rule',{}));
+const wdsOf=it=>(Array.isArray(countRule().wds)?countRule().wds:[]).map(Number);
 // 毎月数える日（複数可。以前の品目は mday の1日だけ）
-const mdaysOf=it=>{const a=(Array.isArray(it.mdays)&&it.mdays.length?it.mdays:[+it.mday||25]).map(Number).filter(n=>n>=1&&n<=31);return [...new Set(a)].sort((x,y)=>x-y)};
+const mdaysOf=it=>{const a=(Array.isArray(countRule().mdays)&&countRule().mdays.length?countRule().mdays:[25]).map(Number).filter(n=>n>=1&&n<=31);return [...new Set(a)].sort((x,y)=>x-y)};
 const freqText=it=>it.freq==='weekly'?(wdsOf(it).length?'毎週（'+wdsOf(it).slice().sort().map(i=>WDS[i]).join('・')+'）':'曜日未設定')
   :it.freq==='monthly'?'毎月'+mdaysOf(it).join('・')+'日':'毎日';
 const r2=n=>Math.round(n*100)/100;
@@ -1075,9 +1083,21 @@ function renderStock(){
         line.append(mv,countSelect(it,'invh',hv,hl,'の数（家）'),u());row.appendChild(line)}
       grid.appendChild(row)});
   });
+  renderCountRule();
   renderVendors();
   renderStockItems();
 }
+// 数える日（頻度ごと）：週ごとの曜日、月ごとの日
+function renderCountRule(){const box=$('countRule');box.innerHTML='';const r=countRule();
+  const save=(k,v)=>{const x=Object.assign({},countRule());x[k]=v;ls.set('nippoair_count_rule',x);renderStock()};
+  const w=document.createElement('div');w.innerHTML='<label class="t">週ごとの品目（曜日。いくつでも選べます）</label>';const c=document.createElement('div');c.className='chips';w.appendChild(c);
+  [...WDS].forEach((x,i)=>{const on=r.wds.map(Number).includes(i);const b=document.createElement('button');b.className='chip'+(on?' on':'');b.textContent=x;
+    b.onclick=()=>{const a=r.wds.map(Number).filter(y=>y!==i);if(!on)a.push(i);save('wds',a.sort())};c.appendChild(b)});
+  const m=document.createElement('div');m.innerHTML='<label class="t">月ごとの品目（毎月何日。いくつでも。例：10, 25）</label>';
+  const mi=document.createElement('input');mi.type='text';mi.inputMode='numeric';mi.value=mdaysOf({}).join(', ');mi.placeholder='10, 25';
+  mi.onchange=()=>{const a=mi.value.split(/[^\d]+/).map(Number).filter(n=>n>=1&&n<=31);save('mdays',a.length?[...new Set(a)].sort((x,y)=>x-y):COUNT_RULE_DEFAULT.mdays)};m.appendChild(mi);
+  const h=document.createElement('div');h.className='hint';h.textContent='月ごとの日が日曜・祝日なら、その前日に数えます。週ごとの品目は、決めた曜日のほか、前に数えてから7日以上たった時にも出ます';
+  box.append(w,m,h)}
 function renderVendors(){
   const box=$('vendorList');box.innerHTML='';const vs=vendors();
   if(!vs.length){
@@ -1172,15 +1192,10 @@ function stockForm(it){
   const drawCat=()=>{catC.innerHTML='';STOCK_CATS.forEach(x=>{const b=document.createElement('button');b.className='chip'+(it.cat===x?' on':'');b.textContent=x;
     b.onclick=()=>{upd('cat',x);drawCat()};catC.appendChild(b)})};
   const [frW,frC]=box('数える日');
-  const [wdW,wdC]=box('曜日（いくつでも選べます）');
-  const mdW=document.createElement('div');mdW.innerHTML='<label class="t">毎月何日に数えるか（いくつでも。例：10, 25。日曜・祝日ならその前日）</label>';
-  const mdI=document.createElement('input');mdI.type='text';mdI.inputMode='numeric';mdI.value=mdaysOf(it).join(', ');mdI.placeholder='25';
-  mdI.onchange=()=>{const a=mdI.value.split(/[^\d]+/).map(Number).filter(n=>n>=1&&n<=31);upd('mdays',a.length?[...new Set(a)].sort((x,y)=>x-y):[25]);mdI.value=mdaysOf(it).join(', ')};mdW.appendChild(mdI);
+  const frH=document.createElement('div');frH.className='hint';frW.appendChild(frH);
   const drawFr=()=>{frC.innerHTML='';FREQS.forEach(([v,l])=>{const b=document.createElement('button');b.className='chip'+((it.freq||'daily')===v?' on':'');b.textContent=l;
       b.onclick=()=>{upd('freq',v);if(v==='monthly'&&!it.mday)upd('mday',25);drawFr()};frC.appendChild(b)});
-    wdW.style.display=it.freq==='weekly'?'':'none';mdW.style.display=it.freq==='monthly'?'':'none';
-    wdC.innerHTML='';[...WDS].forEach((x,i)=>{const on=wdsOf(it).includes(i);const b=document.createElement('button');b.className='chip'+(on?' on':'');b.textContent=x;
-      b.onclick=()=>{const s=wdsOf(it).filter(y=>y!==i);if(!on)s.push(i);upd('wds',s.sort());drawFr()};wdC.appendChild(b)})};
+    frH.textContent=it.freq==='weekly'||it.freq==='monthly'?freqText(it)+'に数えます（日にちは上の「数える日」で全部の品目まとめて変えられます）':''};
   const [stW,stC]=box('数える刻み（スクロールで選ぶ数の間隔）');
   const drawSt=()=>{stC.innerHTML='';STEPS.forEach(x=>{const b=document.createElement('button');b.className='chip'+(stepOf(it)===x?' on':'');b.textContent=x;
     b.onclick=()=>{upd('step',x);drawSt()};stC.appendChild(b)})};
@@ -1196,7 +1211,7 @@ function stockForm(it){
     b.className='chip'+(!!it.home===v?' on':'');b.textContent=l;b.onclick=()=>{upd('home',v);drawHm()};hmC.appendChild(b)});hmF.style.display=it.home?'':'none'};
   hmW.appendChild(hmF);
   drawCat();drawFr();drawSt();drawOp();drawHm();
-  e.firstElementChild.after(catW,frW,wdW,mdW,stW,opW,hmW);
+  e.firstElementChild.after(catW,frW,stW,opW,hmW);
   const btns=document.createElement('div');btns.className='row';
   const del=document.createElement('button');del.className='del-btn';del.textContent='削除';
   del.onclick=()=>{if(!confirm(`「${it.name||'この品目'}」を品目リストから削除しますか？（数えた記録は日報に残ります）`))return;
