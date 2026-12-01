@@ -956,13 +956,25 @@ function setCount(key,it,val){R[key]=Object.assign({},R[key]);if(val===''||val==
   if(!Object.keys(R[key]).length)delete R[key]}
 const ounitOf=it=>it.ounit||it.unit||'';
 // 今日数える品目か
-//   曜日：決めた曜日か、前回から7日以上たった時／毎月○日：その日（その月に無い日なら月末）以降、まだ数えていない時
+//   曜日：決めた曜日か、前回から7日以上たった時／毎月○日：その日（その月に無い日なら月末。日曜・祝日ならその前日）以降、まだ数えていない時
+// 日本の祝日（振替休日・国民の休日も。予定アプリ yotei.html と同じ計算。勤怠Botの kintai/morning.py も同じ）
+const ymdOf=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
+const HOL={};
+function jpHol(y){if(HOL[y])return HOL[y];const s=new Set(),add=(m,d)=>s.add(ymdOf(new Date(y,m-1,d)));
+  const nthMon=(m,n)=>1+(8-new Date(y,m-1,1).getDay())%7+7*(n-1),eq=b=>Math.floor(b+0.242194*(y-1980)-Math.floor((y-1980)/4));
+  add(1,1);add(1,nthMon(1,2));add(2,11);add(2,23);add(3,eq(20.8431));add(4,29);add(5,3);add(5,4);add(5,5);add(7,nthMon(7,3));add(8,11);
+  add(9,nthMon(9,3));add(9,eq(23.2488));add(10,nthMon(10,2));add(11,3);add(11,23);
+  [...s].forEach(d=>{const mid=new Date(d+'T00:00');mid.setDate(mid.getDate()+1);const a=new Date(mid);a.setDate(a.getDate()+1);if(s.has(ymdOf(a))&&!s.has(ymdOf(mid))&&mid.getDay()!==0)s.add(ymdOf(mid))});
+  [...s].sort().forEach(d=>{const x=new Date(d+'T00:00');if(x.getDay()===0){do{x.setDate(x.getDate()+1)}while(s.has(ymdOf(x)));s.add(ymdOf(x))}});
+  return HOL[y]=s}
+// 毎月○日の、実際に数える日（日曜・祝日なら、その前の日曜・祝日でない日。2026-12-01 オーナーの指定）
+function countDay(y,m,day){const x=new Date(y,m,day);while(x.getDay()===0||jpHol(x.getFullYear()).has(ymdOf(x)))x.setDate(x.getDate()-1);return x}
 function stockDue(it){const d=new Date(R.date+'T00:00');
   if(it.freq==='weekly'){const lc=lastCount(it.id,R.date);return wdsOf(it).includes(d.getDay())||!lc||(d-new Date(lc.date+'T00:00'))/864e5>=7}
   if(it.freq==='monthly'){const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();
     // 今月の数える日のうち、今日までで一番近い日。その日以降まだ数えていなければ出す
-    const day=mdaysOf(it).map(x=>Math.min(x,last)).filter(x=>x<=d.getDate()).pop();if(!day)return false;
-    const from=R.date.slice(0,8)+String(day).padStart(2,'0');const lc=lastCount(it.id,R.date);return !lc||lc.date<from}
+    const days=mdaysOf(it).map(x=>countDay(d.getFullYear(),d.getMonth(),Math.min(x,last))).filter(x=>x<=d);if(!days.length)return false;
+    const from=ymdOf(days[days.length-1]);const lc=lastCount(it.id,R.date);return !lc||lc.date<from}
   return true}
 // 数を選ぶ欄（スクロールで選ぶ。iPad・iPhoneではくるくる回す選び方になる）。刻みは品目ごと。一覧に無い数は「直接入力」
 function countSelect(it,key,v,last,label){
@@ -1100,9 +1112,9 @@ function renderStockItems(){
   if(!items.length){
     box.innerHTML='<div class="hint" style="margin-top:10px">まだ品目がありません</div>';
     if(STOCK_PRESET.length){const b=document.createElement('button');b.className='reg';
-      b.innerHTML=`<b>今の在庫表の品目を入れる（${STOCK_PRESET.length}品目）</b><small>スプレッドシート【在庫確認】の 毎日・毎週（火、金）・毎月25日 の品目と、発注点・発注数をまとめて登録します。あとから直せます</small>`;
+      b.innerHTML=`<b>今の在庫表の品目を入れる（${STOCK_PRESET.length}品目）</b><small>スプレッドシート【在庫確認】の 毎日・毎週（月、金）・毎月10日と25日 の品目と、発注点・発注数をまとめて登録します。あとから直せます</small>`;
       b.onclick=()=>{const t=Date.now();saveStockItems(STOCK_PRESET.map(([name,cat,unit,freq,par,qty,ounit,step,vendor],i)=>({id:t+i,name,cat,unit,freq,step,vendor:vendor||'',place:'',
-        wds:freq==='weekly'?[2,5]:[],mday:25,par,qty,ounit:ounit===unit?'':ounit,memo:''})));if(!vendors().length)loadVendorPreset();renderStock();toast('在庫表の品目を登録しました')};
+        wds:freq==='weekly'?[1,5]:[],mday:25,mdays:freq==='monthly'?[10,25]:[],par,qty,ounit:ounit===unit?'':ounit,memo:''})));if(!vendors().length)loadVendorPreset();renderStock();toast('在庫表の品目を登録しました')};
       box.appendChild(b)}
     return}
   items.forEach(it=>{
@@ -1139,7 +1151,7 @@ function stockForm(it){
     b.onclick=()=>{upd('cat',x);drawCat()};catC.appendChild(b)})};
   const [frW,frC]=box('数える日');
   const [wdW,wdC]=box('曜日（いくつでも選べます）');
-  const mdW=document.createElement('div');mdW.innerHTML='<label class="t">毎月何日に数えるか（いくつでも。例：10, 25）</label>';
+  const mdW=document.createElement('div');mdW.innerHTML='<label class="t">毎月何日に数えるか（いくつでも。例：10, 25。日曜・祝日ならその前日）</label>';
   const mdI=document.createElement('input');mdI.type='text';mdI.inputMode='numeric';mdI.value=mdaysOf(it).join(', ');mdI.placeholder='25';
   mdI.onchange=()=>{const a=mdI.value.split(/[^\d]+/).map(Number).filter(n=>n>=1&&n<=31);upd('mdays',a.length?[...new Set(a)].sort((x,y)=>x-y):[25]);mdI.value=mdaysOf(it).join(', ')};mdW.appendChild(mdI);
   const drawFr=()=>{frC.innerHTML='';FREQS.forEach(([v,l])=>{const b=document.createElement('button');b.className='chip'+((it.freq||'daily')===v?' on':'');b.textContent=l;
@@ -1205,7 +1217,7 @@ async function sendStock(){
   b.disabled=false;b.textContent='LINEで送る（画像）';
 }
 $('stockSend').onclick=sendStock;
-$('stockAdd').onclick=()=>{const it={id:Date.now(),name:'',cat:'備品',unit:'',freq:'daily',wds:[],mday:25,par:'',qty:'',ounit:'',vendor:'',place:'',memo:''};
+$('stockAdd').onclick=()=>{const it={id:Date.now(),name:'',cat:'備品',unit:'',freq:'daily',wds:[1,5],mday:25,mdays:[10,25],par:'',qty:'',ounit:'',vendor:'',place:'',memo:''};
   saveStockItems(stockItems().concat(it));stockOpen=it.id;renderStockItems();
   setTimeout(()=>{const i=document.querySelector('#stockItems .cust.open input[data-k=name]');if(i)i.focus()},50)};
 
