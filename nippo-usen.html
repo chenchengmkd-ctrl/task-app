@@ -880,7 +880,7 @@ const STOCK_API='https://line-kintai-vercel.vercel.app/api/stock_post';
 //    home:家にも置いているか,refill:補充点(お店の数がこれ以下なら家から持ってくる),bring:持ってくる目安の数,
 //    per:発注の単位1つに入っている在庫の単位の数(1パック=100枚なら100),memo}
 // 家の数は、その日の日報の R.invh = {品目id: 数} に入れる（お店の数は R.inv）
-// 発注先リスト（nippo_vendors。端末間で共有）：{id,name,how:発注のしかた,lead:届くまでの日数,off:[休みの曜日0-6],cutoff:'10:00'(この時刻までの注文はその日に発送),contact:URL・電話,memo}
+// 発注先リスト（nippo_vendors。端末間で共有）：{id,name,how:発注のしかた,staff:担当者(勤怠Botの買い出し・発注のリストでメンションする人),lead:届くまでの日数,off:[休みの曜日0-6],cutoff:'10:00'(この時刻までの注文はその日に発送),contact:URL・電話,memo}
 // 数えた数は、その日の日報の R.inv = {品目id: 数} に入れる（日報と一緒に同期され、勤怠botからも読める）
 // 発注数は今までのスプレッドシートと同じ計算：在庫が発注点以下なら「発注点 − 在庫 + いつもの発注数」
 const STOCK_CATS=['食材','調味料','備品','その他'];
@@ -915,9 +915,10 @@ function countChoices(it,cur,last){const st=stepOf(it);const lc=last!==undefined
   return out.sort((a,b)=>a-b)}
 let stockTab='due',stockOpen=null,vendorOpen=null;
 // 「家から」は買うのではなく家から持ってくる（詰め替えなど）。その発注先の品目は「家から持ってくるもの」に出す
-const HOWS=['店頭','ネット','電話','メール','LINE','FAX','家から'];
+const HOWS=['買い出し','ネット','電話','メール','LINE','FAX','家から'];
+// 「買い出し」は店に買いに行く(肉のハナマサ・スギ薬局など)。それ以外(ネット・電話…)が「発注」。以前の「店頭」は「買い出し」として扱う
 const fromHome=it=>{const v=vendorOf(it.vendor);return !!v&&v.how==='家から'};
-const vendors=()=>ls.get('nippousen_vendors',[]);
+const vendors=()=>ls.get('nippousen_vendors',[]).map(v=>v.how==='店頭'?Object.assign({},v,{how:'買い出し'}):v);
 const saveVendors=a=>ls.set('nippousen_vendors',a);
 const vendorOf=name=>vendors().find(v=>v.name===name);
 const placesOf=()=>[...new Set(stockItems().map(it=>(it.place||'').trim()).filter(Boolean))];
@@ -1060,7 +1061,7 @@ function renderVendors(){
     const n=stockItems().filter(it=>it.vendor===v.name).length;
     const d=document.createElement('div');d.className='cust'+(vendorOpen===v.id?' open':'');
     d.innerHTML=`<div class="sum"><div class="tx"><b>${esc(v.name||'（名前未入力）')}</b><small>${esc(v.how||'しかた未設定')}・届くまで${v.lead!==''&&v.lead!=null?(+v.lead?v.lead+'日':'その日'):'（未設定）'}`
-      +`${v.cutoff?'・'+esc(v.cutoff)+'までの注文は当日発送':''}${(v.off||[]).length?'・'+v.off.slice().sort().map(i=>WDS[i]).join('・')+'休み':''}・品目${n}つ${v.contact?'・'+esc(v.contact):''}</small></div></div>`;
+      +`${v.cutoff?'・'+esc(v.cutoff)+'までの注文は当日発送':''}${(v.off||[]).length?'・'+v.off.slice().sort().map(i=>WDS[i]).join('・')+'休み':''}${v.staff?'・担当 '+esc(v.staff):''}・品目${n}つ${v.contact?'・'+esc(v.contact):''}</small></div></div>`;
     if(vendorOpen!==v.id){const b=document.createElement('button');b.className='small-btn';b.textContent='直す';
       b.onclick=()=>{vendorOpen=v.id;renderVendors()};d.querySelector('.sum').appendChild(b);box.appendChild(d);return}
     const e=document.createElement('div');e.className='ed';
@@ -1071,7 +1072,7 @@ function renderVendors(){
       <div class="row"><div><label class="t">届くまでの日数（リードタイム）</label><input type="number" inputmode="numeric" min="0" step="1" data-k="lead" placeholder="店で買うなら0"></div>
       <div><label class="t">この時刻までの注文は当日発送</label><input type="time" data-k="cutoff"></div></div>
       <div><label class="t">連絡先（注文ページのURL・電話番号・メールアドレス）</label><input type="text" data-k="contact" placeholder="https://… / 03-… / …@…"></div>
-      <div><label class="t">メモ（定休日・最低注文金額・送料・担当 など）</label><input type="text" data-k="memo"></div>`;
+      <div><label class="t">メモ（定休日・最低注文金額・送料 など）</label><input type="text" data-k="memo"></div>`;
     e.querySelectorAll('[data-k]').forEach(i=>{const k=i.dataset.k;i.value=v[k]!=null?v[k]:'';
       i.oninput=()=>upd(k,i.type==='number'?(i.value===''?'':+i.value):i.value.trim())});
     const w=document.createElement('div');w.innerHTML='<label class="t">発注のしかた</label>';const c=document.createElement('div');c.className='chips';w.appendChild(c);
@@ -1080,7 +1081,12 @@ function renderVendors(){
     const ow=document.createElement('div');ow.innerHTML='<label class="t">休みの曜日（発送しない日）</label>';const oc=document.createElement('div');oc.className='chips';ow.appendChild(oc);
     const drawOff=()=>{oc.innerHTML='';[...WDS].forEach((x,i)=>{const on=(v.off||[]).includes(i);const b=document.createElement('button');b.className='chip'+(on?' on':'');b.textContent=x;
       b.onclick=()=>{const a=(v.off||[]).filter(y=>y!==i);if(!on)a.push(i);upd('off',a.sort());drawOff()};oc.appendChild(b)})};drawOff();
-    e.firstElementChild.after(w,ow);
+    // 担当者：勤怠Botが毎日14時ごろ送る買い出し・発注のリストで、この人をメンションする
+    const sw=document.createElement('div');sw.innerHTML='<label class="t">担当者</label>';const sc=document.createElement('div');sc.className='chips';sw.appendChild(sc);
+    const drawStaff=()=>{sc.innerHTML='';getNames().forEach(x=>{const b=document.createElement('button');b.className='chip'+(v.staff===x?' on':'');b.textContent=x;
+      b.onclick=()=>{upd('staff',v.staff===x?'':x);drawStaff()};sc.appendChild(b)})};drawStaff();
+    if(STOCK_BOT){const h=document.createElement('div');h.className='hint';h.textContent='勤怠Botが毎日14時ごろ送る買い出し・発注のリストで、この人をメンションします（未設定なら発注の担当の工藤さん）';sw.appendChild(h)}
+    e.firstElementChild.after(w,sw,ow);
     const items=stockItems().filter(it=>it.vendor===v.name);
     if(items.length){const h=document.createElement('div');h.className='hint';h.textContent='この発注先の品目：'+items.map(it=>it.name).join('・');e.appendChild(h)}
     const btns=document.createElement('div');btns.className='row';
