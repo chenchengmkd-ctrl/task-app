@@ -431,25 +431,8 @@ def make_usen(src):
     d.rep("// Squareの品名 → 特上/上/並（鰻重だけ数える。それ以外は「他」として表示だけ）",
           "// USENレジの品名 → うな重・ひつまぶしの特上/上/並、コース（それ以外は「他」として表示だけ）")
     d.rep("'仕事で神田に来られる方'", "'仕事で六本木に来られる方'")
-    # 最初のページ（会計を記録）の一番上に、その時点の組数・人数・売上を昼・夜・合計で（小さく1行）。
-    # USENレジを読んだ時点の数字（読んでいなければ記録した分）。会計の時刻が16時より前なら昼、16時からは夜
-    d.rep('<div class="hint warn" id="syncBar" style="display:none;margin:-4px 4px 10px"></div>',
-          '<div class="hint warn" id="syncBar" style="display:none;margin:-4px 4px 10px"></div>\n  <div class="now" id="nowStats"></div>')
-    d.rep("  .hint.warn{", "  .now{margin:-6px 4px 8px;font-size:12px;color:#666;white-space:nowrap;overflow-x:auto}.now b{color:#222}.now .link{font-size:12px;margin-left:6px}\n  @media(max-width:480px){.now,.now .link{font-size:10.5px}}\n  .hint.warn{")
-    d.rep("function renderSqBox(){\n", """const NIGHT_FROM='16:00'; // この時刻からの会計は夜
-function renderNow(){const e=$('nowStats');if(!e)return;
-  const u=SQ&&SQ.date===R.date,today=R.date===todayStr();
-  const rows=u?SQ.orders.map(o=>({t:o.time||'',n:+o.guests||0,y:+o.total||0})):R.customers.map(c=>({t:c.time||'',n:+c.n||0,y:null}));
-  const agg=f=>{const r=rows.filter(f);return{g:r.length,n:r.reduce((s,x)=>s+x.n,0),y:u?r.reduce((s,x)=>s+x.y,0):null}};
-  const day=agg(x=>x.t&&x.t<NIGHT_FROM),night=agg(x=>!x.t||x.t>=NIGHT_FROM),all=agg(()=>true);
-  if(!u)all.y=+R.sales||0; // 記録した分のときは、売上は入力した本日売上（昼・夜には分けられない）
-  const h=u?(today?`${esc(SQ.at)}時点`:'1日分'):'記録分';
-  const f=(k,a)=>`${k} <b>${a.g}組${a.n}人${a.y==null?'':' '+yen(a.y)}</b>${a.y!=null&&a.n?` 単価<b>${yen(Math.round(a.y/a.n))}</b>`:''}`; // 客単価＝売上÷人数
-  e.innerHTML=`${h}　${f('昼',day)}｜${f('夜',night)}｜${f('計',all)}${u&&today?'<button class="link" id="nowUpd">更新</button>':''}`;
-  const b=$('nowUpd');if(b)b.onclick=()=>fetchSquare(true)}
-function renderSqBox(){
-  renderNow();
-""")
+    # 一番上の1行（組数・人数・売上・客単価）は共通。六本木は昼・夜に分け（16時から夜）、現金は出さない
+    d.rep("const NIGHT_FROM=null,SHOW_CASH=true;", "const NIGHT_FROM='16:00',SHOW_CASH=false;")
     # 営業時間中は、アプリを開いている間、30分ごとに自動でUSENレジを読む（オーナーの判断で。表示されていないときは読まない）
     d.rep("""async function fetchSquare(manual){
   if(!manual){""", """const AUTO_HOURS=[['11:00','15:00'],['17:00','21:00']],AUTO_MIN=30; // 六本木の営業時間（昼・夜）の間だけ、30分ごとに自動で読む

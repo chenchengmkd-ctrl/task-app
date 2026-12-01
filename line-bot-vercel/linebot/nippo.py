@@ -68,6 +68,7 @@ def day_sales(date_iso):
         'total': s['total'],
         'month_total': m['total'] if m else None,  # その月の1日からこの日までの合計（累計売上に使う）
         'count': s['count'],
+        'cash': (s.get('by_source') or {}).get('CASH', 0),  # 現金で払われた分（日報アプリの1行の表示に使う）
         'orders': [
             {
                 'id': o.get('id'),
