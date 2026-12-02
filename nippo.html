@@ -973,7 +973,7 @@ function setCount(key,it,val){R[key]=Object.assign({},R[key]);if(val===''||val==
   if(!Object.keys(R[key]).length)delete R[key]}
 const ounitOf=it=>it.ounit||it.unit||'';
 // 今日数える品目か
-//   曜日：決めた曜日か、前回から7日以上たった時／毎月○日：その日（その月に無い日なら月末。日曜・祝日ならその前日）以降、まだ数えていない時
+//   曜日：決めた曜日だけ／毎月○日：その日だけ（その月に無い日なら月末。日曜・祝日ならその前日）
 // 日本の祝日（振替休日・国民の休日も。予定アプリ yotei.html と同じ計算。勤怠Botの kintai/morning.py も同じ）
 const ymdOf=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
 const HOL={};
@@ -986,13 +986,15 @@ function jpHol(y){if(HOL[y])return HOL[y];const s=new Set(),add=(m,d)=>s.add(ymd
   return HOL[y]=s}
 // 毎月○日の、実際に数える日（日曜・祝日なら、その前の日曜・祝日でない日。2026-12-01 オーナーの指定）
 function countDay(y,m,day){const x=new Date(y,m,day);while(x.getDay()===0||jpHol(x.getFullYear()).has(ymdOf(x)))x.setDate(x.getDate()-1);return x}
-function stockDue(it){const d=new Date(R.date+'T00:00');
-  if(it.freq==='weekly'){const lc=lastCount(it.id,R.date);return wdsOf(it).includes(d.getDay())||!lc||(d-new Date(lc.date+'T00:00'))/864e5>=7}
+// 今日数える品目か。週ごと・月ごとは、その曜日・その日だけ（2026-12-02 オーナーの指定。前回から日がたっても、過ぎた日の分を持ち越さない）
+function dueOn(it,d){
+  if(it.freq==='weekly')return wdsOf(it).includes(d.getDay());
   if(it.freq==='monthly'){const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();
-    // 今月の数える日のうち、今日までで一番近い日。その日以降まだ数えていなければ出す
-    const days=mdaysOf(it).map(x=>countDay(d.getFullYear(),d.getMonth(),Math.min(x,last))).filter(x=>x<=d);if(!days.length)return false;
-    const from=ymdOf(days[days.length-1]);const lc=lastCount(it.id,R.date);return !lc||lc.date<from}
+    return mdaysOf(it).some(x=>ymdOf(countDay(d.getFullYear(),d.getMonth(),Math.min(x,last)))===ymdOf(d))}
   return true}
+function stockDue(it){return dueOn(it,new Date(R.date+'T00:00'))}
+// 次に数える日（「全部」で、今日数えない品目に出す）
+function nextDueText(it){const d=new Date(R.date+'T00:00');for(let i=1;i<=62;i++){d.setDate(d.getDate()+1);if(dueOn(it,d))return '次は '+md(ymdOf(d))+'('+WDS[d.getDay()]+')'}return '数える日が未設定'}
 // 数を選ぶ欄（スクロールで選ぶ。iPad・iPhoneではくるくる回す選び方になる）。刻みは品目ごと。一覧に無い数は「直接入力」
 function countSelect(it,key,v,last,label){
   const cap=key==='inv'&&hasMax(it)?+it.max:null;
@@ -1044,7 +1046,7 @@ function renderStock(){
   const box=$('stockCount');box.innerHTML='';
   const list=items.filter(it=>stockTab==='all'||stockDue(it));
   if(!items.length)box.innerHTML='<div class="hint" style="margin-top:10px">下の「品目リスト」から、数えたいものを登録してください</div>';
-  else if(!list.length)box.innerHTML='<div class="hint" style="margin-top:10px">今日数えるものはありません（「全部」から数えることもできます）</div>';
+  else if(!list.length)box.innerHTML='<div class="hint" style="margin-top:10px">今日数えるものはありません（週ごと・月ごとの品目は、数える日に出ます）</div>';
   const groups=grpBy==='place'
     ?placesOf().map(pl=>[it=>(it.place||'').trim()===pl,pl]).concat([[it=>!(it.place||'').trim(),'置き場所が未設定']])
     :[['daily','毎日'],['weekly','曜日を決めて数えるもの'],['monthly','毎月数えるもの']].map(([fq,t])=>[it=>(it.freq||'daily')===fq,t]);
@@ -1060,6 +1062,9 @@ function renderStock(){
       row.innerHTML=`<div class="sum"><div class="tx"><b>${esc(it.name)}</b>${tags}`
         +`<small>${lc?'前回 '+md(lc.date)+'：'+lc.n+esc(it.unit||''):'まだ数えていません'}${it.home&&it.refill!==''&&it.refill!=null?'・補充点 '+it.refill+esc(it.unit||''):''}${hasPar(it)?'・発注点 '+it.par+esc(it.unit||'')+(it.home?'（合計）':''):''}${hasMax(it)?'・最大 '+it.max+esc(it.unit||''):''}${grpBy!=='place'&&it.place?'・📍'+esc(it.place):''}<br>${openOf(it)?'使いかけも数える':'未開封だけ数える'}</small></div></div>`;
       const u=()=>{const x=document.createElement('span');x.textContent=it.unit||'';x.style.cssText='min-width:28px;font-size:14px';return x};
+      // 週ごと・月ごとで今日が数える日でない品目は、数の欄を出さず次の日だけ見せる（今日もう入れてある数は直せるように出す）
+      const off=!stockDue(it)&&v==null&&(R.invh||{})[it.id]==null;
+      if(off){const x=document.createElement('span');x.className='hint';x.style.cssText='margin:0;white-space:nowrap';x.textContent=nextDueText(it);row.querySelector('.sum').append(x);grid.appendChild(row);return}
       row.querySelector('.sum').append(countSelect(it,'inv',v,lc,'の数（お店）'),u());
       // 家にも置いている品目は、家の数と「持ってきた」
       if(it.home){const hv=(R.invh||{})[it.id],hl=lastHome(it.id,R.date);
@@ -1090,7 +1095,7 @@ function renderCountRule(){const box=$('countRule');box.innerHTML='';const r=cou
   const m=document.createElement('div');m.innerHTML='<label class="t">月ごとの品目（毎月何日。いくつでも。例：10, 25）</label>';
   const mi=document.createElement('input');mi.type='text';mi.inputMode='numeric';mi.value=mdaysOf({}).join(', ');mi.placeholder='10, 25';
   mi.onchange=()=>{const a=mi.value.split(/[^\d]+/).map(Number).filter(n=>n>=1&&n<=31);save('mdays',a.length?[...new Set(a)].sort((x,y)=>x-y):COUNT_RULE_DEFAULT.mdays)};m.appendChild(mi);
-  const h=document.createElement('div');h.className='hint';h.textContent='月ごとの日が日曜・祝日なら、その前日に数えます。週ごとの品目は、決めた曜日のほか、前に数えてから7日以上たった時にも出ます';
+  const h=document.createElement('div');h.className='hint';h.textContent='週ごと・月ごとの品目は、その曜日・その日だけ数えます（月ごとの日が日曜・祝日なら、その前日）。過ぎた日の分は持ち越しません';
   box.append(w,m,h)}
 function renderVendors(){
   const box=$('vendorList');box.innerHTML='';const vs=vendors();
