@@ -1634,7 +1634,7 @@ $('sqKeyShow').onclick=()=>{const k=$('sqKey'),show=k.type==='password';k.type=s
 $('sqKey').oninput=()=>{ls.set('nippousen_sqkey',$('sqKey').value.trim());SQ=null;sqErr='';syncSoon()};
 
 /* ---------- 入力イベント ---------- */
-TEXT.forEach(f=>$(f).addEventListener('input',()=>{
+TEXT.filter(f=>f!=='date').forEach(f=>$(f).addEventListener('input',()=>{ // 日付は下の change で開き直す（input で今の中身を新しい日付に保存しない）
   R[f]=$(f).value;
   if(f==='cum'){cumTouched=$('cum').value!=='';R.cumManual=cumTouched}
   if(f==='sales')autoCum();
@@ -1646,7 +1646,7 @@ $('regChk').addEventListener('change',()=>{R.regChecked=$('regChk').checked;save
 $('cumBase').addEventListener('input',()=>{R.cumBase=$('cumBase').value;cumTouched=false;R.cumManual=false;save();renderSales()});
 $('date').addEventListener('change',()=>{
   const o=allReports()[$('date').value];SQ=null;autoToday=$('date').value===todayStr();
-  if(o)load(o);else{const keep={who:R.who,whos:R.whos||[],weather:R.weather};load(Object.assign(blank($('date').value),keep))}
+  load(o||blank($('date').value));renderStart(); // 日報のない日付は、記入者・天気も空から（前の日付のものを引き継がない）
   fetchSquare(false); // 日付を変えただけでは読みに行かない
 });
 $('addCust').onclick=()=>{
