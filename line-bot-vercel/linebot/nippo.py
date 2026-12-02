@@ -5,6 +5,7 @@ iPadの日報アプリが会計のたびに呼び、
 - 会計ごとの時刻と注文明細（来店経緯を会計単位でタップするため）
 を受け取る。売上は日報に手で書かず、Squareを正とする。
 """
+import re
 from datetime import datetime, timedelta, timezone
 
 from . import square
@@ -37,12 +38,18 @@ def _items(order):
 
 
 TAKEOUT_WORDS = ('テイクアウト', '持ち帰り', '持帰', 'ﾃｲｸｱｳﾄ', 'to go', 'togo', 'take out', 'takeout', 'take-out')
+# 屋台うなぎのSquareは、テイクアウトの商品を「TO鰻重　上」「TO鰻おにぎり」のように頭に「TO」を付けて登録している
+# （「TOMATO」のような英単語は除くため、TOの直後が英字でないものだけ）
+TAKEOUT_PREFIX = re.compile(r'^\s*(?:TO|ＴＯ)(?![A-Za-zＡ-Ｚａ-ｚ])')
 
 
 def _is_takeout(order):
     """Squareの会計がテイクアウトかどうか。
     商品名・バリエーション名・オプション（モディファイア）・伝票名に「テイクアウト」「持ち帰り」などが入っているか、
+    商品名の頭に「TO」が付いているか（例：TO鰻重　上）、
     受け取り方法（fulfillment）が店頭受け取り・配達なら True。"""
+    if any(TAKEOUT_PREFIX.match(li.get('name') or '') for li in (order.get('line_items') or [])):
+        return True
     texts = [order.get('ticket_name') or '']
     for li in (order.get('line_items') or []):
         texts += [li.get('name') or '', li.get('variation_name') or '']
