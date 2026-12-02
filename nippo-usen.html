@@ -1180,7 +1180,7 @@ function stockForm(it){
     <div><label class="t">最大在庫（お店に置く最大の数。数える時、これより大きい数は出ません）</label><input type="number" inputmode="decimal" step="any" min="0" data-k="max" placeholder="空なら決めない"></div>
     <div><label class="t">単価（税込・1つあたりの円。空でもよい）</label><input type="number" inputmode="numeric" step="any" min="0" data-k="price" placeholder="レシートを送ると自動で入ります"><div class="hint" data-receipt-price style="margin-top:4px"></div></div>
     <div class="row"><div><label class="t">いつもの発注数</label><input type="number" inputmode="decimal" step="any" min="0" data-k="qty" placeholder="例：1"></div>
-    <div><label class="t">発注の単位（在庫と違う時だけ）</label><input type="text" data-k="ounit" placeholder="例：パック"></div></div>
+    <div><label class="t">発注の単位（在庫と違う時だけ）</label><input type="text" data-k="ounit" placeholder="例：パック・袋・箱"><div class="hint warn" data-ounit-warn style="display:none;margin-top:4px">単位の名前（パック・袋・箱など）を入れてください。1つに入っている数（200本など）は、下の「発注の単位1つに入っている数」に入れます</div></div></div>
     <div><label class="t">発注の単位1つに入っている数（在庫の単位で）</label><input type="number" inputmode="decimal" step="any" min="0" data-k="per" placeholder="例：1パック＝100枚なら 100"></div>
     <div class="hint" style="margin-top:-6px">発注数は「発注点 − 在庫 + いつもの発注数」で計算します（今までの在庫表と同じ）。<br>上の「入っている数」を入れた品目は、足りない数を発注の単位に直して切り上げます（いつもの発注数より少なくしません）</div>
     <div><label class="t">発注先</label><input type="text" data-k="vendor" placeholder="例：肉のハナマサ"><div class="chips" data-pick="vendor" style="margin-top:6px"></div></div>
@@ -1189,7 +1189,9 @@ function stockForm(it){
   {const rp=receiptPrice(it),h=e.querySelector('[data-receipt-price]');
     h.textContent=rp?`レシートから：${yenJ(rp.price)}（${md(rp.date)} ${rp.vendor||''}「${rp.label||''}」${rp.qty>1?' '+rp.qty+'個で'+yenJ(rp.amount):''}）。こちらを使います`:'勤怠Botにレシートの写真を送ると、この品目の単価が自動で入ります'}
   e.querySelectorAll('[data-k]').forEach(i=>{const k=i.dataset.k;i.value=it[k]!=null?it[k]:'';
-    i.oninput=()=>{upd(k,i.type==='number'?(i.value===''?'':+i.value):i.value.trim());if(k==='vendor'||k==='place')drawPick(k)}});
+    i.oninput=()=>{upd(k,i.type==='number'?(i.value===''?'':+i.value):i.value.trim());if(k==='vendor'||k==='place')drawPick(k);if(k==='ounit')ounitWarn()}});
+  // 発注の単位に数字だけを入れた時の注意（「200」を入れると、一覧で「発注 1200」のように見えてしまうため）
+  const ounitWarn=()=>{e.querySelector('[data-ounit-warn]').style.display=/^[\d.,\s]+$/.test(it.ounit||'')?'':'none'};ounitWarn();
   // 発注先・置き場所は、登録済みのものから押して選べる
   const drawPick=k=>{const c=e.querySelector(`[data-pick=${k}]`);c.innerHTML='';
     (k==='vendor'?vendors().map(v=>v.name).filter(Boolean):placesOf()).forEach(x=>{const b=document.createElement('button');b.className='chip'+(it[k]===x?' on':'');b.textContent=x;
