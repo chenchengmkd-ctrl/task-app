@@ -132,4 +132,10 @@ def pull(since=0, store=''):
     reports = {r['key'][len(PREFIX):]: r.get('value') for r in rows if r.get('value')}
     shared_rows = get_supabase('bot_state', f'key=eq.{quote(SHARED_KEY)}&select=value')
     shared = shared_rows[0].get('value') if shared_rows else None
-    return {'ok': True, 'reports': reports, 'shared': shared}
+    out = {'ok': True, 'reports': reports, 'shared': shared}
+    # 在庫の品目の単価(勤怠Botがレシートから記録する。キー nippo:prices。見るだけで、端末からは送らない)
+    if SHARED_KEY.endswith(':shared'):
+        price_rows = get_supabase('bot_state', f'key=eq.{quote(SHARED_KEY[:-len("shared")] + "prices")}&select=value')
+        if price_rows and isinstance(price_rows[0].get('value'), dict):
+            out['prices'] = price_rows[0]['value'].get('items') or {}
+    return out
