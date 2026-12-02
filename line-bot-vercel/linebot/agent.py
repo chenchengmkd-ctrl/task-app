@@ -456,6 +456,8 @@ def ask_agent(user_id, user_text):
         '「カレンダーに入れて」「予定を登録して」のようにGoogleカレンダーへの予定登録が依頼された場合はcreate_calendar_eventツールを、'
         '「明日のバイトを17時からにして」のようにカレンダーにある予定の変更が依頼された場合はupdate_calendar_eventツールを、'
         '「明日の〇〇をキャンセルして」のようにカレンダーの予定の削除が依頼された場合はdelete_calendar_eventツールを使ってください。\n'
+        '【重要】「人件費率は？」「先週の売上どう？」「客単価いくら？」のように、お店の数字（売上・費用・人件費・原価・損益・客数・客単価・出数・予算など）'
+        'についての質問には、必ずlook_up_business_numbersツールを使ってください。数字の質問をadd_taskでタスクとして追加するのは誤りです。\n'
         f'今日の日付は{config.today_iso()}です。日付は必ずYYYY-MM-DD形式に直してツールに渡してください。\n'
         'カレンダーの予定（時間が決まっている用事）と、タスク（やること）は別物です。'
         'ユーザーが「カレンダー」「予定」と言っている場合はカレンダー側のツールを、それ以外はタスク側のツールを使ってください。\n'
@@ -524,6 +526,10 @@ def ask_agent(user_id, user_text):
         reply = handle_update_calendar_event(user_id, args, intro)
     elif name == 'delete_calendar_event':
         reply = handle_delete_calendar_event(user_id, args, intro)
+    elif name == 'look_up_business_numbers':
+        from . import business_qa
+        args = args or {}
+        reply = business_qa.answer(user_text, args.get('start_date'), args.get('end_date'))
     elif name == 'add_task':
         reply = tasks_mod.add_line(user_id, user_text, (args or {}).get('estimate') or '')
     elif name == 'add_tasks':
