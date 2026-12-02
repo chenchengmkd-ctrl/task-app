@@ -934,9 +934,12 @@ const fmtN=(n,st)=>{const d=st<1?(String(st).split('.')[1]||'').length:0;return 
 // 選択肢の値。刻みに乗らない数（直接入力した3.7など）は、丸めずにそのまま
 const cntKey=(n,st)=>Math.abs(+fmtN(n,st)-(+n))<1e-9?fmtN(n,st):String(+n);
 // スクロールで選ぶ数の一覧。0から、発注点・発注数・前回の数より十分大きいところまで（多くても400個）
-function countChoices(it,cur,last){const st=stepOf(it);const lc=last!==undefined?last:lastCount(it.id,R.date);
-  const hi=Math.max(st*30,(+it.par||0)*3,(+it.qty||0)*3,(lc?+lc.n:0)*2,cur!=null?+cur:0);
-  const n=Math.min(400,Math.ceil(hi/st));const out=[];for(let i=0;i<=n;i++)out.push(fmtN(i*st,st));
+// 最大在庫（お店に置く最大の数。2026-12-01 オーナーの要望）。決めてある品目は、お店の数をこれより大きく選べない
+const hasMax=it=>it.max!==''&&it.max!=null&&+it.max>0;
+function countChoices(it,cur,last,cap){const st=stepOf(it);const lc=last!==undefined?last:lastCount(it.id,R.date);
+  const hi=cap!=null?cap:Math.max(st*30,(+it.par||0)*3,(+it.qty||0)*3,(lc?+lc.n:0)*2,cur!=null?+cur:0);
+  const n=Math.min(400,cap!=null?Math.floor(r2(cap/st)):Math.ceil(hi/st));const out=[];for(let i=0;i<=n;i++)out.push(fmtN(i*st,st));
+  if(cap!=null&&!out.includes(cntKey(cap,st)))out.push(cntKey(cap,st));
   if(cur!=null&&!out.includes(cntKey(cur,st)))out.push(cntKey(cur,st));
   return out.sort((a,b)=>a-b)}
 let stockTab='due',stockOpen=null,vendorOpen=null;
@@ -1009,11 +1012,14 @@ function stockDue(it){const d=new Date(R.date+'T00:00');
   return true}
 // 数を選ぶ欄（スクロールで選ぶ。iPad・iPhoneではくるくる回す選び方になる）。刻みは品目ごと。一覧に無い数は「直接入力」
 function countSelect(it,key,v,last,label){
+  const cap=key==='inv'&&hasMax(it)?+it.max:null;
   const inp=document.createElement('select');inp.className='cnt';
-  inp.innerHTML='<option value="">—</option>'+countChoices(it,v,last).map(x=>`<option value="${x}">${x}</option>`).join('')+'<option value="__other">直接入力</option>';
+  inp.innerHTML='<option value="">—</option>'+countChoices(it,v,last,cap).map(x=>`<option value="${x}">${x}</option>`).join('')+'<option value="__other">直接入力</option>';
   inp.value=v!=null?cntKey(v,stepOf(it)):'';
   inp.onchange=()=>{let val=inp.value;
-    if(val==='__other'){const w=prompt(`${it.name}${label}（${it.unit||''}）`,v!=null?v:'');if(w==null||w.trim()===''||isNaN(+w)){renderStock();return}val=String(+w)}
+    if(val==='__other'){const w=prompt(`${it.name}${label}（${it.unit||''}）`+(cap!=null?`　最大 ${cap}`:''),v!=null?v:'');if(w==null||w.trim()===''||isNaN(+w)){renderStock();return}
+      if(cap!=null&&+w>cap){toast(`最大在庫（${cap}${it.unit||''}）より多い数は入れられません。本当に多い時は、設定の品目リストで最大在庫を直してください`);renderStock();return}
+      val=String(+w)}
     setCount(key,it,val);save();renderStock()};
   return inp}
 function renderStock(){
@@ -1069,7 +1075,7 @@ function renderStock(){
       const tags=(needBring(it)||(needOrder(it)&&fromHome(it))?`<span class="reg-tag" style="background:#ea580c">家から</span>`:'')
         +(needOrder(it)&&!fromHome(it)?`<span class="reg-tag" style="background:#dc2626">${orderQty(it)}${esc(ounitOf(it))}${esc(perText(it))} 発注</span>`:'');
       row.innerHTML=`<div class="sum"><div class="tx"><b>${esc(it.name)}</b>${tags}`
-        +`<small>${lc?'前回 '+md(lc.date)+'：'+lc.n+esc(it.unit||''):'まだ数えていません'}${it.home&&it.refill!==''&&it.refill!=null?'・補充点 '+it.refill+esc(it.unit||''):''}${hasPar(it)?'・発注点 '+it.par+esc(it.unit||'')+(it.home?'（合計）':''):''}${grpBy!=='place'&&it.place?'・📍'+esc(it.place):''}<br>${openOf(it)?'使いかけも数える':'未開封だけ数える'}</small></div></div>`;
+        +`<small>${lc?'前回 '+md(lc.date)+'：'+lc.n+esc(it.unit||''):'まだ数えていません'}${it.home&&it.refill!==''&&it.refill!=null?'・補充点 '+it.refill+esc(it.unit||''):''}${hasPar(it)?'・発注点 '+it.par+esc(it.unit||'')+(it.home?'（合計）':''):''}${hasMax(it)?'・最大 '+it.max+esc(it.unit||''):''}${grpBy!=='place'&&it.place?'・📍'+esc(it.place):''}<br>${openOf(it)?'使いかけも数える':'未開封だけ数える'}</small></div></div>`;
       const u=()=>{const x=document.createElement('span');x.textContent=it.unit||'';x.style.cssText='min-width:28px;font-size:14px';return x};
       row.querySelector('.sum').append(countSelect(it,'inv',v,lc,'の数（お店）'),u());
       // 家にも置いている品目は、家の数と「持ってきた」
@@ -1167,7 +1173,7 @@ function renderStockItems(){
   items.forEach(it=>{
     const d=document.createElement('div');d.className='cust'+(stockOpen===it.id?' open':'');
     d.innerHTML=`<div class="sum"><div class="tx"><b>${esc(it.name||'（品名未入力）')}</b><small>${esc(it.cat||'分類なし')}・${freqText(it)}`
-      +`${hasPar(it)?'・発注点 '+it.par+esc(it.unit||''):''}${it.qty?'・発注 '+it.qty+esc(ounitOf(it)):''}${it.vendor?'・'+esc(it.vendor):''}${it.place?'・📍'+esc(it.place):''}</small></div></div>`;
+      +`${hasPar(it)?'・発注点 '+it.par+esc(it.unit||''):''}${hasMax(it)?'・最大 '+it.max+esc(it.unit||''):''}${it.qty?'・発注 '+it.qty+esc(ounitOf(it)):''}${it.vendor?'・'+esc(it.vendor):''}${it.place?'・📍'+esc(it.place):''}</small></div></div>`;
     if(stockOpen!==it.id){const b=document.createElement('button');b.className='small-btn';b.textContent='直す';
       b.onclick=()=>{stockOpen=it.id;renderStockItems()};d.querySelector('.sum').appendChild(b);box.appendChild(d);return}
     d.appendChild(stockForm(it));box.appendChild(d)});
@@ -1178,6 +1184,7 @@ function stockForm(it){
   e.innerHTML=`<div><label class="t">品名</label><input type="text" data-k="name" placeholder="例：デミグラスソース"></div>
     <div class="row"><div><label class="t">在庫の単位</label><input type="text" data-k="unit" placeholder="本・袋・個・箱"></div>
     <div><label class="t">発注点（この数以下で発注）</label><input type="number" inputmode="decimal" step="any" min="0" data-k="par" placeholder="例：1"></div></div>
+    <div><label class="t">最大在庫（お店に置く最大の数。数える時、これより大きい数は出ません）</label><input type="number" inputmode="decimal" step="any" min="0" data-k="max" placeholder="空なら決めない"></div>
     <div class="row"><div><label class="t">いつもの発注数</label><input type="number" inputmode="decimal" step="any" min="0" data-k="qty" placeholder="例：1"></div>
     <div><label class="t">発注の単位（在庫と違う時だけ）</label><input type="text" data-k="ounit" placeholder="例：パック"></div></div>
     <div><label class="t">発注の単位1つに入っている数（在庫の単位で）</label><input type="number" inputmode="decimal" step="any" min="0" data-k="per" placeholder="例：1パック＝100枚なら 100"></div>
