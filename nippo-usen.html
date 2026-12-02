@@ -285,8 +285,8 @@
     <h2><span id="stockDate"></span><span class="sub">数を入れると、この日の日報と一緒に保存・同期されます（鰻と米は今までどおり在庫日報へ）</span></h2>
     <div class="chips" id="stockTabs"></div>
     <div id="stockCount"></div>
-    <button class="reg new" id="stockSend" style="margin-top:16px">LINEで送る（画像）</button>
-    <div class="hint" id="stockSendHint">勤怠Botから、スタッフのLINEグループに在庫の表の画像を送ります（家から持ってくるもの・発注・今日数えた品目）</div>
+    <button class="reg new" id="stockSend" style="margin-top:16px">LINEで送る</button>
+    <div class="hint" id="stockSendHint">勤怠Botから、スタッフのLINEグループに文字で送ります（家から持ってくるもの・買い出し・発注。担当者をメンション）。数えた数はLINEには出さず、日報と一緒に記録されます。ここで送った品目は、14時の自動のリストには重ねて出ません</div>
   </div>
 </div>
 
@@ -383,6 +383,7 @@ async function syncNow(){
     const since=first?0:Math.max(0,+ls.get('nippousen_sync_since',0)-600000);
     const p=await syncPost({op:'pull',since});
     applyRemote(p.reports,p.shared);
+    if(p.prices&&typeof p.prices==='object'&&JSON.stringify(p.prices)!==JSON.stringify(ls.get('nippousen_prices',{}))){ls.set('nippousen_prices',p.prices);if(onRemote)onRemote([],true)} // 在庫の単価（レシートから。見るだけ。変わった時だけ描き直す）
     const mx=Math.max(+ls.get('nippousen_sync_since',0),...Object.values(p.reports||{}).map(uOf));
     ls.set('nippousen_sync_since',mx);
     if(first){
@@ -876,7 +877,7 @@ $('regSearch').oninput=renderRegs;
 $('regAdd').onclick=()=>{const box=$('regList');newRegForm(box,id=>{regOpen=id;renderRegs()})};
 
 /* ---------- 在庫・棚卸 ---------- */
-// 「LINEで送る（画像）」：勤怠Botが表の画像にして、スタッフのグループに送る（合言葉は日報の「LINEで送る」と同じ）
+// 「LINEで送る」：勤怠Botが文字にして、スタッフのグループに送る（2026-12-02 から画像ではなく文字。合言葉は日報の「LINEで送る」と同じ）
 const STOCK_BOT=false;
 const STOCK_API='https://line-kintai-vercel.vercel.app/api/stock_post';
 // 品目リスト（nippo_stock_items。端末間で共有）：
@@ -917,9 +918,16 @@ const fmtN=(n,st)=>{const d=st<1?(String(st).split('.')[1]||'').length:0;return 
 // 選択肢の値。刻みに乗らない数（直接入力した3.7など）は、丸めずにそのまま
 const cntKey=(n,st)=>Math.abs(+fmtN(n,st)-(+n))<1e-9?fmtN(n,st):String(+n);
 // スクロールで選ぶ数の一覧。0から、発注点・発注数・前回の数より十分大きいところまで（多くても400個）
-function countChoices(it,cur,last){const st=stepOf(it);const lc=last!==undefined?last:lastCount(it.id,R.date);
-  const hi=Math.max(st*30,(+it.par||0)*3,(+it.qty||0)*3,(lc?+lc.n:0)*2,cur!=null?+cur:0);
-  const n=Math.min(400,Math.ceil(hi/st));const out=[];for(let i=0;i<=n;i++)out.push(fmtN(i*st,st));
+// 最大在庫（お店に置く最大の数。2026-12-01 オーナーの要望）。決めてある品目は、お店の数をこれより大きく選べない
+const hasMax=it=>it.max!==''&&it.max!=null&&+it.max>0;
+// 単価（税込・1つあたり）。勤怠Botがレシートから記録したもの（nippo_prices。同期で受け取る）があればそれ、無ければ品目に手で入れた単価
+const receiptPrice=it=>(ls.get('nippousen_prices',{})||{})[String(it.id)]||null;
+const priceOf=it=>{const r=receiptPrice(it);if(r&&+r.price>0)return {price:+r.price,from:r};return it.price!==''&&it.price!=null&&+it.price>0?{price:+it.price,from:null}:null};
+const yenJ=n=>Math.round(n).toLocaleString('ja-JP')+'円';
+function countChoices(it,cur,last,cap){const st=stepOf(it);const lc=last!==undefined?last:lastCount(it.id,R.date);
+  const hi=cap!=null?cap:Math.max(st*30,(+it.par||0)*3,(+it.qty||0)*3,(lc?+lc.n:0)*2,cur!=null?+cur:0);
+  const n=Math.min(400,cap!=null?Math.floor(r2(cap/st)):Math.ceil(hi/st));const out=[];for(let i=0;i<=n;i++)out.push(fmtN(i*st,st));
+  if(cap!=null&&!out.includes(cntKey(cap,st)))out.push(cntKey(cap,st));
   if(cur!=null&&!out.includes(cntKey(cur,st)))out.push(cntKey(cur,st));
   return out.sort((a,b)=>a-b)}
 let stockTab='due',stockOpen=null,vendorOpen=null;
@@ -992,11 +1000,14 @@ function stockDue(it){const d=new Date(R.date+'T00:00');
   return true}
 // 数を選ぶ欄（スクロールで選ぶ。iPad・iPhoneではくるくる回す選び方になる）。刻みは品目ごと。一覧に無い数は「直接入力」
 function countSelect(it,key,v,last,label){
+  const cap=key==='inv'&&hasMax(it)?+it.max:null;
   const inp=document.createElement('select');inp.className='cnt';
-  inp.innerHTML='<option value="">—</option>'+countChoices(it,v,last).map(x=>`<option value="${x}">${x}</option>`).join('')+'<option value="__other">直接入力</option>';
+  inp.innerHTML='<option value="">—</option>'+countChoices(it,v,last,cap).map(x=>`<option value="${x}">${x}</option>`).join('')+'<option value="__other">直接入力</option>';
   inp.value=v!=null?cntKey(v,stepOf(it)):'';
   inp.onchange=()=>{let val=inp.value;
-    if(val==='__other'){const w=prompt(`${it.name}${label}（${it.unit||''}）`,v!=null?v:'');if(w==null||w.trim()===''||isNaN(+w)){renderStock();return}val=String(+w)}
+    if(val==='__other'){const w=prompt(`${it.name}${label}（${it.unit||''}）`+(cap!=null?`　最大 ${cap}`:''),v!=null?v:'');if(w==null||w.trim()===''||isNaN(+w)){renderStock();return}
+      if(cap!=null&&+w>cap){toast(`最大在庫（${cap}${it.unit||''}）より多い数は入れられません。本当に多い時は、設定の品目リストで最大在庫を直してください`);renderStock();return}
+      val=String(+w)}
     setCount(key,it,val);save();renderStock()};
   return inp}
 function renderStock(){
@@ -1052,7 +1063,7 @@ function renderStock(){
       const tags=(needBring(it)||(needOrder(it)&&fromHome(it))?`<span class="reg-tag" style="background:#ea580c">家から</span>`:'')
         +(needOrder(it)&&!fromHome(it)?`<span class="reg-tag" style="background:#dc2626">${orderQty(it)}${esc(ounitOf(it))}${esc(perText(it))} 発注</span>`:'');
       row.innerHTML=`<div class="sum"><div class="tx"><b>${esc(it.name)}</b>${tags}`
-        +`<small>${lc?'前回 '+md(lc.date)+'：'+lc.n+esc(it.unit||''):'まだ数えていません'}${it.home&&it.refill!==''&&it.refill!=null?'・補充点 '+it.refill+esc(it.unit||''):''}${hasPar(it)?'・発注点 '+it.par+esc(it.unit||'')+(it.home?'（合計）':''):''}${grpBy!=='place'&&it.place?'・📍'+esc(it.place):''}<br>${openOf(it)?'使いかけも数える':'未開封だけ数える'}</small></div></div>`;
+        +`<small>${lc?'前回 '+md(lc.date)+'：'+lc.n+esc(it.unit||''):'まだ数えていません'}${it.home&&it.refill!==''&&it.refill!=null?'・補充点 '+it.refill+esc(it.unit||''):''}${hasPar(it)?'・発注点 '+it.par+esc(it.unit||'')+(it.home?'（合計）':''):''}${hasMax(it)?'・最大 '+it.max+esc(it.unit||''):''}${grpBy!=='place'&&it.place?'・📍'+esc(it.place):''}<br>${openOf(it)?'使いかけも数える':'未開封だけ数える'}</small></div></div>`;
       const u=()=>{const x=document.createElement('span');x.textContent=it.unit||'';x.style.cssText='min-width:28px;font-size:14px';return x};
       row.querySelector('.sum').append(countSelect(it,'inv',v,lc,'の数（お店）'),u());
       // 家にも置いている品目は、家の数と「持ってきた」
@@ -1150,7 +1161,7 @@ function renderStockItems(){
   items.forEach(it=>{
     const d=document.createElement('div');d.className='cust'+(stockOpen===it.id?' open':'');
     d.innerHTML=`<div class="sum"><div class="tx"><b>${esc(it.name||'（品名未入力）')}</b><small>${esc(it.cat||'分類なし')}・${freqText(it)}`
-      +`${hasPar(it)?'・発注点 '+it.par+esc(it.unit||''):''}${it.qty?'・発注 '+it.qty+esc(ounitOf(it)):''}${it.vendor?'・'+esc(it.vendor):''}${it.place?'・📍'+esc(it.place):''}</small></div></div>`;
+      +`${hasPar(it)?'・発注点 '+it.par+esc(it.unit||''):''}${hasMax(it)?'・最大 '+it.max+esc(it.unit||''):''}${it.qty?'・発注 '+it.qty+esc(ounitOf(it)):''}${priceOf(it)?'・単価 '+yenJ(priceOf(it).price)+(priceOf(it).from?'（レシート）':''):''}${it.vendor?'・'+esc(it.vendor):''}${it.place?'・📍'+esc(it.place):''}</small></div></div>`;
     if(stockOpen!==it.id){const b=document.createElement('button');b.className='small-btn';b.textContent='直す';
       b.onclick=()=>{stockOpen=it.id;renderStockItems()};d.querySelector('.sum').appendChild(b);box.appendChild(d);return}
     d.appendChild(stockForm(it));box.appendChild(d)});
@@ -1161,6 +1172,8 @@ function stockForm(it){
   e.innerHTML=`<div><label class="t">品名</label><input type="text" data-k="name" placeholder="例：鰻のタレ"></div>
     <div class="row"><div><label class="t">在庫の単位</label><input type="text" data-k="unit" placeholder="本・袋・個・箱"></div>
     <div><label class="t">発注点（この数以下で発注）</label><input type="number" inputmode="decimal" step="any" min="0" data-k="par" placeholder="例：1"></div></div>
+    <div><label class="t">最大在庫（お店に置く最大の数。数える時、これより大きい数は出ません）</label><input type="number" inputmode="decimal" step="any" min="0" data-k="max" placeholder="空なら決めない"></div>
+    <div><label class="t">単価（税込・1つあたりの円。空でもよい）</label><input type="number" inputmode="numeric" step="any" min="0" data-k="price" placeholder="レシートを送ると自動で入ります"><div class="hint" data-receipt-price style="margin-top:4px"></div></div>
     <div class="row"><div><label class="t">いつもの発注数</label><input type="number" inputmode="decimal" step="any" min="0" data-k="qty" placeholder="例：1"></div>
     <div><label class="t">発注の単位（在庫と違う時だけ）</label><input type="text" data-k="ounit" placeholder="例：パック"></div></div>
     <div><label class="t">発注の単位1つに入っている数（在庫の単位で）</label><input type="number" inputmode="decimal" step="any" min="0" data-k="per" placeholder="例：1パック＝100枚なら 100"></div>
@@ -1168,6 +1181,8 @@ function stockForm(it){
     <div><label class="t">発注先</label><input type="text" data-k="vendor" placeholder="例：肉のハナマサ"><div class="chips" data-pick="vendor" style="margin-top:6px"></div></div>
     <div><label class="t">置き場所</label><input type="text" data-k="place" placeholder="例：厨房の棚の上・ストッカー横・倉庫"><div class="chips" data-pick="place" style="margin-top:6px"></div></div>
     <div><label class="t">メモ</label><input type="text" data-k="memo" placeholder="品番・サイズ など"></div>`;
+  {const rp=receiptPrice(it),h=e.querySelector('[data-receipt-price]');
+    h.textContent=rp?`レシートから：${yenJ(rp.price)}（${md(rp.date)} ${rp.vendor||''}「${rp.label||''}」${rp.qty>1?' '+rp.qty+'個で'+yenJ(rp.amount):''}）。こちらを使います`:'勤怠Botにレシートの写真を送ると、この品目の単価が自動で入ります'}
   e.querySelectorAll('[data-k]').forEach(i=>{const k=i.dataset.k;i.value=it[k]!=null?it[k]:'';
     i.oninput=()=>{upd(k,i.type==='number'?(i.value===''?'':+i.value):i.value.trim());if(k==='vendor'||k==='place')drawPick(k)}});
   // 発注先・置き場所は、登録済みのものから押して選べる
@@ -1208,7 +1223,7 @@ function stockForm(it){
   ok.onclick=()=>{if(!it.name){saveStockItems(stockItems().filter(x=>x.id!==it.id))}stockOpen=null;renderStock()};
   btns.append(del,ok);e.appendChild(btns);return e;
 }
-// 送る中身（画像に描く文字）。数え方・発注数はこの画面と同じ計算
+// 送る中身（勤怠Botが文字にする）。数え方・発注数はこの画面と同じ計算
 function stockSnap(){
   const items=stockItems().filter(it=>it.name);const u=it=>it.unit||'';
   const bring=items.filter(needBring).map(it=>{const c=curCount(it),h=curHome(it);
@@ -1219,7 +1234,8 @@ function stockSnap(){
   const orders=Object.keys(byV).sort((a,b)=>(a==='')-(b==='')).map(k=>{const v=vendorOf(k);
     const when=v?[v.how,arrivalText(v).replace(/^・/,''),(v.off||[]).length?'（'+v.off.slice().sort().map(i=>WDS[i]).join('・')+'休み）':''].filter(Boolean).join('・').replace('・（','（'):'';
     return {vendor:k||'発注先が未設定',when,items:byV[k].map(it=>{const c=curCount(it),h=curHome(it);
-      return {name:it.name,qty:orderQty(it)+ounitOf(it)+perText(it),note:h?`お店 ${c.n}＋家 ${h.n}＝${totalCount(it)}${u(it)}`:`在庫 ${c.n}${u(it)}`}})}});
+      // id・cd(数えた日)は、勤怠Botが14時の買い出し・発注のリストで同じ品目を重ねて出さないために使う
+      return {id:it.id,cd:[c&&c.date,h&&h.date].filter(Boolean).sort().pop()||'',name:it.name,qty:orderQty(it)+ounitOf(it)+perText(it),note:h?`お店 ${c.n}＋家 ${h.n}＝${totalCount(it)}${u(it)}`:`在庫 ${c.n}${u(it)}`}})}});
   const rows=items.filter(it=>(R.inv||{})[it.id]!=null||(R.invh||{})[it.id]!=null).map(it=>{const sv=(R.inv||{})[it.id],hv=(R.invh||{})[it.id];
     return {name:it.name,store:sv!=null?sv+u(it):'—',home:it.home&&hv!=null?hv+u(it):'',par:hasPar(it)?it.par+u(it):'',
       mark:needBring(it)||(needOrder(it)&&fromHome(it))?'家から':needOrder(it)?'発注 '+orderQty(it)+ounitOf(it):''}});
@@ -1231,7 +1247,7 @@ async function sendStock(){
   const snap=stockSnap();
   if(!snap.rows.length&&!snap.bring.length&&!snap.orders.length){toast('送るものがありません（今日の数を入れてください）');return}
   if(!snap.rows.length&&!confirm('今日数えた品目がまだありません。発注・家から持ってくるものだけ送りますか？'))return;
-  if(!confirm(`勤怠Botから、スタッフのLINEグループに在庫の画像を送ります。\n（今日数えた品目 ${snap.rows.length}・家から ${snap.bring.length}・発注 ${snap.orders.reduce((a,o)=>a+o.items.length,0)}）\nよろしいですか？`))return;
+  if(!confirm(`勤怠Botから、スタッフのLINEグループに在庫を送ります。\n（今日数えた品目 ${snap.rows.length}・家から ${snap.bring.length}・発注 ${snap.orders.reduce((a,o)=>a+o.items.length,0)}）\nよろしいですか？`))return;
   const b=$('stockSend');b.disabled=true;b.textContent='送っています…';
   try{
     const res=await fetch(STOCK_API,{method:'POST',headers:{'Content-Type':'application/json','X-App-Token':key},body:JSON.stringify(snap)});
@@ -1239,7 +1255,7 @@ async function sendStock(){
     if(!res.ok||!j.ok)throw new Error(j.error||res.status);
     toast(j.duplicate?'同じ内容はもう送ってあります':'LINEグループに送りました');
   }catch(e){toast('送れませんでした：'+(e.message||'通信エラー'))}
-  b.disabled=false;b.textContent='LINEで送る（画像）';
+  b.disabled=false;b.textContent='LINEで送る';
 }
 $('stockSend').onclick=sendStock;
 $('stockAdd').onclick=()=>{const it={id:Date.now(),name:'',cat:'備品',unit:'',freq:'daily',wds:[1,5],mday:25,mdays:[10,25],par:'',qty:'',ounit:'',vendor:'',place:'',memo:''};
