@@ -301,8 +301,8 @@
     <h2><span id="stockDate"></span><span class="sub">数を入れると、この日の日報と一緒に保存・同期されます</span></h2>
     <div class="chips" id="stockTabs"></div>
     <div id="stockCount"></div>
-    <button class="reg new" id="stockSend" style="margin-top:16px">LINEで送る（画像）</button>
-    <div class="hint" id="stockSendHint">勤怠Botから、スタッフのLINEグループに在庫の表の画像を送ります（家から持ってくるもの・発注・今日数えた品目）</div>
+    <button class="reg new" id="stockSend" style="margin-top:16px">LINEで送る</button>
+    <div class="hint" id="stockSendHint">勤怠Botから、スタッフのLINEグループに文字で送ります（家から持ってくるもの・買い出し・発注。担当者をメンション）。ここで送った品目は、14時の自動のリストには重ねて出ません</div>
   </div>
 </div>
 
@@ -893,7 +893,7 @@ $('regSearch').oninput=renderRegs;
 $('regAdd').onclick=()=>{const box=$('regList');newRegForm(box,id=>{regOpen=id;renderRegs()})};
 
 /* ---------- 在庫・棚卸 ---------- */
-// 「LINEで送る（画像）」：勤怠Botが表の画像にして、スタッフのグループに送る（合言葉は日報の「LINEで送る」と同じ）
+// 「LINEで送る」：勤怠Botが文字にして、スタッフのグループに送る（2026-12-02 から画像ではなく文字。合言葉は日報の「LINEで送る」と同じ）
 const STOCK_BOT=false;
 const STOCK_API='https://line-kintai-vercel.vercel.app/api/stock_post';
 // 品目リスト（nippo_stock_items。端末間で共有）：
@@ -1225,7 +1225,7 @@ function stockForm(it){
   ok.onclick=()=>{if(!it.name){saveStockItems(stockItems().filter(x=>x.id!==it.id))}stockOpen=null;renderStock()};
   btns.append(del,ok);e.appendChild(btns);return e;
 }
-// 送る中身（画像に描く文字）。数え方・発注数はこの画面と同じ計算
+// 送る中身（勤怠Botが文字にする）。数え方・発注数はこの画面と同じ計算
 function stockSnap(){
   const items=stockItems().filter(it=>it.name);const u=it=>it.unit||'';
   const bring=items.filter(needBring).map(it=>{const c=curCount(it),h=curHome(it);
@@ -1236,7 +1236,8 @@ function stockSnap(){
   const orders=Object.keys(byV).sort((a,b)=>(a==='')-(b==='')).map(k=>{const v=vendorOf(k);
     const when=v?[v.how,arrivalText(v).replace(/^・/,''),(v.off||[]).length?'（'+v.off.slice().sort().map(i=>WDS[i]).join('・')+'休み）':''].filter(Boolean).join('・').replace('・（','（'):'';
     return {vendor:k||'発注先が未設定',when,items:byV[k].map(it=>{const c=curCount(it),h=curHome(it);
-      return {name:it.name,qty:orderQty(it)+ounitOf(it)+perText(it),note:h?`お店 ${c.n}＋家 ${h.n}＝${totalCount(it)}${u(it)}`:`在庫 ${c.n}${u(it)}`}})}});
+      // id・cd(数えた日)は、勤怠Botが14時の買い出し・発注のリストで同じ品目を重ねて出さないために使う
+      return {id:it.id,cd:[c&&c.date,h&&h.date].filter(Boolean).sort().pop()||'',name:it.name,qty:orderQty(it)+ounitOf(it)+perText(it),note:h?`お店 ${c.n}＋家 ${h.n}＝${totalCount(it)}${u(it)}`:`在庫 ${c.n}${u(it)}`}})}});
   const rows=items.filter(it=>(R.inv||{})[it.id]!=null||(R.invh||{})[it.id]!=null).map(it=>{const sv=(R.inv||{})[it.id],hv=(R.invh||{})[it.id];
     return {name:it.name,store:sv!=null?sv+u(it):'—',home:it.home&&hv!=null?hv+u(it):'',par:hasPar(it)?it.par+u(it):'',
       mark:needBring(it)||(needOrder(it)&&fromHome(it))?'家から':needOrder(it)?'発注 '+orderQty(it)+ounitOf(it):''}});
@@ -1248,7 +1249,7 @@ async function sendStock(){
   const snap=stockSnap();
   if(!snap.rows.length&&!snap.bring.length&&!snap.orders.length){toast('送るものがありません（今日の数を入れてください）');return}
   if(!snap.rows.length&&!confirm('今日数えた品目がまだありません。発注・家から持ってくるものだけ送りますか？'))return;
-  if(!confirm(`勤怠Botから、スタッフのLINEグループに在庫の画像を送ります。\n（今日数えた品目 ${snap.rows.length}・家から ${snap.bring.length}・発注 ${snap.orders.reduce((a,o)=>a+o.items.length,0)}）\nよろしいですか？`))return;
+  if(!confirm(`勤怠Botから、スタッフのLINEグループに在庫を送ります。\n（今日数えた品目 ${snap.rows.length}・家から ${snap.bring.length}・発注 ${snap.orders.reduce((a,o)=>a+o.items.length,0)}）\nよろしいですか？`))return;
   const b=$('stockSend');b.disabled=true;b.textContent='送っています…';
   try{
     const res=await fetch(STOCK_API,{method:'POST',headers:{'Content-Type':'application/json','X-App-Token':key},body:JSON.stringify(snap)});
@@ -1256,7 +1257,7 @@ async function sendStock(){
     if(!res.ok||!j.ok)throw new Error(j.error||res.status);
     toast(j.duplicate?'同じ内容はもう送ってあります':'LINEグループに送りました');
   }catch(e){toast('送れませんでした：'+(e.message||'通信エラー'))}
-  b.disabled=false;b.textContent='LINEで送る（画像）';
+  b.disabled=false;b.textContent='LINEで送る';
 }
 $('stockSend').onclick=sendStock;
 $('stockAdd').onclick=()=>{const it={id:Date.now(),name:'',cat:'備品',unit:'',freq:'daily',wds:[1,5],mday:25,mdays:[10,25],par:'',qty:'',ounit:'',vendor:'',place:'',memo:''};
