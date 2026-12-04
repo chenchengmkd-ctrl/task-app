@@ -1062,7 +1062,7 @@ function renderStock(){
   else if(!list.length)box.innerHTML='<div class="hint" style="margin-top:10px">今日数えるものはありません（週ごと・月ごとの品目は、数える日に出ます）</div>';
   const groups=grpBy==='place'
     ?placesOf().map(pl=>[it=>(it.place||'').trim()===pl,pl]).concat([[it=>!(it.place||'').trim(),'置き場所が未設定']])
-    :[['daily','毎日'],['weekly','曜日を決めて数えるもの'],['monthly','毎月数えるもの']].map(([fq,t])=>[it=>(it.freq||'daily')===fq,t]);
+    :[['daily','毎日'],['weekly','週ごと（'+wdsOf({}).slice().sort().map(i=>WDS[i]).join('・')+'）'],['monthly','月ごと（'+mdaysOf({}).join('・')+'日）']].map(([fq,t])=>[it=>(it.freq||'daily')===fq,t]); // 見出しは「数える日」の設定から
   groups.forEach(([match,title])=>{
     const grp=list.filter(match);if(!grp.length)return;
     const h=document.createElement('div');h.className='q-label';h.textContent=title;box.appendChild(h);
