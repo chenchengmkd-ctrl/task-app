@@ -272,10 +272,16 @@ def _items_from_detail(html):
     return None
 
 
+def _sexes_from_detail(html):
+    """詳細ページの「人数：3 (男性 1/女性 2/選択なし 0)」から (男性, 女性) の人数。無ければ None。"""
+    m = re.search(r'男性\s*(\d+)\s*/\s*女性\s*(\d+)', _text(html))
+    return (int(m.group(1)), int(m.group(2))) if m else None
+
+
 def _fill_items(date_iso, list_html, orders, limit=30):
     """会計ごとの注文の中身を詳細ページから取る。会計済みの伝票は変わらないので、一度取ったら保存して使い回す。"""
     from .supabase_client import get_state, set_state
-    key = f'usen:items:{date_iso}'
+    key = f'usen:items2:{date_iso}'  # 2: 注文の中身に加えて、男女の人数も保存する {id: {'items': [...], 'male': n, 'female': n}}
     cache = get_state(key) or {}
     missing = [o for o in orders if o['id'] not in cache and o.get('args')][:limit]  # 1回で開くのは最大30件（時間がかかりすぎないように。残りは次に押したときに取る）
     if missing:
@@ -289,12 +295,16 @@ def _fill_items(date_iso, list_html, orders, limit=30):
             if items is None:  # 一覧に戻されたなど。次の呼び出しでやり直す
                 page = _search(date_iso, date_iso)
                 continue
-            cache[o['id']] = items
+            sx = _sexes_from_detail(d)
+            cache[o['id']] = {'items': items, 'male': sx[0] if sx else None, 'female': sx[1] if sx else None}
             if 'name="voucher_number"' in d and 'csrf_token_name' in d:
                 page = d  # 次の詳細は、今開いたページのフォームから開く（合言葉が新しくなっている場合に備えて）
         set_state(key, cache)
     for o in orders:
-        o['items'] = cache.get(o['id'], [])
+        c = cache.get(o['id']) or {}
+        o['items'] = c.get('items', [])
+        if c.get('male') is not None:
+            o['male'], o['female'] = c['male'], c['female']
 
 
 def day_sales(date_iso):
