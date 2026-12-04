@@ -199,7 +199,7 @@
     <div class="q-label">どんなお客さん（任意）</div>
     <div class="scroll-row" id="whoRow"></div>
     <div id="ctyBox" style="display:none"><div class="q-label">どこの国の方（インバウンド）</div><div class="scroll-row" id="ctyRow"></div></div>
-    <input type="text" id="whoText" class="free" placeholder="今回のお客さんを書く（例：名古屋からの出張の方々）">
+    <input type="text" id="whoText" class="free" placeholder="今回のお客さんを書く（例：近くの会社にお勤めの方々）">
     <div class="q-label">反応（任意）</div>
     <div class="scroll-row" id="reactRow"></div>
     <textarea id="reactText" class="free" placeholder="今回の反応を具体的に書く（マイク🎤も使えます）"></textarea>
@@ -285,7 +285,7 @@
   <!-- 在庫タブは数える欄が一番上。発注先・数える日・品目リストは「設定」ページ（2026-12-01 オーナーの要望） -->
   <div class="st-wrap"><div class="st-main">
   <div class="card">
-    <h2><span id="stockDate"></span><span class="sub">数を入れると、この日の日報と一緒に保存・同期されます（鰻と米は今までどおり在庫日報へ）</span></h2>
+    <h2><span id="stockDate"></span><span class="sub">数を入れると、この日の日報と一緒に保存・同期されます</span></h2>
     <div class="chips" id="stockTabs"></div>
     <div id="stockCount"></div>
     <button class="reg new" id="stockSend" style="margin-top:16px">LINEで送る</button>
@@ -438,16 +438,12 @@ function addSourcePrompt(){const w=(prompt('来店経緯に追加する項目（
   ls.set('nippousen_src_custom',customSrcs().concat(w));toast('「'+w+'」を追加しました');return w}
 const MENU=['うな重特上','うな重上','うな重並','ひつまぶし特上','ひつまぶし上','ひつまぶし並','コース'];
 const WEATHERS=['快晴','晴','晴時々曇','曇時々晴','曇','曇時々雨','小雨','雨','大雨','雪','晴のち曇','晴のち雨','曇のち晴','曇のち雨','雨のち晴','雨のち曇','台風'];
-// よく使う言葉（2026年5〜10月の日報116件から多かった表現を拾ったもの）。[ボタン名, 入る文]
+// よく使う言葉。[ボタン名, 入る文]（六本木の過去の日報が届いたら、そこから選び直す）
 const KW_REACT=[
   ['美味しい','「美味しい」とのお言葉。'],['ふわふわ','「ふわふわで美味しい」とのお声。'],['ふっくら','「ふっくらして美味しい」とのお声。'],
-  ['この値段でこの味','「この値段でこの味はすごい」とのお声。'],['安くて美味しい','「安くて美味しい」とのお声。'],
-  ['一口目から','一口目から「美味しい」と言っていただきました。'],['また来ます','「また来ます」とのお言葉。'],
-  ['山椒が良い','「山椒がいい香り」とのお声。'],['関西風','「関西風で美味しい」とのお声。'],['香ばしい','「香ばしくて美味しい」とのお声。'],
-  ['臭みがない','「臭みがなく食べやすい」とのお声。'],['小骨が少ない','「小骨が少なくて食べやすい」とのお声。'],
-  ['ボリューム','ボリュームに満足していただきました。'],['胃もたれしない','「胃もたれしない」とのお声。'],
-  ['やっぱり美味しい','「やっぱり美味しいね」とのお言葉。'],['友達を連れてくる','「今度は友達を連れてきます」とのこと。'],
-  ['口コミを書いてくれた','口コミを書いていただきました。'],['お吸い物が欲しい','ご意見：お吸い物が欲しい。'],
+  ['香ばしい','「香ばしくて美味しい」とのお声。'],['山椒が良い','「山椒がいい香り」とのお声。'],['臭みがない','「臭みがなく食べやすい」とのお声。'],
+  ['小骨が少ない','「小骨が少なくて食べやすい」とのお声。'],['また来ます','「また来ます」とのお言葉。'],
+  ['友達を連れてくる','「今度は友達を連れてきます」とのこと。'],['口コミを書いてくれた','口コミを書いていただきました。'],
 ];
 const KW_WHO=['出張の方','観光の方','近隣の会社','近所にお住まい','仕事で六本木に来られる方','サラリーマン','カップル','ご夫婦','家族連れ','鰻好きの方','インバウンド','海外の方','久しぶりのご来店','以前から気になっていた'];
 const SEXES=['男性','女性'];
@@ -469,10 +465,7 @@ function countryChips(el,get,set){
 }
 const KW_HAND=[
   ['人通り多い','人通りが多かったです。'],['人通り少ない','人通りが少なかったです。'],['雨','雨で人通りが少なかったです。'],
-  ['11時台に集中','11時台に来店が集中しました。'],['12時台が弱い','12時台は来店が少なかったです。'],
-  ['ご飯完売','ご飯が完売しました。'],['鰻完売','鰻が完売しました。'],['お断りあり','◯名お断りしました。'],
-  ['吉野家でご飯購入','ご飯が足りず吉野家で購入しました。'],['おにぎり完売','おにぎりが完売しました。'],
-  ['出張の方が多い','出張の方が多かったです。'],['看板で来店多い','看板を見てご来店の方が多かったです。'],
+  ['満席','満席の時間帯がありました。'],['お断りあり','◯名お断りしました。'],['鰻完売','鰻が完売しました。'],
   ['備品切れ','◯◯がもうないです。'],
 ];
 // 文章欄の末尾に言葉を足す（前の文と改行でつなぐ）
@@ -1415,10 +1408,9 @@ async function importCsv(file){
 }
 
 /* ---------- 画面描画 ---------- */
-const NAMES_DEFAULT=['江夏','工藤','上原','都丸'];
-// 以前に保存した一覧に「向井」が残っていたら「上原」に入れ替える
-(()=>{const q=ls.get('nippousen_names',null);if(q&&q.includes('向井')){ls.set('nippousen_names',q.map(n=>n==='向井'?'上原':n).filter((n,i,a)=>a.indexOf(n)===i))}})();
-const getNames=()=>ls.get('nippousen_names',NAMES_DEFAULT);
+const NAMES_DEFAULT=['江夏'];
+const OLD_STORE_NAMES=['工藤','上原','都丸','向井']; // 屋台うなぎのスタッフ
+const getNames=()=>ls.get('nippousen_names',NAMES_DEFAULT).filter(n=>!OLD_STORE_NAMES.includes(n));
 const whosOf=()=>R.whos||[];
 function setWhos(arr){R.whos=arr;R.who=arr.join('・');$('who').value=R.who}
 let nameDel=false;
@@ -1507,7 +1499,7 @@ function editor(c){
   ki.oninput=()=>{c.comment=ki.value;save()};k.appendChild(ki);
   k.appendChild(kwChips(KW_REACT,t=>addText(ki,t),'nippousen_kw_react'));e.appendChild(k);
   const l=document.createElement('div');l.innerHTML='<label class="t">どんなお客さん（見出しに入ります・任意）</label>';
-  const li=document.createElement('input');li.type='text';li.placeholder='例：名古屋からの出張の方々';li.value=c.label||'';
+  const li=document.createElement('input');li.type='text';li.placeholder='例：近くの会社にお勤めの方々';li.value=c.label||'';
   li.oninput=()=>{c.label=li.value;save()};l.appendChild(li);
   // 見出しの言葉は「・」区切りで足す／もう一度押すと外す
   l.appendChild(kwChips(KW_WHO,t=>{const p=li.value.split('・').map(s=>s.trim()).filter(Boolean);
