@@ -269,7 +269,15 @@
 
 <!-- ===== 在庫・棚卸 ===== -->
 <div class="page" id="p-stock">
-  <!-- 在庫タブは数えるだけ。発注先・数える日・品目リストは「設定」ページ（2026-12-01 オーナーの要望） -->
+  <!-- 在庫タブは数える欄が一番上。発注先・数える日・品目リストは「設定」ページ（2026-12-01 オーナーの要望） -->
+  <div class="card">
+    <h2><span id="stockDate"></span><span class="sub">数を入れると、この日の日報と一緒に保存・同期されます（鰻と米は今までどおり在庫日報へ）</span></h2>
+    <div class="chips" id="stockTabs"></div>
+    <div id="stockCount"></div>
+    <button class="reg new" id="stockSend" style="margin-top:16px">LINEで送る</button>
+    <div class="hint" id="stockSendHint">勤怠Botから、スタッフのLINEグループに文字で送ります（家から持ってくるもの・買い出し・発注・棚卸の結果。担当者をメンション）。ここで送った品目は、14時の自動のリストには重ねて出ません</div>
+  </div>
+  <!-- 数える欄を一番上に。家から持ってくるもの・発注が必要なものはその下（2026-12-04 オーナーの要望） -->
   <div class="card" id="stockBringCard" style="display:none">
     <h2>家から持ってくるもの<span class="sub">お店の数が「補充点」以下で、家に残っている品目</span></h2>
     <div id="stockBring"></div>
@@ -277,13 +285,6 @@
   <div class="card">
     <h2>発注が必要なもの<span class="sub">数が「発注点」以下の品目（家にも置いている品目は、お店＋家の合計で見る）</span></h2>
     <div id="stockOrder"></div>
-  </div>
-  <div class="card">
-    <h2><span id="stockDate"></span><span class="sub">数を入れると、この日の日報と一緒に保存・同期されます（鰻と米は今までどおり在庫日報へ）</span></h2>
-    <div class="chips" id="stockTabs"></div>
-    <div id="stockCount"></div>
-    <button class="reg new" id="stockSend" style="margin-top:16px">LINEで送る</button>
-    <div class="hint" id="stockSendHint">勤怠Botから、スタッフのLINEグループに文字で送ります（家から持ってくるもの・買い出し・発注・棚卸の結果。担当者をメンション）。ここで送った品目は、14時の自動のリストには重ねて出ません</div>
   </div>
 </div>
 
