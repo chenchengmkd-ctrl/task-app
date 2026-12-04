@@ -1058,6 +1058,7 @@ function renderStock(){
     :'<div class="hint">今、発注が必要なものはありません</div>';
   $('stockDate').textContent=md(R.date)+' の棚卸';
   $('stockSend').style.display=$('stockSendHint').style.display=STOCK_BOT&&items.length?'':'none';
+  {const n=stockLeft().length;$('stockSend').textContent=n?`LINEで送る（あと${n}品目）`:'LINEで送る';$('stockSend').style.opacity=n?'.55':''}
   const tabs=$('stockTabs');tabs.innerHTML='';
   [['due','今日数えるもの'],['all','全部']].forEach(([k,l])=>{const b=document.createElement('button');b.className='chip'+(stockTab===k?' on':'');b.textContent=l;
     b.onclick=()=>{stockTab=k;renderStock()};tabs.appendChild(b)});
@@ -1267,12 +1268,16 @@ function stockSnap(){
       mark:needBring(it)||(needOrder(it)&&fromHome(it))?'家から':needOrder(it)?'発注 '+orderQty(it)+ounitOf(it):''}});
   return {date:R.date,writer:R.who||'',bring,orders,rows};
 }
+// 今日数える品目で、まだ今日の数(お店)が入っていないもの
+const stockLeft=()=>stockItems().filter(it=>it.name&&stockDue(it)&&(R.inv||{})[it.id]==null);
 async function sendStock(){
   const key=ls.get('nippo_sqkey','');
   if(!key){toast('設定で合言葉を入れると、LINEに送れます');return}
+  // 今日数える品目に、まだ数が入っていないものがあれば送らない（2026-12-04 オーナーの要望。家の数は問わない）
+  const left=stockLeft();
+  if(left.length){stockTab='due';renderStock();alert(`まだ数が入っていない品目があるため、送れません（${left.length}品目）\n\n${left.map(it=>'・'+it.name).join('\n')}\n\n「今日数えるもの」で数を入れてから、もう一度押してください。`);return}
   const snap=stockSnap();
   if(!snap.rows.length&&!snap.bring.length&&!snap.orders.length){toast('送るものがありません（今日の数を入れてください）');return}
-  if(!snap.rows.length&&!confirm('今日数えた品目がまだありません。発注・家から持ってくるものだけ送りますか？'))return;
   if(!confirm(`勤怠Botに在庫を預けます（最後の人の「退勤」への返信で、スタッフのLINEグループに投稿されます）。\n（今日数えた品目 ${snap.rows.length}・家から ${snap.bring.length}・発注 ${snap.orders.reduce((a,o)=>a+o.items.length,0)}）\nよろしいですか？`))return;
   const b=$('stockSend');b.disabled=true;b.textContent='送っています…';
   try{
@@ -1281,7 +1286,7 @@ async function sendStock(){
     if(!res.ok||!j.ok)throw new Error(j.error||res.status);
     toast(j.duplicate?'同じ内容はもう送ってあります':j.stashed?(j.message||'勤怠Botが在庫を預かりました。最後の人の「退勤」で投稿します'):'LINEグループに送りました');
   }catch(e){toast('送れませんでした：'+(e.message||'通信エラー'))}
-  b.disabled=false;b.textContent='LINEで送る';
+  b.disabled=false;renderStock();
 }
 $('stockSend').onclick=sendStock;
 $('stockAdd').onclick=()=>{const it={id:Date.now(),name:'',cat:'備品',unit:'',freq:'daily',wds:[1,5],mday:25,mdays:[10,25],par:'',qty:'',ounit:'',vendor:'',place:'',memo:''};
