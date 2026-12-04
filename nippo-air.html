@@ -304,7 +304,7 @@
     <div class="chips" id="stockTabs"></div>
     <div id="stockCount"></div>
     <button class="reg new" id="stockSend" style="margin-top:16px">LINEで送る</button>
-    <div class="hint" id="stockSendHint">勤怠Botから、スタッフのLINEグループに文字で送ります（家から持ってくるもの・買い出し・発注・棚卸の結果。担当者をメンション）。ここで送った品目は、14時の自動のリストには重ねて出ません</div>
+    <div class="hint" id="stockSendHint">勤怠Botが預かり、最後の人の「退勤」への返信でスタッフのLINEグループに投稿します（家から持ってくるもの・買い出し・発注・棚卸の結果。担当者をメンション。返信なのでLINEの送信数を使いません）</div>
   </div>
   </div>
   <!-- 家から持ってくるもの・発注が必要なもの：iPadの横向きなど広い画面では右に小さく、スマホでは数える欄の下（2026-12-04 オーナーの要望） -->
@@ -1294,13 +1294,13 @@ async function sendStock(){
   const snap=stockSnap();
   if(!snap.rows.length&&!snap.bring.length&&!snap.orders.length){toast('送るものがありません（今日の数を入れてください）');return}
   if(!snap.rows.length&&!confirm('今日数えた品目がまだありません。発注・家から持ってくるものだけ送りますか？'))return;
-  if(!confirm(`勤怠Botから、スタッフのLINEグループに在庫を送ります。\n（今日数えた品目 ${snap.rows.length}・家から ${snap.bring.length}・発注 ${snap.orders.reduce((a,o)=>a+o.items.length,0)}）\nよろしいですか？`))return;
+  if(!confirm(`勤怠Botに在庫を預けます（最後の人の「退勤」への返信で、スタッフのLINEグループに投稿されます）。\n（今日数えた品目 ${snap.rows.length}・家から ${snap.bring.length}・発注 ${snap.orders.reduce((a,o)=>a+o.items.length,0)}）\nよろしいですか？`))return;
   const b=$('stockSend');b.disabled=true;b.textContent='送っています…';
   try{
     const res=await fetch(STOCK_API,{method:'POST',headers:{'Content-Type':'application/json','X-App-Token':key},body:JSON.stringify(snap)});
     const j=await res.json().catch(()=>({}));
     if(!res.ok||!j.ok)throw new Error(j.error||res.status);
-    toast(j.duplicate?'同じ内容はもう送ってあります':'LINEグループに送りました');
+    toast(j.duplicate?'同じ内容はもう送ってあります':j.stashed?(j.message||'勤怠Botが在庫を預かりました。最後の人の「退勤」で投稿します'):'LINEグループに送りました');
   }catch(e){toast('送れませんでした：'+(e.message||'通信エラー'))}
   b.disabled=false;b.textContent='LINEで送る';
 }
