@@ -37,10 +37,10 @@ def common(d, ls_prefix, sync_store, title, reg_name, bot_url=None):
     d.s = re.sub(r'^const VENDOR_PRESET=\[.*\];$', 'const VENDOR_PRESET=[];', d.s, count=1, flags=re.M)
     # 在庫の「LINEで送る（画像）」は勤怠Bot(今の店のグループに投稿する)を使うので、ほかの店では出さない
     d.rep('const STOCK_BOT=true;', 'const STOCK_BOT=false;')
-    # 日報のボタンの「日報を報告」(退勤で投稿する今の店の仕組み)は、ほかの店では「LINEで送る」のまま
-    d.rep('<button class="b3" id="btnShare">日報を報告</button>', '<button class="b3" id="btnShare">LINEで送る</button>')
-    d.rep("const BTN_SHARE='日報を報告';", "const BTN_SHARE='LINEで送る';")
-    d.rep('入力できたら下の「日報を報告」を押します。勤怠Botが預かり、最後の人の「退勤」でスタッフのLINEグループに投稿されます。押したあと、明日の開始画面に進みます。',
+    # 日報のボタンの「日報を確定」(退勤で投稿する今の店の仕組み)は、ほかの店では「LINEで送る」のまま
+    d.rep('<button class="b3" id="btnShare">日報を確定</button>', '<button class="b3" id="btnShare">LINEで送る</button>')
+    d.rep("const BTN_SHARE='日報を確定';", "const BTN_SHARE='LINEで送る';")
+    d.rep('入力できたら下の「日報を確定」を押します。勤怠Botが預かり、最後の人の「退勤」でスタッフのLINEグループに投稿されます。押したあと、明日の開始画面に進みます。',
           '入力できたら下の「LINEで送る」を押します。送信したあと、明日の開始画面に進みます。')
     d.rep("  if(!confirm('勤怠Botにこの日報を預けます。\\n最後の人の「退勤」への返信で、スタッフのLINEグループに投稿されます（グループで「日報」と送っても投稿されます）。よろしいですか？'))return;",
           "  if(!confirm('勤怠Botにこの日報を渡します。\\nそのあとスタッフのLINEグループで「日報」と送ると、Botが日報を投稿します。よろしいですか？'))return;")
