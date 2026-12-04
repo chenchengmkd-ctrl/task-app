@@ -132,6 +132,16 @@
   .reg.skip{background:var(--soft);border-color:var(--soft);text-align:center;color:var(--muted)}
   .reg-tag{display:inline-block;background:var(--g-green);color:#fff;border-radius:999px;padding:0 8px;font-size:12px;margin-left:4px}
   .visit{font-size:13px;padding:6px 0;border-top:1px solid var(--line)}
+  @media (min-width:1000px){
+    body.on-stock main{max-width:1180px}
+    .st-wrap{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px;align-items:start}
+    .st-side{position:sticky;top:76px;max-height:calc(100vh - 90px);overflow:auto}
+    .st-side .card{padding:12px}
+    .st-side h2{font-size:14px}
+    .st-side h2 .sub{display:block;margin:2px 0 0;font-size:11px}
+    .st-side .visit{font-size:12px}
+    .st-side .visit small{display:block}
+  }
   select.cnt{flex:none;width:96px;border:1px solid var(--line);border-radius:10px;padding:10px 8px;background:#fff;font-size:17px;text-align:center;color:inherit}
   .stock-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
   .stock-grid .cust{margin-top:0;min-width:0}
@@ -273,6 +283,7 @@
 <!-- ===== 在庫・棚卸 ===== -->
 <div class="page" id="p-stock">
   <!-- 在庫タブは数える欄が一番上。発注先・数える日・品目リストは「設定」ページ（2026-12-01 オーナーの要望） -->
+  <div class="st-wrap"><div class="st-main">
   <div class="card">
     <h2><span id="stockDate"></span><span class="sub">数を入れると、この日の日報と一緒に保存・同期されます（鰻と米は今までどおり在庫日報へ）</span></h2>
     <div class="chips" id="stockTabs"></div>
@@ -280,7 +291,9 @@
     <button class="reg new" id="stockSend" style="margin-top:16px">LINEで送る</button>
     <div class="hint" id="stockSendHint">勤怠Botから、スタッフのLINEグループに文字で送ります（家から持ってくるもの・買い出し・発注・棚卸の結果。担当者をメンション）。ここで送った品目は、14時の自動のリストには重ねて出ません</div>
   </div>
-  <!-- 数える欄を一番上に。家から持ってくるもの・発注が必要なものはその下（2026-12-04 オーナーの要望） -->
+  </div>
+  <!-- 家から持ってくるもの・発注が必要なもの：iPadの横向きなど広い画面では右に小さく、スマホでは数える欄の下（2026-12-04 オーナーの要望） -->
+  <aside class="st-side">
   <div class="card" id="stockBringCard" style="display:none">
     <h2>家から持ってくるもの<span class="sub">お店の数が「補充点」以下で、家に残っている品目</span></h2>
     <div id="stockBring"></div>
@@ -289,6 +302,7 @@
     <h2>発注が必要なもの<span class="sub">数が「発注点」以下の品目（家にも置いている品目は、お店＋家の合計で見る）</span></h2>
     <div id="stockOrder"></div>
   </div>
+  </aside></div>
 </div>
 
 <!-- ===== 設定 ===== -->
@@ -1599,6 +1613,7 @@ let page='form',lastMain='form';
 function go(p){
   page=p;if(p==='form'||p==='end')lastMain=p;
   ['form','end','start','prev','hist','reg','stock','set'].forEach(x=>$('p-'+x).style.display=x===p?'block':'none');
+  document.body.classList.toggle('on-stock',p==='stock'); // 在庫タブだけ横に広く使う（右に家から・発注の小さな欄）
   $('bar').style.display=(p==='form'||p==='end'||p==='prev')?'flex':'none';
   $('btnPrev').textContent=p==='prev'?'入力に戻る':'プレビュー';
   document.querySelectorAll('[data-go]').forEach(b=>b.textContent=b.dataset.go===p?'戻る':({hist:'履歴',reg:'常連',stock:'在庫',set:'設定'}[b.dataset.go]));
