@@ -32,9 +32,10 @@ from linebot.weekly_actual import check_weekly_actual, build_weekly_actual_repor
 from linebot.square import check_midday_sales
 from linebot.dash import backfill_step as dash_backfill_step
 from linebot.due import notify_step as due_notify_step
+from linebot.sns import collect_step as sns_collect_step
 
 # デプロイが反映されたかを /api/health で確認するための版数。コードを直すたびに上げる。
-APP_VERSION = 121
+APP_VERSION = 122
 
 
 def _respond(start_response, status, body, cors=False):
@@ -129,6 +130,7 @@ def _run_poll(environ, start_response):
         (check_midday_sales, 'check_midday_sales'),
         (due_notify_step, 'due_notify_step'),
         (dash_backfill_step, 'dash_backfill_step'),
+        (sns_collect_step, 'sns_collect_step'),
     ):
         try:
             fn(push_text, get_users)
@@ -172,6 +174,10 @@ def _handle_health(environ, start_response):
             'AIRREGI_LOGIN_ID': bool(config.AIRREGI_LOGIN_ID),
             'AIRREGI_LOGIN_PASSWORD': describe(config.AIRREGI_LOGIN_PASSWORD),
             'NIPPO_TOKEN_AIR': bool(config.NIPPO_TOKEN_AIR),
+            'IG_ACCESS_TOKEN': describe(config.IG_ACCESS_TOKEN),
+            'GBP_CLIENT_ID': bool(config.GBP_CLIENT_ID),
+            'GBP_CLIENT_SECRET': bool(config.GBP_CLIENT_SECRET),
+            'GBP_REFRESH_TOKEN': describe(config.GBP_REFRESH_TOKEN),
             'USEN_COMPANY_CODE': bool(config.USEN_COMPANY_CODE),
             'USEN_USER_ID': bool(config.USEN_USER_ID),
             'USEN_PASSWORD': describe(config.USEN_PASSWORD),
@@ -751,6 +757,38 @@ def _handle_shift_read(environ, start_response):
     return _respond(start_response, '200 OK', {'ok': True, 'days': days}, cors=True)
 
 
+def _handle_sns(environ, start_response):
+    """SNSレポート（sns.html）。Instagram・GBPの数字を返す。合言葉は予定アプリ（ダッシュボード）と同じ。
+    op: data（期間の数字を返す・既定）/ collect（今すぐ取り込む）/ probe（つながるか・何が取れるかの確認）"""
+    body = _read_json_body(environ)
+    if body is None:
+        return _respond(start_response, '400 Bad Request', {'error': 'JSONが読めません'}, cors=True)
+    from linebot import dash, sns
+    try:
+        ok, _ = dash.check_key(body.get('key'))
+    except Exception as e:
+        return _respond(start_response, '500 Internal Server Error', {'error': repr(e)[:200]}, cors=True)
+    if not ok:
+        return _respond(start_response, '401 Unauthorized', {'error': '合言葉が違います（予定アプリと同じ合言葉）'}, cors=True)
+    op = str(body.get('op') or 'data')
+    try:
+        if op == 'probe':
+            res = sns.probe()
+        elif op == 'collect':
+            sns.collect(force=True, budget=45)
+            op = 'data'
+        if op == 'data':
+            start, end = body.get('start'), body.get('end')
+            if not (config.parse_date(start) and config.parse_date(end)) or start > end:
+                return _respond(start_response, '400 Bad Request', {'error': 'start / end の形が違います'}, cors=True)
+            if (config.parse_date(end) - config.parse_date(start)).days > 550:
+                return _respond(start_response, '400 Bad Request', {'error': '期間は18か月までです'}, cors=True)
+            res = sns.data(start[:10], end[:10])
+    except Exception as e:
+        return _respond(start_response, '500 Internal Server Error', {'error': repr(e)[:300]}, cors=True)
+    return _respond(start_response, '200 OK', res, cors=True)
+
+
 def app(environ, start_response):
     path = environ.get('PATH_INFO', '')
     method = environ.get('REQUEST_METHOD', 'GET')
@@ -801,6 +839,12 @@ def app(environ, start_response):
             return _respond(start_response, '204 No Content', {}, cors=True)
         if method == 'POST':
             return _handle_due(environ, start_response)
+    if path == '/api/sns':
+        if method == 'OPTIONS':
+            return _respond(start_response, '204 No Content', {}, cors=True)
+        if method == 'POST':
+            return _handle_sns(environ, start_response)
+
     if path == '/api/dash':
         if method == 'OPTIONS':
             return _respond(start_response, '204 No Content', {}, cors=True)
