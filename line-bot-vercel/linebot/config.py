@@ -76,6 +76,15 @@ NIPPO_TOKEN_AIR = _env('NIPPO_TOKEN_AIR')
 #   そのまま持ち込む経路（meetings.ingest の minutes_md）を使う。
 MEETING_GEMINI_MODEL = _env('MEETING_GEMINI_MODEL') or GEMINI_MODEL
 
+# SNSレポート（sns.html）。Instagram は「Instagramログイン」方式の長期アクセストークン（60日。こちらで自動延長する）。
+IG_ACCESS_TOKEN = _env('IG_ACCESS_TOKEN')
+# Googleビジネスプロフィール。OAuthのクライアントIDとシークレット、オーナーのGoogleアカウントで発行したリフレッシュトークン。
+GBP_CLIENT_ID = _env('GBP_CLIENT_ID')
+GBP_CLIENT_SECRET = _env('GBP_CLIENT_SECRET')
+GBP_REFRESH_TOKEN = _env('GBP_REFRESH_TOKEN')
+# 店を絞るとき（任意）。locations/123 か 123 をカンマ区切りで。未設定なら管理している店すべて
+GBP_LOCATION = _env('GBP_LOCATION')
+
 APP_URL = 'https://chenchengmkd-ctrl.github.io/task-app/'   # タスク管理アプリ（LINEで羅列せずアプリに誘導する時に使う）
 
 DAY_START = '07:00'          # 「空き時間」を数えはじめる時刻

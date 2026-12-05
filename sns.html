@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SNSレポート">
+<meta name="theme-color" content="#0f9f8f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%88%3C/text%3E%3C/svg%3E">
+<title>SNSレポート</title>
+<style>
+  :root{--bg:#f4f7f6;--card:#fff;--ink:#1a1a1a;--muted:#66706e;--line:#e1e8e6;--soft:#eef3f2;--warn:#b45309;
+    --g:linear-gradient(135deg,#22c1a7 0%,#0e7c86 100%);--g-soft:linear-gradient(135deg,#e3f8f3 0%,#dff0f4 100%);--accent:#0e7c86;
+    /* グラフの色（検証済みの並び。リール=1、フィード=2、ストーリーズ=7番の紫） */
+    --s1:#257de0;--s2:#f47230;--s3:#00b894;--s7:#6a4ce2;--grid:#e8eeed;--axis:#9aa5a2}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{background:linear-gradient(180deg,#dcf4ef 0,#eef6f4 340px,#f4f7f6 100%) fixed;font-family:-apple-system,"Hiragino Sans","Hiragino Kaku Gothic ProN","Segoe UI","Meiryo",sans-serif;color:var(--ink);font-size:15px;line-height:1.55;padding-bottom:60px;-webkit-font-smoothing:antialiased}
+  button,input,select{font:inherit;color:inherit}
+  button{border:0;background:none;cursor:pointer}
+  header{position:sticky;top:0;z-index:5;background:var(--g);color:#fff;box-shadow:0 2px 14px rgba(14,124,134,.30);padding:8px 12px 8px 16px;padding-top:max(8px,env(safe-area-inset-top));display:flex;align-items:center;gap:6px}
+  header h1{font-size:19px;font-weight:700;flex:1}
+  header h1 small{font-size:13px;font-weight:600;color:rgba(255,255,255,.85);margin-left:8px}
+  header button,header a{color:#fff;padding:7px 10px;font-size:14px;font-weight:700;border-radius:8px;text-decoration:none;background:rgba(255,255,255,.14)}
+  main{max-width:1180px;margin:0 auto;padding:12px}
+  .filters{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 12px}
+  .chip{padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:14px;white-space:nowrap}
+  .chip.on{background:var(--g);border-color:transparent;color:#fff;font-weight:700}
+  .filters input[type=date]{border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:#fff;font-size:14px}
+  .card{background:var(--card);border:1px solid rgba(14,124,134,.12);border-radius:18px;padding:16px;margin-bottom:12px;box-shadow:0 6px 20px rgba(14,124,134,.07);break-inside:avoid}
+  h2{font-size:17px;font-weight:700;margin-bottom:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  h2 .sub,h3 .sub{font-weight:400;color:var(--muted);font-size:12px}
+  h3{font-size:14px;font-weight:700;margin:4px 0 8px}
+  .hint{color:var(--muted);font-size:12px;margin-top:6px}
+  .warn{color:var(--warn)}
+  .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:12px}
+  .tile{background:var(--soft);border-radius:12px;padding:10px 12px}
+  .tile .k{font-size:12px;color:var(--muted);font-weight:600}
+  .tile .v{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.25}
+  .tile .d{font-size:12px;color:var(--muted)}
+  .grid2{display:grid;grid-template-columns:1fr;gap:12px}
+  @media (min-width:900px){.grid2{grid-template-columns:1fr 1fr}}
+  .chart{position:relative;width:100%}
+  .chart svg{display:block;width:100%;overflow:visible}
+  .chart svg text{font-size:11px;fill:var(--muted);font-variant-numeric:tabular-nums}
+  .legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--ink);margin:2px 0 6px}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .tip{position:absolute;pointer-events:none;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.12);padding:7px 10px;font-size:12px;min-width:120px;max-width:260px;z-index:3;display:none}
+  .tip .dt{color:var(--muted);margin-bottom:3px}
+  .tip .row{display:flex;align-items:center;gap:6px}
+  .tip .row b{font-size:14px;font-variant-numeric:tabular-nums}
+  .tip .row>*{flex:none;white-space:nowrap}
+  .chart .tip svg{width:auto;display:inline-block}
+  .tip .post{margin-top:4px;padding-top:4px;border-top:1px dashed var(--line);color:var(--ink)}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{font-size:12px;color:var(--muted);font-weight:600;text-align:right;padding:6px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+  td{padding:7px 6px;border-bottom:1px solid var(--soft);text-align:right;font-variant-numeric:tabular-nums;vertical-align:middle}
+  th.l,td.l{text-align:left}
+  td.cap{max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  td.cap a{color:var(--ink);text-decoration:none}
+  .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .badge{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--soft);white-space:nowrap}
+  .thumb{width:40px;height:40px;border-radius:6px;object-fit:cover;background:var(--soft);display:block}
+  .stat-rows .r{display:flex;justify-content:space-between;align-items:baseline;padding:7px 0;border-bottom:1px dashed var(--line);gap:10px}
+  .stat-rows .r b{font-size:17px;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .miss li{margin:0 0 6px 18px;font-size:13px}
+  .miss li .src{font-weight:700}
+  .empty{color:var(--muted);font-size:13px;padding:14px 0;text-align:center}
+  .banner{background:#fff7e6;border:1px solid #f5d9a8;color:#7a4b00;border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:12px}
+  .keybox{display:flex;gap:8px;margin-top:8px}
+  .keybox input{flex:1;border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:16px}
+  .btn{padding:9px 14px;border-radius:10px;background:var(--g);color:#fff;font-weight:700}
+  .btn2{padding:7px 12px;border-radius:9px;background:var(--g-soft);color:var(--accent);font-size:13px;font-weight:700}
+  details summary{cursor:pointer;color:var(--accent);font-weight:700;font-size:13px;margin-top:8px}
+  .loading{opacity:.5;transition:opacity .2s}
+  .print-title{display:none}
+  #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1f2a28;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;display:none;z-index:9}
+  @media print{
+    @page{size:A4;margin:10mm}
+    body{background:#fff;padding:0;font-size:12px}
+    header,.filters,.noprint,details summary,.tip{display:none!important}
+    details{display:block}details>*{display:block}
+    main{max-width:none;padding:0}
+    .card{box-shadow:none;border:1px solid #ddd;page-break-inside:avoid}
+    .print-title{display:block;font-size:18px;font-weight:700;margin:0 0 8px}
+    .grid2{grid-template-columns:1fr 1fr}
+  }
+</style></head>
+<body>
+<header>
+  <h1>SNSレポート<small id="hSub"></small></h1>
+  <button id="bFetch" title="Instagram・GBPから今すぐ取り直す">今すぐ取得</button>
+  <button id="bCopy">文章でコピー</button>
+  <button id="bPrint">印刷・PDF</button>
+  <a href="yotei.html#home">予定</a>
+</header>
+<main id="main">
+  <div class="print-title" id="pTitle"></div>
+  <div class="filters" id="filters">
+    <button class="chip" data-p="7">7日</button>
+    <button class="chip" data-p="28">28日</button>
+    <button class="chip" data-p="90">90日</button>
+    <button class="chip" data-p="tm">今月</button>
+    <button class="chip" data-p="lm">先月</button>
+    <button class="chip" data-p="c">期間を指定</button>
+    <span id="custom" style="display:none"><input type="date" id="cS"> 〜 <input type="date" id="cE"></span>
+    <span class="hint" id="cmpNote" style="margin:0 0 0 4px"></span>
+  </div>
+  <div id="keyCard" class="card" style="display:none">
+    <h2>合言葉</h2>
+    <div class="hint" style="margin:0">予定アプリ（ダッシュボード）と同じ合言葉を入れてください。この端末の予定アプリで入れてあれば自動で使います。</div>
+    <div class="keybox"><input id="keyIn" type="password" autocomplete="off" placeholder="合言葉（8文字以上）"><button class="btn" id="keyOk">開く</button></div>
+  </div>
+  <div id="banner"></div>
+  <div id="body"></div>
+</main>
+<div id="toast"></div>
+<script>
+'use strict';
+const API='https://task-app-nine-liard.vercel.app/api/sns';
+const DEMO=/[?&]demo=1/.test(location.search);
+const $=id=>document.getElementById(id);
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const dstr=x=>x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate());
+const addDays=(d,n)=>{const x=new Date(d+'T00:00');x.setDate(x.getDate()+n);return dstr(x)};
+const diffDays=(a,b)=>Math.round((new Date(b+'T00:00')-new Date(a+'T00:00'))/864e5);
+const md=d=>(+d.slice(5,7))+'/'+(+d.slice(8,10));
+const WD='日月火水木金土';
+const wd=d=>WD[new Date(d+'T00:00').getDay()];
+const fmt=n=>n==null||!isFinite(n)?'—':Math.round(n).toLocaleString('ja-JP');
+const fmt1=n=>n==null||!isFinite(n)?'—':(Math.round(n*10)/10).toLocaleString('ja-JP');
+const pct=(a,b)=>b?((a-b)/b*100):null;
+const TODAY=dstr(new Date());
+const KIND={REELS:{jp:'リール',c:'var(--s1)',shape:'tri'},FEED:{jp:'フィード',c:'var(--s2)',shape:'dot'},CAROUSEL:{jp:'カルーセル',c:'var(--s2)',shape:'dot'},STORY:{jp:'ストーリーズ',c:'var(--s7)',shape:'sq'}};
+const IGM={views:'閲覧数',reach:'リーチ',total_interactions:'反応の合計',follower_change:'フォロワーの増減'};
+
+let S={p:ls.get('sns_p','28'),cs:ls.get('sns_cs',''),ce:ls.get('sns_ce',''),igm:'views',loc:0,data:null};
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2600)}
+
+/* ---------- 期間 ---------- */
+function range(){
+  const y=addDays(TODAY,-1);let s,e;
+  if(S.p==='tm'){s=TODAY.slice(0,8)+'01';e=y<s?s:y}
+  else if(S.p==='lm'){const f=TODAY.slice(0,8)+'01';e=addDays(f,-1);s=e.slice(0,8)+'01'}
+  else if(S.p==='c'&&S.cs&&S.ce&&S.cs<=S.ce){s=S.cs;e=S.ce}
+  else{const n=+S.p||28;e=y;s=addDays(y,-(n-1))}
+  const n=diffDays(s,e)+1;
+  return {s,e,n,ps:addDays(s,-n),pe:addDays(s,-1)};
+}
+function daysOf(s,e){const out=[];for(let d=s;d<=e;d=addDays(d,1))out.push(d);return out}
+function key(){return ls.get('teiki_sync_key','')}
+
+/* ---------- 読み込み ---------- */
+async function post(body){
+  if(DEMO)return demoData(body);
+  const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({key:key()},body))});
+  const j=await r.json().catch(()=>({error:'返事が読めません（'+r.status+'）'}));
+  if(!r.ok)throw Object.assign(new Error(j.error||('エラー '+r.status)),{status:r.status});
+  return j;
+}
+async function load(op){
+  const R=range();
+  if(!DEMO&&key().length<8){$('keyCard').style.display='block';return}
+  $('keyCard').style.display='none';
+  $('body').classList.add('loading');
+  try{
+    S.data=await post({op:op||'data',start:R.ps,end:R.e});
+    if(op==='collect')toast('取り直しました');
+    $('banner').innerHTML=DEMO?'<div class="banner"><b>サンプル表示</b>：架空の数字です。連携すると本物の数字に替わります。</div>':'';
+  }catch(e){
+    if(e.status===401){$('keyCard').style.display='block';toast('合言葉が違います')}
+    $('banner').innerHTML='<div class="banner">読み込めませんでした：'+esc(e.message)+'</div>';
+  }finally{$('body').classList.remove('loading')}
+  render();
+}
+
+/* ---------- グラフ（折れ線・十字線と吹き出し付き） ---------- */
+function niceMax(v){if(v<=0)return 1;const p=Math.pow(10,Math.floor(Math.log10(v))),f=v/p;return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p}
+/* opt: {dates, series:[{name,color,vals}], posts:{date:[post]}, h, allowNeg} */
+function lineChart(el,opt){
+  el.innerHTML='';el.classList.add('chart');
+  const dates=opt.dates,N=dates.length;if(!N){el.innerHTML='<div class="empty">データがありません</div>';return}
+  const anyVal=opt.series.some(s=>s.vals.some(v=>v!=null));
+  if(!anyVal){el.innerHTML='<div class="empty">この期間のデータはまだありません</div>';return}
+  const W=Math.max(280,el.clientWidth||600),hasPosts=!!opt.posts,H=opt.h||200,multi=opt.series.length>1&&opt.series.length<=4,mL=44,mR=multi?78:12,mT=10,mB=hasPosts?44:24;
+  const pw=W-mL-mR,ph=H-mT-mB;
+  let mx=0,mn=0;opt.series.forEach(s=>s.vals.forEach(v=>{if(v!=null){mx=Math.max(mx,v);mn=Math.min(mn,v)}}));
+  mx=niceMax(mx);if(mn<0)mn=-niceMax(-mn);
+  const x=i=>mL+(N===1?pw/2:i*pw/(N-1)),y=v=>mT+ph-(v-mn)/(mx-mn)*ph;
+  const NS='http://www.w3.org/2000/svg',svg=document.createElementNS(NS,'svg');
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('height',H);svg.setAttribute('role','img');
+  svg.setAttribute('aria-label',opt.series.map(s=>s.name).join('・')+'の日別推移');
+  const mk=(t,a,parent)=>{const n=document.createElementNS(NS,t);for(const k in a)n.setAttribute(k,a[k]);(parent||svg).appendChild(n);return n};
+  // 目盛り（4本）
+  for(let i=0;i<=4;i++){const v=mn+(mx-mn)*i/4,yy=y(v);
+    mk('line',{x1:mL,x2:W-mR,y1:yy,y2:yy,stroke:v===0&&mn<0?'var(--axis)':'var(--grid)','stroke-width':1});
+    const t=mk('text',{x:mL-6,y:yy+4,'text-anchor':'end'});t.textContent=fmt(v)}
+  // 日付（間引く）
+  const step=Math.max(1,Math.ceil(N/(pw/52)));
+  for(let i=0;i<N;i+=step){const t=mk('text',{x:x(i),y:mT+ph+15,'text-anchor':'middle'});t.textContent=md(dates[i])}
+  // 線
+  opt.series.forEach(s=>{let d='',pen=false;
+    s.vals.forEach((v,i)=>{if(v==null){pen=false;return}d+=(pen?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1);pen=true});
+    mk('path',{d,fill:'none',stroke:s.color,'stroke-width':2,'stroke-linejoin':'round','stroke-linecap':'round'});
+    if(N<=31)s.vals.forEach((v,i)=>{if(v!=null)mk('circle',{cx:x(i),cy:y(v),r:2.5,fill:s.color})});
+  });
+  // 線の終わりに名前（2本以上のとき）
+  if(multi){
+    const ends=opt.series.map(s=>{let i=s.vals.length-1;while(i>=0&&s.vals[i]==null)i--;return {s,i,yy:i>=0?y(s.vals[i]):null}}).filter(o=>o.i>=0).sort((a,b)=>a.yy-b.yy);
+    let last=-99;ends.forEach(o=>{let yy=Math.max(o.yy,last+13);last=yy;const t=mk('text',{x:x(o.i)+8,y:yy+4,'text-anchor':'start'});t.style.fill='var(--ink)';t.style.fontWeight='600';t.textContent=o.s.name})}
+  // 投稿した日の印（下の帯）
+  if(hasPosts){const by=mT+ph+30;
+    mk('line',{x1:mL,x2:W-mR,y1:by,y2:by,stroke:'var(--grid)','stroke-width':1});
+    const lab=mk('text',{x:mL-6,y:by+4,'text-anchor':'end'});lab.textContent='投稿';
+    dates.forEach((d,i)=>{const ps=opt.posts[d];if(!ps)return;
+      const kinds=[...new Set(ps.map(p=>p.kind==='CAROUSEL'?'FEED':p.kind))];
+      kinds.forEach((k,j)=>{const K=KIND[k]||KIND.FEED,cx=x(i),cy=by-(j*9)+(kinds.length>1?4:0);
+        if(K.shape==='tri')mk('path',{d:`M${cx} ${cy-5}L${cx+5} ${cy+4}L${cx-5} ${cy+4}Z`,fill:K.c,stroke:'#fff','stroke-width':1.5});
+        else if(K.shape==='sq')mk('rect',{x:cx-4,y:cy-4,width:8,height:8,rx:1.5,fill:K.c,stroke:'#fff','stroke-width':1.5});
+        else mk('circle',{cx,cy,r:4.5,fill:K.c,stroke:'#fff','stroke-width':1.5})})})}
+  // 十字線と吹き出し
+  const cross=mk('line',{y1:mT,y2:mT+ph+(hasPosts?24:0),stroke:'var(--axis)','stroke-width':1,visibility:'hidden'});
+  const dots=opt.series.map(s=>mk('circle',{r:4.5,fill:s.color,stroke:'#fff','stroke-width':2,visibility:'hidden'}));
+  const hit=mk('rect',{x:mL-6,y:0,width:pw+12,height:H,fill:'transparent'});
+  el.appendChild(svg);
+  const tip=document.createElement('div');tip.className='tip';el.appendChild(tip);
+  function show(ev){const r=svg.getBoundingClientRect(),px=(ev.clientX-r.left)*W/r.width;
+    const i=Math.max(0,Math.min(N-1,Math.round(N===1?0:(px-mL)/pw*(N-1))));
+    cross.setAttribute('x1',x(i));cross.setAttribute('x2',x(i));cross.setAttribute('visibility','visible');
+    opt.series.forEach((s,k)=>{const v=s.vals[i];if(v==null){dots[k].setAttribute('visibility','hidden');return}
+      dots[k].setAttribute('cx',x(i));dots[k].setAttribute('cy',y(v));dots[k].setAttribute('visibility','visible')});
+    tip.innerHTML='';const dt=document.createElement('div');dt.className='dt';dt.textContent=md(dates[i])+'（'+wd(dates[i])+'）';tip.appendChild(dt);
+    opt.series.forEach(s=>{const row=document.createElement('div');row.className='row';
+      row.innerHTML=`<svg width="14" height="4"><line x1="0" x2="14" y1="2" y2="2" stroke="${s.color}" stroke-width="3" stroke-linecap="round"/></svg>`;
+      const b=document.createElement('b');b.textContent=s.vals[i]==null?'—':fmt(s.vals[i]);row.appendChild(b);
+      const n=document.createElement('span');n.textContent=s.name;n.style.color='var(--muted)';row.appendChild(n);tip.appendChild(row)});
+    (opt.posts&&opt.posts[dates[i]]||[]).forEach(p=>{const d=document.createElement('div');d.className='post';
+      d.textContent=(KIND[p.kind]||KIND.FEED).jp+' '+(p.time||'')+'　'+(p.caption||'').slice(0,40);tip.appendChild(d)});
+    if(opt.note&&opt.note(dates[i])){const d=document.createElement('div');d.className='post warn';d.textContent=opt.note(dates[i]);tip.appendChild(d)}
+    tip.style.display='block';const cw=el.clientWidth,tw=tip.offsetWidth,lx=x(i)*r.width/W;
+    tip.style.left=Math.max(0,Math.min(cw-tw,lx+12>cw-tw?lx-tw-12:lx+12))+'px';tip.style.top='4px'}
+  function hide(){cross.setAttribute('visibility','hidden');dots.forEach(d=>d.setAttribute('visibility','hidden'));tip.style.display='none'}
+  hit.addEventListener('pointermove',show);hit.addEventListener('pointerdown',show);hit.addEventListener('pointerleave',hide);
+}
+function legend(items){return '<div class="legend">'+items.map(it=>{
+  const sw=it.shape==='tri'?`<svg width="12" height="11"><path d="M6 1L11 10L1 10Z" fill="${it.c}"/></svg>`:
+    it.shape==='dot'?`<svg width="11" height="11"><circle cx="5.5" cy="5.5" r="4.5" fill="${it.c}"/></svg>`:
+    it.shape==='sq'?`<svg width="11" height="11"><rect x="1.5" y="1.5" width="8" height="8" rx="1.5" fill="${it.c}"/></svg>`:
+    `<svg width="16" height="6"><line x1="1" x2="15" y1="3" y2="3" stroke="${it.c}" stroke-width="2.5" stroke-linecap="round"/></svg>`;
+  return `<span>${sw}${esc(it.t)}</span>`}).join('')+'</div>'}
+function spark(vals){if(vals.length<2)return '';const W=80,H=22,mx=Math.max(...vals),mn=Math.min(...vals);
+  const pts=vals.map((v,i)=>(i*W/(vals.length-1)).toFixed(1)+','+(H-2-(mx===mn?0.5:(v-mn)/(mx-mn))*(H-4)).toFixed(1)).join(' ');
+  return `<svg width="${W}" height="${H}" style="vertical-align:middle"><polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-linejoin="round"/></svg>`}
+function tile(k,v,prev,unit){const p=pct(v,prev);
+  const d=prev==null?'':p==null?'前の期間：0':`前の期間比 ${p>=0?'▲':'▼'}${fmt1(Math.abs(p))}%（${fmt(prev)}${unit||''}）`;
+  return `<div class="tile"><div class="k">${esc(k)}</div><div class="v">${v==null?'—':fmt(v)}<span style="font-size:13px;font-weight:600">${unit||''}</span></div><div class="d">${d}</div></div>`}
+
+/* ---------- 集計 ---------- */
+function igSum(days,list,m){let s=0,n=0;list.forEach(d=>{const v=(days[d]||{})[m];if(v!=null){s+=+v;n++}});return n?s:null}
+function postsBy(posts,s,e){return posts.filter(p=>p.date>=s&&p.date<=e)}
+function growth(p,snaps){const out=[];Object.keys(snaps).sort().forEach(d=>{const r=snaps[d][p.id];if(r)out.push({d,v:r[0],i:r[2]})});return out}
+
+/* ---------- 画面 ---------- */
+function render(){
+  const R=range(),D=S.data;
+  document.querySelectorAll('#filters .chip').forEach(b=>b.classList.toggle('on',b.dataset.p===S.p));
+  $('custom').style.display=S.p==='c'?'':'none';
+  $('cmpNote').textContent=`${md(R.s)}〜${md(R.e)}（${R.n}日）・比べる期間 ${md(R.ps)}〜${md(R.pe)}`;
+  $('hSub').textContent=`${md(R.s)}〜${md(R.e)}`;
+  $('pTitle').textContent=`SNSレポート　${R.s.replace(/-/g,'/')}〜${R.e.replace(/-/g,'/')}（${R.n}日間）`;
+  if(!D){$('body').innerHTML='';return}
+  let h='';
+  h+=renderIG(R,D);
+  h+=renderGBP(R,D);
+  h+=renderMissing(D);
+  $('body').innerHTML=h;
+  drawCharts(R,D);
+  wire();
+}
+function renderIG(R,D){
+  if(!D.enabled.ig)return `<div class="card"><h2>Instagram</h2><div class="empty">まだ連携していません（SNS_SETUP.md の手順でトークンを登録すると、ここに出ます）</div></div>`;
+  const days=D.ig.days||{},cur=daysOf(R.s,R.e),prev=daysOf(R.ps,R.pe),all=D.ig.posts||[];
+  const P=postsBy(all,R.s,R.e),PP=postsBy(all,R.ps,R.pe),reels=P.filter(p=>p.kind==='REELS').length;
+  const acc=D.ig.account||{};
+  let h=`<div class="card"><h2>Instagram${acc.username?` <span class="sub">@${esc(acc.username)}</span>`:''}${D.collected&&D.collected.ig?`<span class="sub">（${md(D.collected.ig)} 取得）</span>`:''}</h2><div class="tiles">`;
+  h+=tile('閲覧数',igSum(days,cur,'views'),igSum(days,prev,'views'));
+  h+=tile('リーチ（日ごとの合計）',igSum(days,cur,'reach'),igSum(days,prev,'reach'));
+  h+=tile('反応（いいね・コメント・保存・シェア）',igSum(days,cur,'total_interactions'),igSum(days,prev,'total_interactions'));
+  h+=tile('投稿数',P.filter(p=>p.kind!=='STORY').length,PP.filter(p=>p.kind!=='STORY').length,'件');
+  h+=`<div class="tile"><div class="k">うちリール</div><div class="v">${reels}<span style="font-size:13px;font-weight:600">件</span></div><div class="d">ストーリーズ ${P.filter(p=>p.kind==='STORY').length}件</div></div>`;
+  if(acc.followers!=null)h+=`<div class="tile"><div class="k">フォロワー</div><div class="v">${fmt(acc.followers)}</div><div class="d">期間の増減 ${(()=>{const v=igSum(days,cur,'follower_change');return v==null?'—':(v>=0?'+':'')+fmt(v)})()}</div></div>`;
+  h+=`</div>`;
+  h+=`<h3>日別の推移と投稿した日 <span class="sub">グラフを触ると、その日の数字と投稿が出ます</span></h3>
+  <div class="filters noprint" style="margin:0 0 4px" id="igm">${Object.keys(IGM).map(k=>`<button class="chip${S.igm===k?' on':''}" data-m="${k}">${IGM[k]}</button>`).join('')}</div>
+  ${legend([{t:IGM[S.igm],c:'var(--accent)'},{t:'リールを投稿',c:KIND.REELS.c,shape:'tri'},{t:'フィード・カルーセルを投稿',c:KIND.FEED.c,shape:'dot'},{t:'ストーリーズ',c:KIND.STORY.c,shape:'sq'}])}
+  <div id="chIG"></div>`;
+  // 投稿した日・しなかった日
+  const postDays=new Set(P.filter(p=>p.kind!=='STORY').map(p=>p.date)),reelDays=new Set(P.filter(p=>p.kind==='REELS').map(p=>p.date));
+  const avg=(f)=>{const l=cur.filter(f).map(d=>(days[d]||{}).views).filter(v=>v!=null);return l.length?{v:l.reduce((a,b)=>a+ +b,0)/l.length,n:l.length}:null};
+  const a1=avg(d=>postDays.has(d)),a0=avg(d=>!postDays.has(d)),a2=avg(d=>reelDays.has(d)),a3=avg(d=>postDays.has(addDays(d,-1))&&!postDays.has(d));
+  const row=(t,a)=>`<div class="r"><span>${t}<span class="hint" style="margin-left:6px">${a?a.n+'日':''}</span></span><b>${a?fmt(a.v):'—'}</b></div>`;
+  // 種類ごと
+  const kinds=['REELS','FEED','CAROUSEL','STORY'].map(k=>{const l=P.filter(p=>p.kind===k);if(!l.length)return null;
+    const s=m=>l.reduce((a,p)=>a+(+(p.m||{})[m]||0),0);return {k,n:l.length,v:s('views')/l.length,i:s('total_interactions')/l.length,r:s('reach')?s('total_interactions')/s('reach')*100:null}}).filter(Boolean);
+  h+=`<div class="grid2" style="margin-top:12px"><div><h3>投稿した日と閲覧数 <span class="sub">アカウント全体の1日の閲覧数の平均</span></h3><div class="stat-rows">
+    ${row('投稿した日',a1)}${row('リールを投稿した日',a2)}${row('投稿の翌日（その日は投稿なし）',a3)}${row('投稿しなかった日',a0)}</div></div>
+    <div><h3>投稿の種類ごと <span class="sub">1件あたりの平均（投稿してから今までの合計）</span></h3>
+    ${kinds.length?`<table><tr><th class="l">種類</th><th>件数</th><th>閲覧数</th><th>反応</th><th>反応率</th></tr>${kinds.map(o=>`<tr><td class="l">${badge(o.k)}</td><td>${o.n}</td><td>${fmt(o.v)}</td><td>${fmt1(o.i)}</td><td>${o.r==null?'—':fmt1(o.r)+'%'}</td></tr>`).join('')}</table><div class="hint">反応率＝反応 ÷ リーチ。</div>`:'<div class="empty">この期間の投稿はありません</div>'}</div></div>`;
+  // 投稿一覧
+  const snaps=D.ig.snaps||{};
+  h+=`<h3 style="margin-top:14px">投稿ごと <span class="sub">${P.length}件・数字は投稿してから今までの合計</span></h3>`;
+  if(P.length){h+=`<div class="scroll"><table><tr><th class="l">投稿日</th><th class="l">種類</th><th class="l"></th><th class="l">内容</th><th>閲覧数</th><th>リーチ</th><th>いいね</th><th>コメント</th><th>保存</th><th>シェア</th><th>伸び方（毎日の控え）</th></tr>`;
+    P.forEach(p=>{const m=p.m||{},g=growth(p,snaps);
+      const gtxt=g.length>=2?`${spark(g.map(x=>x.v))} <span class="hint">${md(g[0].d)} ${fmt(g[0].v)}→${md(g[g.length-1].d)} ${fmt(g[g.length-1].v)}</span>`:'<span class="hint">控えが集まると出ます</span>';
+      h+=`<tr><td class="l" style="white-space:nowrap">${md(p.date)}(${wd(p.date)}) <span class="hint">${esc(p.time||'')}</span></td><td class="l">${badge(p.kind)}</td>
+      <td class="l">${p.thumb?`<img class="thumb" loading="lazy" src="${esc(p.thumb)}" alt="" onerror="this.style.visibility='hidden'">`:''}</td>
+      <td class="l cap">${p.url?`<a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.caption||'（本文なし）')}</a>`:esc(p.caption||'（本文なし）')}</td>
+      <td>${fmt(m.views)}</td><td>${fmt(m.reach)}</td><td>${fmt(m.likes)}</td><td>${fmt(m.comments)}</td><td>${fmt(m.saved)}</td><td>${fmt(m.shares)}</td><td class="l" style="white-space:nowrap">${gtxt}</td></tr>`});
+    h+=`</table></div>`}else h+='<div class="empty">この期間の投稿はありません</div>';
+  h+=dayTable('Instagramの日別の表',cur,[['閲覧数',d=>(days[d]||{}).views],['リーチ',d=>(days[d]||{}).reach],['反応',d=>(days[d]||{}).total_interactions],['いいね',d=>(days[d]||{}).likes],['コメント',d=>(days[d]||{}).comments],['保存',d=>(days[d]||{}).saves],['シェア',d=>(days[d]||{}).shares],['フォロワー増減',d=>(days[d]||{}).follower_change],['投稿',d=>P.filter(p=>p.date===d).map(p=>(KIND[p.kind]||KIND.FEED).jp).join('・')]]);
+  return h+'</div>';
+}
+function badge(k){const K=KIND[k]||KIND.FEED;const sw=K.shape==='tri'?`<svg width="10" height="9"><path d="M5 0L10 9L0 9Z" fill="${K.c}"/></svg>`:K.shape==='sq'?`<svg width="9" height="9"><rect width="9" height="9" rx="1.5" fill="${K.c}"/></svg>`:`<svg width="9" height="9"><circle cx="4.5" cy="4.5" r="4.5" fill="${K.c}"/></svg>`;return `<span class="badge">${sw}${K.jp}</span>`}
+function dayTable(title,list,cols){
+  return `<details><summary>${esc(title)}</summary><div class="scroll"><table><tr><th class="l">日付</th>${cols.map(c=>`<th${typeof c[1](list[0])==='string'?' class="l"':''}>${esc(c[0])}</th>`).join('')}</tr>${list.slice().reverse().map(d=>`<tr><td class="l">${md(d)}(${wd(d)})</td>${cols.map(c=>{const v=c[1](d);return typeof v==='string'?`<td class="l">${esc(v)}</td>`:`<td>${v==null?'—':fmt(v)}</td>`}).join('')}</tr>`).join('')}</table></div></details>`}
+const G=r=>r||{};
+const gImp=r=>{r=G(r);const k=['maps_m','maps_d','search_m','search_d'];return k.some(x=>r[x]!=null)?k.reduce((a,x)=>a+(+r[x]||0),0):null};
+const gMaps=r=>{r=G(r);return r.maps_m==null&&r.maps_d==null?null:(+r.maps_m||0)+(+r.maps_d||0)};
+const gSearch=r=>{r=G(r);return r.search_m==null&&r.search_d==null?null:(+r.search_m||0)+(+r.search_d||0)};
+const gSum=(days,list,f)=>{let s=0,n=0;list.forEach(d=>{const v=f(days[d]);if(v!=null){s+=v;n++}});return n?s:null};
+function renderGBP(R,D){
+  if(!D.enabled.gbp)return `<div class="card"><h2>Googleビジネスプロフィール</h2><div class="empty">まだ連携していません（SNS_SETUP.md の手順で登録すると、ここに出ます）</div></div>`;
+  const locs=D.gbp||[];if(!locs.length)return `<div class="card"><h2>Googleビジネスプロフィール</h2><div class="empty">まだ取り込んでいません。「今すぐ取得」を押すか、明日の10時以降に自動で取り込みます。</div></div>`;
+  if(S.loc>=locs.length)S.loc=0;
+  const L=locs[S.loc],days=L.days||{},cur=daysOf(R.s,R.e),prev=daysOf(R.ps,R.pe);
+  let h=`<div class="card"><h2>Googleビジネスプロフィール${D.collected&&D.collected.gbp?`<span class="sub">（${md(D.collected.gbp)} 取得）</span>`:''}</h2>`;
+  if(locs.length>1)h+=`<div class="filters noprint" id="locs" style="margin:0 0 10px">${locs.map((l,i)=>`<button class="chip${i===S.loc?' on':''}" data-i="${i}">${esc(l.title)}</button>`).join('')}</div>`;
+  h+=`<h3>${esc(L.title)}${L.area?` <span class="sub">${esc(L.area)}</span>`:''}</h3><div class="tiles">`;
+  const f=k=>r=>{r=G(r);return r[k]==null?null:+r[k]};
+  h+=tile('表示回数（マップ＋検索）',gSum(days,cur,gImp),gSum(days,prev,gImp));
+  h+=tile('うちマップ',gSum(days,cur,gMaps),gSum(days,prev,gMaps));
+  h+=tile('うち検索',gSum(days,cur,gSearch),gSum(days,prev,gSearch));
+  h+=tile('ルート検索',gSum(days,cur,f('dir')),gSum(days,prev,f('dir')));
+  h+=tile('電話',gSum(days,cur,f('calls')),gSum(days,prev,f('calls')));
+  h+=tile('ウェブサイトのクリック',gSum(days,cur,f('web')),gSum(days,prev,f('web')));
+  const mn=gSum(days,cur,f('menu'));if(mn)h+=tile('メニューのクリック',mn,gSum(days,prev,f('menu')));
+  const bk=gSum(days,cur,f('book'));if(bk)h+=tile('予約',bk,gSum(days,prev,f('book')));
+  h+=`</div><div class="grid2"><div><h3>表示回数（日別）</h3>${legend([{t:'マップ',c:'var(--s1)'},{t:'検索',c:'var(--s2)'}])}<div id="chG1"></div></div>
+  <div><h3>お客さんの行動（日別）</h3>${legend([{t:'ルート検索',c:'var(--s1)'},{t:'電話',c:'var(--s2)'},{t:'ウェブサイト',c:'var(--s3)'}])}<div id="chG2"></div></div></div>
+  <div class="hint">Google側の集計は2〜3日遅れます。直近の数日は少なめに出ることがあります（毎日取り直します）。</div>`;
+  // 検索キーワード（月単位）
+  const kw=L.keywords||{},months=Object.keys(kw).sort().reverse();
+  if(months.length){h+=`<h3 style="margin-top:14px">検索された言葉 <span class="sub">月単位（日別はGoogleが出していません）</span></h3><div class="grid2">`;
+    months.slice(0,2).forEach(m=>{const it=(kw[m]&&kw[m].items)||[];
+      h+=`<div><div class="hint" style="margin:0 0 4px;font-weight:700">${+m.slice(5)}月${m===TODAY.slice(0,7)?'（途中）':''}</div>${it.length?`<table><tr><th class="l">言葉</th><th>回数</th></tr>${it.slice(0,10).map(x=>`<tr><td class="l">${esc(x.k)}</td><td>${x.v!=null?fmt(x.v):fmt(x.lt)+'未満'}</td></tr>`).join('')}</table>`:`<div class="empty">${kw[m]&&kw[m].error?esc(kw[m].error):'まだありません'}</div>`}</div>`});
+    h+=`</div>`}
+  h+=dayTable(L.title+'の日別の表',cur,[['表示回数',d=>gImp(days[d])],['マップ',d=>gMaps(days[d])],['検索',d=>gSearch(days[d])],['ルート検索',d=>f('dir')(days[d])],['電話',d=>f('calls')(days[d])],['ウェブ',d=>f('web')(days[d])],['メニュー',d=>f('menu')(days[d])]]);
+  return h+'</div>';
+}
+function renderMissing(D){const l=D.missing||[];if(!l.length)return '';
+  return `<div class="card"><h2>取れなかった項目・注意</h2><ul class="miss">${l.map(x=>`<li><span class="src">${esc(x.src)}</span>：${esc(x.item)} — <span class="hint" style="font-size:13px">${esc(x.why)}</span></li>`).join('')}</ul></div>`}
+function drawCharts(R,D){
+  const cur=daysOf(R.s,R.e);
+  if(D.enabled.ig&&$('chIG')){const days=D.ig.days||{},byDay={};postsBy(D.ig.posts||[],R.s,R.e).forEach(p=>(byDay[p.date]=byDay[p.date]||[]).push(p));
+    lineChart($('chIG'),{dates:cur,series:[{name:IGM[S.igm],color:'var(--accent)',vals:cur.map(d=>{const v=(days[d]||{})[S.igm];return v==null?null:+v})}],posts:byDay,h:230})}
+  const L=(D.gbp||[])[S.loc];
+  if(L&&$('chG1')){const days=L.days||{},late=d=>diffDays(d,TODAY)<=3?'集計待ちの可能性あり':'';
+    lineChart($('chG1'),{dates:cur,series:[{name:'マップ',color:'var(--s1)',vals:cur.map(d=>gMaps(days[d]))},{name:'検索',color:'var(--s2)',vals:cur.map(d=>gSearch(days[d]))}],note:late});
+    const f=k=>d=>{const r=days[d];return r&&r[k]!=null?+r[k]:null};
+    lineChart($('chG2'),{dates:cur,series:[{name:'ルート検索',color:'var(--s1)',vals:cur.map(f('dir'))},{name:'電話',color:'var(--s2)',vals:cur.map(f('calls'))},{name:'ウェブサイト',color:'var(--s3)',vals:cur.map(f('web'))}],note:late})}
+}
+function wire(){
+  document.querySelectorAll('#igm .chip').forEach(b=>b.onclick=()=>{S.igm=b.dataset.m;render()});
+  document.querySelectorAll('#locs .chip').forEach(b=>b.onclick=()=>{S.loc=+b.dataset.i;render()});
+}
+
+/* ---------- 文章でコピー（LINEなどに貼る用） ---------- */
+function reportText(){
+  const R=range(),D=S.data;if(!D)return '';
+  const cur=daysOf(R.s,R.e),prev=daysOf(R.ps,R.pe);const L=[];
+  const cmp=(v,p)=>v==null?'—':fmt(v)+(p?`（前の期間比 ${pct(v,p)>=0?'+':''}${fmt1(pct(v,p))}%）`:'');
+  L.push(`【SNSレポート】${md(R.s)}〜${md(R.e)}（${R.n}日間）`);
+  if(D.enabled.ig){const days=D.ig.days||{},P=postsBy(D.ig.posts||[],R.s,R.e);
+    L.push('','■ Instagram');
+    L.push('閲覧数 '+cmp(igSum(days,cur,'views'),igSum(days,prev,'views')));
+    L.push('リーチ '+cmp(igSum(days,cur,'reach'),igSum(days,prev,'reach')));
+    L.push('反応 '+cmp(igSum(days,cur,'total_interactions'),igSum(days,prev,'total_interactions')));
+    L.push(`投稿 ${P.filter(p=>p.kind!=='STORY').length}件（うちリール ${P.filter(p=>p.kind==='REELS').length}件）`);
+    const top=P.filter(p=>p.kind!=='STORY').sort((a,b)=>(+(b.m||{}).views||0)-(+(a.m||{}).views||0)).slice(0,3);
+    if(top.length){L.push('よく見られた投稿：');top.forEach(p=>L.push(`・${md(p.date)} ${(KIND[p.kind]||KIND.FEED).jp} 閲覧${fmt((p.m||{}).views)}「${(p.caption||'').slice(0,24)}」`))}}
+  (D.gbp||[]).forEach(loc=>{const days=loc.days||{},f=k=>r=>{r=G(r);return r[k]==null?null:+r[k]};
+    L.push('',`■ Googleビジネスプロフィール（${loc.title}）`);
+    L.push('表示回数 '+cmp(gSum(days,cur,gImp),gSum(days,prev,gImp))+`　マップ ${fmt(gSum(days,cur,gMaps))}・検索 ${fmt(gSum(days,cur,gSearch))}`);
+    L.push('ルート検索 '+cmp(gSum(days,cur,f('dir')),gSum(days,prev,f('dir'))));
+    L.push('電話 '+cmp(gSum(days,cur,f('calls')),gSum(days,prev,f('calls'))));
+    L.push('ウェブサイト '+cmp(gSum(days,cur,f('web')),gSum(days,prev,f('web'))))});
+  const miss=(D.missing||[]).filter(x=>!/直近2〜3日/.test(x.item));
+  if(miss.length){L.push('','※取れなかった項目');miss.forEach(x=>L.push(`・${x.src}：${x.item}（${x.why}）`))}
+  return L.join('\n');
+}
+
+/* ---------- サンプル（?demo=1。架空の数字） ---------- */
+function demoData(body){
+  if(demoData.c)return demoData.c;
+  let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  const start=addDays(TODAY,-200),days={},posts=[],snaps={};
+  const capts=['土用の丑の日の予約はじめました','ふっくら焼き上げる職人の手元','本日のランチ限定うな重','新メニュー：ひつまぶし御膳','炭火の香りをどうぞ','店内の様子','週末は混み合います','白焼きのおすすめの食べ方'];
+  for(let d=start;d<TODAY;d=addDays(d,1)){const dow=new Date(d+'T00:00').getDay(),base=420+(dow===5||dow===6?160:0)+rnd()*120;days[d]={views:Math.round(base),reach:Math.round(base*.62),total_interactions:Math.round(base*.05+rnd()*8),likes:Math.round(base*.04),comments:Math.round(rnd()*4),saves:Math.round(rnd()*6),shares:Math.round(rnd()*3),follower_change:Math.round(rnd()*6-1)}}
+  let id=0;for(let d=start;d<TODAY;d=addDays(d,1)){if(rnd()<.38){const r=rnd(),kind=r<.4?'REELS':r<.7?'FEED':r<.85?'CAROUSEL':'STORY',v=Math.round((kind==='REELS'?2200:kind==='STORY'?180:700)*(.5+rnd()));
+      const p={id:'p'+(++id),date:d,time:pad(11+Math.floor(rnd()*9))+':'+pad(Math.floor(rnd()*60)),kind,caption:capts[id%capts.length],url:'',thumb:'',m:{views:v,reach:Math.round(v*.7),likes:Math.round(v*.05),comments:Math.round(v*.004),saved:Math.round(v*.012),shares:Math.round(v*.006),total_interactions:Math.round(v*.072)}};posts.push(p);
+      for(let k=0;k<4;k++){const dd=addDays(d,k);if(dd>=TODAY)break;days[dd].views+=Math.round(v*[.55,.25,.1,.05][k]);days[dd].reach+=Math.round(v*[.4,.18,.07,.03][k]);days[dd].total_interactions+=Math.round(v*[.04,.02,.008,.003][k])}
+      if(diffDays(d,TODAY)<=30&&kind!=='STORY'){let acc=0;for(let k=0;k<=diffDays(d,TODAY)-1&&k<30;k++){acc+=v*[.55,.25,.1,.05,.02][k]||v*.004;const dd=addDays(d,k);(snaps[dd]=snaps[dd]||{})[p.id]=[Math.round(acc),Math.round(acc*.7),Math.round(acc*.07)]}}}}
+  posts.reverse();
+  const mkG=(mul)=>{const g={};for(let d=addDays(TODAY,-200);d<addDays(TODAY,-2);d=addDays(d,1)){const dow=new Date(d+'T00:00').getDay(),w=dow===0||dow===6?1.5:1;g[d]={maps_m:Math.round((90+rnd()*40)*w*mul),maps_d:Math.round((12+rnd()*8)*w*mul),search_m:Math.round((60+rnd()*30)*w*mul),search_d:Math.round((15+rnd()*10)*w*mul),dir:Math.round((8+rnd()*8)*w*mul),calls:Math.round((1+rnd()*3)*mul),web:Math.round((3+rnd()*5)*mul),menu:Math.round((2+rnd()*4)*mul)}}return g};
+  const kwm=TODAY.slice(0,7),kwp=addDays(TODAY.slice(0,8)+'01',-1).slice(0,7);
+  const kws={[kwp]:{items:[{k:'うなぎ',v:412},{k:'鰻 ランチ',v:188},{k:'うな重',v:96},{k:'ひつまぶし',v:54},{k:'鰻 テイクアウト',lt:15}]},[kwm]:{items:[{k:'うなぎ',v:96},{k:'鰻 ランチ',v:40},{k:'うな重',lt:15}]}};
+  return demoData.c={ok:true,enabled:{ig:true,gbp:true},ig:{days,posts,snaps,account:{username:'sample_shop',followers:1834}},
+    gbp:[{name:'locations/1',title:'サンプル店A',area:'',days:mkG(1),keywords:kws},{name:'locations/2',title:'サンプル店B',area:'',days:mkG(.6),keywords:{}}],
+    collected:{ig:TODAY,gbp:TODAY},
+    missing:[{src:'Instagram',item:'投稿ごとの閲覧数・反応の日別推移',why:'APIは投稿ごとに「今までの合計」しか返さないため、過去の日別は取れません。集め始めた日から毎日控えて、伸びを出します。'},
+      {src:'Instagram',item:'フォロワー数の日別（30日より前）',why:'APIは直近30日ぶんしか返しません。以後は毎日控えます。'},
+      {src:'GBP',item:'検索キーワードの日別',why:'APIは月単位でしか返しません（月ごとの上位キーワードは出します）。'},
+      {src:'GBP',item:'直近2〜3日の数字',why:'Google側の集計が数日遅れるため、最後の数日は0や少なめに出ることがあります（毎日取り直します）。'}]};
+}
+
+/* ---------- 操作 ---------- */
+document.querySelectorAll('#filters .chip').forEach(b=>b.onclick=()=>{S.p=b.dataset.p;ls.set('sns_p',S.p);
+  if(S.p==='c'&&!(S.cs&&S.ce)){const R=range();S.cs=addDays(TODAY,-28);S.ce=addDays(TODAY,-1);$('cS').value=S.cs;$('cE').value=S.ce}
+  load()});
+$('cS').value=S.cs;$('cE').value=S.ce;
+['cS','cE'].forEach(id=>$(id).addEventListener('change',()=>{S.cs=$('cS').value;S.ce=$('cE').value;ls.set('sns_cs',S.cs);ls.set('sns_ce',S.ce);if(S.cs&&S.ce&&S.cs<=S.ce)load()}));
+$('bFetch').onclick=async()=>{const b=$('bFetch');b.disabled=true;b.textContent='取得中…';try{await load('collect')}finally{b.disabled=false;b.textContent='今すぐ取得'}};
+$('bPrint').onclick=()=>window.print();
+$('bCopy').onclick=async()=>{const t=reportText();if(!t)return;try{await navigator.clipboard.writeText(t);toast('コピーしました。LINEなどに貼り付けられます')}catch(e){prompt('コピーしてください',t)}};
+$('keyOk').onclick=()=>{const v=$('keyIn').value.trim();if(v.length<8){toast('8文字以上で入れてください');return}ls.set('teiki_sync_key',v);load()};
+let rz;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(S.data)drawCharts(range(),S.data)},150)});
+window.addEventListener('beforeprint',()=>{if(S.data)drawCharts(range(),S.data)});
+load();
+</script>
+</body></html>
