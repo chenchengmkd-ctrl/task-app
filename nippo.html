@@ -60,6 +60,9 @@
   .undo-row{display:flex;gap:8px;margin:-2px 0 6px}
   .undo-row .small-btn:disabled{opacity:.35}
   .quick{padding:16px 16px 18px}
+  #srcLabel{scroll-margin-top:90px}
+  .req{margin-left:6px;padding:1px 7px;border-radius:999px;background:#ef4444;color:#fff;font-size:10.5px;letter-spacing:0}
+  .src-btns.flash{animation:srcFlash .9s 2}@keyframes srcFlash{50%{box-shadow:0 0 0 4px rgba(239,68,68,.45);border-radius:14px}}
   .q-label{font-weight:700;font-size:12px;color:#c2410c;margin:14px 0 6px;display:flex;align-items:center;letter-spacing:.04em}
   .q-label .link{margin-left:auto}
   .orders{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
@@ -190,7 +193,7 @@
     <div class="q-label">食べたもの<button class="link" id="ordClear">クリア</button></div>
     <div class="o-row" id="ordRow"></div>
     <div class="hint" id="ordOther"></div>
-    <div class="q-label">来店経緯</div>
+    <div class="q-label" id="srcLabel">来店経緯<span class="req">必須</span></div>
     <div class="src-btns" id="srcBtns"></div>
     <div class="hint" id="srcNote"></div>
     <div class="q-label">性別・年代（任意・人数分まで選べます）</div>
@@ -700,13 +703,15 @@ function renderSrc(){
     :keys.length>1?`内訳：${keys.map(k=>k+qSrcs[k]+'名').join('・')}（同じボタンを押すと、その人数が1人増えます）`:'';
   const ok=keys.length>0&&sum===qN;
   const bc=$('btnCommit');bc.classList.toggle('off',!ok);
-  bc.textContent=!keys.length?'来店経緯を選んでください':!ok?(sum<qN?`あと${qN-sum}人分選んでください`:'人数と内訳が合いません')
+  bc.textContent=!keys.length?'来店経緯（必須）を選ぶと記録できます':!ok?(sum<qN?`あと${qN-sum}人分選んでください`:'人数と内訳が合いません')
     :`この会計を記録する（${qN}名・${keys.length>1?keys.map(k=>k+qSrcs[k]).join('・'):keys[0]}）`;
 }
 $('btnCommit').onclick=()=>{
   const keys=Object.keys(qSrcs);
-  if(!keys.length){toast('来店経緯を選んでください');return}
-  if(srcSum(qSrcs)!==qN){toast(srcSum(qSrcs)<qN?`あと${qN-srcSum(qSrcs)}人分、来店経緯を選んでください`:'人数と内訳が合いません');return}
+  // 来店経緯が足りないときは、来店経緯のボタンの所まで戻して光らせる（初めての人にも、どこを押せばよいか分かるように）
+  const need=()=>{$('srcLabel').scrollIntoView({behavior:'smooth',block:'start'});const g=$('srcBtns');g.classList.remove('flash');void g.offsetWidth;g.classList.add('flash')};
+  if(!keys.length){toast('来店経緯を選んでください（必須）');need();return}
+  if(srcSum(qSrcs)!==qN){need();toast(srcSum(qSrcs)<qN?`あと${qN-srcSum(qSrcs)}人分、来店経緯を選んでください`:'人数と内訳が合いません');return}
   doRecord(Object.assign({},qSrcs),qReg);scrollTo({top:0,behavior:'smooth'});
 };
 function renderOrdRow(){
