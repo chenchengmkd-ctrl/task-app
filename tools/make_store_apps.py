@@ -31,6 +31,8 @@ class Doc:
 
 def common(d, ls_prefix, sync_store, title, reg_name, bot_url=None):
     """どの店にも共通の変更。"""
+    # スタッフに見せるボットの名前。今の店(鰻)はLINEの表示名の「白洲」(2026-12-07)、ほかの店は今までどおり「勤怠Bot」
+    d.s = d.s.replace('白洲', '勤怠Bot')
     d.s = d.s.replace("'nippo_", f"'{ls_prefix}_")  # 同じサイト上の今の店のアプリと、端末内の保存場所を分ける
     # 在庫の「今の在庫表の品目を入れる」は今の店(鰻)の品目なので、ほかの店では出さない
     d.s = re.sub(r'^const STOCK_PRESET=\[.*\];$', 'const STOCK_PRESET=[];', d.s, count=1, flags=re.M)
