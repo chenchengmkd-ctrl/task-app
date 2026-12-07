@@ -1738,6 +1738,7 @@ onRemote=(dates,sharedChanged)=>{
   if(page==='start')renderStart();
   if(page==='set')renderSettings();
 };
+// 文字の欄に🎤（音声入力）を付ける
 ['whoText','reactText','flow','handover','inbound'].forEach(id=>addMic($(id)));
 load(allReports()[todayStr()]||blank());
 go(R.started?'form':'start');

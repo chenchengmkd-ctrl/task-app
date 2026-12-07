@@ -75,6 +75,10 @@
   .o-row button{height:50px;border-radius:12px;border:1px solid var(--line);background:#fff;font-size:14px;font-weight:600;line-height:1.2}
   .o-row button.on{background:var(--g);color:#fff;border-color:transparent}
   .free{margin-top:8px}
+  .mic-wrap{position:relative}.mic-wrap>textarea,.mic-wrap>input{padding-right:52px}
+  .mic-btn{position:absolute;right:6px;bottom:6px;width:40px;height:40px;border-radius:50%;border:1.5px solid var(--line);background:#fff;font-size:19px;line-height:1}
+  .mic-btn.on{background:#fee2e2;border-color:#ef4444;animation:micp 1s infinite}@keyframes micp{50%{transform:scale(1.08)}}
+  .mic-live{display:none;margin-top:4px;padding:6px 8px;border-radius:8px;background:#fef2f2;font-size:13px;color:#7f1d1d;line-height:1.5}
   textarea.free{min-height:64px}
   .scroll-row{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
   .scroll-row::-webkit-scrollbar{display:none}
@@ -1312,6 +1316,36 @@ async function fetchSquare(manual){
   renderSqBox();renderSales();
 }
 
+/* ---------- 音声入力（🎤ボタン） ----------
+   文字の欄の右下に🎤を付ける。押すと聞き取りを始め、話している間は欄の下に聞き取った文字を出す。
+   もう一度押すと止まり、聞き取った文字を欄の最後に入れる（黙っていて自動で止まったときも入れる）。
+   iPadのSafariは「確定した結果」を返さず途中の結果だけのことがあるので、途中の結果も使う。
+   使えない端末では、キーボードのマイクを使うよう案内する */
+const SpeechRec=window.SpeechRecognition||window.webkitSpeechRecognition;
+let micBusy=null;
+function addMic(el){
+  if(!el||el.dataset.mic)return;el.dataset.mic='1';
+  const wrap=document.createElement('div');wrap.className='mic-wrap';el.parentNode.insertBefore(wrap,el);wrap.appendChild(el);
+  const b=document.createElement('button');b.type='button';b.className='mic-btn';b.textContent='🎤';b.setAttribute('aria-label','音声で入力');wrap.appendChild(b);
+  const live=document.createElement('div');live.className='mic-live';wrap.after(live);
+  const put=t=>{t=(t||'').trim();if(!t)return;const v=el.value.replace(/\s+$/,'');
+    el.value=v?(/[。！？」]$/.test(v)?v+t:v+(el.tagName==='TEXTAREA'?'。':'・')+t):t;el.dispatchEvent(new Event('input'))};
+  b.onclick=()=>{
+    if(!SpeechRec){toast('この端末では、キーボードのマイク🎤から話して入力してください');el.focus();return}
+    if(micBusy){micBusy.stop();return} // もう一度押したら止めて、聞き取った分を入れる
+    const r=new SpeechRec();r.lang='ja-JP';r.interimResults=true;r.continuous=true;
+    let fin='',tmp='',done=false;micBusy=r;b.classList.add('on');live.textContent='聞き取り中…（終わったら🎤をもう一度押す）';live.style.display='block';
+    r.onresult=e=>{fin='';tmp='';for(let i=0;i<e.results.length;i++){const x=e.results[i];if(x.isFinal)fin+=x[0].transcript;else tmp+=x[0].transcript}
+      live.textContent=(fin+tmp)||'聞き取り中…'};
+    const finish=()=>{if(done)return;done=true;put(fin+tmp);micBusy=null;b.classList.remove('on');live.style.display='none';live.textContent=''};
+    r.onerror=e=>{const m={'not-allowed':'マイクの使用を許可してください（設定→Safari→マイク）','service-not-allowed':'音声入力がオフです（設定→一般→キーボード→音声入力）',
+      'no-speech':'声が聞き取れませんでした。もう一度🎤を押して、すぐに話してください','audio-capture':'マイクが使えません','network':'通信できず、聞き取れませんでした'}[e.error];
+      if(e.error!=='aborted')toast(m||('音声入力のエラー：'+e.error))};
+    r.onend=finish;
+    try{r.start()}catch(e){finish();toast('音声入力を始められませんでした')}
+  };
+}
+
 /* ---------- 画面描画 ---------- */
 const NAMES_DEFAULT=['江夏','工藤','上原','都丸'];
 // 以前に保存した一覧に「向井」が残っていたら「上原」に入れ替える
@@ -1402,11 +1436,11 @@ function editor(c){
   const e=document.createElement('div');e.className='ed';
   const k=document.createElement('div');k.innerHTML='<label class="t">お客様の反応（マイク🎤で話して入力できます）</label>';
   const ki=document.createElement('textarea');ki.style.minHeight='80px';ki.value=c.comment||'';
-  ki.oninput=()=>{c.comment=ki.value;save()};k.appendChild(ki);
+  ki.oninput=()=>{c.comment=ki.value;save()};k.appendChild(ki);addMic(ki);
   k.appendChild(kwChips(KW_REACT,t=>addText(ki,t),'nippo_kw_react'));e.appendChild(k);
   const l=document.createElement('div');l.innerHTML='<label class="t">どんなお客さん（見出しに入ります・任意）</label>';
   const li=document.createElement('input');li.type='text';li.placeholder='例：名古屋からの出張の方々';li.value=c.label||'';
-  li.oninput=()=>{c.label=li.value;save()};l.appendChild(li);
+  li.oninput=()=>{c.label=li.value;save()};l.appendChild(li);addMic(li);
   // 見出しの言葉は「・」区切りで足す／もう一度押すと外す
   l.appendChild(kwChips(KW_WHO,t=>{const p=li.value.split('・').map(s=>s.trim()).filter(Boolean);
     const i=p.indexOf(t);if(i>=0)p.splice(i,1);else p.push(t);li.value=p.join('・');li.dispatchEvent(new Event('input'))},'nippo_kw_who'));
@@ -1658,6 +1692,8 @@ onRemote=(dates,sharedChanged)=>{
   if(page==='start')renderStart();
   if(page==='set')renderSettings();
 };
+// 文字の欄に🎤（音声入力）を付ける
+['whoText','reactText','handover','inbound'].forEach(id=>addMic($(id)));
 load(allReports()[todayStr()]||blank());
 go(R.started?'form':'start');
 syncNow();
