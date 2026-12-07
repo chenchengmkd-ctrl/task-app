@@ -288,8 +288,8 @@
     <h2><span id="stockDate"></span><span class="sub">数を入れると、この日の日報と一緒に保存・同期されます</span></h2>
     <div class="chips" id="stockTabs"></div>
     <div id="stockCount"></div>
-    <button class="reg new" id="stockSend" style="margin-top:16px">LINEで送る</button>
-    <div class="hint" id="stockSendHint">勤怠Botから、スタッフのLINEグループに文字で送ります（家から持ってくるもの・買い出し・発注・棚卸の結果。担当者をメンション）。ここで送った品目は、14時の自動のリストには重ねて出ません</div>
+    <button class="reg new" id="stockSend" style="margin-top:16px">在庫を確定</button>
+    <div class="hint" id="stockSendHint">「在庫を確定」を押すと勤怠Botが預かり、最後の人の「退勤」への返信でスタッフのLINEグループに投稿します（家から持ってくるもの・買い出し・発注・棚卸の結果。担当者をメンション。返信なのでLINEの送信数を使いません）。今日数える品目が全部入るまでは押せません</div>
   </div>
   </div>
   <!-- 家から持ってくるもの・発注が必要なもの：iPadの横向きなど広い画面では右に小さく、スマホでは数える欄の下（2026-12-04 オーナーの要望） -->
@@ -890,7 +890,7 @@ $('regSearch').oninput=renderRegs;
 $('regAdd').onclick=()=>{const box=$('regList');newRegForm(box,id=>{regOpen=id;renderRegs()})};
 
 /* ---------- 在庫・棚卸 ---------- */
-// 「LINEで送る」：勤怠Botが文字にして、スタッフのグループに送る（2026-12-02 から画像ではなく文字。合言葉は日報の「LINEで送る」と同じ）
+// 「在庫を確定」：勤怠Botが預かり、最後の人の「退勤」への返信でスタッフのグループに投稿する（2026-12-04 から。以前の名前は「LINEで送る」。合言葉は日報と同じ）
 const STOCK_BOT=false;
 const STOCK_API='https://line-kintai-vercel.vercel.app/api/stock_post';
 // 品目リスト（nippo_stock_items。端末間で共有）：
@@ -1061,6 +1061,7 @@ function renderStock(){
     :'<div class="hint">今、発注が必要なものはありません</div>';
   $('stockDate').textContent=md(R.date)+' の棚卸';
   $('stockSend').style.display=$('stockSendHint').style.display=STOCK_BOT&&items.length?'':'none';
+  {const n=stockLeft().length;$('stockSend').textContent=n?`在庫を確定（あと${n}品目）`:'在庫を確定';$('stockSend').style.opacity=n?'.55':''}
   const tabs=$('stockTabs');tabs.innerHTML='';
   [['due','今日数えるもの'],['all','全部']].forEach(([k,l])=>{const b=document.createElement('button');b.className='chip'+(stockTab===k?' on':'');b.textContent=l;
     b.onclick=()=>{stockTab=k;renderStock()};tabs.appendChild(b)});
@@ -1270,21 +1271,25 @@ function stockSnap(){
       mark:needBring(it)||(needOrder(it)&&fromHome(it))?'家から':needOrder(it)?'発注 '+orderQty(it)+ounitOf(it):''}});
   return {date:R.date,writer:R.who||'',bring,orders,rows};
 }
+// 今日数える品目で、まだ今日の数(お店)が入っていないもの
+const stockLeft=()=>stockItems().filter(it=>it.name&&stockDue(it)&&(R.inv||{})[it.id]==null);
 async function sendStock(){
   const key=ls.get('nippousen_sqkey','');
   if(!key){toast('設定で合言葉を入れると、LINEに送れます');return}
+  // 今日数える品目に、まだ数が入っていないものがあれば送らない（2026-12-04 オーナーの要望。家の数は問わない）
+  const left=stockLeft();
+  if(left.length){stockTab='due';renderStock();alert(`まだ数が入っていない品目があるため、送れません（${left.length}品目）\n\n${left.map(it=>'・'+it.name).join('\n')}\n\n「今日数えるもの」で数を入れてから、もう一度押してください。`);return}
   const snap=stockSnap();
   if(!snap.rows.length&&!snap.bring.length&&!snap.orders.length){toast('送るものがありません（今日の数を入れてください）');return}
-  if(!snap.rows.length&&!confirm('今日数えた品目がまだありません。発注・家から持ってくるものだけ送りますか？'))return;
-  if(!confirm(`勤怠Botから、スタッフのLINEグループに在庫を送ります。\n（今日数えた品目 ${snap.rows.length}・家から ${snap.bring.length}・発注 ${snap.orders.reduce((a,o)=>a+o.items.length,0)}）\nよろしいですか？`))return;
+  if(!confirm(`勤怠Botに在庫を預けます（最後の人の「退勤」への返信で、スタッフのLINEグループに投稿されます）。\n（今日数えた品目 ${snap.rows.length}・家から ${snap.bring.length}・発注 ${snap.orders.reduce((a,o)=>a+o.items.length,0)}）\nよろしいですか？`))return;
   const b=$('stockSend');b.disabled=true;b.textContent='送っています…';
   try{
     const res=await fetch(STOCK_API,{method:'POST',headers:{'Content-Type':'application/json','X-App-Token':key},body:JSON.stringify(snap)});
     const j=await res.json().catch(()=>({}));
     if(!res.ok||!j.ok)throw new Error(j.error||res.status);
-    toast(j.duplicate?'同じ内容はもう送ってあります':'LINEグループに送りました');
+    toast(j.duplicate?'同じ内容はもう送ってあります':j.stashed?(j.message||'勤怠Botが在庫を預かりました。最後の人の「退勤」で投稿します'):'LINEグループに送りました');
   }catch(e){toast('送れませんでした：'+(e.message||'通信エラー'))}
-  b.disabled=false;b.textContent='LINEで送る';
+  b.disabled=false;renderStock();
 }
 $('stockSend').onclick=sendStock;
 $('stockAdd').onclick=()=>{const it={id:Date.now(),name:'',cat:'備品',unit:'',freq:'daily',wds:[1,5],mday:25,mdays:[10,25],par:'',qty:'',ounit:'',vendor:'',place:'',memo:''};
@@ -1718,7 +1723,7 @@ function afterSent(){
   load(allReports()[nd]||blank(nd));go('start');
   toast(`送信しました。${+nd.slice(5,7)}/${+nd.slice(8,10)}の開始画面です`,()=>{SQ=null;load(allReports()[sentDate]);R.sent=false;save();go('form')});
 }
-// 「LINEで送る」：勤怠Botに直接渡して、勤怠Botからスタッフのグループに投稿する（iPadにLINEが無くても送れる）。
+// 「日報を確定」：勤怠Botに渡して預け、最後の人の「退勤」への返信でスタッフのグループに投稿する（iPadにLINEが無くても送れる。以前の名前は「LINEで送る」）。
 // 合言葉（勤怠Botの NIPPO_TOKEN と同じ）が未設定の端末や、Botで送れなかったときは、これまでどおり共有メニューで送る
 const SEND_API='https://line-kintai-vercel.vercel.app/api/nippo_post';
 async function shareSend(t){
@@ -1727,6 +1732,7 @@ async function shareSend(t){
     if(ok)afterSent();
   }else{afterSent();location.href='https://line.me/R/share?text='+encodeURIComponent(t)}
 }
+const BTN_SHARE='LINEで送る';
 let sending=false;
 $('btnShare').onclick=async()=>{
   if(sending||!check())return;const t=reportText();
@@ -1742,7 +1748,7 @@ $('btnShare').onclick=async()=>{
     if(!res.ok||!j.ok)err=j.error||('エラー '+res.status);
     else if(j.stashed)stashMsg=j.message||'勤怠Botが日報を預かりました。グループで「日報」と送ると投稿されます'; // LINEの送信数の上限対策：Botが預かり、グループの「日報」への返信で投稿する
   }catch(e){err='通信エラー（電波を確認してください）'}
-  sending=false;btn.textContent='LINEで送る';btn.disabled=false;
+  sending=false;btn.textContent=BTN_SHARE;btn.disabled=false;
   if(!err){if(stashMsg)alert(stashMsg);afterSent();return}
   if(confirm('勤怠Botで送れませんでした：'+err+'\n\n共有メニュー（メール・コピーなど）で送りますか？'))shareSend(t);
 };
