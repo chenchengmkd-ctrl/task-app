@@ -278,10 +278,25 @@ def _sexes_from_detail(html):
     return (int(m.group(1)), int(m.group(2))) if m else None
 
 
+def _countries_from_detail(html):
+    """詳細ページの「種別・分類」の表の「国別集計」の行から国（「韓国人」→「韓国」）。日本は外す。"""
+    out = []
+    for t in re.findall(r'<table.*?</table>', html, re.S):
+        if '国別集計' not in t:
+            continue
+        for r in re.findall(r'<tr[^>]*>(.*?)</tr>', t, re.S):
+            c = [_text(x) for x in re.findall(r'<td[^>]*>(.*?)</td>', r, re.S)]
+            if len(c) >= 2 and '国別' in c[0] and c[1]:
+                name = re.sub(r'人$', '', c[1].strip())
+                if name and name != '日本' and name not in out:
+                    out.append(name)
+    return out
+
+
 def _fill_items(date_iso, list_html, orders, limit=30):
     """会計ごとの注文の中身を詳細ページから取る。会計済みの伝票は変わらないので、一度取ったら保存して使い回す。"""
     from .supabase_client import get_state, set_state
-    key = f'usen:items2:{date_iso}'  # 2: 注文の中身に加えて、男女の人数も保存する {id: {'items': [...], 'male': n, 'female': n}}
+    key = f'usen:items3:{date_iso}'  # 3: 注文の中身に加えて、男女の人数・国も保存する {id: {'items': [...], 'male': n, 'female': n, 'countries': [...]}}
     cache = get_state(key) or {}
     missing = [o for o in orders if o['id'] not in cache and o.get('args')][:limit]  # 1回で開くのは最大30件（時間がかかりすぎないように。残りは次に押したときに取る）
     if missing:
@@ -296,7 +311,8 @@ def _fill_items(date_iso, list_html, orders, limit=30):
                 page = _search(date_iso, date_iso)
                 continue
             sx = _sexes_from_detail(d)
-            cache[o['id']] = {'items': items, 'male': sx[0] if sx else None, 'female': sx[1] if sx else None}
+            cache[o['id']] = {'items': items, 'male': sx[0] if sx else None, 'female': sx[1] if sx else None,
+                              'countries': _countries_from_detail(d)}
             if 'name="voucher_number"' in d and 'csrf_token_name' in d:
                 page = d  # 次の詳細は、今開いたページのフォームから開く（合言葉が新しくなっている場合に備えて）
         set_state(key, cache)
@@ -305,6 +321,8 @@ def _fill_items(date_iso, list_html, orders, limit=30):
         o['items'] = c.get('items', [])
         if c.get('male') is not None:
             o['male'], o['female'] = c['male'], c['female']
+        if c.get('countries'):
+            o['countries'] = c['countries']
 
 
 def day_sales(date_iso):

@@ -739,6 +739,9 @@ function applySq(){
   const g=qSqs.reduce((s,id)=>{const o=SQ&&SQ.orders.find(x=>x.id===id);return s+(o&&+o.guests||0)},0);if(g&&g!==qN){qN=g;fitMap(qSrcs,qN);setTimeout(renderQuick,0)} // USENレジの人数を入れる（一覧を描いている途中なので、描き直しは後で）
   const sx=qSqs.reduce((a,id)=>{const o=SQ&&SQ.orders.find(x=>x.id===id);if(o){a.m+=+o.male||0;a.f+=+o.female||0}return a},{m:0,f:0});
   if(sx.m||sx.f){qSex.length=0;if(sx.m)qSex.push('男性');if(sx.f)qSex.push('女性');setTimeout(renderQuick,0)} // USENレジの男女を性別に入れる
+  const cty=qSqs.map(id=>SQ&&SQ.orders.find(x=>x.id===id)).filter(Boolean).flatMap(o=>o.countries||[])[0];
+  if(cty){if(!qWho.some(w=>INBOUND_WORDS.includes(w)))qWho.push('インバウンド');qCountry=cty;
+    if(!countries().includes(cty))ls.set('nippousen_countries',ls.get('nippousen_countries',[]).concat(cty));setTimeout(renderQuick,0)} // USENレジの国別集計を、インバウンドと国に入れる
   if(qSqs.length){qTake=take;const tb=document.querySelector('#nRow .tk');if(tb)tb.classList.toggle('on',qTake)} // Squareでテイクアウトの会計なら、テイクアウトを自動でオン
   renderOrdRow();
 }
@@ -777,7 +780,7 @@ function renderSqBox(){
   const wrap=document.createElement('div');wrap.className='orders';
   list.forEach(o=>{const m=mapItems(o.items);const b=document.createElement('button');b.className='ord'+(qSqs.includes(o.id)?' on':'');
     const txt=[MENU.filter(k=>m.ord[k]).map(k=>k+'×'+m.ord[k]).join(' '),m.other].filter(Boolean).join('・')||'（明細なし）';
-    b.innerHTML=`<b>${esc(o.time)}</b>${o.table?' '+esc(o.table):''}${o.male||o.female?' '+(o.male?'男'+o.male:'')+(o.female?'女'+o.female:''):''} ${yen(o.total)}${o.takeout?' <b class="to">TO</b>':''}<br>${esc(txt)}`;
+    b.innerHTML=`<b>${esc(o.time)}</b>${o.table?' '+esc(o.table):''}${o.male||o.female?' '+(o.male?'男'+o.male:'')+(o.female?'女'+o.female:''):''}${(o.countries||[]).length?' '+esc(o.countries.join('・')):''} ${yen(o.total)}${o.takeout?' <b class="to">TO</b>':''}<br>${esc(txt)}`;
     b.onclick=()=>toggleSq(o.id);wrap.appendChild(b)});
   const nb=document.createElement('button');nb.className='ord none'+(qNone?' on':'');nb.innerHTML='<b>会計なし</b><br>USENレジと結びつけない';
   nb.onclick=()=>{qAuto=false;qNone=!qNone;if(qNone){qSqs=[];qOrd={};qOther='';renderOrdRow()}renderSqBox()};wrap.appendChild(nb);

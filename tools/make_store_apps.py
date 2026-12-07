@@ -451,13 +451,16 @@ const KW_REACT=[
     d.rep('placeholder="今回のお客さんを書く（例：名古屋からの出張の方々）"', 'placeholder="今回のお客さんを書く（例：近くの会社にお勤めの方々）"')
     d.rep("placeholder='例：名古屋からの出張の方々'", "placeholder='例：近くの会社にお勤めの方々'")
     d.rep("（鰻と米は今までどおり在庫日報へ）", "")
-    # USENレジの伝票の男女の人数（詳細ページの「男性 1/女性 2」）。会計を選んだら性別のボタンに入れ、会計の一覧にも出す
+    # USENレジの伝票の男女の人数（詳細ページの「男性 1/女性 2」）と国（国別集計）。会計を選んだら性別・インバウンドの国に入れ、会計の一覧にも出す
     d.rep("  if(qSqs.length){qTake=take;const tb=document.querySelector('#nRow .tk');",
           "  const sx=qSqs.reduce((a,id)=>{const o=SQ&&SQ.orders.find(x=>x.id===id);if(o){a.m+=+o.male||0;a.f+=+o.female||0}return a},{m:0,f:0});\n"
           "  if(sx.m||sx.f){qSex.length=0;if(sx.m)qSex.push('男性');if(sx.f)qSex.push('女性');setTimeout(renderQuick,0)} // USENレジの男女を性別に入れる\n"
+          "  const cty=qSqs.map(id=>SQ&&SQ.orders.find(x=>x.id===id)).filter(Boolean).flatMap(o=>o.countries||[])[0];\n"
+          "  if(cty){if(!qWho.some(w=>INBOUND_WORDS.includes(w)))qWho.push('インバウンド');qCountry=cty;\n"
+          "    if(!countries().includes(cty))ls.set('nippousen_countries',ls.get('nippousen_countries',[]).concat(cty));setTimeout(renderQuick,0)} // USENレジの国別集計を、インバウンドと国に入れる\n"
           "  if(qSqs.length){qTake=take;const tb=document.querySelector('#nRow .tk');")
     d.rep("b.innerHTML=`<b>${esc(o.time)}</b>${o.table?' '+esc(o.table):''} ${yen(o.total)}",
-          "b.innerHTML=`<b>${esc(o.time)}</b>${o.table?' '+esc(o.table):''}${o.male||o.female?' '+(o.male?'男'+o.male:'')+(o.female?'女'+o.female:''):''} ${yen(o.total)}")
+          "b.innerHTML=`<b>${esc(o.time)}</b>${o.table?' '+esc(o.table):''}${o.male||o.female?' '+(o.male?'男'+o.male:'')+(o.female?'女'+o.female:''):''}${(o.countries||[]).length?' '+esc(o.countries.join('・')):''} ${yen(o.total)}")
     d.rep("/* ---------- 画面描画 ---------- */", USEN_CSV_JS + "\n/* ---------- 画面描画 ---------- */")
     return d.s
 
