@@ -132,6 +132,8 @@
   .reg b{font-size:16px}
   .reg small{display:block;color:var(--muted);font-size:12px;line-height:1.5}
   .reg.new{background:var(--g);border-color:transparent;color:#fff;font-weight:700;text-align:center}
+  .tabl{font-size:12px;font-weight:700;color:var(--muted);align-self:center;min-width:44px}
+  .reg.addb{background:#fff;border:1.5px solid #ff9a6a;color:#c2410c;font-weight:700;text-align:center}
   .reg.skip{background:var(--soft);border-color:var(--soft);text-align:center;color:var(--muted)}
   .reg-tag{display:inline-block;background:var(--g-green);color:#fff;border-radius:999px;padding:0 8px;font-size:12px;margin-left:4px}
   .visit{font-size:13px;padding:6px 0;border-top:1px solid var(--line)}
@@ -185,8 +187,8 @@
   <div class="now" id="nowStats"></div>
 
   <div class="card quick">
-    <h2>会計を記録<span class="sub">1組分を選んで、一番下の「記録する」を押すと完了です</span>
-      <span class="r"><button class="link" id="panelReset">選び直す</button><button class="link" id="btnSq">Square更新</button></span></h2>
+    <h2>会計を記録<span class="sub">1組分を選んで、一番下のボタンで記録します（来店経緯は必須）</span>
+      <span class="r"><button class="link" id="panelReset">選んだ内容をクリア</button><button class="link" id="btnSq">Square更新</button></span></h2>
     <div id="sqBox"></div>
     <div class="q-label">人数</div>
     <div class="n-row" id="nRow"></div>
@@ -223,10 +225,10 @@
 <!-- ===== 最後の入力（申し送り・インバウンド・実績）===== -->
 <div class="page" id="p-end">
   <button class="sumline" id="btnBackForm">‹ 会計の記録に戻る</button>
-  <div class="card"><h2>申し送り事項</h2><textarea id="handover" placeholder="キーボードのマイク🎤で話して入力もできます"></textarea><div id="handKw"></div></div>
+  <div class="card"><h2>申し送り事項<span class="sub">任意</span></h2><textarea id="handover" placeholder="キーボードのマイク🎤で話して入力もできます"></textarea><div id="handKw"></div></div>
 
   <div class="card">
-    <h2>インバウンド</h2>
+    <h2>インバウンド<span class="sub">任意</span></h2>
     <textarea id="inbound" style="min-height:60px"></textarea>
     <div class="row" style="margin-top:10px">
       <div><label class="t">話せた方</label><div class="step" data-num="talked"></div></div>
@@ -255,9 +257,9 @@
     <div class="hint" style="margin:-6px 0 14px">最初に1回だけ入れます。入れたあとは、この画面は出ません。</div>
     <label class="t">日付</label><div class="datebox"><input type="date" id="date"></div>
     <input type="hidden" id="who">
-    <div class="q-label" style="margin-top:18px">記入者（複数選べます）<button class="link" id="nameDel">名前を整理</button></div>
+    <div class="q-label" style="margin-top:18px">記入者<span class="req">必須</span>（複数選べます）<button class="link" id="nameDel">名前を整理</button></div>
     <div class="chips" id="nameChips"></div>
-    <div class="q-label" style="margin-top:18px">天気</div>
+    <div class="q-label" style="margin-top:18px">天気<span class="req">必須</span></div>
     <div class="chips" id="weather"></div>
     <button class="commit off" id="btnBegin" style="margin-top:22px">記入者と天気を選んでください</button>
   </div>
@@ -277,7 +279,7 @@
   <div class="card">
     <h2>常連のお客さん<span class="sub">来店のたびに「リピーター」から選ぶと、回数・注文が自動でたまります</span></h2>
     <input type="text" id="regSearch" placeholder="あだ名・特徴で探す">
-    <button class="reg new" id="regAdd">＋ 新しく登録</button>
+    <button class="reg addb" id="regAdd">＋ 新しく登録</button>
     <div id="regList"></div>
   </div>
 </div>
@@ -328,7 +330,7 @@
   </div>
   <div class="card">
     <h2>在庫：発注先<span class="sub">発注のしかた・届くまでの日数（リードタイム）・連絡先（スマホとiPadで共有）</span></h2>
-    <button class="reg new" id="vendorAdd">＋ 発注先を追加</button>
+    <button class="reg addb" id="vendorAdd">＋ 発注先を追加</button>
     <div id="vendorList"></div>
   </div>
   <div class="card">
@@ -337,7 +339,7 @@
   </div>
   <div class="card">
     <h2>在庫：品目リスト<span class="sub">数えたい食材・調味料・備品を登録します（スマホとiPadで共有）</span></h2>
-    <button class="reg new" id="stockAdd">＋ 品目を追加</button>
+    <button class="reg addb" id="stockAdd">＋ 品目を追加</button>
     <div id="stockItems"></div>
   </div>
 </div>
@@ -852,7 +854,7 @@ function openRegPicker(onPick){
     body.innerHTML='';
     const sk=document.createElement('button');sk.className='reg skip';sk.textContent='登録しない（リピーターとだけ記録）';
     sk.onclick=()=>{close();onPick(null)};body.appendChild(sk); // いちばん使うので一番上に
-    const nb=document.createElement('button');nb.className='reg new';nb.textContent='＋ 新しい常連さんとして登録';
+    const nb=document.createElement('button');nb.className='reg addb';nb.textContent='＋ 新しい常連さんとして登録';
     nb.onclick=()=>newRegForm(body,id=>{if(id){close();onPick(id)}else list()});body.appendChild(nb);
     regs().filter(r=>!q||(r.name+r.feature+r.memo).includes(q))
       .map(r=>({r,last:regStats(r.id).last})).sort((a,b)=>b.last.localeCompare(a.last))
@@ -885,7 +887,7 @@ function renderRegs(){
     e.appendChild(h);
     const btns=document.createElement('div');btns.className='row';
     const del=document.createElement('button');del.className='del-btn';del.textContent='削除';
-    del.onclick=()=>{if(confirm(`${r.name}を常連リストから削除しますか？（日報の記録は残ります）`)){const old=regs();saveRegs(old.filter(x=>x.id!==r.id));regOpen=null;renderRegs();toast('削除しました',()=>{saveRegs(old);renderRegs()})}};
+    del.onclick=()=>{if(confirm(`${r.name}を常連リストから削除しますか？（日報の記録は残ります）`)){const old=regs();saveRegs(old.filter(x=>x.id!==r.id));regOpen=null;renderRegs();toast('削除しました')}};
     const ok=document.createElement('button');ok.className='done-btn';ok.textContent='閉じる';ok.onclick=()=>{regOpen=null;renderRegs()};
     btns.append(del,ok);e.appendChild(btns);d.appendChild(e);box.appendChild(d);
   });
@@ -1067,11 +1069,13 @@ function renderStock(){
   $('stockSend').style.display=$('stockSendHint').style.display=STOCK_BOT&&items.length?'':'none';
   {const n=stockLeft().length;$('stockSend').textContent=n?`在庫を確定（あと${n}品目）`:'在庫を確定';$('stockSend').style.opacity=n?'.55':''}
   const tabs=$('stockTabs');tabs.innerHTML='';
+  const l1=document.createElement('span');l1.className='tabl';l1.textContent='表示';tabs.appendChild(l1);
   [['due','今日数えるもの'],['all','全部']].forEach(([k,l])=>{const b=document.createElement('button');b.className='chip'+(stockTab===k?' on':'');b.textContent=l;
     b.onclick=()=>{stockTab=k;renderStock()};tabs.appendChild(b)});
   // 並べ方：数える日ごと／置き場所ごと（この端末だけの設定）
   const grpBy=ls.get('nippo_stock_group','freq');
-  const sep=document.createElement('span');sep.style.cssText='flex:1';tabs.appendChild(sep);
+  const sep=document.createElement('span');sep.style.cssText='flex-basis:100%;height:0';tabs.appendChild(sep);
+  const l2=document.createElement('span');l2.className='tabl';l2.textContent='並べ方';tabs.appendChild(l2);
   [['freq','数える日ごと'],['place','置き場所ごと']].forEach(([k,l])=>{const b=document.createElement('button');b.className='chip'+(grpBy===k?' on':'');b.textContent=l;
     b.onclick=()=>{ls.set('nippo_stock_group',k);renderStock()};tabs.appendChild(b)});
   const box=$('stockCount');box.innerHTML='';
@@ -1172,7 +1176,7 @@ function renderVendors(){
     const btns=document.createElement('div');btns.className='row';
     const del=document.createElement('button');del.className='del-btn';del.textContent='削除';
     del.onclick=()=>{if(!confirm(`発注先「${v.name}」を削除しますか？（品目の発注先の名前は残ります）`))return;
-      const old=vendors();saveVendors(old.filter(x=>x.id!==v.id));vendorOpen=null;renderStock();toast('削除しました',()=>{saveVendors(old);renderStock()})};
+      const old=vendors();saveVendors(old.filter(x=>x.id!==v.id));vendorOpen=null;renderStock();toast('削除しました')};
     const ok=document.createElement('button');ok.className='done-btn';ok.textContent='閉じる';
     ok.onclick=()=>{if(!v.name)saveVendors(vendors().filter(x=>x.id!==v.id));vendorOpen=null;renderStock()};
     btns.append(del,ok);e.appendChild(btns);d.appendChild(e);box.appendChild(d)});
@@ -1252,7 +1256,7 @@ function stockForm(it){
   const btns=document.createElement('div');btns.className='row';
   const del=document.createElement('button');del.className='del-btn';del.textContent='削除';
   del.onclick=()=>{if(!confirm(`「${it.name||'この品目'}」を品目リストから削除しますか？（数えた記録は日報に残ります）`))return;
-    const old=stockItems();saveStockItems(old.filter(x=>x.id!==it.id));stockOpen=null;renderStock();toast('削除しました',()=>{saveStockItems(old);renderStock()})};
+    const old=stockItems();saveStockItems(old.filter(x=>x.id!==it.id));stockOpen=null;renderStock();toast('削除しました')};
   const ok=document.createElement('button');ok.className='done-btn';ok.textContent='閉じる';
   ok.onclick=()=>{if(!it.name){saveStockItems(stockItems().filter(x=>x.id!==it.id))}stockOpen=null;renderStock()};
   btns.append(del,ok);e.appendChild(btns);return e;
@@ -1362,7 +1366,7 @@ function renderNames(){
   getNames().forEach(n=>{const b=document.createElement('button');
     b.className='chip'+(nameDel?' del':(whosOf().includes(n)?' on':''));b.textContent=nameDel?'× '+n:n;
     b.onclick=()=>{
-      if(nameDel){if(confirm(n+'を名前の一覧から消しますか？')){const old=getNames();ls.set('nippo_names',old.filter(x=>x!==n));renderNames();toast(n+'を消しました',()=>{ls.set('nippo_names',old);renderNames()})}return}
+      if(nameDel){if(confirm(n+'を名前の一覧から消しますか？')){const old=getNames();ls.set('nippo_names',old.filter(x=>x!==n));renderNames();toast(n+'を消しました')}return}
       const cur=whosOf();setWhos(cur.includes(n)?cur.filter(x=>x!==n):cur.concat(n));save();renderNames();updBegin();renderSummary()};
     box.appendChild(b)});
   const a=document.createElement('button');a.className='chip add';a.textContent='＋ 名前を追加';
@@ -1578,8 +1582,7 @@ function renderHist(){
       const all=allReports(),old=all[k];delete all[k];ls.set('nippo_all',all);
       const dl=ls.get('nippo_dels',{});dl[k]={date:k,_del:true,_u:Date.now()};ls.set('nippo_dels',dl);markDirty(k);
       if(R.date===k)load(blank(k));
-      renderHist();toast('日報を削除しました',()=>{const x=allReports();const back=Object.assign({},old,{_u:Date.now()});x[k]=back;ls.set('nippo_all',x);
-        const d2=ls.get('nippo_dels',{});delete d2[k];ls.set('nippo_dels',d2);markDirty(k);if(R.date===k)load(back);renderHist()})};
+      renderHist();toast('日報を削除しました')};
     r.appendChild(b);r.appendChild(dl);$('histList').appendChild(r)});
 }
 function renderSettings(){
@@ -1629,12 +1632,12 @@ function check(){
 }
 $('btnCopy').onclick=()=>{if(check())copy(reportText())};
 function nextDay(d){const x=new Date(d+'T00:00');x.setDate(x.getDate()+1);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}
-// 送信できたら、翌日の開始画面へ（間違えたときは「取り消す」で今日の日報に戻れます）
+// 送信できたら、翌日の開始画面へ（今日の日報は「履歴」から開けます）
 function afterSent(){
   const sentDate=R.date;R.sent=true;save();
   const nd=nextDay(sentDate);SQ=null;autoToday=true;
   load(allReports()[nd]||blank(nd));go('start');
-  toast(`送信しました。${+nd.slice(5,7)}/${+nd.slice(8,10)}の開始画面です`,()=>{SQ=null;load(allReports()[sentDate]);R.sent=false;save();go('form')});
+  toast(`送信しました。${+nd.slice(5,7)}/${+nd.slice(8,10)}の開始画面です`);
 }
 // 「日報を確定」：勤怠Botに渡して預け、最後の人の「退勤」への返信でスタッフのグループに投稿する（iPadにLINEが無くても送れる。以前の名前は「LINEで送る」）。
 // 合言葉（勤怠Botの NIPPO_TOKEN と同じ）が未設定の端末や、Botで送れなかったときは、これまでどおり共有メニューで送る

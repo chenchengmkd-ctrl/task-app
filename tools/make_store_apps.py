@@ -50,12 +50,13 @@ def common(d, ls_prefix, sync_store, title, reg_name, bot_url=None):
     d.rep('<h1>日報<small id="hDate"></small></h1>', f'<h1>日報<small>{title}</small><small id="hDate"></small></h1>')
     # 売上をレジの精算画面と見比べたチェック（入れないと送れない）
     d.rep('<div class="src-grid" id="srcSum"></div>', f'''<div class="src-grid" id="srcSum"></div>
-    <label class="regchk"><input type="checkbox" id="regChk"> {reg_name}の精算画面と見比べて、売上・客数が合っていることを確認しました</label>''')
+    <label class="regchk" id="regChkBox"><input type="checkbox" id="regChk"><span><span class="req" style="margin:0 6px 0 0">必須</span>{reg_name}の精算画面と見比べて、売上・客数が合っていることを確認しました</span></label>''')
     d.rep("  .hint.warn{", "  .regchk{display:flex;gap:10px;align-items:flex-start;margin-top:14px;padding:12px;border:1.5px solid var(--line);border-radius:12px;font-size:14px;font-weight:700;line-height:1.5}\n"
-          "  .regchk input{width:22px;height:22px;flex:0 0 22px;margin-top:1px}\n  .hint.warn{")
+          "  .regchk input{width:22px;height:22px;flex:0 0 22px;margin-top:1px}\n  .regchk.flash{animation:srcFlash .9s 2}#regChkBox{scroll-margin-top:120px}\n  .hint.warn{")
     d.rep("""function check(){
   const left=SQ&&SQ.date===R.date?unassigned().length:0;""", f"""function check(){{
-  if(!R.regChecked){{toast('「営業おわり」の画面で、{reg_name}の精算画面と見比べたチェックを入れてください');go('end');return false}}
+  if(!R.regChecked){{toast('精算画面と見比べたチェック（必須）を入れてください');go('end');
+    setTimeout(()=>{{const g=$('regChkBox');g.scrollIntoView({{behavior:'smooth',block:'center'}});g.classList.remove('flash');void g.offsetWidth;g.classList.add('flash')}},100);return false}}
   const left=SQ&&SQ.date===R.date?unassigned().length:0;""")
     d.rep("""$('cumBase').addEventListener('input',""", """$('regChk').addEventListener('change',()=>{R.regChecked=$('regChk').checked;save()});
 // 売上・客数を書き換えたら、もう一度見比べてもらう
@@ -164,9 +165,9 @@ def make_air(src):
     else if(/コーヒー|珈琲|ジンジャー|コーラ|ジュース|ビール|ワイン|ドリンク|ティー|茶/.test(n))k='ドリンク';""")
     # ---- 日報の形：この店のLINEの日報（売上・現金・Uber・組数/客数・お弁当・来店経路・流れ・課題）をもとに ----
     # 締めの画面：「営業の流れ」と「気づき・課題」を分け、現金・デリバリー（Uber・ロケットナウ）・お子様を入れる。話せた方は使わない
-    d.rep('<div class="card"><h2>申し送り事項</h2><textarea id="handover" placeholder="キーボードのマイク🎤で話して入力もできます"></textarea><div id="handKw"></div></div>',
-          '<div class="card"><h2>営業の流れ<span class="sub">時間帯の混み具合・人通りなど</span></h2><textarea id="flow" placeholder="例：オープン直後から13時半頃まで途切れず来店。12時頃ほぼ満席。"></textarea></div>\n'
-          '  <div class="card"><h2>気づき・課題</h2><textarea id="handover" placeholder="キーボードのマイク🎤で話して入力もできます"></textarea><div id="handKw"></div></div>')
+    d.rep('<div class="card"><h2>申し送り事項<span class="sub">任意</span></h2><textarea id="handover" placeholder="キーボードのマイク🎤で話して入力もできます"></textarea><div id="handKw"></div></div>',
+          '<div class="card"><h2>営業の流れ<span class="sub">任意・時間帯の混み具合・人通りなど</span></h2><textarea id="flow" placeholder="例：オープン直後から13時半頃まで途切れず来店。12時頃ほぼ満席。"></textarea></div>\n'
+          '  <div class="card"><h2>気づき・課題<span class="sub">任意</span></h2><textarea id="handover" placeholder="キーボードのマイク🎤で話して入力もできます"></textarea><div id="handKw"></div></div>')
     d.rep("""      <div><label class="t">話せた方</label><div class="step" data-num="talked"></div></div>
       <div><label class="t">口コミ依頼できた人数</label><div class="step" data-num="review"></div></div>""",
           """      <div><label class="t">口コミ依頼できた人数</label><div class="step" data-num="review"></div></div>""")
