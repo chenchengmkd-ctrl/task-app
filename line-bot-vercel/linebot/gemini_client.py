@@ -19,11 +19,12 @@ def _is_transient(err):
 LAST_ERROR = None
 
 
-def call_gemini_raw(system_prompt, user_text, tools=None, max_tokens=800, tool_config=None, model=None):
+def call_gemini_raw(system_prompt, user_text, tools=None, max_tokens=800, tool_config=None, model=None, api_key=None):
     """user_text は文字列、または動画等を渡す場合はparts配列（例：[{'file_data':{'file_uri':url}},{'text':'...'}]）。
     tool_config: 例えばFORCE_ANY_TOOLを渡すと、モデルが「ツールを呼ばず文章だけで済ませる」ことを禁止できる
     （AIが実行せずに「やりました」と口先だけで答えてしまう不具合の対策）。
     model: 既定は config.GEMINI_MODEL。文字起こし等で別モデルを使いたい場合に上書きする。
+    api_key: 既定は config.GEMINI_API_KEY。別会社の店（六本木）は、その店のキーを渡す。
     """
     parts = user_text if isinstance(user_text, list) else [{'text': user_text}]
     payload = {
@@ -37,7 +38,7 @@ def call_gemini_raw(system_prompt, user_text, tools=None, max_tokens=800, tool_c
             payload['tool_config'] = tool_config
     url = (
         f'https://generativelanguage.googleapis.com/v1beta/models/{model or config.GEMINI_MODEL}'
-        f':generateContent?key={config.GEMINI_API_KEY}'
+        f':generateContent?key={api_key or config.GEMINI_API_KEY}'
     )
     global LAST_ERROR
     LAST_ERROR = None
@@ -54,12 +55,12 @@ def call_gemini_raw(system_prompt, user_text, tools=None, max_tokens=800, tool_c
     return res.json()
 
 
-def call_gemini(system_prompt, user_text, max_tokens=800, tools=None, model=None, retries=0):
+def call_gemini(system_prompt, user_text, max_tokens=800, tools=None, model=None, retries=0, api_key=None):
     """応答テキストを返す（失敗時はNone）。
     retries: 一時的なエラー（429/503など）のときに、数秒おいて再試行する回数。
     """
     for attempt in range(retries + 1):
-        data = call_gemini_raw(system_prompt, user_text, tools, max_tokens, model=model)
+        data = call_gemini_raw(system_prompt, user_text, tools, max_tokens, model=model, api_key=api_key)
         if data:
             parts = (((data.get('candidates') or [{}])[0]).get('content') or {}).get('parts') or []
             for p in parts:

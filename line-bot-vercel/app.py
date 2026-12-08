@@ -173,6 +173,7 @@ def _handle_health(environ, start_response):
             'AIRREGI_LOGIN_PASSWORD': describe(config.AIRREGI_LOGIN_PASSWORD),
             'NIPPO_TOKEN_AIR': bool(config.NIPPO_TOKEN_AIR),
             'NIPPO_TOKEN_USEN': bool(config.NIPPO_TOKEN_USEN),
+            'GEMINI_API_KEY_USEN': bool(config.GEMINI_API_KEY_USEN),
             'USEN_COMPANY_CODE': bool(config.USEN_COMPANY_CODE),
             'USEN_USER_ID': bool(config.USEN_USER_ID),
             'USEN_PASSWORD': describe(config.USEN_PASSWORD),
@@ -603,11 +604,14 @@ def _handle_nippo_tidy(environ, start_response):
     store = body.get('store') or ''
     if not _token_ok(environ, store):
         return _respond(start_response, '401 Unauthorized', {'ok': False, 'error': '合言葉が違います'}, cors=True)
-    if not config.GEMINI_API_KEY:
-        return _respond(start_response, '503 Service Unavailable', {'ok': False, 'error': 'GEMINI_API_KEY が未設定です'}, cors=True)
+    # 六本木（別会社）は六本木のキーだけで整える。鰻の店のキーには戻さない
+    key = config.GEMINI_API_KEY_USEN if store == 'usen' else config.GEMINI_API_KEY
+    if not key:
+        return _respond(start_response, '503 Service Unavailable',
+                        {'ok': False, 'error': ('GEMINI_API_KEY_USEN' if store == 'usen' else 'GEMINI_API_KEY') + ' が未設定です'}, cors=True)
     from linebot import nippo_tidy
     try:
-        result = nippo_tidy.tidy(body.get('texts'))
+        result = nippo_tidy.tidy(body.get('texts'), api_key=key)
     except Exception as e:
         return _respond(start_response, '500 Internal Server Error', {'ok': False, 'error': repr(e)[:200]}, cors=True)
     return _respond(start_response, '200 OK' if result.get('ok') else '502 Bad Gateway', result, cors=True)
