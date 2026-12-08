@@ -68,6 +68,12 @@ DASH_TOKEN = _env('DASH_TOKEN')
 # ハンバーグ日和（Airレジの店）の日報アプリの合言葉。鰻の店とは別にする。
 # 未設定のあいだは NIPPO_TOKEN で動く（切り替えの途中で止まらないように）
 NIPPO_TOKEN_AIR = _env('NIPPO_TOKEN_AIR')
+# 六本木（USENレジの店・鰻いち）の日報アプリの合言葉。別会社なので、鰻の店（NIPPO_TOKEN）とは必ず分ける。
+# 未設定なら六本木の日報アプリは使えない（鰻の店の合言葉では、六本木のデータは読めない。2026-12-09）
+NIPPO_TOKEN_USEN = _env('NIPPO_TOKEN_USEN')
+# 六本木のAI（Gemini）のキー。六本木の日報の文を整えるときだけ使う（鰻の店の GEMINI_API_KEY は使わない）。
+# 未設定なら、六本木の日報の文はAIで整えずにそのまま使う
+GEMINI_API_KEY_USEN = _env('GEMINI_API_KEY_USEN')
 # MEETING_GEMINI_MODEL … 議事録の生成に使うモデル。未設定なら通常の GEMINI_MODEL。
 #   既定の gemini-3.1-flash-lite は LINE の短い応答用に選んだ軽いモデルで、
 #   1時間の会議を深く読み解くには力不足（議題を3つにまとめてしまう等）。

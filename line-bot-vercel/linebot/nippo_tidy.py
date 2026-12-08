@@ -23,11 +23,11 @@ SYSTEM = """あなたは飲食店の日報の文章を整える係です。ス�
 入力はJSONの配列（文の一覧）。出力は、同じ順番・同じ個数のJSONの文字列の配列だけを返す（説明やコードブロックは付けない）。"""
 
 
-def tidy(texts):
+def tidy(texts, api_key=None):
     texts = [str(t or '')[:MAX_LEN] for t in (texts or [])][:MAX_TEXTS]
     if not texts:
         return {'ok': True, 'texts': []}
-    out = gemini_client.call_gemini(SYSTEM, json.dumps(texts, ensure_ascii=False), max_tokens=4000, retries=1)
+    out = gemini_client.call_gemini(SYSTEM, json.dumps(texts, ensure_ascii=False), max_tokens=4000, retries=1, api_key=api_key)
     if not out:
         return {'ok': False, 'error': 'AIで整えられませんでした' + (f'（{gemini_client.LAST_ERROR[:80]}）' if gemini_client.LAST_ERROR else '')}
     m = re.search(r'\[.*\]', out, re.S)
