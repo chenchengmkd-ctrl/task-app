@@ -172,6 +172,7 @@ def _handle_health(environ, start_response):
             'AIRREGI_LOGIN_ID': bool(config.AIRREGI_LOGIN_ID),
             'AIRREGI_LOGIN_PASSWORD': describe(config.AIRREGI_LOGIN_PASSWORD),
             'NIPPO_TOKEN_AIR': bool(config.NIPPO_TOKEN_AIR),
+            'NIPPO_TOKEN_USEN': bool(config.NIPPO_TOKEN_USEN),
             'USEN_COMPANY_CODE': bool(config.USEN_COMPANY_CODE),
             'USEN_USER_ID': bool(config.USEN_USER_ID),
             'USEN_PASSWORD': describe(config.USEN_PASSWORD),
@@ -467,11 +468,8 @@ def _handle_nippo_sales(environ, start_response):
 
 def _handle_usen_probe(environ, start_response):
     """USENレジの管理画面にログインして、画面の構造（リンク・フォーム項目・表の見出し）だけを返す。
-    伝票の取り込みを作るための調査用。売上や客の値は返さない。合言葉は NIPPO_TOKEN。"""
-    sent = environ.get('HTTP_X_APP_TOKEN', '').strip()
-    if sent.lower().startswith('bearer '):  # 「Bearer 合言葉」の形で届いても受け付ける
-        sent = sent[7:].strip()
-    if not config.NIPPO_TOKEN or sent != config.NIPPO_TOKEN:
+    伝票の取り込みを作るための調査用。売上や客の値は返さない。合言葉は六本木の NIPPO_TOKEN_USEN。"""
+    if not _token_ok(environ, 'usen'):
         return _respond(start_response, '401 Unauthorized', {'ok': False, 'error': '合言葉が違います'}, cors=True)
     from linebot import usen
     if not usen.is_enabled():
@@ -491,10 +489,11 @@ def _handle_usen_probe(environ, start_response):
 
 
 def _handle_nippo_usen_sales(environ, start_response):
-    """日報アプリ（USENレジ店）用。その日のUSENレジの伝票（会計済み）と売上を返す。形は /api/nippo_sales と同じ。"""
-    if not config.NIPPO_TOKEN:
-        return _respond(start_response, '503 Service Unavailable', {'ok': False, 'error': 'NIPPO_TOKEN が未設定です'}, cors=True)
-    if environ.get('HTTP_X_APP_TOKEN', '') != config.NIPPO_TOKEN:
+    """日報アプリ（USENレジ店・六本木）用。その日のUSENレジの伝票（会計済み）と売上を返す。形は /api/nippo_sales と同じ。
+    合言葉は六本木の NIPPO_TOKEN_USEN だけ（鰻の店の合言葉では読めない）。"""
+    if not config.NIPPO_TOKEN_USEN:
+        return _respond(start_response, '503 Service Unavailable', {'ok': False, 'error': 'NIPPO_TOKEN_USEN が未設定です'}, cors=True)
+    if not _token_ok(environ, 'usen'):
         return _respond(start_response, '401 Unauthorized', {'ok': False, 'error': '合言葉が違います'}, cors=True)
     body = _read_json_body(environ)
     if not body or not body.get('date'):
@@ -508,7 +507,10 @@ def _handle_nippo_usen_sales(environ, start_response):
 
 
 def _store_token(store):
-    """その店の日報アプリの合言葉。ハンバーグ日和（air）は NIPPO_TOKEN_AIR（未設定なら NIPPO_TOKEN）、ほかは NIPPO_TOKEN。"""
+    """その店の日報アプリの合言葉。ハンバーグ日和（air）は NIPPO_TOKEN_AIR（未設定なら NIPPO_TOKEN）、
+    六本木（usen）は NIPPO_TOKEN_USEN だけ（別会社なので、鰻の店の合言葉には戻さない）、ほかは NIPPO_TOKEN。"""
+    if store == 'usen':
+        return config.NIPPO_TOKEN_USEN
     if store == 'air' and config.NIPPO_TOKEN_AIR:
         return config.NIPPO_TOKEN_AIR
     return config.NIPPO_TOKEN
