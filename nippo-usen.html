@@ -909,7 +909,7 @@ const STOCK_API='https://line-kintai-vercel.vercel.app/api/stock_post';
 //    home:家にも置いているか,refill:補充点(お店の数がこれ以下なら家から持ってくる),bring:持ってくる目安の数,
 //    per:発注の単位1つに入っている在庫の単位の数(1パック=100枚なら100),memo}
 // 家の数は、その日の日報の R.invh = {品目id: 数} に入れる（お店の数は R.inv）
-// 発注先リスト（nippo_vendors。端末間で共有）：{id,name,how:発注のしかた,staff:担当者(勤怠Botの発注のリストでメンションする人。未設定なら工藤さん。買い出しは明日のシフトの人),lead:届くまでの日数,off:[休みの曜日0-6],cutoff:'10:00'(この時刻までの注文はその日に発送),contact:URL・電話,memo}
+// 発注先リスト（nippo_vendors。端末間で共有）：{id,name,how:発注のしかた,staff:担当者(勤怠Botの発注のリストでメンションする人。買い出しは明日のシフトの人),lead:届くまでの日数,off:[休みの曜日0-6],cutoff:'10:00'(この時刻までの注文はその日に発送),contact:URL・電話,memo}
 // 数えた数は、その日の日報の R.inv = {品目id: 数} に入れる（日報と一緒に同期され、勤怠botからも読める）
 // 発注数は今までのスプレッドシートと同じ計算：在庫が発注点以下なら「発注点 − 在庫 + いつもの発注数」
 const STOCK_CATS=['食材','調味料','備品','その他'];
@@ -1173,7 +1173,7 @@ function renderVendors(){
     const sw=document.createElement('div');sw.innerHTML='<label class="t">担当者</label>';const sc=document.createElement('div');sc.className='chips';sw.appendChild(sc);
     const drawStaff=()=>{sc.innerHTML='';getNames().forEach(x=>{const b=document.createElement('button');b.className='chip'+(v.staff===x?' on':'');b.textContent=x;
       b.onclick=()=>{upd('staff',v.staff===x?'':x);drawStaff()};sc.appendChild(b)})};drawStaff();
-    if(STOCK_BOT){const h=document.createElement('div');h.className='hint';h.textContent='勤怠Botが毎日14時ごろ送る発注のリストで、この人をメンションします（未設定なら工藤さん）。買い出しは明日のシフトの人をメンションします';sw.appendChild(h)}
+    if(STOCK_BOT){const h=document.createElement('div');h.className='hint';h.textContent='勤怠Botが毎日14時ごろ送る発注のリストで、この人をメンションします。買い出しは明日のシフトの人をメンションします';sw.appendChild(h)}
     e.firstElementChild.after(w,sw,ow);
     const items=stockItems().filter(it=>it.vendor===v.name);
     if(items.length){const h=document.createElement('div');h.className='hint';h.textContent='この発注先の品目：'+items.map(it=>it.name).join('・');e.appendChild(h)}
@@ -1461,8 +1461,8 @@ async function importCsv(file){
 
 /* ---------- 画面描画 ---------- */
 const NAMES_DEFAULT=['江夏'];
-const OLD_STORE_NAMES=['工藤','上原','都丸','向井']; // 屋台うなぎのスタッフ
-const getNames=()=>ls.get('nippousen_names',NAMES_DEFAULT).filter(n=>!OLD_STORE_NAMES.includes(n));
+(()=>{if(!ls.get('nippousen_names_reset1',false)){ls.set('nippousen_names',NAMES_DEFAULT);ls.set('nippousen_names_reset1',true)}})();
+const getNames=()=>{const q=ls.get('nippousen_names',null);return Array.isArray(q)&&q.length?q:NAMES_DEFAULT};
 const whosOf=()=>R.whos||[];
 function setWhos(arr){R.whos=arr;R.who=arr.join('・');$('who').value=R.who}
 let nameDel=false;

@@ -429,9 +429,12 @@ document.addEventListener('visibilitychange',autoCheck);
 setTimeout(autoCheck,3000);""")
     # ---- 屋台うなぎ（元の店）の言葉を外す ----
     # スタッフ：元の店の人は出さない（端末やスマホ同期に残っていても外す）。江夏さんは六本木でも記入している
-    d.rep("const NAMES_DEFAULT=['江夏','工藤','上原','都丸'];", "const NAMES_DEFAULT=['江夏'];\nconst OLD_STORE_NAMES=['工藤','上原','都丸','向井']; // 屋台うなぎのスタッフ")
+    d.rep("未設定なら工藤さん。買い出しは", "買い出しは")
+    d.rep("（未設定なら工藤さん）。買い出しは", "。買い出しは")
+    # 名前の一覧は書かず、前に保存した一覧は一度だけ「江夏」だけに戻す
+    d.rep("const NAMES_DEFAULT=['江夏','工藤','上原','都丸'];", "const NAMES_DEFAULT=['江夏'];\n(()=>{if(!ls.get('nippousen_names_reset1',false)){ls.set('nippousen_names',NAMES_DEFAULT);ls.set('nippousen_names_reset1',true)}})();")
     d.rep("// 以前に保存した一覧に「向井」が残っていたら「上原」に入れ替える\n(()=>{const q=ls.get('nippousen_names',null);if(q&&q.includes('向井')){ls.set('nippousen_names',q.map(n=>n==='向井'?'上原':n).filter((n,i,a)=>a.indexOf(n)===i))}})();\n", "")
-    d.rep("const getNames=()=>ls.get('nippousen_names',NAMES_DEFAULT);", "const getNames=()=>ls.get('nippousen_names',NAMES_DEFAULT).filter(n=>!OLD_STORE_NAMES.includes(n));")
+    d.rep("const getNames=()=>ls.get('nippousen_names',NAMES_DEFAULT);", "const getNames=()=>{const q=ls.get('nippousen_names',null);return Array.isArray(q)&&q.length?q:NAMES_DEFAULT};")
     # お客さんの反応・申し送りの言葉：屋台うなぎの日報から拾った言葉（安さ・おにぎり・吉野家・11時台など）を外し、どの鰻の店でも使う言葉だけに
     i0 = d.s.index('// よく使う言葉（2026年5〜10月の日報116件から多かった表現を拾ったもの）。[ボタン名, 入る文]')
     i1 = d.s.index('];', d.s.index('const KW_REACT=[', i0)) + 2
