@@ -34,7 +34,7 @@ from linebot.dash import backfill_step as dash_backfill_step
 from linebot.due import notify_step as due_notify_step
 
 # デプロイが反映されたかを /api/health で確認するための版数。コードを直すたびに上げる。
-APP_VERSION = 121
+APP_VERSION = 122
 
 
 def _respond(start_response, status, body, cors=False):
@@ -592,6 +592,25 @@ def _handle_nippo_sync(environ, start_response):
     return _respond(start_response, status, result, cors=True)
 
 
+def _handle_nippo_tidy(environ, start_response):
+    """日報アプリ：音声入力などの口語の文を、日報に載せる前にAIで読みやすく整える（linebot/nippo_tidy.py）。
+    合言葉は日報の同期と同じ（店ごと）。"""
+    body = _read_json_body(environ)
+    if body is None:
+        return _respond(start_response, '400 Bad Request', {'ok': False, 'error': 'JSONが読めません'}, cors=True)
+    store = body.get('store') or ''
+    if not _token_ok(environ, store):
+        return _respond(start_response, '401 Unauthorized', {'ok': False, 'error': '合言葉が違います'}, cors=True)
+    if not config.GEMINI_API_KEY:
+        return _respond(start_response, '503 Service Unavailable', {'ok': False, 'error': 'GEMINI_API_KEY が未設定です'}, cors=True)
+    from linebot import nippo_tidy
+    try:
+        result = nippo_tidy.tidy(body.get('texts'))
+    except Exception as e:
+        return _respond(start_response, '500 Internal Server Error', {'ok': False, 'error': repr(e)[:200]}, cors=True)
+    return _respond(start_response, '200 OK' if result.get('ok') else '502 Bad Gateway', result, cors=True)
+
+
 def _handle_teiki_sync(environ, start_response):
     """定期報告アプリ（teiki.html）のスマホ・iPad同期。日報とは別の、自分で決めた合言葉で使う。
     Vercelの設定は不要。合言葉ごとに保存場所が分かれる（合言葉そのものは保存しない）。"""
@@ -806,6 +825,12 @@ def app(environ, start_response):
             return _respond(start_response, '204 No Content', {}, cors=True)
         if method == 'POST':
             return _handle_dash(environ, start_response)
+
+    if path == '/api/nippo_tidy':
+        if method == 'OPTIONS':
+            return _respond(start_response, '204 No Content', {}, cors=True)
+        if method == 'POST':
+            return _handle_nippo_tidy(environ, start_response)
 
     if path == '/api/nippo_sync':
         if method == 'OPTIONS':

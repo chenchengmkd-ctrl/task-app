@@ -266,7 +266,7 @@
 </div>
 
 <!-- ===== プレビュー ===== -->
-<div class="page" id="p-prev"><div class="card"><pre class="prev" id="prevText"></pre></div></div>
+<div class="page" id="p-prev"><div class="hint" style="margin:0 4px 8px">話した・書いた文は、日報に出すときだけAIで読みやすく整えています（入力欄の文はそのまま残ります）</div><div class="card"><pre class="prev" id="prevText"></pre></div></div>
 
 <!-- ===== 履歴 ===== -->
 <div class="page" id="p-hist"><div class="card"><h2>過去の日報</h2><div id="histList"></div></div>
@@ -1414,7 +1414,7 @@ function custTitle(c){
   const rg=c.regId&&regById(c.regId);if(rg)parts.push(san(rg.name));
   if(!c.srcs)parts.push((+c.n||1)+'名');
   (c.sex||[]).concat(c.age||[]).forEach(x=>parts.push(x));
-  if(c.label)parts.push(c.label);
+  if(c.label)parts.push(TT(c.label));
   if(c.country&&!(c.label||'').includes(c.country))parts.push(c.country);
   return type+'｜'+parts.join('・');
 }
@@ -1520,6 +1520,30 @@ function renderSales(){
 }
 
 /* ---------- 日報の文章 ---------- */
+/* ---------- 日報の文を整える（AI） ----------
+   音声入力などで話したままの文は、入力欄にはそのまま残す。日報の文面（プレビュー・コピー・送信）にするときだけ、
+   サーバー（/api/nippo_tidy、Gemini）で読みやすい報告の文に整えたものを使う。整えた文は R.tidy に「元の文→整えた文」で持つ
+   （元の文を直すと、次に出すときに整え直す）。整えられなかったときは、元の文のまま出す */
+var TIDY_API='https://task-app-nine-liard.vercel.app/api/nippo_tidy';
+const TIDY_MIN=12; // これより短い文（「美味しい」など）は整えない
+const TT=s=>{s=(s||'').trim();return s&&R.tidy&&R.tidy[s]||s};
+function tidyTargets(){const a=[R.handover,R.inbound,R.flow];R.customers.forEach(c=>{a.push(c.comment);if((c.label||'').length>20)a.push(c.label)});
+  return [...new Set(a.map(x=>(x||'').trim()).filter(x=>x.length>=TIDY_MIN))]}
+let tidyBusy=false;
+async function tidyAll(){
+  const key=ls.get('nippo_sqkey','');const all=tidyTargets();R.tidy=R.tidy||{};
+  const need=all.filter(t=>!R.tidy[t]);if(!need.length||!key||tidyBusy)return;
+  tidyBusy=true;toast('日報の文を読みやすく整えています…');
+  try{
+    const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),30000);
+    const res=await fetch(TIDY_API,{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json','X-App-Token':key},
+      body:JSON.stringify({store:typeof SYNC_STORE!=='undefined'?SYNC_STORE:'',texts:need})});clearTimeout(tm);
+    const j=await res.json().catch(()=>({}));
+    if(!res.ok||!j.ok)throw new Error(j.error||res.status);
+    const m={};all.forEach(t=>{if(R.tidy[t])m[t]=R.tidy[t]});need.forEach((t,i)=>{m[t]=j.texts[i]||t});R.tidy=m;save();
+  }catch(e){toast('文を整えられなかったので、書いたままの文で出します（'+(e.name==='AbortError'?'時間切れ':e.message)+'）')}
+  tidyBusy=false;
+}
 function reportText(){
   const SEP='＝＝＝＝＝＝＝＝＝＝＝＝＝';
   const d=new Date(R.date+'T00:00');const wd='日月火水木金土'[d.getDay()];
@@ -1535,13 +1559,13 @@ function reportText(){
   const only=ls.get('nippo_repmode','all')==='detail';
   R.customers.slice().reverse()
     .filter(c=>!only||(c.comment||'').trim()||c.label||(c.sex||[]).length||(c.age||[]).length||c.regId)
-    .forEach(c=>{const o=ordLine(c);L.push('',custTitle(c),((c.comment||'').trim()+(o?`（${o}）`:'')).trim())});
-  L.push('','▼申し送り事項');if((R.handover||'').trim())L.push(R.handover.trim());
+    .forEach(c=>{const o=ordLine(c);L.push('',custTitle(c),(TT(c.comment)+(o?`（${o}）`:'')).trim())});
+  L.push('','▼申し送り事項');if((R.handover||'').trim())L.push(TT(R.handover));
   L.push('','▼インバウンド');
   const ib={};R.customers.forEach(c=>{if(c.country||isInbound([c.label]))ib[c.country||'国不明']=(ib[c.country||'国不明']||0)+(+c.n||1)});
   const ibk=Object.keys(ib).sort((a,b)=>(a==='国不明')-(b==='国不明')||ib[b]-ib[a]);
   if(ibk.length)L.push('ご来店：'+ibk.map(k=>k+' '+ib[k]+'名').join('・'));
-  if((R.inbound||'').trim())L.push(R.inbound.trim());
+  if((R.inbound||'').trim())L.push(TT(R.inbound));
   L.push('',`話せた方：${+R.talked||0}人`,`口コミ依頼できた人数：${+R.review||0}人`);
   return L.join('\n');
 }
@@ -1566,7 +1590,7 @@ function go(p){
   scrollTo(0,0);
 }
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(page===b.dataset.go?lastMain:b.dataset.go));
-$('btnPrev').onclick=()=>go(page==='prev'?lastMain:'prev');
+$('btnPrev').onclick=async()=>{if(page==='prev'){go(lastMain);return}await tidyAll();go('prev')};
 $('btnToEnd').onclick=()=>go('end');
 $('btnBackForm').onclick=()=>go('form');
 
@@ -1630,7 +1654,7 @@ function check(){
   if(miss&&!confirm(`来店経緯が未選択の記録が${miss}件あります。このまま進めますか？`))return false;
   return true;
 }
-$('btnCopy').onclick=()=>{if(check())copy(reportText())};
+$('btnCopy').onclick=async()=>{if(!check())return;await tidyAll();copy(reportText())};
 function nextDay(d){const x=new Date(d+'T00:00');x.setDate(x.getDate()+1);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}
 // 送信できたら、翌日の開始画面へ（今日の日報は「履歴」から開けます）
 function afterSent(){
@@ -1651,7 +1675,7 @@ async function shareSend(t){
 const BTN_SHARE='日報を確定';
 let sending=false;
 $('btnShare').onclick=async()=>{
-  if(sending||!check())return;const t=reportText();
+  if(sending||!check())return;await tidyAll();const t=reportText();
   const key=ls.get('nippo_sqkey','');
   if(!key){shareSend(t);return}
   if(!confirm('白洲にこの日報を預けます。\n最後の人の「退勤」への返信で、スタッフのLINEグループに投稿されます（グループで「日報」と送っても投稿されます）。よろしいですか？'))return;
