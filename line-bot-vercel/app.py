@@ -718,6 +718,19 @@ def _handle_due(environ, start_response):
             q = (f'created_at=gt.{_q(cutoff)}' + (f'&updated_at=gt.{_q(since)}' if since else '') +
                  '&select=id,title,due,due_time,estimate,priority,note,done,deleted,updated_at&order=updated_at.asc&limit=300')
             res['tasks'] = get_supabase('tasks', q)
+        elif op == 'repay':
+            # 資金報告を送ったとき：個人口座の返済にあたる出金を、返済シート（Googleスプレッドシート）に書く
+            from linebot import repay
+            ents = body.get('entries') or []
+            if not isinstance(ents, list) or len(ents) > 50:
+                raise ValueError('送る内容が多すぎます')
+            try:
+                res['repay'] = repay.sync(ents)
+            except (PermissionError, RuntimeError) as e:
+                return _respond(start_response, '502 Bad Gateway', {'error': str(e)[:200], 'info': repay.info()}, cors=True)
+        elif op == 'repay_info':
+            from linebot import repay
+            res['info'] = repay.info()
         elif op == 'bot_done':
             # 予定アプリで完了・やめた・元に戻したタスクを、botのタスクにも反映する
             from urllib.parse import quote as _q

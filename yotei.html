@@ -729,6 +729,13 @@
     <div class="hint">日報アプリの合言葉とは別です。もう1台にも同じ合言葉を入れてください。人に推測されにくい言葉にしてください。<br>はじめては、データが入っている方の端末で先に合言葉を入れてください。あとから入れた端末は、同じ日・同じ項目はサーバーの内容になり、その端末にしかないものは追加されます。</div>
   </div>
   <div class="card">
+    <h2>返済シート<span class="sub">資金報告を送ると、Googleスプレッドシートに自動で書きます</span></h2>
+    <label class="t">返済として書く項目（個人口座の出金。「、」区切り）</label>
+    <input type="text" id="rpKw" placeholder="例：法人入金、鰻代金">
+    <div class="hint" id="rpState" style="margin-top:6px"></div>
+    <button class="small-btn addrow" id="rpCheck">書き込めるか確かめる</button>
+  </div>
+  <div class="card">
     <h2>見出しの名前</h2>
     <label class="t">法人口座</label><input type="text" id="nm_corp">
     <label class="t" style="margin-top:10px">個人口座</label><input type="text" id="nm_pers">
@@ -767,7 +774,7 @@ const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.par
 /* ---------- スマホとiPadの同期（日報とは別の、自分で決めた合言葉。合言葉ごとに保存場所が分かれる） ----------
    資金報告は日付ごと、ほかのデータは「k.保存名」ごとに1件として送る。新しく保存した方が勝つ。 */
 const SYNC_API='https://task-app-nine-liard.vercel.app/api/teiki_sync';
-const SYNC_KEYS=['teiki_plan_auto','teiki_rules','teiki_dash','teiki_cfg','teiki_cf','shin_tasks','shin_days','shin_recent','teiki_rt','teiki_rtlog','teiki_plan','teiki_shift','teiki_staff','teiki_recur','teiki_once','teiki_reji','teiki_plan_rule','teiki_plan_none'];
+const SYNC_KEYS=['teiki_repay_kw','teiki_plan_auto','teiki_rules','teiki_dash','teiki_cfg','teiki_cf','shin_tasks','shin_days','shin_recent','teiki_rt','teiki_rtlog','teiki_plan','teiki_shift','teiki_staff','teiki_recur','teiki_once','teiki_reji','teiki_plan_rule','teiki_plan_none'];
 let syApplying=false,syTimer=null,syBusy=false,sySnap=null,syAllTimer=null,syMsg='';
 const syKey=()=>ls.get('teiki_sync_key','');
 function lsRaw(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
@@ -1148,7 +1155,7 @@ async function copy(t){
 $('btnCopy').onclick=async()=>{if(!check())return;await copy(reportText());toast('コピーしました。LINEに貼って送ったら →',afterSent,'送った・翌日へ')};
 // 送信できたら翌日の報告へ（間違えたときは「取り消す」で戻れます）
 function afterSent(){
-  const sent=R.date;R.sent=true;save();
+  const sent=R.date;R.sent=true;save();repaySend(R);
   const nd=nextDay(sent);load(allReports()[nd]||blank(nd));go('form');
   toast(`送信しました。${md(nd)}の報告です`,()=>{load(allReports()[sent]);R.sent=false;save();go('form')});
 }
@@ -1172,7 +1179,22 @@ function renderHist(){
       renderHist();toast('削除しました',()=>{const x=allReports();x[k]=old;putAll(x);if(R.date===k)R=old;renderHist()})};
     r.append(b,dl);$('histList').appendChild(r)});
 }
-function renderSettings(){const C=cfg();NM_KEYS.forEach(k=>$(k).value=C[k]);renderKw();syShow()}
+function renderSettings(){const C=cfg();NM_KEYS.forEach(k=>$(k).value=C[k]);renderKw();syShow();$('rpKw').value=repayKw().join('、')}
+// ---- 返済シート：個人口座の出金のうち決めた項目を、送ったときに Googleスプレッドシートへ書く ----
+const repayKw=()=>ls.get('teiki_repay_kw',null)||['法人入金','鰻代金'];
+$('rpKw').onchange=()=>{ls.set('teiki_repay_kw',$('rpKw').value.split(/[、,，\s]+/).map(x=>x.trim()).filter(Boolean));$('rpKw').value=repayKw().join('、')};
+function repayEntries(o){const kw=repayKw(),seen={};
+  return (o.pers&&o.pers.outs||[]).filter(x=>num(x.v)>0&&kw.some(w=>(x.k||'').includes(w))).map(x=>{const k=(x.k||'').trim(),n=seen[k]=(seen[k]||0)+1;
+    return {key:`${o.date}|${k}|${n}`,date:o.date,amount:num(x.v),label:k}})}
+async function repaySend(o){const en=repayEntries(o);if(!en.length||syKey().length<8)return;
+  try{const j=await kgCall('repay',{entries:en});const r=j.repay||{};const n=(r.added||0)+(r.updated||0);
+    if(n)setTimeout(()=>toast(`返済シートに書きました（${en.map(e=>e.label+' '+fmt(e.amount)).join('・')}）`),2600)}
+  catch(e){setTimeout(()=>toast(/^返済シート/.test(e.message)?e.message:'返済シートに書けませんでした：'+e.message),2600)}}
+$('rpCheck').onclick=async()=>{const st=$('rpState');if(syKey().length<8){st.textContent='先に上で同期の合言葉を決めてください';return}
+  st.textContent='確かめています…';
+  try{const j=await kgCall('repay_info'),i=j.info||{};
+    st.innerHTML=i.sheet?`書き込み先：「${esc(i.tab)}」タブ。<br>書けないときは、スプレッドシートの「共有」に <b style="user-select:all">${esc(i.email)}</b> を「編集者」で追加してください。`:'返済シートの場所がまだ設定されていません'}
+  catch(e){st.textContent=e.message}};
 function renderKw(){
   const kws=KW();if(!kws.some(x=>x[0]===kwTab))kwTab=kws[0][0];
   $('kwSel').innerHTML=kws.map(([k,n])=>`<option value="${k}">${esc(n)}</option>`).join('');$('kwSel').value=kwTab;$('kwSel').onchange=()=>{kwTab=$('kwSel').value;renderKw()};
