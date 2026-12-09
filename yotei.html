@@ -53,6 +53,11 @@
   .total b{font-size:20px}
   .neg{color:var(--neg)!important}
   .srow{display:flex;gap:6px;margin-top:6px;align-items:center}
+  .pauto{margin-top:14px;border-top:1px dashed var(--line);padding-top:10px;font-size:13px;color:var(--muted)}
+  .pauto b{color:var(--ink);font-weight:700}.pauto .rr{display:flex;gap:6px;align-items:center;margin-top:6px}
+  .pauto .rr input[type=text]{flex:1;min-width:0}.pauto .rr select{flex:0 0 auto;padding:9px 6px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:14px}
+  .pauto .rr .x{flex:0 0 34px;height:34px;border-radius:9px;background:var(--soft);color:var(--neg);font-weight:700}
+  .atag{font-size:10px;font-weight:700;color:var(--accent);background:var(--soft);border-radius:6px;padding:2px 6px;white-space:nowrap}
   .srow input[type=time]{flex:0 0 92px;padding:10px 6px}
   .srow input[type=date]{flex:1;padding:10px 6px}
   .srow input.t{flex:1}
@@ -476,6 +481,7 @@
     <div id="plans"></div>
     <div class="chips" id="planChips"></div>
     <button class="small-btn addrow" id="addPlan">＋ 予定を追加</button>
+    <div class="pauto" id="planAuto"></div>
   </div>
 
   <div class="card">
@@ -761,7 +767,7 @@ const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.par
 /* ---------- スマホとiPadの同期（日報とは別の、自分で決めた合言葉。合言葉ごとに保存場所が分かれる） ----------
    資金報告は日付ごと、ほかのデータは「k.保存名」ごとに1件として送る。新しく保存した方が勝つ。 */
 const SYNC_API='https://task-app-nine-liard.vercel.app/api/teiki_sync';
-const SYNC_KEYS=['teiki_rules','teiki_dash','teiki_cfg','teiki_cf','shin_tasks','shin_days','shin_recent','teiki_rt','teiki_rtlog','teiki_plan','teiki_shift','teiki_staff','teiki_recur','teiki_once','teiki_reji','teiki_plan_rule','teiki_plan_none'];
+const SYNC_KEYS=['teiki_plan_auto','teiki_rules','teiki_dash','teiki_cfg','teiki_cf','shin_tasks','shin_days','shin_recent','teiki_rt','teiki_rtlog','teiki_plan','teiki_shift','teiki_staff','teiki_recur','teiki_once','teiki_reji','teiki_plan_rule','teiki_plan_none'];
 let syApplying=false,syTimer=null,syBusy=false,sySnap=null,syAllTimer=null,syMsg='';
 const syKey=()=>ls.get('teiki_sync_key','');
 function lsRaw(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
@@ -870,6 +876,7 @@ function blank(date){
   return {date,corp:{prev:'',ins:[],outs:[]},pers:{prev:'',ins:[],outs:[],unpaid:p?p.pers.unpaid:'',unpaidToday:p?!!p.pers.unpaidToday:true},
     cash:{prev:'',sales:'',bank:'',outs:[]},
     plans:p?(p.plans||[]).filter(x=>!x.d||x.d>date).map(x=>Object.assign({},x)):[],
+    planSkip:p?(p.planSkip||[]).filter(x=>x.split('|')[1]>=date):[],
     sched:[],note:'',sent:false};
 }
 const sum=list=>list.reduce((s,x)=>s+num(x.v),0);
@@ -965,7 +972,36 @@ function refresh(){
   });
 }
 
+// ---- 決まっている入出金予定：毎月◯日・毎週◯曜日。7日前から、金額は空のまま枠だけ自動で出す ----
+// teiki_plan_auto：[{id,k,type:'m'|'w',day:'19'|'末',wd:0-6}]
+const PLAN_AUTO_DAYS=7;
+const planAutoDef=[{id:1,k:'家賃',type:'m',day:'19'},{id:2,k:'水道光熱費',type:'m',day:'29'},{id:3,k:'スクエア入金額',type:'w',wd:3}];
+const planAutoGet=()=>ls.get('teiki_plan_auto',null)||planAutoDef;
+function planAutoDates(r,from){const out=[],f=new Date(from+'T00:00');
+  for(let i=0;i<PLAN_AUTO_DAYS;i++){const d=new Date(f);d.setDate(f.getDate()+i);const ld=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();
+    if(r.type==='w'?d.getDay()===+r.wd:d.getDate()===(r.day==='末'?ld:Math.min(+r.day||1,ld)))out.push(dstr(d))}return out}
+// いま開いている報告に、まだ無い自動の予定を足す（自分で消したものは足さない）
+function planAutoFill(){if(!R||!R.date)return false;const skip=new Set(R.planSkip||[]);let add=false;
+  planAutoGet().forEach(r=>{const k=(r.k||'').trim();if(!k)return;planAutoDates(r,R.date).forEach(d=>{
+    if(skip.has(k+'|'+d)||R.plans.some(p=>(p.k||'').trim()===k&&p.d===d))return;R.plans.push({d,k,v:'',auto:true});add=true})});
+  if(add){R.plans.sort((a,b)=>(a.d||'9').localeCompare(b.d||'9'));save()}return add}
+let paOpen=false;
+function renderPlanAuto(){const box=$('planAuto'),l=planAutoGet(),put=v=>{ls.set('teiki_plan_auto',v);renderPlans()};
+  const lab=r=>`${esc(r.k||'（名前なし）')}（${r.type==='w'?'毎週'+WD[+r.wd]+'曜':'毎月'+(r.day==='末'?'末日':(r.day||1)+'日')}）`;
+  box.innerHTML=`自動で出す予定：${l.length?l.map(r=>'<b>'+lab(r)+'</b>').join('・'):'なし'}　<button class="small-btn" id="paTog">${paOpen?'閉じる':'編集'}</button>`+
+    (paOpen?'<div class="hint" style="margin-top:4px">日付の7日前から、金額は空のまま一覧に出ます。金額が決まったら入れてください。</div>':'');
+  $('paTog').onclick=()=>{paOpen=!paOpen;renderPlanAuto()};if(!paOpen)return;
+  l.forEach((r,i)=>{const e=document.createElement('div');e.className='rr';
+    const t=document.createElement('input');t.type='text';t.value=r.k||'';t.placeholder='内容（例：家賃）';t.onchange=()=>{r.k=t.value.trim();put(l)};
+    const ty=document.createElement('select');ty.innerHTML='<option value="m">毎月</option><option value="w">毎週</option>';ty.value=r.type||'m';ty.onchange=()=>{r.type=ty.value;if(r.type==='w'&&r.wd==null)r.wd=3;if(r.type==='m'&&!r.day)r.day='1';put(l);paOpen=true};
+    const dd=document.createElement('select');
+    if(r.type==='w'){dd.innerHTML=[...WD].map((w,j)=>`<option value="${j}">${w}曜</option>`).join('');dd.value=String(r.wd??3);dd.onchange=()=>{r.wd=+dd.value;put(l)}}
+    else{dd.innerHTML=[...Array(31)].map((_,j)=>`<option value="${j+1}">${j+1}日</option>`).join('')+'<option value="末">末日</option>';dd.value=String(r.day||'1');dd.onchange=()=>{r.day=dd.value;put(l)}}
+    const x=document.createElement('button');x.className='x';x.textContent='×';x.onclick=()=>{l.splice(i,1);put(l)};
+    e.append(t,ty,dd,x);box.appendChild(e)});
+  const a=document.createElement('button');a.className='small-btn addrow';a.textContent='＋ 決まっている予定を追加';a.onclick=()=>{l.push({id:Date.now(),k:'',type:'m',day:'1'});put(l)};box.appendChild(a)}
 function renderPlans(){
+  planAutoFill();renderPlanAuto();
   const box=$('plans');box.innerHTML='';
   chipRow($('planChips'),'kw_plan',w=>{R.plans.push({d:'',k:w,v:''});save();renderPlans();const a=$('plans').querySelectorAll('input.a');a[a.length-1].focus()});
   if(!R.plans.length)box.innerHTML='<div class="hint">なし</div>';
@@ -973,8 +1009,8 @@ function renderPlans(){
     const d=document.createElement('input');d.type='date';d.value=p.d||'';d.onchange=()=>{p.d=d.value;save()};
     const t=document.createElement('input');t.type='text';t.className='t';t.placeholder='内容（例：鰻代金）';t.value=p.k||'';t.oninput=()=>{p.k=t.value;save()};
     const a=moneyInput(p.v,'金額',v=>p.v=v);
-    const x=document.createElement('button');x.className='x';x.textContent='×';x.onclick=()=>{R.plans.splice(i,1);save();renderPlans()};
-    r.append(d,a,x);const r2=document.createElement('div');r2.className='srow';r2.appendChild(t);
+    const x=document.createElement('button');x.className='x';x.textContent='×';x.onclick=()=>{R.plans.splice(i,1);if(p.auto&&p.d){(R.planSkip=R.planSkip||[]).push((p.k||'').trim()+'|'+p.d)}save();renderPlans()};
+    r.append(d,a,x);const r2=document.createElement('div');r2.className='srow';r2.appendChild(t);if(p.auto){const g=document.createElement('span');g.className='atag';g.textContent='自動';r2.appendChild(g)}
     const w=document.createElement('div');w.style.marginTop=i?'12px':'0';w.append(r,r2);box.appendChild(w)});
 }
 // 時刻は30分きざみで選ぶ（前に入れた半端な時刻はそのまま残す）
