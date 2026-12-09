@@ -68,6 +68,8 @@
   .tog input{width:18px;height:18px}
   .umv{display:flex;gap:6px;align-items:center;margin-top:8px}.umv input.a{flex:1;min-width:0}
   .umv button{flex:0 0 auto;padding:9px 12px;border-radius:10px;background:var(--g);color:#fff;font-weight:700;font-size:13px}
+  .item .rp{flex:0 0 auto;padding:7px 8px;border-radius:9px;border:1px dashed var(--line);font-size:11px;font-weight:700;color:var(--muted);white-space:nowrap}
+  .item .rp.on{border:1px solid #3568a8;background:#e6eef8;color:#2a5aa0}
   .item .lk{flex:0 0 auto;font-size:10px;font-weight:700;color:var(--accent);background:var(--soft);border-radius:6px;padding:2px 5px;white-space:nowrap}
   .bar{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.95);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;z-index:6}
   .bar button{flex:1;padding:13px 4px;border-radius:12px;font-weight:700;font-size:15px;white-space:nowrap}
@@ -899,7 +901,7 @@ function moneyInput(val,ph,on){const i=document.createElement('input');i.type='t
   i.addEventListener('input',()=>{on(i.value);save();refresh()});
   i.addEventListener('blur',()=>{if(i.value!=='')i.value=num(i.value).toLocaleString('ja-JP')});
   return i}
-function itemList(box,list,kwKey,label){
+function itemList(box,list,kwKey,label){const rpOn=kwKey==='kw_out_pers';
   const h=document.createElement('div');h.className='grp';
   h.innerHTML=`<div class="grp-h">${label}<span class="tot" data-tot></span></div>`;
   const rows=document.createElement('div');h.appendChild(rows);
@@ -909,7 +911,12 @@ function itemList(box,list,kwKey,label){
       const a=moneyInput(it.v,'金額',v=>{if(it.link==='unpaid')unpaidAdd(num(it.v)-num(v));it.v=v});
       const x=document.createElement('button');x.className='x';x.textContent='×';
       x.onclick=()=>{list.splice(i,1);if(it.link==='unpaid'){unpaidAdd(num(it.v));toast(`未入金分に${fmt(num(it.v))}円を戻しました`)}save();draw();refresh()};
-      if(it.link==='unpaid'){const lk=document.createElement('span');lk.className='lk';lk.textContent='未入金から';r.append(k,lk,a,x)}else r.append(k,a,x);rows.appendChild(r)});
+      if(it.link==='unpaid'){const lk=document.createElement('span');lk.className='lk';lk.textContent='未入金から';r.append(k,lk,a,x)}
+      else if(rpOn){// 個人口座の出金：この行を返済シートに書くかどうか
+        const rb=document.createElement('button');rb.className='rp'+(isRepay(it)?' on':'');rb.textContent=isRepay(it)?'返済 ✓':'返済';rb.title='返済シートに書く';
+        rb.onclick=()=>{it.repay=!isRepay(it);save();draw();if(R.sent)repaySend(R);toast(it.repay?'返済シートに書く行にしました'+(R.sent?'':'（送ったときに書きます）'):'返済シートに書かない行にしました')};
+        r.append(k,a,rb,x)}
+      else r.append(k,a,x);rows.appendChild(r)});
     h.querySelector('[data-tot]').textContent=(label==='入金'?'＋':'−')+fmt(sum(list)).replace('−','')};
   const c=document.createElement('div');c.className='chips';
   words(kwKey).forEach(w=>{const b=document.createElement('button');b.className='chip';b.textContent=w;
@@ -1183,12 +1190,17 @@ function renderSettings(){const C=cfg();NM_KEYS.forEach(k=>$(k).value=C[k]);rend
 // ---- 返済シート：個人口座の出金のうち決めた項目を、送ったときに Googleスプレッドシートへ書く ----
 const repayKw=()=>ls.get('teiki_repay_kw',null)||['法人入金','鰻代金'];
 $('rpKw').onchange=()=>{ls.set('teiki_repay_kw',$('rpKw').value.split(/[、,，\s]+/).map(x=>x.trim()).filter(Boolean));$('rpKw').value=repayKw().join('、')};
-function repayEntries(o){const kw=repayKw(),seen={};
-  return (o.pers&&o.pers.outs||[]).filter(x=>num(x.v)>0&&kw.some(w=>(x.k||'').includes(w))).map(x=>{const k=(x.k||'').trim(),n=seen[k]=(seen[k]||0)+1;
-    return {key:`${o.date}|${k}|${n}`,date:o.date,amount:num(x.v),label:k}})}
-async function repaySend(o){const en=repayEntries(o);if(!en.length||syKey().length<8)return;
-  try{const j=await kgCall('repay',{entries:en});const r=j.repay||{};const n=(r.added||0)+(r.updated||0);
-    if(n)setTimeout(()=>toast(`返済シートに書きました（${en.map(e=>e.label+' '+fmt(e.amount)).join('・')}）`),2600)}
+// 行ごとの「返済」ボタンで決める。押していない行は、項目名（法人入金・鰻代金など）で決める
+const isRepay=x=>x.repay!=null?!!x.repay:repayKw().some(w=>(x.k||'').includes(w));
+function repayEntries(o){let ch=false;
+  const en=(o.pers&&o.pers.outs||[]).filter(x=>num(x.v)>0&&isRepay(x)).map(x=>{if(!x.rid){x.rid=Date.now().toString(36)+Math.random().toString(36).slice(2,6);ch=true}
+    return {key:`${o.date}|${x.rid}`,date:o.date,amount:num(x.v),label:(x.k||'').trim()}});
+  if(ch&&o===R)save();return en}
+// 送った日の分をシートとそろえる（外した行はシートからも消す）
+async function repaySend(o){const en=repayEntries(o);if((!en.length&&!o.repaySent)||syKey().length<8)return;
+  try{const j=await kgCall('repay',{entries:en,date:o.date});const r=j.repay||{};const n=(r.added||0)+(r.updated||0);
+    if(!o.repaySent){o.repaySent=true;if(o===R)save();else{const a=allReports();if(a[o.date]){a[o.date].repaySent=true;putAll(a)}}}
+    if(n||r.removed)setTimeout(()=>toast(`返済シートに${n?'書きました（'+en.map(e=>e.label+' '+fmt(e.amount)).join('・')+'）':''}${r.removed?(n?'・':'')+r.removed+'件消しました':''}`),R.sent?300:2600)}
   catch(e){setTimeout(()=>toast(/^返済シート/.test(e.message)?e.message:'返済シートに書けませんでした：'+e.message),2600)}}
 $('rpCheck').onclick=async()=>{const st=$('rpState');if(syKey().length<8){st.textContent='先に上で同期の合言葉を決めてください';return}
   st.textContent='確かめています…';

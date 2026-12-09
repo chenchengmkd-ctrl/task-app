@@ -725,7 +725,7 @@ def _handle_due(environ, start_response):
             if not isinstance(ents, list) or len(ents) > 50:
                 raise ValueError('送る内容が多すぎます')
             try:
-                res['repay'] = repay.sync(ents)
+                res['repay'] = repay.sync(ents, str(body.get('date') or '') or None)
             except (PermissionError, RuntimeError) as e:
                 return _respond(start_response, '502 Bad Gateway', {'error': str(e)[:200], 'info': repay.info()}, cors=True)
         elif op == 'repay_info':

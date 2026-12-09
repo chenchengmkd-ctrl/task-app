@@ -67,8 +67,9 @@ def _md(date_iso):
     return f'{d.month}/{d.day}'
 
 
-def sync(entries):
-    """entries：[{key, date:'YYYY-MM-DD', amount, label}] → {'added', 'updated', 'same'}"""
+def sync(entries, date=None):
+    """entries：[{key, date:'YYYY-MM-DD', amount, label}] → {'added', 'updated', 'same', 'removed'}
+    date を渡すと、その日の分で entries に無くなったもの（アプリで「返済」を外した行）をシートから消す。"""
     if not _info():
         raise RuntimeError('Googleのサービスアカウントが設定されていません')
     cfg = get_state(CFG_KEY) or {}
@@ -76,7 +77,7 @@ def sync(entries):
     if not sid or not tab:
         raise RuntimeError('返済シートの場所が設定されていません')
     rows = get_state(ROWS_KEY) or {}
-    out = {'added': 0, 'updated': 0, 'same': 0}
+    out = {'added': 0, 'updated': 0, 'same': 0, 'removed': 0}
     todo = []
     for e in entries:
         key, amt = str(e.get('key') or ''), int(round(float(e.get('amount') or 0)))
@@ -120,5 +121,12 @@ def sync(entries):
                  json={'values': [[_md(e['date']), amt, str(e.get('label') or '')[:60]]]})
             rows[key] = {'row': n, 'amount': amt, 'at': config.now_iso()}
             out['added'] += 1
+    if date and config.parse_date(date):
+        keep = {str(e.get('key') or '') for e in entries}
+        for key in [k for k in rows if k.startswith(str(date) + '|') and k not in keep]:
+            _req('PUT', f"{sid}/values/{_rng(tab, 'D%d:F%d' % (rows[key]['row'], rows[key]['row']))}?valueInputOption=RAW",
+                 json={'values': [['', '', '']]})
+            del rows[key]
+            out['removed'] += 1
     set_state(ROWS_KEY, rows)
     return out
