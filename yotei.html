@@ -61,6 +61,9 @@
   .addrow{margin-top:8px}
   .tog{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);margin-top:6px}
   .tog input{width:18px;height:18px}
+  .umv{display:flex;gap:6px;align-items:center;margin-top:8px}.umv input.a{flex:1;min-width:0}
+  .umv button{flex:0 0 auto;padding:9px 12px;border-radius:10px;background:var(--g);color:#fff;font-weight:700;font-size:13px}
+  .item .lk{flex:0 0 auto;font-size:10px;font-weight:700;color:var(--accent);background:var(--soft);border-radius:6px;padding:2px 5px;white-space:nowrap}
   .bar{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.95);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;z-index:6}
   .bar button{flex:1;padding:13px 4px;border-radius:12px;font-weight:700;font-size:15px;white-space:nowrap}
   .b1,.b2{background:var(--g-soft);color:var(--accent)}.b3{background:var(--g);color:#fff;flex:1.4!important;box-shadow:0 4px 12px rgba(14,124,134,.35)}
@@ -889,10 +892,10 @@ function itemList(box,list,kwKey,label){
   const draw=()=>{rows.innerHTML='';list.forEach((it,i)=>{const r=document.createElement('div');r.className='item';
       const k=document.createElement('input');k.type='text';k.className='k';k.placeholder='内容';k.value=it.k;
       k.oninput=()=>{it.k=k.value;save();refresh()};
-      const a=moneyInput(it.v,'金額',v=>it.v=v);
+      const a=moneyInput(it.v,'金額',v=>{if(it.link==='unpaid')unpaidAdd(num(it.v)-num(v));it.v=v});
       const x=document.createElement('button');x.className='x';x.textContent='×';
-      x.onclick=()=>{list.splice(i,1);save();draw();refresh()};
-      r.append(k,a,x);rows.appendChild(r)});
+      x.onclick=()=>{list.splice(i,1);if(it.link==='unpaid'){unpaidAdd(num(it.v));toast(`未入金分に${fmt(num(it.v))}円を戻しました`)}save();draw();refresh()};
+      if(it.link==='unpaid'){const lk=document.createElement('span');lk.className='lk';lk.textContent='未入金から';r.append(k,lk,a,x)}else r.append(k,a,x);rows.appendChild(r)});
     h.querySelector('[data-tot]').textContent=(label==='入金'?'＋':'−')+fmt(sum(list)).replace('−','')};
   const c=document.createElement('div');c.className='chips';
   words(kwKey).forEach(w=>{const b=document.createElement('button');b.className='chip';b.textContent=w;
@@ -901,6 +904,19 @@ function itemList(box,list,kwKey,label){
   plus.onclick=()=>{list.push({k:'',v:''});save();draw();refresh();rows.lastChild.querySelector('.k').focus()};c.appendChild(plus);c.appendChild(editChip(kwKey));
   h.appendChild(c);draw();box.appendChild(h);h._draw=draw;return h}
 
+// 未入金分を増減する（表示中の欄も書き直す）
+function unpaidAdd(d){const a=R.pers;a.unpaid=String(Math.max(0,num(a.unpaid)+d));const e=document.querySelector('[data-unpaid]');if(e)e.value=num(a.unpaid).toLocaleString('ja-JP')}
+// 入金された分を、未入金分から「バイト代」の入金へ移す。金額が空なら未入金分の全額
+function unpaidToIncome(raw){const a=R.pers,left=num(a.unpaid),amt=raw===''?left:num(raw);
+  if(!(amt>0)){toast(left?'金額を入れてください':'未入金分がありません');return}
+  if(amt>left&&!confirm(`未入金分（${fmt(left)}円）より多い金額です。未入金分は0円にして、${fmt(amt)}円をバイト代に入れますか？`))return;
+  const before=JSON.parse(JSON.stringify(a));
+  a.unpaid=String(Math.max(0,left-amt));
+  // 同じ日に未入金から移した「バイト代」があれば足し、金額が空の「バイト代」があればそこに入れる
+  const row=a.ins.find(x=>x.link==='unpaid')||a.ins.find(x=>x.k==='バイト代'&&(x.v===''||x.v==null));
+  if(row){row.v=String(num(row.v)+amt);row.k=row.k||'バイト代';row.link='unpaid'}else a.ins.push({k:'バイト代',v:String(amt),link:'unpaid'});
+  save();renderAccts();
+  toast(`${fmt(amt)}円を未入金分からバイト代へ移しました`,()=>{R.pers=before;save();renderAccts()})}
 function renderAccts(){
   const box=$('accts');box.innerHTML='';const C=cfg();
   ACCTS.forEach(def=>{const a=R[def.id];const card=document.createElement('div');card.className='card';card.dataset.acct=def.id;
@@ -919,10 +935,18 @@ function renderAccts(){
     itemList(card,a.outs,'kw_out_'+def.id,'出金');
     if(def.unpaid){
       const g=document.createElement('div');g.className='grp';
-      const u=document.createElement('div');u.className='line';u.style.marginTop='0';u.innerHTML='<span class="lb">未入金分</span>';u.appendChild(moneyInput(a.unpaid,'金額',v=>a.unpaid=v));
+      const u=document.createElement('div');u.className='line';u.style.marginTop='0';u.innerHTML='<span class="lb">未入金分</span>';
+      const ui=moneyInput(a.unpaid,'金額',v=>a.unpaid=v);ui.dataset.unpaid='';u.appendChild(ui);
       const t=document.createElement('label');t.className='tog';t.innerHTML='<input type="checkbox"> 「本日分含む」と書く';
       t.querySelector('input').checked=!!a.unpaidToday;t.querySelector('input').onchange=e=>{a.unpaidToday=e.target.checked;save()};
-      g.append(u,t);card.appendChild(g)}
+      // 入金されたら：未入金分から引いて、上の入金に「バイト代」として足す
+      const mv=document.createElement('div');mv.className='umv';
+      const mi=document.createElement('input');mi.type='text';mi.inputMode='numeric';mi.className='a';mi.placeholder='入金された金額';
+      mi.addEventListener('blur',()=>{if(mi.value!=='')mi.value=num(mi.value).toLocaleString('ja-JP')});
+      const mb=document.createElement('button');mb.textContent='バイト代へ移す';mb.onclick=()=>unpaidToIncome(mi.value);
+      mv.append(mi,mb);
+      const mh=document.createElement('div');mh.className='hint';mh.textContent='バイト代が口座に入ったら押します。未入金分が減って、入金に「バイト代」が増えます（金額が空なら全額）。';
+      g.append(u,t,mv,mh);card.appendChild(g)}
     const tot=document.createElement('div');tot.className='total';tot.innerHTML='<span>残高（自動）</span><b data-bal2></b>';card.appendChild(tot);
     box.appendChild(card)});
   refresh();
