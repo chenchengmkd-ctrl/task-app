@@ -422,7 +422,7 @@ PAY_LABEL = {'CASH': '現金', 'CARD': 'カード', 'WALLET': '電子マネー�
 
 def _slip(o, closed):
     """注文1件を、伝票1枚の短い形にする（勤怠ボットの白洲が「時間帯・持ち帰り・一緒に頼んだ物」を調べるのに使う）。
-    {t: 'HH:MM'(JST), total: 税込, items: [[品名, 個数, 金額]], to: 持ち帰りを含む, pay: 支払い方法}。個人の情報は入れない。"""
+    {id: 注文ID, t: 'HH:MM'(JST), total: 税込, items: [[品名, 個数, 金額]], to: 持ち帰りを含む, pay: 支払い方法}。個人の情報は入れない。"""
     t = ''
     if len(closed) >= 16:
         try:
@@ -443,7 +443,8 @@ def _slip(o, closed):
     to = any(r[0].upper().startswith('TO') or 'テイクアウト' in r[0] or '持ち帰り' in r[0] for r in rows) \
         or bool(kinds & {'PICKUP', 'DELIVERY', 'SHIPMENT'})
     pays = sorted({PAY_LABEL.get(t_.get('type') or '', 'その他') for t_ in (o.get('tenders') or [])})
-    return {'t': t, 'total': _amount(o.get('total_money')), 'items': rows, 'to': to, 'pay': '・'.join(pays)}
+    # id: Squareの注文ID。日報アプリでお客様の記録に会計を選ぶと、同じIDが残る(sqIds)。白洲がお客様の記録とつなぐのに使う
+    return {'id': o.get('id') or '', 't': t, 'total': _amount(o.get('total_money')), 'items': rows, 'to': to, 'pay': '・'.join(pays)}
 
 
 def store_sales_detail(date_iso):
