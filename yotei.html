@@ -805,7 +805,7 @@ function syApply(entries){const u=ls.get('teiki_sync_u',{}),dirty=new Set(ls.get
     if(aCh){_lsSet('teiki_all',a);CACHE=null;sySnap=snapAll()}
     lsRaw('teiki_sync_u',u);lsRaw('teiki_sync_dirty',[...dirty])}finally{syApplying=false}
   return changed}
-async function syncNow(){if(syKey().length<8||syBusy)return;genbaImport();makotoImport();botSync();syBusy=true;
+async function syncNow(){if(syKey().length<8||syBusy)return;genbaImport();makotoImport();botSync();repayRetry();syBusy=true;
   try{let changed=false;
     // はじめての同期：先にサーバーの分を入れてから、この端末にしかないものを送る
     if(!ls.get('teiki_sync_init',false)){const j=await syPost({op:'pull',since:0});changed=syApply(j.reports)||changed;const have=new Set(Object.keys(j.reports||{}));
@@ -1202,6 +1202,10 @@ async function repaySend(o){const en=repayEntries(o);if((!en.length&&!o.repaySen
     if(!o.repaySent){o.repaySent=true;if(o===R)save();else{const a=allReports();if(a[o.date]){a[o.date].repaySent=true;putAll(a)}}}
     if(n||r.removed)setTimeout(()=>toast(`返済シートに${n?'書きました（'+en.map(e=>e.label+' '+fmt(e.amount)).join('・')+'）':''}${r.removed?(n?'・':'')+r.removed+'件消しました':''}`),R.sent?300:2600)}
   catch(e){setTimeout(()=>toast(/^返済シート/.test(e.message)?e.message:'返済シートに書けませんでした：'+e.message),2600)}}
+// 書けなかった送信済みの報告（直近14日）を、あとで書き直す（10分に1回まで）
+let repayRetryAt=0;
+function repayRetry(){if(Date.now()-repayRetryAt<10*60*1000)return;repayRetryAt=Date.now();const a=allReports(),lim=dstr(new Date(Date.now()-14*864e5));
+  Object.values(a).filter(o=>o.sent&&!o.repaySent&&o.date>=lim&&(o.pers&&o.pers.outs||[]).some(x=>x.rid&&isRepay(x)&&num(x.v)>0)&&(o.pers.outs||[]).filter(x=>isRepay(x)&&num(x.v)>0).every(x=>x.rid)).sort((x,y)=>x.date.localeCompare(y.date)).slice(0,5).forEach(o=>repaySend(o))}
 $('rpCheck').onclick=async()=>{const st=$('rpState');if(syKey().length<8){st.textContent='先に上で同期の合言葉を決めてください';return}
   st.textContent='確かめています…';
   try{const j=await kgCall('repay_info'),i=j.info||{};

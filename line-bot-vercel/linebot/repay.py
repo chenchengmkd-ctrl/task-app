@@ -52,8 +52,15 @@ def _token():
 def _req(method, path, **kw):
     res = requests.request(method, f'{_API}/{path}', headers={'Authorization': f'Bearer {_token()}'}, timeout=20, **kw)
     if res.status_code == 403:
+        body = res.text[:600]
+        set_state('repay:last_error', {'at': config.now_iso(), 'status': 403, 'body': body})
+        if 'SERVICE_DISABLED' in body or 'has not been used' in body or 'is disabled' in body:
+            sa = _info() or {}
+            raise PermissionError('GoogleのSheets APIがオフです。Google Cloudのプロジェクト「' + str(sa.get('project_id', '')) +
+                                  '」で「Google Sheets API」を有効にしてください')
         raise PermissionError('返済シートに書き込めません。シートを「' + info()['email'] + '」に編集者で共有してください')
     if res.status_code >= 300:
+        set_state('repay:last_error', {'at': config.now_iso(), 'status': res.status_code, 'body': res.text[:600]})
         raise RuntimeError(f'Googleスプレッドシート {res.status_code}: {res.text[:160]}')
     return res.json() if res.text else {}
 

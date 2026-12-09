@@ -726,8 +726,10 @@ def _handle_due(environ, start_response):
                 raise ValueError('送る内容が多すぎます')
             try:
                 res['repay'] = repay.sync(ents, str(body.get('date') or '') or None)
-            except (PermissionError, RuntimeError) as e:
-                return _respond(start_response, '502 Bad Gateway', {'error': str(e)[:200], 'info': repay.info()}, cors=True)
+            except Exception as e:
+                from linebot.supabase_client import set_state
+                set_state('repay:last_error', {'at': config.now_iso(), 'error': repr(e)[:600]})
+                return _respond(start_response, '502 Bad Gateway', {'error': str(e)[:200]}, cors=True)
         elif op == 'repay_info':
             from linebot import repay
             res['info'] = repay.info()
