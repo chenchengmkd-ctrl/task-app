@@ -82,9 +82,9 @@
   .h-item{display:flex;align-items:center;gap:8px;padding:12px 2px;border-bottom:1px solid var(--line)}
   .h-item:last-child{border:none}
   .h-item .d{flex:1}.h-item small{color:var(--muted);display:block;font-size:12px}
-  #toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:14px;opacity:0;transition:.25s;pointer-events:none;z-index:30;display:flex;gap:14px;align-items:center;white-space:nowrap;font-size:14px}
+  #toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:14px;opacity:0;transition:.25s;pointer-events:none;z-index:30;display:flex;gap:14px;align-items:center;width:max-content;max-width:calc(100vw - 32px);line-height:1.45;font-size:14px}
   #toast.show{opacity:1;pointer-events:auto}
-  #toast button{color:#fff;font-weight:700;text-decoration:underline}
+  #toast button{color:#fff;font-weight:700;text-decoration:underline;flex:0 0 auto;white-space:nowrap}
   .tabs{display:flex;gap:6px;margin-bottom:12px;background:rgba(255,255,255,.7);border:1px solid var(--line);border-radius:14px;padding:4px}
   .tabs button{flex:1;padding:9px 4px;border-radius:10px;font-weight:700;font-size:14px;color:var(--muted);position:relative}
   @media (max-width:400px){.tabs button{font-size:13px;padding:9px 2px}}
@@ -1153,7 +1153,7 @@ $('btnPrev').onclick=()=>go(page==='prev'?'form':'prev');
 
 function toast(m,undo,label){const t=$('toast');t.innerHTML='';const s=document.createElement('span');s.textContent=m;t.appendChild(s);
   if(undo){const b=document.createElement('button');b.textContent=label||'取り消す';b.onclick=()=>{undo();t.classList.remove('show')};t.appendChild(b)}
-  t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),undo?6000:2200)}
+  t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),Math.max(undo?6000:2200,String(m).length*120))}
 async function copy(t){
   try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}
   toast('コピーしました。LINEに貼り付けてください');
