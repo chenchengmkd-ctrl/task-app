@@ -953,13 +953,15 @@ function renderAccts(){
       const mb=document.createElement('button');mb.textContent='バイト代へ移す';mb.onclick=()=>unpaidToIncome(mi.value);
       mv.append(mi,mb);
       const mh=document.createElement('div');mh.className='hint';mh.textContent='バイト代が口座に入ったら押します。未入金分が減って、入金に「バイト代」が増えます（金額が空なら全額）。';
-      g.append(u,t,mv,mh);card.appendChild(g)}
+      const um=document.createElement('div');um.className='hint';um.dataset.unpaidmv='';um.style.cssText='margin:4px 0 0 2px;font-weight:700;color:var(--accent)';
+      g.append(u,um,t,mv,mh);card.appendChild(g)}
     const tot=document.createElement('div');tot.className='total';tot.innerHTML='<span>残高（自動）</span><b data-bal2></b>';card.appendChild(tot);
     box.appendChild(card)});
   refresh();
 }
 // 数字が変わるたびに合計と残高だけ書き直す（入力中の欄はそのまま）
 function refresh(){
+  {const e=document.querySelector('[data-unpaidmv]');if(e){const mv=R.pers.ins.filter(x=>x.link==='unpaid').reduce((t,x)=>t+num(x.v),0);e.textContent=mv?'└口座へ入金 −'+fmt(mv)+'（報告にもこう書きます）':'';e.style.display=mv?'':'none'}}
   if(trOpen){clearTimeout(refresh._t);refresh._t=setTimeout(renderTrend,500)}
   document.querySelectorAll('[data-acct]').forEach(card=>{const id=card.dataset.acct;const b=bal(R,id);
     card.querySelectorAll('[data-bal],[data-bal2]').forEach(e=>{e.textContent=fmt(b);e.classList.toggle('neg',b<0)});
@@ -1069,7 +1071,9 @@ function reportText(){
   const items=list=>list.filter(x=>(x.k||'').trim()).map(x=>`└${x.k.trim()}${fmt(num(x.v))}`);
   ['corp','pers'].forEach(id=>{const a=R[id];
     L.push('',`▼${C['nm_'+id]}`,`昨日残　${fmt(prevOf(R,id))}`,`入金　　＋${fmt(sum(a.ins))}`,...items(a.ins),`出金　　−${fmt(sum(a.outs))}`,...items(a.outs));
-    if(id==='pers'&&(a.unpaid!==''||a.unpaidToday))L.push(`未入金分　${fmt(num(a.unpaid))}${a.unpaidToday?'(本日分含む)':''}`);
+    if(id==='pers'&&(a.unpaid!==''||a.unpaidToday)){L.push(`未入金分　${fmt(num(a.unpaid))}${a.unpaidToday?'(本日分含む)':''}`);
+      // 未入金分から口座へ移したバイト代は、未入金分の下にもマイナスで書く
+      const mv=a.ins.filter(x=>x.link==='unpaid').reduce((t,x)=>t+num(x.v),0);if(mv)L.push(`└口座へ入金−${fmt(mv)}`)}
     L.push(`残高　${fmt(bal(R,id))}`,SEP)});
   const c=R.cash;
   L.push('',`▼${C.nm_cash}`,`昨日残　${fmt(prevOf(R,'cash'))}`,`現金売上　＋${fmt(num(c.sales))}`);
