@@ -18,7 +18,7 @@
   body{background:linear-gradient(180deg,#dcf4ef 0,#eef6f4 340px,#f4f7f6 100%) fixed;font-family:-apple-system,"Hiragino Sans","Hiragino Kaku Gothic ProN","Segoe UI","Meiryo",sans-serif;color:var(--ink);font-size:16px;line-height:1.55;padding-bottom:100px;-webkit-font-smoothing:antialiased}
   button,input,textarea{font:inherit;color:inherit}
   button{cursor:pointer;border:none;background:none}
-  header{position:sticky;top:0;z-index:5;background:var(--g);color:#fff;box-shadow:0 2px 14px rgba(14,124,134,.30);padding:8px 12px 8px 16px;display:flex;align-items:center}
+  header{position:sticky;top:0;z-index:5;background:var(--g);color:#fff;box-shadow:0 2px 14px rgba(14,124,134,.30);padding:calc(8px + env(safe-area-inset-top,0px)) calc(12px + env(safe-area-inset-right,0px)) 8px calc(16px + env(safe-area-inset-left,0px));display:flex;align-items:center}
   header h1{font-size:19px;font-weight:700;letter-spacing:.02em;flex:1}
   header h1 small{font-size:13px;font-weight:600;color:rgba(255,255,255,.85);margin-left:8px}
   header button{color:#fff;padding:8px 9px;font-size:14px;font-weight:700;border-radius:8px}
