@@ -18,7 +18,7 @@ import re
 from urllib.parse import quote
 
 from . import config
-from .supabase_client import get_supabase, get_state, set_state, delete_state
+from .supabase_client import _headers, get_supabase, get_state, set_state, delete_state
 
 TABLE = 'birdmen_kv'
 PREFIX = 'birdmen:'
@@ -294,12 +294,7 @@ def _kv_set(key, value):
     url = f'{config.SUPABASE_URL}/rest/v1/{TABLE}?on_conflict=key'
     res = requests.post(
         url,
-        headers={
-            'apikey': config.SUPABASE_ANON_KEY,
-            'Authorization': f'Bearer {config.SUPABASE_ANON_KEY}',
-            'Content-Type': 'application/json',
-            'Prefer': 'resolution=merge-duplicates,return=minimal',
-        },
+        headers={**_headers('resolution=merge-duplicates,return=minimal'), 'Content-Type': 'application/json'},
         data=json.dumps([{'key': PREFIX + key, 'value': value, 'updated_at': config.now_iso()}]),
         timeout=20,
     )
