@@ -14,6 +14,9 @@ def _headers(prefer=None):
         'apikey': config.SUPABASE_ANON_KEY,
         'Authorization': f'Bearer {config.SUPABASE_ANON_KEY}',
     }
+    if config.DB_KEY:
+        # データ倉庫(birdmen_kv・bot_state)は、この合言葉を付けた読み書きだけを通す
+        h['x-birdmen-key'] = config.DB_KEY
     if prefer:
         h['Prefer'] = prefer
     return h
