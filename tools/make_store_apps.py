@@ -405,10 +405,12 @@ def make_usen(src):
           "// USENレジの品名 → うな重・ひつまぶしの特上/上/並、コース（それ以外は「他」として表示だけ）")
     d.rep("'仕事で神田に来られる方'", "'仕事で六本木に来られる方'")
     # 一番上の1行（組数・人数・売上・客単価）は共通。六本木は昼・夜に分け（16時から夜）、現金は出さない
-    d.rep("const NIGHT_FROM=null,SHOW_CASH=true;", "const NIGHT_FROM='16:00',SHOW_CASH=false;")
+    # 六本木は深夜営業もする：営業日は朝5時に切り替え（0時〜5時の会計はその日の続き）。昼（〜16時）・夜（16〜22時）・深夜（22時〜）
+    d.rep("const DAY_START='00:00';", "const DAY_START='05:00';")
+    d.rep("const SLOTS=null,SHOW_CASH=true;", "const SLOTS=[['昼','00:00'],['夜','16:00'],['深夜','22:00']],SHOW_CASH=false;")
     # 営業時間中は、アプリを開いている間、30分ごとに自動でUSENレジを読む（オーナーの判断で。表示されていないときは読まない）
     d.rep("""async function fetchSquare(manual){
-  if(!manual){""", """const AUTO_HOURS=[['11:00','15:00'],['17:00','21:00']],AUTO_MIN=30; // 六本木の営業時間（昼・夜）の間だけ、30分ごとに自動で読む
+  if(!manual){""", """const AUTO_HOURS=[['11:00','15:00'],['17:00','24:00'],['00:00','05:00']],AUTO_MIN=30; // 六本木の営業時間（昼・夜・深夜）の間だけ、30分ごとに自動で読む
 async function fetchSquare(manual,auto){
   if(!manual&&!auto){""")
     d.rep("SQ={total:j.total,count:j.count,month:j.month_total,orders:j.orders||[],at:new Date().toTimeString().slice(0,5),date:R.date};csvSave(R.date,SQ);",

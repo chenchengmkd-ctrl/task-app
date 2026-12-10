@@ -543,7 +543,12 @@ function kwChips(defs,onTap,customKey){
 }
 const TEXT=['date','who','sales','cum','handover','inbound'];
 const yen=n=>'¥'+Number(n||0).toLocaleString();
-const todayStr=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
+// 営業日の始まり。深夜営業の店は '05:00' などにすると、0時〜5時の会計・日報は前の日（その日の営業の続き）として扱う
+const DAY_START='00:00';
+const DAY_START_MIN=+DAY_START.slice(0,2)*60+(+DAY_START.slice(3,5));
+const todayStr=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset()-DAY_START_MIN);return d.toISOString().slice(0,10)};
+// 営業日の中の時刻の並び順にする（DAY_START より前の時刻は、24時・25時…として後ろに回す。例：00:11 → 24:11）
+const bizT=t=>t&&t<DAY_START?String(+t.slice(0,2)+24)+t.slice(2):(t||'');
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let toastTimer;
 function toast(m,undo){const t=$('toast');t.innerHTML='';const s=document.createElement('span');s.textContent=m;t.appendChild(s);
@@ -753,11 +758,11 @@ function applySq(){
 }
 function toggleSq(id){qAuto=false;qNone=false;const i=qSqs.indexOf(id);if(i>=0)qSqs.splice(i,1);else qSqs.push(id);applySq();renderSqBox()}
 function unassigned(){if(!SQ)return[];const used=new Set();R.customers.forEach(c=>{(c.sqIds||[]).concat(c.sqId?[c.sqId]:[]).forEach(id=>used.add(id))});
-  return SQ.orders.filter(o=>!used.has(o.id)).slice().reverse()} // 新しい順
+  return SQ.orders.filter(o=>!used.has(o.id)).slice().sort((a,b)=>bizT(b.time).localeCompare(bizT(a.time)))} // 新しい順（深夜の会計が一番新しい）
 /* 会計を記録する画面の一番上に、その時点の組数・人数・売上・客単価（＝売上÷人数）を小さく1行で出す。
    レジを読んだ時点の数字（読んでいなければ記録した分）。レジに人数が無いとき（Square）は、記録した組の人数を使う。
-   NIGHT_FROM：この時刻からの会計を夜として、昼・夜・計に分ける（昼だけの店は null）。SHOW_CASH：現金売上も出す */
-const NIGHT_FROM=null,SHOW_CASH=true;
+   SLOTS：[名前, 始まりの時刻] の並びで、時間帯ごとに分けて最後に計を出す（昼だけの店は null）。SHOW_CASH：現金売上も出す */
+const SLOTS=null,SHOW_CASH=true;
 function renderNow(){const e=$('nowStats');if(!e)return;
   const u=SQ&&SQ.date===R.date,today=R.date===todayStr();
   const regN=u&&SQ.orders.some(o=>o.guests!=null);
@@ -769,7 +774,8 @@ function renderNow(){const e=$('nowStats');if(!e)return;
   const h=u?(today?`${esc(SQ.at)}時点`:'1日分'):'記録分';
   const f=(k,a)=>`${k?k+' ':''}<b>${a.g}組${a.n}人${a.y==null?'':' '+yen(a.y)}</b>${a.y!=null&&a.n?` 単価<b>${yen(Math.round(a.y/a.n))}</b>`:''}`;
   let body;
-  if(NIGHT_FROM&&(!u||regN)){const day=agg(x=>x.t&&x.t<NIGHT_FROM),night=agg(x=>!x.t||x.t>=NIGHT_FROM);body=`${f('昼',day)}｜${f('夜',night)}｜${f('計',all)}`}
+  if(SLOTS&&(!u||regN)){const slotOf=t=>{const b=bizT(t);let k=SLOTS.length-1;if(b)for(let i=SLOTS.length-1;i>=0;i--)if(b>=SLOTS[i][1]){k=i;break}return k};
+    body=SLOTS.map(([nm],i)=>f(nm,agg(x=>slotOf(x.t)===i))).join('｜')+`｜${f('計',all)}`}
   else body=f('',all);
   const cash=SHOW_CASH?(u&&SQ.cash!=null?+SQ.cash:(R.cash!==''&&R.cash!=null?+R.cash:null)):null;
   e.innerHTML=`${h}　${body}${cash!=null?`｜現金 <b>${yen(cash)}</b>`:''}${u&&today?'<button class="link" id="nowUpd">更新</button>':''}`;
