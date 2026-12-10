@@ -1754,19 +1754,22 @@ $('addCust').onclick=()=>{
   pushUndo('手で追加');R.customers.unshift(c);openId=c.id;save();renderCustomers();
 };
 $('btnSq').onclick=()=>fetchSquare(true);
-// 自動の読み取り：今日の日報を開いていて、画面が表示されていて、営業時間中で、前に読んでから30分たったとき
+// 自動の読み取り（今日の日報を開いていて、画面が表示されているとき）
+//  ・アプリを開いたとき：前に読んでから5分たっていれば読む（営業時間の外でも。締めの前に開いたときも最新に）
+//  ・開いている間：営業時間中だけ、前に読んでから30分たったら読む
+const OPEN_MIN=5;
 let autoFail=0;
-function autoCheck(){
+function autoCheck(opened){
   if(document.visibilityState!=='visible'||R.date!==todayStr()||!ls.get('nippousen_sqkey','')||sqBusy)return;
-  const now=new Date().toTimeString().slice(0,5);if(!AUTO_HOURS.some(([a,b])=>now>=a&&now<b))return;
+  const now=new Date().toTimeString().slice(0,5);if(!opened&&!AUTO_HOURS.some(([a,b])=>now>=a&&now<b))return;
   const last=SQ&&SQ.date===R.date?(SQ.ts||0):0;
-  if(Date.now()-Math.max(last,autoFail)<AUTO_MIN*60000)return;
-  autoFail=Date.now(); // 失敗しても30分は待つ
+  if(Date.now()-Math.max(last,autoFail)<(opened?OPEN_MIN:AUTO_MIN)*60000)return;
+  autoFail=Date.now(); // 失敗したときも、しばらく待つ（何度もログインしないように）
   fetchSquare(false,true);
 }
-setInterval(autoCheck,60000);
-document.addEventListener('visibilitychange',autoCheck);
-setTimeout(autoCheck,3000);
+setInterval(()=>autoCheck(false),60000);
+document.addEventListener('visibilitychange',()=>autoCheck(true));
+setTimeout(()=>autoCheck(true),1500);
 $('btnCsv').onclick=()=>$('csvFile').click();
 $('csvFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importCsv(f)};
 $('btnNew').onclick=()=>{

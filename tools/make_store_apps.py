@@ -408,7 +408,7 @@ def make_usen(src):
     # 六本木は深夜営業もする：営業日は朝5時に切り替え（0時〜5時の会計はその日の続き）。昼（〜16時）・夜（16〜22時）・深夜（22時〜）
     d.rep("const DAY_START='00:00';", "const DAY_START='05:00';")
     d.rep("const SLOTS=null,SHOW_CASH=true;", "const SLOTS=[['昼','00:00'],['夜','16:00'],['深夜','22:00']],SHOW_CASH=false;")
-    # 営業時間中は、アプリを開いている間、30分ごとに自動でUSENレジを読む（オーナーの判断で。表示されていないときは読まない）
+    # アプリを開くたびに（前回から5分以内なら読まない）、また開いている間は営業時間中30分ごとに、自動でUSENレジを読む（オーナーの判断で。表示されていないときは読まない）
     d.rep("""async function fetchSquare(manual){
   if(!manual){""", """const AUTO_HOURS=[['11:00','15:00'],['17:00','24:00'],['00:00','04:00']],AUTO_MIN=30; // 六本木の営業時間（昼・夜・深夜。閉店は3時30分なので4時まで）の間だけ、30分ごとに自動で読む
 async function fetchSquare(manual,auto){
@@ -416,19 +416,22 @@ async function fetchSquare(manual,auto){
     d.rep("SQ={total:j.total,count:j.count,month:j.month_total,orders:j.orders||[],at:new Date().toTimeString().slice(0,5),date:R.date};csvSave(R.date,SQ);",
           "SQ={total:j.total,count:j.count,month:j.month_total,orders:j.orders||[],at:new Date().toTimeString().slice(0,5),ts:Date.now(),date:R.date};csvSave(R.date,SQ);")
     d.rep("$('btnSq').onclick=()=>fetchSquare(true);", """$('btnSq').onclick=()=>fetchSquare(true);
-// 自動の読み取り：今日の日報を開いていて、画面が表示されていて、営業時間中で、前に読んでから30分たったとき
+// 自動の読み取り（今日の日報を開いていて、画面が表示されているとき）
+//  ・アプリを開いたとき：前に読んでから5分たっていれば読む（営業時間の外でも。締めの前に開いたときも最新に）
+//  ・開いている間：営業時間中だけ、前に読んでから30分たったら読む
+const OPEN_MIN=5;
 let autoFail=0;
-function autoCheck(){
+function autoCheck(opened){
   if(document.visibilityState!=='visible'||R.date!==todayStr()||!ls.get('nippousen_sqkey','')||sqBusy)return;
-  const now=new Date().toTimeString().slice(0,5);if(!AUTO_HOURS.some(([a,b])=>now>=a&&now<b))return;
+  const now=new Date().toTimeString().slice(0,5);if(!opened&&!AUTO_HOURS.some(([a,b])=>now>=a&&now<b))return;
   const last=SQ&&SQ.date===R.date?(SQ.ts||0):0;
-  if(Date.now()-Math.max(last,autoFail)<AUTO_MIN*60000)return;
-  autoFail=Date.now(); // 失敗しても30分は待つ
+  if(Date.now()-Math.max(last,autoFail)<(opened?OPEN_MIN:AUTO_MIN)*60000)return;
+  autoFail=Date.now(); // 失敗したときも、しばらく待つ（何度もログインしないように）
   fetchSquare(false,true);
 }
-setInterval(autoCheck,60000);
-document.addEventListener('visibilitychange',autoCheck);
-setTimeout(autoCheck,3000);""")
+setInterval(()=>autoCheck(false),60000);
+document.addEventListener('visibilitychange',()=>autoCheck(true));
+setTimeout(()=>autoCheck(true),1500);""")
     # ---- 屋台うなぎ（元の店）の言葉を外す ----
     # スタッフ：元の店の人は出さない（端末やスマホ同期に残っていても外す）。江夏さんは六本木でも記入している
     d.rep("const NAMES_DEFAULT=['江夏','工藤','上原','都丸'];", "const NAMES_DEFAULT=['江夏'];\nconst OLD_STORE_NAMES=['工藤','上原','都丸','向井']; // 屋台うなぎのスタッフ")
