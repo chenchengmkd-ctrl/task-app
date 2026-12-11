@@ -40,6 +40,9 @@
   .prv{margin-top:8px;padding:8px 10px;border-radius:12px;background:#f6f9f8;border:1px dashed var(--line)}
   .prv .ph{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--muted)}.prv .ph button{margin-left:auto;font-size:12px;font-weight:700;color:var(--accent);padding:3px 8px;border-radius:8px;background:#fff;border:1px solid var(--line)}
   .prv .chips{margin-top:6px}.prv .chip{background:#fff;color:#3b4442}.prv .chip b{font-weight:700;margin-left:4px;font-variant-numeric:tabular-nums}
+  .cashnow{background:var(--g);color:#fff;border-radius:18px;padding:12px 16px;margin-bottom:12px;box-shadow:0 6px 20px rgba(14,124,134,.18)}
+  .cashnow .t{display:flex;align-items:baseline;gap:8px}.cashnow .t small{font-size:12px;font-weight:700;opacity:.9}.cashnow .t b{margin-left:auto;font-size:28px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+  .cashnow .br{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:12px;opacity:.92;margin-top:2px;font-variant-numeric:tabular-nums}.cashnow .br .neg{color:#ffd1d1!important}
   .chip{padding:6px 11px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:13px;white-space:nowrap}
   .chip.on{background:var(--g);border-color:transparent;color:#fff;font-weight:600}
   .hint{color:var(--muted);font-size:12px;margin-top:5px}
@@ -448,6 +451,7 @@
 <!-- ===== ホーム（もとのダッシュボード。見るだけ） ===== -->
 <div class="page" id="p-home">
   <div class="hbar"><div class="d"><small id="hDay"></small><b id="hmDate"></b></div><button id="btnReload" aria-label="更新">↻ 更新</button></div>
+  <div class="cashnow" data-cashnow></div>
   <div class="hgrid">
   <section class="card" id="cSched">
     <h2><span class="n">1</span>予定<span class="sub" id="schedSub"></span></h2>
@@ -478,6 +482,7 @@
 </div>
 <!-- ===== 入力 ===== -->
 <div class="page" id="p-form">
+  <div class="cashnow" data-cashnow></div>
   <div class="card">
     <label class="t">報告の日付</label><input type="date" id="date">
     <div class="hint">「昨日残」は前回の報告の残高から自動で入ります。</div>
@@ -897,6 +902,10 @@ function blank(date){
 const sum=list=>list.reduce((s,x)=>s+num(x.v),0);
 function autoPrev(id,date){const p=latestBefore(date);return p?bal(p,id):null}
 function prevOf(o,id){const a=o[id];if(a.prev!==''&&a.prev!=null)return num(a.prev);const v=autoPrev(id,o.date);return v==null?0:v}
+// 今すぐ使えるお金：いちばん新しい報告の 法人＋個人＋屋台現金（レジ金は除く）。未入金分は入る予定として別に出す
+function renderCashNow(){const a=allReports();if(R&&R.date)a[R.date]=R;const d=Object.keys(a).filter(k=>k<=dstr(new Date(Date.now()+864e5))).sort().pop();
+  document.querySelectorAll('[data-cashnow]').forEach(e=>{if(!d){e.style.display='none';return}const o=a[d],C=cfg(),ids=['corp','pers','cash'],v=ids.map(id=>bal(o,id)),t=v.reduce((x,y)=>x+y,0),up=num(o.pers&&o.pers.unpaid);
+    e.style.display='';e.innerHTML=`<div class="t"><small>今すぐ使えるお金</small><b class="${t<0?'neg':''}">¥${fmt(t)}</b></div><div class="br">${ids.map((id,i)=>`<span class="${v[i]<0?'neg':''}">${esc(cfName(C['nm_'+id]))} ${fmt(v[i])}</span>`).join('')}${up?`<span>入る予定（未入金）${fmt(up)}</span>`:''}<span>${md(d)}の報告より</span></div>`})}
 function bal(o,id){const a=o[id];const p=prevOf(o,id);
   if(id==='cash')return p+num(a.sales)-num(a.bank)-sum(a.outs);
   return p+sum(a.ins)-sum(a.outs)}
@@ -990,6 +999,7 @@ function renderAccts(){
 }
 // 数字が変わるたびに合計と残高だけ書き直す（入力中の欄はそのまま）
 function refresh(){
+  clearTimeout(refresh._c);refresh._c=setTimeout(renderCashNow,300);
   if(trOpen){clearTimeout(refresh._t);refresh._t=setTimeout(renderTrend,500)}
   document.querySelectorAll('[data-acct]').forEach(card=>{const id=card.dataset.acct;const b=bal(R,id);
     card.querySelectorAll('[data-bal],[data-bal2]').forEach(e=>{e.textContent=fmt(b);e.classList.toggle('neg',b<0)});
@@ -1159,6 +1169,7 @@ function go(p){
   if(p==='form'){renderAll();rjLink()}
   if(p==='reji')renderReji();
   if(p==='home'&&window.homeShow)homeShow();
+  if(p==='home'||p==='form')renderCashNow();
   scrollTo(0,0);
 }
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(page===b.dataset.go?lastMain:b.dataset.go));
