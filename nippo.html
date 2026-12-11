@@ -288,8 +288,30 @@
 <div class="page" id="p-stock">
   <!-- 在庫タブは数える欄が一番上。発注先・数える日・品目リストは「設定」ページ（2026-12-01 オーナーの要望） -->
   <div class="st-wrap"><div class="st-main">
+  <!-- 鰻・米（今までLINEに手で書いていた在庫日報。2026-12-11 オーナーの要望でアプリから送る） -->
+  <div class="card" id="eelCard">
+    <h2>鰻・米<span class="sub">閉店時に数えて入れます。日報と一緒に保存・同期され、「鰻・米を確定」で今までの在庫日報と同じ形で送ります</span></h2>
+    <div class="row">
+      <div><label class="t">鰻ストッカー（尾）</label><input type="number" inputmode="decimal" step="0.5" data-eel="stocker"></div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <div><label class="t">スタート（尾）</label><input type="number" inputmode="decimal" step="0.5" data-eel="start"><div class="hint" id="eelStartHint"></div></div>
+      <div><label class="t">残り鰻（尾）</label><input type="number" inputmode="decimal" step="0.5" data-eel="remain"><div class="hint" id="eelUsedHint"></div></div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <div><label class="t">米袋（kg）</label><input type="number" inputmode="decimal" step="0.1" data-eel="riceBag"></div>
+      <div><label class="t">米冷蔵（kg）</label><input type="number" inputmode="decimal" step="0.1" data-eel="riceFridge"></div>
+      <div><label class="t">米冷凍庫（kg）</label><input type="number" inputmode="decimal" step="0.1" data-eel="riceFreezer"></div>
+    </div>
+    <div class="q-label" style="margin-top:14px">今日あったこと（あった時だけ押す）</div>
+    <div class="chips" id="eelEvChips"></div>
+    <div id="eelEvBox"></div>
+    <div style="margin-top:10px"><label class="t">メモ（任意）</label><textarea data-eel="note" style="min-height:60px"></textarea></div>
+    <button class="reg new" id="eelSend" style="margin-top:16px">鰻・米を確定</button>
+    <div class="hint" id="eelSendHint">「鰻・米を確定」を押すと白洲が預かり、最後の人の「退勤」への返信で、日報と一緒にスタッフのLINEグループに投稿します（返信なのでLINEの送信数を使いません）。鰻ストッカー・スタート・残り鰻・米の3つが入るまでは押せません</div>
+  </div>
   <div class="card">
-    <h2><span id="stockDate"></span><span class="sub">数を入れると、この日の日報と一緒に保存・同期されます（鰻と米は今までどおり在庫日報へ）</span></h2>
+    <h2><span id="stockDate"></span><span class="sub">数を入れると、この日の日報と一緒に保存・同期されます（鰻と米は上の「鰻・米」へ）</span></h2>
     <div class="chips" id="stockTabs"></div>
     <div id="stockCount"></div>
     <button class="reg new" id="stockSend" style="margin-top:16px">在庫を確定</button>
@@ -1072,6 +1094,7 @@ function renderStock(){
         +`<small style="color:var(--muted)">　${h?'お店 '+c.n+'＋家 '+h.n+'＝'+totalCount(it):'在庫 '+c.n}${esc(it.unit||'')}（${md(c.date)}）${it.place?'・'+esc(it.place):''}</small></div>`}).join('')+'</div>'}).join('')
     :'<div class="hint">今、発注が必要なものはありません</div>';
   $('stockDate').textContent=md(R.date)+' の棚卸';
+  renderEel();
   $('stockSend').style.display=$('stockSendHint').style.display=STOCK_BOT&&items.length?'':'none';
   {const n=stockLeft().length;$('stockSend').textContent=n?`在庫を確定（あと${n}品目）`:'在庫を確定';$('stockSend').style.opacity=n?'.55':''}
   const tabs=$('stockTabs');tabs.innerHTML='';
@@ -1306,6 +1329,87 @@ async function sendStock(){
   b.disabled=false;renderStock();
 }
 $('stockSend').onclick=sendStock;
+
+/* ---------- 鰻・米（在庫日報） ---------- */
+// その日の日報の R.eel = {stocker,start,remain,riceBag,riceFridge,riceFreezer(kg),ev:[開いた「今日あったこと」],fridge,burned,added,yoshi:{盛り:個数},note} に入れる（日報と一緒に同期）。
+// 「鰻・米を確定」で、今までスタッフが手で書いていた在庫日報と同じ形の文にして勤怠Botに預ける（/api/nippo_post の kind:'eel'）。
+// 勤怠Botは日報と同じ吹き出しで投稿し、鰻の減り・米の残りの点検（kintai/daily_report.py の parse_stock）もそこで読む。
+// 2026-12-11 オーナーの指定：スタートは残り鰻と並べて別の行、残り鰻のカッコには使用した尾数（スタート＋営業中の追加−残り）。
+// 冷蔵庫に入れた・焦がした（ロス）・営業中に追加で仕込んだ・吉野家に買い出しは、あった時だけ書く。廃棄は書かない。
+// 冷蔵庫に入れた鰻は残り鰻の内訳として、残り鰻のすぐ下の行に「└」で書く。吉野家は「大盛り2個」のように個数で書く（大盛りだけ）。
+// 明日の仕込みは勤怠Botが考える（kintai/prep.py）ので入れない
+const EEL_REQ=[['stocker','鰻ストッカー'],['start','スタート'],['remain','残り鰻'],['riceBag','米袋'],['riceFridge','米冷蔵'],['riceFreezer','米冷凍庫']];
+// [キー, ボタン, 入力欄の見出し, 入力の種類]
+const EEL_EV=[['fridge','鰻を冷蔵庫に入れた','冷蔵庫に入れた鰻（尾）','num'],['burned','焦がした（ロス）','焦がした鰻（尾）','num'],
+  ['added','営業中に追加で仕込んだ','追加で仕込んだ鰻（尾）','num'],['yoshi','吉野家に買い出し','買った数（個）','yoshi']];
+const YOSHI_SIZES=['大盛り']; // 吉野家は大盛りだけ（2026-12-11 オーナー）
+const yoshiOf=()=>{const y=(R.eel||{}).yoshi;return y&&typeof y==='object'?y:{}};
+const yoshiText=()=>YOSHI_SIZES.filter(z=>+yoshiOf()[z]>0).map(z=>`${z}${+yoshiOf()[z]}個`).join('・');
+const eelVal=k=>{const v=(R.eel||{})[k];return v==null?'':String(v)};
+const eelNum=k=>eelVal(k).trim()===''?null:+eelVal(k);
+const eelEv=()=>Array.isArray((R.eel||{}).ev)?R.eel.ev:[];
+const eelUsed=()=>eelNum('start')==null||eelNum('remain')==null?null:Math.round((eelNum('start')+(eelEv().includes('added')?eelNum('added')||0:0)-eelNum('remain'))*100)/100;
+// 前の日の残りを、今日のスタートの目安に出す
+function prevEel(){const a=allReports();const k=Object.keys(a).filter(x=>x<R.date&&a[x].eel&&a[x].eel.remain!=null&&a[x].eel.remain!=='').sort().pop();return k?Object.assign({date:k},a[k].eel):null}
+function setEel(k,v){R.eel=Object.assign({},R.eel);if(v==null||(typeof v!=='object'&&String(v).trim()===''))delete R.eel[k];else R.eel[k]=v;save();renderEel()}
+function bindEel(el){el.oninput=()=>setEel(el.dataset.eel,el.tagName==='TEXTAREA'||el.type==='text'?el.value:(el.value.trim()===''?'':+el.value))}
+function renderEel(){
+  // 今日あったこと：押したものだけ入力欄を出す
+  // 入力中に作り直すと入力欄から外れるので、押したものが変わった時だけ作り直す
+  const chips=$('eelEvChips'),box=$('eelEvBox'),sig=eelEv().join(',');
+  if(chips.dataset.sig!==sig||!chips.childNodes.length){chips.dataset.sig=sig;chips.innerHTML='';box.innerHTML='';
+  EEL_EV.forEach(([k,label,title,type])=>{const on=eelEv().includes(k);
+    const b=document.createElement('button');b.className='chip'+(on?' on':'');b.textContent=label;
+    b.onclick=()=>{R.eel=Object.assign({},R.eel);R.eel.ev=on?eelEv().filter(x=>x!==k):eelEv().concat(k);if(on)delete R.eel[k];if(!R.eel.ev.length)delete R.eel.ev;save();renderEel()};
+    chips.appendChild(b);
+    if(!on)return;
+    const d=document.createElement('div');d.style.marginTop='10px';
+    if(type==='yoshi'){
+      d.innerHTML=`<label class="t">吉野家で買った数（個）</label><div class="row">`+YOSHI_SIZES.map(z=>`<div><label class="t">${z}</label><input type="number" inputmode="numeric" step="1" min="0" data-yoshi="${z}"></div>`).join('')+'</div>';
+      d.querySelectorAll('[data-yoshi]').forEach(el=>{el.value=yoshiOf()[el.dataset.yoshi]||'';
+        el.oninput=()=>{const y=Object.assign({},yoshiOf());if(el.value.trim()===''||+el.value<=0)delete y[el.dataset.yoshi];else y[el.dataset.yoshi]=+el.value;setEel('yoshi',Object.keys(y).length?y:null)}});
+    }else d.innerHTML=`<label class="t">${esc(title)}</label><input type="number" inputmode="decimal" step="0.5" data-eel="${k}">`;
+    box.appendChild(d)})}
+  document.querySelectorAll('[data-eel]').forEach(el=>{bindEel(el);if(document.activeElement!==el)el.value=eelVal(el.dataset.eel)});
+  const p=prevEel();
+  $('eelStartHint').textContent=p?`${md(p.date)}の残り ${p.remain}尾`:'';
+  const u=eelUsed();$('eelUsedHint').textContent=u==null?'':`使用 ${u}尾（スタート${eelEv().includes('added')&&eelNum('added')?'＋追加':''}−残り）`;
+  const left=eelLeft();
+  $('eelSend').textContent=left.length?`鰻・米を確定（あと${left.length}つ）`:'鰻・米を確定';$('eelSend').style.opacity=left.length?'.55':'';
+}
+// まだ入っていない欄（押した「今日あったこと」の尾数・吉野家の個数も入れる）
+const eelLeft=()=>EEL_REQ.filter(([k])=>eelNum(k)==null).concat(EEL_EV.filter(([k,,,t])=>eelEv().includes(k)&&(t==='yoshi'?!yoshiText():eelNum(k)==null)).map(([k,l])=>[k,l]));
+const kgText=v=>String(Math.round(v*1000)/1000)+'kg';
+function eelText(){
+  const d=new Date(R.date+'T00:00'),wd='日月火水木金土'[d.getDay()],n=eelNum,ev=eelEv();
+  const L=['【鰻・米】',`日付：${d.getMonth()+1}月${d.getDate()}日（${wd}）`,`記入者：${R.who||''}`,
+    `鰻ストッカー：${n('stocker')}尾`,`スタート：${n('start')}尾`,`残り鰻：${n('remain')}尾（使用：${eelUsed()}尾）`];
+  if(ev.includes('fridge')&&n('fridge')!=null)L.push(`└冷蔵庫に入れた：${n('fridge')}尾`);
+  L.push(`米袋：${kgText(n('riceBag'))}`,`米冷蔵：${kgText(n('riceFridge'))}`,`米冷凍庫：${kgText(n('riceFreezer'))}`);
+  if(ev.includes('added')&&n('added'))L.push(`営業中に追加で仕込み：${n('added')}尾`);
+  if(ev.includes('burned')&&n('burned'))L.push(`${n('burned')}尾焦がしました（ロス）`);
+  if(ev.includes('yoshi')&&yoshiText())L.push(`吉野家に買い出し：${yoshiText()}`);
+  const note=eelVal('note').trim();if(note)L.push(note);
+  return L.join('\n');
+}
+let eelSending=false;
+$('eelSend').onclick=async()=>{
+  if(eelSending)return;
+  const left=eelLeft();
+  if(left.length){alert(`まだ入っていない欄があるため、送れません\n\n${left.map(([,l])=>'・'+l).join('\n')}\n\n0の時は 0 を入れてください。`);return}
+  const key=ls.get('nippo_sqkey','');
+  if(!key){toast('設定で合言葉を入れると、LINEに送れます');return}
+  const t=eelText();
+  if(!confirm(`白洲に鰻・米を預けます（最後の人の「退勤」への返信で、日報と一緒にスタッフのLINEグループに投稿されます）。\n\n${t}\n\nよろしいですか？`))return;
+  eelSending=true;const b=$('eelSend');b.disabled=true;b.textContent='送っています…';
+  try{
+    const res=await fetch(SEND_API,{method:'POST',headers:{'Content-Type':'application/json','X-App-Token':key},body:JSON.stringify({kind:'eel',text:t,date:R.date,writers:whosOf()})});
+    const j=await res.json().catch(()=>({}));
+    if(!res.ok||!j.ok)throw new Error(j.error||res.status);
+    toast(j.duplicate?'同じ内容はもう送ってあります':j.stashed?(j.message||'白洲が鰻・米を預かりました。最後の人の「退勤」で投稿します'):'LINEグループに送りました');
+  }catch(e){toast('送れませんでした：'+(e.message||'通信エラー'))}
+  eelSending=false;b.disabled=false;renderEel();
+};
 $('stockAdd').onclick=()=>{const it={id:Date.now(),name:'',cat:'備品',unit:'',freq:'daily',wds:[1,5],mday:25,mdays:[10,25],par:'',qty:'',ounit:'',vendor:'',place:'',memo:''};
   saveStockItems(stockItems().concat(it));stockOpen=it.id;renderStockItems();
   setTimeout(()=>{const i=document.querySelector('#stockItems .cust.open input[data-k=name]');if(i)i.focus()},50)};
@@ -1395,7 +1499,7 @@ $('btnBegin').onclick=()=>{
   if(!(R.who&&R.weather)){toast(!R.who?'記入者を選んでください':'天気を選んでください');return}
   R.started=true;save();renderSummary();go('form')};
 $('btnStart').onclick=()=>go('start');
-function renderAll(){renderSummary();$('hDate').textContent=(+R.date.slice(5,7))+'/'+(+R.date.slice(8,10));TEXT.forEach(f=>$(f).value=R[f]||'');renderWeather();renderQuick();renderCustomers();renderSteppers();renderSales()}
+function renderAll(){renderSummary();$('hDate').textContent=(+R.date.slice(5,7))+'/'+(+R.date.slice(8,10));TEXT.forEach(f=>$(f).value=R[f]||'');renderWeather();renderQuick();renderCustomers();renderSteppers();renderSales();renderEel()}
 function renderWeather(){
   $('weather').innerHTML='';
   WEATHERS.forEach(w=>{const b=document.createElement('button');b.className='chip'+(R.weather===w?' on':'');b.textContent=w;
