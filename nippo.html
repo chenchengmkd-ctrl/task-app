@@ -1336,13 +1336,13 @@ $('stockSend').onclick=sendStock;
 // 勤怠Botは日報と同じ吹き出しで投稿し、鰻の減り・米の残りの点検（kintai/daily_report.py の parse_stock）もそこで読む。
 // 2026-12-11 オーナーの指定：スタートは残り鰻と並べて別の行、残り鰻のカッコには使用した尾数（スタート＋営業中の追加−残り）。
 // 冷蔵庫に入れた・焦がした（ロス）・営業中に追加で仕込んだ・吉野家に買い出しは、あった時だけ書く。廃棄は書かない。
-// 冷蔵庫に入れた鰻は残り鰻の内訳として、残り鰻のすぐ下の行に「└」で書く。吉野家は「大盛り2個」のように盛りと個数で書く。
+// 冷蔵庫に入れた鰻は残り鰻の内訳として、残り鰻のすぐ下の行に「└」で書く。吉野家は「大盛り2個」のように個数で書く（大盛りだけ）。
 // 明日の仕込みは勤怠Botが考える（kintai/prep.py）ので入れない
 const EEL_REQ=[['stocker','鰻ストッカー'],['start','スタート'],['remain','残り鰻'],['riceBag','米袋'],['riceFridge','米冷蔵'],['riceFreezer','米冷凍庫']];
 // [キー, ボタン, 入力欄の見出し, 入力の種類]
 const EEL_EV=[['fridge','鰻を冷蔵庫に入れた','冷蔵庫に入れた鰻（尾）','num'],['burned','焦がした（ロス）','焦がした鰻（尾）','num'],
   ['added','営業中に追加で仕込んだ','追加で仕込んだ鰻（尾）','num'],['yoshi','吉野家に買い出し','買った数（個）','yoshi']];
-const YOSHI_SIZES=['並盛','大盛り','特盛'];
+const YOSHI_SIZES=['大盛り']; // 吉野家は大盛りだけ（2026-12-11 オーナー）
 const yoshiOf=()=>{const y=(R.eel||{}).yoshi;return y&&typeof y==='object'?y:{}};
 const yoshiText=()=>YOSHI_SIZES.filter(z=>+yoshiOf()[z]>0).map(z=>`${z}${+yoshiOf()[z]}個`).join('・');
 const eelVal=k=>{const v=(R.eel||{})[k];return v==null?'':String(v)};
