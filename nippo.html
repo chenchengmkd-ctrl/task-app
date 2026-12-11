@@ -288,8 +288,30 @@
 <div class="page" id="p-stock">
   <!-- 在庫タブは数える欄が一番上。発注先・数える日・品目リストは「設定」ページ（2026-12-01 オーナーの要望） -->
   <div class="st-wrap"><div class="st-main">
+  <!-- 鰻・米（今までLINEに手で書いていた在庫日報。2026-12-11 オーナーの要望でアプリから送る） -->
+  <div class="card" id="eelCard">
+    <h2>鰻・米<span class="sub">閉店時に数えて入れます。日報と一緒に保存・同期され、「鰻・米を確定」で今までの在庫日報と同じ形で送ります</span></h2>
+    <div class="row">
+      <div><label class="t">鰻ストッカー（尾）</label><input type="number" inputmode="decimal" step="0.5" data-eel="stocker"></div>
+      <div><label class="t">残り鰻（尾）</label><input type="number" inputmode="decimal" step="0.5" data-eel="remain"></div>
+      <div><label class="t">スタート（尾）</label><input type="number" inputmode="decimal" step="0.5" data-eel="start"><div class="hint" id="eelStartHint"></div></div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <div><label class="t">米袋（kg）</label><input type="number" inputmode="decimal" step="0.1" data-eel="riceBag"></div>
+      <div><label class="t">米冷蔵（kg）</label><input type="number" inputmode="decimal" step="0.1" data-eel="riceFridge"></div>
+      <div><label class="t">米冷凍庫（kg）</label><input type="number" inputmode="decimal" step="0.1" data-eel="riceFreezer"></div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <div><label class="t">明日の仕込み（尾・任意）</label><input type="number" inputmode="decimal" step="0.5" data-eel="prep"></div>
+      <div><label class="t">焦がした・失敗（尾・任意）</label><input type="number" inputmode="numeric" step="1" data-eel="burned"></div>
+    </div>
+    <div style="margin-top:10px"><label class="t">廃棄（任意・1行に1つ。例：上弁当×1）</label><textarea data-eel="waste" style="min-height:60px"></textarea></div>
+    <div style="margin-top:10px"><label class="t">メモ（任意）</label><textarea data-eel="note" style="min-height:60px"></textarea></div>
+    <button class="reg new" id="eelSend" style="margin-top:16px">鰻・米を確定</button>
+    <div class="hint" id="eelSendHint">「鰻・米を確定」を押すと白洲が預かり、最後の人の「退勤」への返信で、日報と一緒にスタッフのLINEグループに投稿します（返信なのでLINEの送信数を使いません）。鰻ストッカー・残り鰻・スタート・米の3つが入るまでは押せません</div>
+  </div>
   <div class="card">
-    <h2><span id="stockDate"></span><span class="sub">数を入れると、この日の日報と一緒に保存・同期されます（鰻と米は今までどおり在庫日報へ）</span></h2>
+    <h2><span id="stockDate"></span><span class="sub">数を入れると、この日の日報と一緒に保存・同期されます（鰻と米は上の「鰻・米」へ）</span></h2>
     <div class="chips" id="stockTabs"></div>
     <div id="stockCount"></div>
     <button class="reg new" id="stockSend" style="margin-top:16px">在庫を確定</button>
@@ -1072,6 +1094,7 @@ function renderStock(){
         +`<small style="color:var(--muted)">　${h?'お店 '+c.n+'＋家 '+h.n+'＝'+totalCount(it):'在庫 '+c.n}${esc(it.unit||'')}（${md(c.date)}）${it.place?'・'+esc(it.place):''}</small></div>`}).join('')+'</div>'}).join('')
     :'<div class="hint">今、発注が必要なものはありません</div>';
   $('stockDate').textContent=md(R.date)+' の棚卸';
+  renderEel();
   $('stockSend').style.display=$('stockSendHint').style.display=STOCK_BOT&&items.length?'':'none';
   {const n=stockLeft().length;$('stockSend').textContent=n?`在庫を確定（あと${n}品目）`:'在庫を確定';$('stockSend').style.opacity=n?'.55':''}
   const tabs=$('stockTabs');tabs.innerHTML='';
@@ -1306,6 +1329,56 @@ async function sendStock(){
   b.disabled=false;renderStock();
 }
 $('stockSend').onclick=sendStock;
+
+/* ---------- 鰻・米（在庫日報） ---------- */
+// その日の日報の R.eel = {stocker,remain,start,riceBag,riceFridge,riceFreezer(kg),prep,burned,waste,note} に入れる（日報と一緒に同期）。
+// 「鰻・米を確定」で、今までスタッフが手で書いていた在庫日報と同じ形の文にして勤怠Botに預ける（/api/nippo_post の kind:'eel'）。
+// 勤怠Botは日報と同じ吹き出しで投稿し、鰻の減り・米の残りの点検（kintai/daily_report.py の parse_stock）もそこで読む
+const EEL_REQ=[['stocker','鰻ストッカー'],['remain','残り鰻'],['start','スタート'],['riceBag','米袋'],['riceFridge','米冷蔵'],['riceFreezer','米冷凍庫']];
+const eelVal=k=>{const v=(R.eel||{})[k];return v==null?'':String(v)};
+const eelNum=k=>eelVal(k).trim()===''?null:+eelVal(k);
+// 前の日の「残り＋明日の仕込み」を、今日のスタートの目安に出す
+function prevEel(){const a=allReports();const k=Object.keys(a).filter(x=>x<R.date&&a[x].eel&&a[x].eel.remain!=null&&a[x].eel.remain!=='').sort().pop();return k?Object.assign({date:k},a[k].eel):null}
+function renderEel(){
+  document.querySelectorAll('[data-eel]').forEach(el=>{if(document.activeElement!==el)el.value=eelVal(el.dataset.eel)});
+  const p=prevEel();
+  $('eelStartHint').textContent=p?`${md(p.date)}の残り ${p.remain}尾`+(p.prep!=null&&p.prep!==''?`＋仕込み ${p.prep}尾＝${+p.remain+(+p.prep)}尾`:''):'';
+  const left=EEL_REQ.filter(([k])=>eelNum(k)==null);
+  $('eelSend').textContent=left.length?`鰻・米を確定（あと${left.length}つ）`:'鰻・米を確定';$('eelSend').style.opacity=left.length?'.55':'';
+}
+document.querySelectorAll('[data-eel]').forEach(el=>el.oninput=()=>{R.eel=Object.assign({},R.eel);
+  const v=el.value;if(v.trim()==='')delete R.eel[el.dataset.eel];else R.eel[el.dataset.eel]=el.tagName==='TEXTAREA'?v:+v;save();renderEel()});
+const kgText=v=>String(Math.round(v*1000)/1000)+'kg';
+function eelText(){
+  const d=new Date(R.date+'T00:00'),wd='日月火水木金土'[d.getDay()],n=eelNum;
+  const L=['【鰻・米】',`日付：${d.getMonth()+1}月${d.getDate()}日（${wd}）`,`記入者：${R.who||''}`,
+    `鰻ストッカー：${n('stocker')}尾`,`残り鰻：${n('remain')}尾（スタート：${n('start')}尾）`,
+    `米袋：${kgText(n('riceBag'))}`,`米冷蔵：${kgText(n('riceFridge'))}`,`米冷凍庫：${kgText(n('riceFreezer'))}`];
+  if(n('prep')!=null)L.push(`明日の仕込み：${n('prep')}尾`);
+  if(n('burned'))L.push(`${Math.round(n('burned'))}尾焦がしました`);
+  const note=eelVal('note').trim();if(note)L.push(note);
+  const waste=eelVal('waste').split('\n').map(x=>x.trim()).filter(x=>x&&!/^[【▼]/.test(x));
+  if(waste.length)L.push('【廃棄】',...waste);
+  return L.join('\n');
+}
+let eelSending=false;
+$('eelSend').onclick=async()=>{
+  if(eelSending)return;
+  const left=EEL_REQ.filter(([k])=>eelNum(k)==null);
+  if(left.length){alert(`まだ入っていない欄があるため、送れません\n\n${left.map(([,l])=>'・'+l).join('\n')}\n\n0の時は 0 を入れてください。`);return}
+  const key=ls.get('nippo_sqkey','');
+  if(!key){toast('設定で合言葉を入れると、LINEに送れます');return}
+  const t=eelText();
+  if(!confirm(`白洲に鰻・米を預けます（最後の人の「退勤」への返信で、日報と一緒にスタッフのLINEグループに投稿されます）。\n\n${t}\n\nよろしいですか？`))return;
+  eelSending=true;const b=$('eelSend');b.disabled=true;b.textContent='送っています…';
+  try{
+    const res=await fetch(SEND_API,{method:'POST',headers:{'Content-Type':'application/json','X-App-Token':key},body:JSON.stringify({kind:'eel',text:t,date:R.date,writers:whosOf()})});
+    const j=await res.json().catch(()=>({}));
+    if(!res.ok||!j.ok)throw new Error(j.error||res.status);
+    toast(j.duplicate?'同じ内容はもう送ってあります':j.stashed?(j.message||'白洲が鰻・米を預かりました。最後の人の「退勤」で投稿します'):'LINEグループに送りました');
+  }catch(e){toast('送れませんでした：'+(e.message||'通信エラー'))}
+  eelSending=false;b.disabled=false;renderEel();
+};
 $('stockAdd').onclick=()=>{const it={id:Date.now(),name:'',cat:'備品',unit:'',freq:'daily',wds:[1,5],mday:25,mdays:[10,25],par:'',qty:'',ounit:'',vendor:'',place:'',memo:''};
   saveStockItems(stockItems().concat(it));stockOpen=it.id;renderStockItems();
   setTimeout(()=>{const i=document.querySelector('#stockItems .cust.open input[data-k=name]');if(i)i.focus()},50)};
@@ -1395,7 +1468,7 @@ $('btnBegin').onclick=()=>{
   if(!(R.who&&R.weather)){toast(!R.who?'記入者を選んでください':'天気を選んでください');return}
   R.started=true;save();renderSummary();go('form')};
 $('btnStart').onclick=()=>go('start');
-function renderAll(){renderSummary();$('hDate').textContent=(+R.date.slice(5,7))+'/'+(+R.date.slice(8,10));TEXT.forEach(f=>$(f).value=R[f]||'');renderWeather();renderQuick();renderCustomers();renderSteppers();renderSales()}
+function renderAll(){renderSummary();$('hDate').textContent=(+R.date.slice(5,7))+'/'+(+R.date.slice(8,10));TEXT.forEach(f=>$(f).value=R[f]||'');renderWeather();renderQuick();renderCustomers();renderSteppers();renderSales();renderEel()}
 function renderWeather(){
   $('weather').innerHTML='';
   WEATHERS.forEach(w=>{const b=document.createElement('button');b.className='chip'+(R.weather===w?' on':'');b.textContent=w;
