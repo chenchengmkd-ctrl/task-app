@@ -1,0 +1,2026 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="日報（六本木）">
+<title>日報 新UI（試作）</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%9D%3C/text%3E%3C/svg%3E">
+<style>
+  :root{--bg:#f6f5f3;--card:#fff;--ink:#1a1a1a;--muted:#8a8680;--line:#e8e5e0;--soft:#f1efec;--rep:#2f6f4f;--warn:#b45309;
+    --g:linear-gradient(135deg,#ff9a3c 0%,#ff5e62 100%);--g-green:linear-gradient(135deg,#34d399 0%,#059669 100%);--g-soft:linear-gradient(135deg,#fff1e2 0%,#ffe3e0 100%);--accent:#e8552d}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{background:linear-gradient(180deg,#ffeedd 0,#f8f4ef 340px,#f6f5f3 100%) fixed!important;font-family:-apple-system,"Hiragino Sans","Hiragino Kaku Gothic ProN","Segoe UI","Meiryo",sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.55;padding-bottom:100px;-webkit-font-smoothing:antialiased}
+  button,input,textarea{font:inherit;color:inherit}
+  button{cursor:pointer;border:none;background:none}
+  header{position:sticky;top:0;z-index:5;background:var(--g);color:#fff;box-shadow:0 2px 14px rgba(255,94,98,.30);padding:8px 12px 8px 16px;display:flex;align-items:center}
+  header h1{font-size:19px;font-weight:700;letter-spacing:.02em;flex:1}
+  header h1 small{font-size:13px;font-weight:600;color:rgba(255,255,255,.85);margin-left:8px}
+  header button{color:#fff;padding:8px 9px;font-size:14px;font-weight:700;border-radius:8px}
+  header button:active{background:rgba(255,255,255,.22)}
+  main{max-width:760px;margin:0 auto;padding:12px 14px}
+  .card{background:var(--card);border:1px solid rgba(255,140,90,.15);border-radius:18px;padding:16px;margin-bottom:12px;box-shadow:0 6px 20px rgba(255,110,70,.08)}
+  h2{font-size:15px;font-weight:700;margin-bottom:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  h2 .sub{font-weight:400;color:var(--muted);font-size:12px}
+  h2 .r{margin-left:auto}
+  label.t{display:block;font-weight:600;margin-bottom:6px;font-size:13px;color:var(--muted)}
+  .row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:130px}
+  input[type=text],input[type=number],input[type=date],input[type=password],textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px 12px;background:#fff;font-size:16px}
+  /* iPhone・iPadのSafariは日付の欄に最低の幅があり、カードからはみ出すので、幅いっぱいに収める */
+  input[type=date]{display:block;box-sizing:border-box;min-width:0;max-width:100%;-webkit-appearance:none;appearance:none;text-align:left}
+  input[type=date]::-webkit-date-and-time-value{text-align:left}
+  /* それでも縮まない端末のため、枠は外側の箱に持たせ、はみ出す分は箱の中で切る */
+  .datebox{border:1px solid var(--line);border-radius:10px;background:#fff;overflow:hidden;max-width:100%}
+  .datebox input[type=date]{border:none;border-radius:0;width:100%;background:transparent}
+  textarea{min-height:84px;resize:vertical}
+  input:focus,textarea:focus{outline:none;border-color:#ff7a45;box-shadow:0 0 0 3px rgba(255,122,69,.15)}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{padding:8px 13px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:14px;white-space:nowrap}
+  .chip.on{background:var(--g);border-color:transparent;color:#fff;font-weight:600}
+  .chips.kw{margin-top:8px}
+  .chips.kw .chip{padding:6px 11px;font-size:13px}
+  .chip.add{background:var(--soft)!important;border-style:dashed;color:var(--muted)}
+  .ke-row{display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+  .ke-lab{flex:1;min-width:0;text-align:left;background:none;border:none;font-size:15px;padding:6px 2px}
+  .ke-lab small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+  .ke-btn{width:40px;height:40px;flex:0 0 40px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:16px}
+  .ke-btn:disabled{opacity:.3}
+  .ke-add{display:flex;gap:8px;margin-top:12px}.ke-add input{flex:1;min-width:0}
+  .hint{color:var(--muted);font-size:12px;margin-top:5px}
+  .big{font-size:22px;font-weight:700}
+  .small-btn{padding:7px 12px;border-radius:9px;background:var(--g-soft);color:#c2410c;font-size:13px;font-weight:700}
+  .link{color:var(--accent);font-size:12px;font-weight:600;padding:2px 6px;text-decoration:underline;text-underline-offset:3px}
+  .sumline{width:100%;display:flex;align-items:center;gap:10px;background:#fff;border:1px solid rgba(255,140,90,.15);border-radius:14px;padding:11px 14px;margin-bottom:12px;font-weight:700;font-size:15px;text-align:left;box-shadow:0 6px 20px rgba(255,110,70,.08)}
+  .sumline span{color:var(--muted);font-weight:600;font-size:12px;margin-left:auto}
+  .chips.names .chip{padding:10px 18px;font-size:16px}
+  .chip.del{border-color:#fca5a5;color:#b91c1c}
+  .undo-row[hidden]{display:none!important}
+  .undo-row{display:flex;gap:8px;margin:-2px 0 6px}
+  .undo-row .small-btn:disabled{opacity:.35}
+  .quick{padding:16px 16px 18px}
+  #srcLabel{scroll-margin-top:90px}
+  .req{margin-left:6px;padding:1px 7px;border-radius:999px;background:#ef4444;color:#fff;font-size:10.5px;letter-spacing:0}
+  .src-btns.flash{animation:srcFlash .9s 2}@keyframes srcFlash{50%{box-shadow:0 0 0 4px rgba(239,68,68,.45);border-radius:14px}}
+  .q-label{font-weight:700;font-size:12px;color:#c2410c;margin:14px 0 6px;display:flex;align-items:center;letter-spacing:.04em}
+  .q-label .link{margin-left:auto}
+  .orders{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+  .ord{flex:0 0 auto;max-width:220px;text-align:left;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:#fff;font-size:13px;line-height:1.4}
+  .ord b{font-size:15px}
+  .ord.on{border-color:#ff7a45;background:var(--g-soft);box-shadow:0 0 0 1px #ff7a45 inset}
+  .ord.none{color:var(--muted)}
+  .n-row{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+  .n-row button{height:46px;border-radius:12px;border:1px solid var(--line);background:#fff;font-size:17px;font-weight:600}
+  .n-row button.on{background:var(--g);color:#fff;border-color:transparent}
+  .n-row .tk{grid-column:1/-1;height:40px;font-size:14px}
+  .o-row{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+  .o-row button{height:50px;border-radius:12px;border:1px solid var(--line);background:#fff;font-size:14px;font-weight:600;line-height:1.2}
+  .o-row button.on{background:var(--g);color:#fff;border-color:transparent}
+  .free{margin-top:8px}
+  .mic-wrap{position:relative}.mic-wrap>textarea,.mic-wrap>input{padding-right:52px}
+  .mic-btn{position:absolute;right:6px;bottom:6px;width:40px;height:40px;border-radius:50%;border:1.5px solid var(--line);background:#fff;font-size:19px;line-height:1}
+  .mic-btn.on{background:#fee2e2;border-color:#ef4444;animation:micp 1s infinite}@keyframes micp{50%{transform:scale(1.08)}}
+  .mic-live{display:none;margin-top:4px;padding:6px 8px;border-radius:8px;background:#fef2f2;font-size:13px;color:#7f1d1d;line-height:1.5}
+  textarea.free{min-height:64px}
+  .scroll-row{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+  .scroll-row::-webkit-scrollbar{display:none}
+  .scroll-row .chip{flex:0 0 auto}
+  .src-btns{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+  .src-btns button{height:54px;border-radius:12px;border:1.5px solid #ff9a6a;background:#fffaf6;color:#c2410c;font-size:15px;font-weight:700;line-height:1.2}
+  .src-btns button.sel{background:var(--g);color:#fff;border-color:transparent;box-shadow:0 4px 12px rgba(255,94,98,.35)}
+  .src-btns button small{display:block;font-weight:500;font-size:11px;opacity:.9}
+  .commit{width:100%;margin-top:16px;height:56px;border-radius:14px;background:var(--g);color:#fff;font-size:17px;font-weight:700;box-shadow:0 6px 16px rgba(255,94,98,.35)}
+  .commit.off{background:var(--soft);color:var(--muted);box-shadow:none}
+  .commit:active{transform:scale(.98)}
+  .src-btns button.oth{border-color:var(--line);color:var(--muted)}
+  .ord .to{display:inline-block;padding:0 5px;border-radius:5px;background:#c2410c;color:#fff;font-size:11px;vertical-align:1px}
+  .src-btns button.add{border-style:dashed;background:var(--soft)}
+  .src-btns button:active{transform:scale(.96)}
+  .now{margin:-6px 4px 8px;font-size:12px;color:#666;white-space:nowrap;overflow-x:auto}.now b{color:#222}.now .link{font-size:12px;margin-left:6px}
+  @media(max-width:480px){.now,.now .link{font-size:10.5px}}
+  .regchk{display:flex;gap:10px;align-items:flex-start;margin-top:14px;padding:12px;border:1.5px solid var(--line);border-radius:12px;font-size:14px;font-weight:700;line-height:1.5}
+  .regchk input{width:22px;height:22px;flex:0 0 22px;margin-top:1px}
+  .regchk.flash{animation:srcFlash .9s 2}#regChkBox{scroll-margin-top:120px}
+  .hint.warn{color:var(--warn);font-weight:600}
+  .gap{margin-top:8px;padding:8px 12px;border-radius:10px;background:#fbf3e4;color:var(--warn);font-size:13px}
+  .stat{display:flex;justify-content:space-between;align-items:center;padding:10px 0 6px}
+  .src-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:2px 14px;font-size:14px}
+  .src-grid span.z{color:#c4c0b8}
+  .step{display:flex;align-items:center;gap:6px}
+  .step b{min-width:32px;text-align:center;font-size:18px}
+  .step button{width:38px;height:38px;border-radius:10px;background:var(--soft);font-size:19px;font-weight:600}
+  .step .nm{min-width:50px;font-size:14px}
+  .cust{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px}
+  .cust.open{border-color:#ff7a45;background:#fffaf6}
+  .cust .sum{display:flex;align-items:center;gap:8px}
+  .cust .sum .tx{flex:1;min-width:0}
+  .cust .sum b{font-size:15px}
+  .cust .sum small{display:block;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cust .ed{margin-top:12px;display:grid;gap:14px}
+  .tag{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:0 6px;margin-right:4px;background:var(--g-soft);color:#c2410c;vertical-align:1px}
+  .tag.rep{background:var(--g-green);color:#fff}
+  .done-btn{padding:11px;border-radius:10px;background:var(--g);color:#fff;font-weight:700}
+  .del-btn{padding:11px;border-radius:10px;background:var(--soft);color:#b91c1c;font-weight:600}
+  .bar{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.95);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;z-index:6}
+  .bar button{flex:1;padding:13px 4px;border-radius:12px;font-weight:700;font-size:15px;white-space:nowrap}
+  .b1,.b2{background:var(--g-soft);color:#c2410c}.b3{background:var(--g);color:#fff;flex:1.4!important;box-shadow:0 4px 12px rgba(255,94,98,.35)}
+  .page{display:none}
+  .h-item{display:flex;align-items:center;gap:8px;padding:12px 2px;border-bottom:1px solid var(--line)}
+  .h-item:last-child{border:none}
+  .h-item .d{flex:1}.h-item small{color:var(--muted);display:block;font-size:12px}
+  .sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+  .sheet{background:#fff;width:100%;max-width:640px;max-height:88vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom,0px))}
+  .reg{display:block;width:100%;text-align:left;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px;background:#fff}
+  .reg b{font-size:16px}
+  .reg small{display:block;color:var(--muted);font-size:12px;line-height:1.5}
+  .reg.new{background:var(--g);border-color:transparent;color:#fff;font-weight:700;text-align:center}
+  .tabl{font-size:12px;font-weight:700;color:var(--muted);align-self:center;min-width:44px}
+  .reg.addb{background:#fff;border:1.5px solid #ff9a6a;color:#c2410c;font-weight:700;text-align:center}
+  .reg.skip{background:var(--soft);border-color:var(--soft);text-align:center;color:var(--muted)}
+  .reg-tag{display:inline-block;background:var(--g-green);color:#fff;border-radius:999px;padding:0 8px;font-size:12px;margin-left:4px}
+  .visit{font-size:13px;padding:6px 0;border-top:1px solid var(--line)}
+  @media (min-width:1000px){
+    body.on-stock main{max-width:1180px}
+    .st-wrap{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px;align-items:start}
+    .st-side{position:sticky;top:76px;max-height:calc(100vh - 90px);overflow:auto}
+    .st-side .card{padding:12px}
+    .st-side h2{font-size:14px}
+    .st-side h2 .sub{display:block;margin:2px 0 0;font-size:11px}
+    .st-side .visit{font-size:12px}
+    .st-side .visit small{display:block}
+  }
+  select.cnt{flex:none;width:96px;border:1px solid var(--line);border-radius:10px;padding:10px 8px;background:#fff;font-size:17px;text-align:center;color:inherit}
+  .stock-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+  .stock-grid .cust{margin-top:0;min-width:0}
+  .stock-grid .tx{min-width:0;flex:1}
+  .stock-grid .tx small{white-space:normal;overflow:visible}
+  .stock-grid select.cnt{width:84px}
+  .cust .home-line{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
+  @media (min-width:600px){.stock-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  #toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:14px;opacity:0;transition:.25s;pointer-events:none;z-index:30;display:flex;gap:14px;align-items:center;white-space:nowrap;font-size:14px}
+  #toast.show{opacity:1;pointer-events:auto}
+  #toast button{color:#fff;font-weight:700;text-decoration:underline}
+  pre.prev{white-space:pre-wrap;word-break:break-word;font-family:inherit;font-size:14px;line-height:1.7}
+  @media (max-width:600px){
+    main{padding:10px}
+    .card{padding:14px}
+    .src-btns{grid-template-columns:repeat(3,1fr);gap:6px}
+    .src-btns button{height:50px;font-size:14px}
+    .o-row button{font-size:12px;padding:0 1px;letter-spacing:-.02em}
+  }
+  /* ===== 新UI：下のタブ・上の流れ（開始→記録→締め） ===== */
+  body{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+  body.has-bar{padding-bottom:calc(160px + env(safe-area-inset-bottom,0px))}
+  header{padding:10px 16px}
+  .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:7;display:flex;background:rgba(255,255,255,.97);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom,0px))}
+  .tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px;border-radius:12px;color:var(--muted);font-size:11px;font-weight:700}
+  .tabbar button i{font-style:normal;font-size:22px;line-height:1.1;filter:grayscale(1);opacity:.6}
+  .tabbar button.on{color:var(--accent);background:var(--g-soft)}
+  .tabbar button.on i{filter:none;opacity:1}
+  .bar{bottom:calc(60px + env(safe-area-inset-bottom,0px));padding-bottom:10px;border-top:1px solid var(--line)}
+  .flow{display:flex;gap:6px;margin:0 0 12px}
+  .flow button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:0;padding:8px 10px;border-radius:14px;background:#fff;border:1.5px solid var(--line);text-align:left;position:relative}
+  .flow button i{font-style:normal;width:20px;height:20px;border-radius:50%;background:var(--soft);color:var(--muted);font-size:12px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;margin-bottom:2px}
+  .flow button b{font-size:14px;line-height:1.3}
+  .flow button small{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  .flow button.done i{background:#10b981;color:#fff}
+  .flow button.cur{border-color:#ff7a45;background:var(--g-soft);box-shadow:0 4px 14px rgba(255,94,98,.18)}
+  .flow button.cur i{background:var(--g);color:#fff}
+  .pastbar{display:flex;align-items:center;gap:8px;margin:0 0 10px;padding:9px 12px;border-radius:12px;background:#ede9fe;color:#5b21b6;font-size:13px;font-weight:700}
+  .pastbar button{margin-left:auto;padding:6px 10px;border-radius:9px;background:#7c3aed;color:#fff;font-size:12px;font-weight:700}
+  .sec{display:flex;align-items:center;gap:8px;margin:18px 0 8px;font-size:14px;font-weight:800}
+  .sec .no{width:24px;height:24px;border-radius:50%;background:var(--g);color:#fff;font-size:13px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 24px}
+  .sec .req{margin-left:2px}
+  .sec .r{margin-left:auto}
+  .opt{margin-top:18px;padding:12px;border-radius:14px;background:#faf8f6;border:1px dashed var(--line)}
+  .opt>summary{list-style:none;cursor:pointer;font-size:14px;font-weight:800;display:flex;align-items:center;gap:8px}
+  .opt>summary::-webkit-details-marker{display:none}
+  .opt>summary::after{content:'▾';margin-left:auto;color:var(--muted)}
+  .opt:not([open])>summary::after{content:'▸'}
+  .opt>summary small{font-weight:600;color:var(--muted);font-size:12px}
+  .grp{margin:20px 4px 8px;font-size:13px;font-weight:800;color:var(--muted);letter-spacing:.04em}
+  .grp:first-child{margin-top:4px}
+  .pagehead{margin:2px 4px 12px;font-size:20px;font-weight:800}
+  .pagehead small{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-top:2px}
+  .next{width:100%;margin:6px 0 4px;padding:16px;border-radius:14px;background:#fff;border:1.5px solid #ff7a45;color:var(--accent);font-size:16px;font-weight:800}
+
+  /* ===== Muse風の見た目（黒の背景・白と青の2色だけ・大きな見出し・丸く浮いた下のタブ） ===== */
+  :root{--bg:#000;--card:#161618;--ink:#f2f2f4;--muted:#8e8e93;--line:#2c2c2e;--soft:#1f1f22;--rep:#34d399;--warn:#fbbf24;
+    --g:#f2f2f4;--g-soft:#232326;--accent:#4c8dff;--blue:#2f6df6;color-scheme:dark}
+  body{background:#000!important;color:var(--ink);font-size:16px;letter-spacing:.01em}
+  header{background:#000;box-shadow:none;padding:14px 20px 6px;color:var(--ink)}
+  header h1{font-size:15px;font-weight:600;color:var(--muted)}
+  header h1 small{color:var(--muted);font-weight:500}
+  main{padding:8px 16px}
+  .card{background:var(--card);border:0;border-radius:26px;padding:20px;box-shadow:none;margin-bottom:14px}
+  h2{color:var(--ink)}
+  input[type=text],input[type=number],input[type=date],input[type=password],textarea,select.cnt,.datebox{background:#0e0e10;border:1px solid var(--line);color:var(--ink);border-radius:14px}
+  input::placeholder,textarea::placeholder{color:#5c5c62}
+  .chip,.ord,.n-row button,.o-row button,.ke-btn,.reg,.mic-btn{background:#1c1c1f;border:1px solid var(--line);color:var(--ink)}
+  .chip.on,.n-row button.on,.o-row button.on{background:#f2f2f4;color:#000;border-color:#f2f2f4;font-weight:700}
+  .chip.add,.src-btns button.add{background:transparent!important;border:1.5px dashed #3a3a3e;color:var(--muted)}
+  .ord.on{background:#232326;border-color:#f2f2f4;box-shadow:none}
+  .ord .to{background:var(--blue)}
+  .src-btns button{background:transparent;border:1.5px dashed #3a3a3e;color:var(--ink);font-weight:600;border-radius:16px}
+  .src-btns button.sel{background:transparent;border:1.5px solid #f2f2f4;color:#fff;font-weight:800;box-shadow:none;position:relative}
+  .src-btns button.sel::after{content:"✓";position:absolute;top:-7px;right:-5px;width:18px;height:18px;border-radius:50%;background:#f2f2f4;color:#000;font-size:11px;line-height:18px;font-weight:900}
+  .src-btns button.oth{color:var(--muted)}
+  .commit{background:#f2f2f4;color:#000;border-radius:999px;box-shadow:none}
+  .commit.off{background:#1f1f22;color:#6b6b70}
+  .done-btn{background:#f2f2f4;color:#000;border-radius:999px}
+  .del-btn{background:#2a1515;color:#f87171}
+  .small-btn{background:#232326;color:var(--ink);border-radius:999px}
+  .link{color:var(--accent);text-decoration:none}
+  .hint{color:var(--muted)}
+  .q-label{color:var(--muted)!important}
+  .req{background:transparent;color:#f87171;border:1px solid #7f1d1d}
+  .tag{background:#232326;color:#cfcfd4}
+  .tag.rep,.reg-tag{background:#0f3d2b;color:#6ee7b7}
+  .reg.new{background:#f2f2f4;color:#000;border-radius:999px}
+  .reg.addb{background:transparent;border:1.5px dashed #3a3a3e;color:var(--ink);border-radius:16px}
+  .cust{border-color:var(--line);border-radius:18px}
+  .cust.open{background:#1c1c1f;border-color:#f2f2f4}
+  .gap{background:#2a2110;color:#fbbf24}
+  .regchk{border-color:var(--line);border-radius:18px}
+  .mic-btn.on{background:#3b1111;border-color:#ef4444}
+  .mic-live{background:#1f1212;color:#fca5a5}
+  .sheet{background:#161618;color:var(--ink)}
+  .sumline{background:var(--card);border:0;box-shadow:none}
+  #toast{background:#f2f2f4;color:#000}#toast button{color:#000}
+  /* 下の操作（プレビュー・コピー・LINEで送る） */
+  .bar{background:transparent;border:0;-webkit-backdrop-filter:none;backdrop-filter:none;bottom:calc(84px + env(safe-area-inset-bottom,0px));padding:0 16px 8px}
+  .bar button{border-radius:999px}
+  .b1,.b2{background:#232326;color:var(--ink)}.b3{background:var(--blue);color:#fff;box-shadow:none}
+  body.has-bar{padding-bottom:calc(170px + env(safe-area-inset-bottom,0px))}
+  body{padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))}
+  /* 丸く浮いた下のタブ（アイコン＋小さな文字。今いるタブは濃い丸で囲む） */
+  .tabbar{left:16px;right:16px;bottom:calc(12px + env(safe-area-inset-bottom,0px));max-width:560px;margin:0 auto;padding:6px;border-radius:999px;background:rgba(36,36,40,.92);border:1px solid #333338;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+  .tabbar button{border-radius:999px;color:#9a9aa0;padding:8px 2px 6px;font-size:10.5px;font-weight:600}
+  .tabbar button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .tabbar button.on{background:#0b0b0d;color:#fff}
+  /* 今日の流れ */
+  .flow button{background:var(--card);border:1.5px solid transparent;border-radius:20px;padding:10px 12px}
+  .flow button i{background:#2a2a2e;color:var(--muted)}
+  .flow button b{color:var(--ink)}
+  .flow button.cur{background:var(--card);border-color:#f2f2f4;box-shadow:none}
+  .flow button.cur i{background:#f2f2f4;color:#000}
+  .flow button.done i{background:#14532d;color:#6ee7b7}
+  .pastbar{background:#1e1b3a;color:#c4b5fd}.pastbar button{background:#6d5df6}
+  .sec{color:var(--ink);font-size:15px}
+  .sec .no{background:#f2f2f4;color:#000}
+  .opt{background:transparent;border:1px solid var(--line);border-radius:20px}
+  .next{background:transparent;border:1.5px solid #3a3a3e;color:var(--ink);border-radius:999px}
+  .pagehead{font-size:34px;font-weight:600;margin:6px 4px 16px;letter-spacing:.02em}
+  .pagehead small{font-size:13px;font-weight:500}
+  .grp{color:var(--muted)}
+  .now{color:var(--muted)}.now b{color:var(--ink)}
+</style>
+</head>
+<body>
+<div style="background:#1e1b3a;color:#c4b5fd;font-size:11px;text-align:center;padding:3px">試作版：本番の日報とは別に保存しています（同期・LINE送信なし）</div>
+<header>
+  <h1>日報<small>新UI試作</small><small id="hDate"></small></h1>
+</header>
+
+<main>
+<!-- 今日の日報の流れ（開始 → 会計を記録 → 締め・送信）。今どこにいて、次に何をするかが一目で分かるように -->
+<div id="flowWrap">
+  <div class="pastbar" id="pastBar" style="display:none"><span id="pastTxt"></span><button id="btnNew">今日の日報へ</button></div>
+  <div class="flow" id="flow">
+    <button data-step="start"><i>1</i><b>開始</b><small id="flStart"></small></button>
+    <button data-step="form"><i>2</i><b>会計を記録</b><small id="flForm"></small></button>
+    <button data-step="end"><i>3</i><b>締め・送信</b><small id="flEnd"></small></button>
+  </div>
+</div>
+<!-- ===== 入力 ===== -->
+<div class="page" id="p-form">
+
+  <button class="sumline" id="btnStart" style="display:none"></button>
+  <div class="hint warn" id="syncBar" style="display:none;margin:-4px 4px 10px"></div>
+  <div class="now" id="nowStats"></div>
+
+  <div class="card quick">
+    <h2>1組ずつ記録<span class="sub">上から順に選んで、一番下のボタンで記録します</span>
+      <span class="r"><button class="link" id="panelReset">選んだ内容をクリア</button><button class="link" id="btnSq">USEN更新</button><button class="link" id="btnCsv">読込</button><input type="file" id="csvFile" style="display:none"></span></h2>
+    <div id="sqBox"></div>
+    <div class="sec"><span class="no">1</span>人数</div>
+    <div class="n-row" id="nRow"></div>
+    <div class="sec"><span class="no">2</span>食べたもの<span class="r"><button class="link" id="ordClear">クリア</button></span></div>
+    <div class="o-row" id="ordRow"></div>
+    <div class="hint" id="ordOther"></div>
+    <div class="sec" id="srcLabel"><span class="no">3</span>来店経緯<span class="req">必須</span></div>
+    <div class="src-btns" id="srcBtns"></div>
+    <div class="hint" id="srcNote"></div>
+    <details class="opt" open><summary>お客さんの様子<small>任意（書けるときだけ）</small></summary>
+    <div class="q-label">性別・年代（人数分まで選べます）</div>
+    <div class="scroll-row" id="sexRow"></div>
+    <div class="scroll-row" id="ageRow" style="margin-top:6px"></div>
+    <div class="q-label">どんなお客さん</div>
+    <div class="scroll-row" id="whoRow"></div>
+    <div id="ctyBox" style="display:none"><div class="q-label">どこの国の方（インバウンド）</div><div class="scroll-row" id="ctyRow"></div></div>
+    <input type="text" id="whoText" class="free" placeholder="今回のお客さんを書く（例：近くの会社にお勤めの方々）">
+    <div class="q-label">反応</div>
+    <div class="scroll-row" id="reactRow"></div>
+    <textarea id="reactText" class="free" placeholder="今回の反応を具体的に書く（マイク🎤も使えます）"></textarea>
+    </details>
+    <button class="commit off" id="btnCommit">来店経緯を選んでください</button>
+  </div>
+
+  <div class="card">
+    <h2>今日の記録 <span id="custCount" class="sub"></span><span class="sub">押すと直せます</span>
+      <button class="small-btn r" id="addCust">＋手で追加</button></h2>
+    <div class="undo-row" hidden><button class="small-btn" id="btnUndo">↶ 取り消す</button><button class="small-btn" id="btnRedo">↷ 取り消しをやめる</button></div>
+    <div id="custList"></div>
+  </div>
+
+  <button class="next" id="btnToEnd">営業が終わったら：③ 締め・送信へ ›</button>
+
+</div>
+
+<!-- ===== 最後の入力（申し送り・インバウンド・実績）===== -->
+<div class="page" id="p-end">
+  <button class="sumline" id="btnBackForm" style="display:none">‹ 会計の記録に戻る</button>
+  <div class="hint" style="margin:-4px 4px 10px">上から順に確認して、最後に下の「LINEで送る」を押します</div>
+  <div class="card">
+    <h2>売上の確認<span class="req">必須</span><span class="sub">売上はUSENレジから自動で入ります</span></h2>
+    <div class="row">
+      <div><label class="t">本日売上（円）</label><input type="number" inputmode="numeric" id="sales"><div class="hint" id="salesHint"></div></div>
+      <div><label class="t">累計売上（円）</label><input type="number" inputmode="numeric" id="cum"><div class="hint" id="cumHint"></div>
+        <div id="cumBaseBox" style="margin-top:8px"><label class="t">前日までの累計（最初の1回だけ）</label><input type="number" inputmode="numeric" id="cumBase" placeholder="例：284600"></div></div>
+    </div>
+    <div class="stat"><span>客数（自動）</span><span class="big" id="guestTotal">0人</span></div>
+    <div class="src-grid" id="srcSum"></div>
+    <label class="regchk" id="regChkBox"><input type="checkbox" id="regChk"><span><span class="req" style="margin:0 6px 0 0">必須</span>USENレジの精算画面と見比べて、売上・客数が合っていることを確認しました</span></label>
+  </div>
+
+  <div class="card"><h2>申し送り事項<span class="sub">任意</span></h2><textarea id="handover" placeholder="キーボードのマイク🎤で話して入力もできます"></textarea><div id="handKw"></div></div>
+
+  <div class="card">
+    <h2>インバウンド<span class="sub">任意</span></h2>
+    <textarea id="inbound" style="min-height:60px"></textarea>
+    <div class="row" style="margin-top:10px">
+      <div><label class="t">話せた方</label><div class="step" data-num="talked"></div></div>
+      <div><label class="t">口コミ依頼できた人数</label><div class="step" data-num="review"></div></div>
+    </div>
+  </div>
+
+  <div class="hint" style="margin:4px 4px 14px">送信したあと、次の日の「① 開始」に進みます。</div>
+</div>
+
+<!-- ===== はじめの設定（日付・記入者・天気）===== -->
+<div class="page" id="p-start">
+  <div class="card start">
+    <h2 style="font-size:20px">今日の日報をはじめる</h2>
+    <div class="hint" style="margin:-6px 0 14px">最初に1回だけ入れます。あとから上の「① 開始」で直せます。</div>
+    <label class="t">日付</label><div class="datebox"><input type="date" id="date"></div>
+    <input type="hidden" id="who">
+    <div class="q-label" style="margin-top:18px">記入者<span class="req">必須</span>（複数選べます）<button class="link" id="nameDel">名前を整理</button></div>
+    <div class="chips" id="nameChips"></div>
+    <div class="q-label" style="margin-top:18px">天気<span class="req">必須</span></div>
+    <div class="chips" id="weather"></div>
+    <button class="commit off" id="btnBegin" style="margin-top:22px">記入者と天気を選んでください</button>
+  </div>
+</div>
+
+<!-- ===== プレビュー ===== -->
+<div class="page" id="p-prev"><div class="hint" style="margin:0 4px 8px">話した・書いた文は、日報に出すときだけAIで読みやすく整えています（入力欄の文はそのまま残ります）</div><div class="card"><pre class="prev" id="prevText"></pre></div></div>
+
+<!-- ===== 履歴 ===== -->
+<div class="page" id="p-hist"><div class="pagehead">履歴<small>前の日の日報を開いて、見直し・送り直しができます</small></div><div class="card"><h2>過去の日報</h2><div id="histList"></div></div>
+  <div class="card"><button class="chip" id="btnExport">バックアップを保存</button>
+  <div class="hint">日報はこの端末の中に自動保存されます。</div></div>
+</div>
+
+<!-- ===== 常連 ===== -->
+<div class="page" id="p-reg">
+  <div class="pagehead">常連さん<small>記録で「リピーター」を選ぶと、ここに回数・注文がたまります</small></div>
+  <div class="card">
+    <h2>常連のお客さん<span class="sub">来店のたびに「リピーター」から選ぶと、回数・注文が自動でたまります</span></h2>
+    <input type="text" id="regSearch" placeholder="あだ名・特徴で探す">
+    <button class="reg addb" id="regAdd">＋ 新しく登録</button>
+    <div id="regList"></div>
+  </div>
+</div>
+
+<!-- ===== 在庫・棚卸 ===== -->
+<div class="page" id="p-stock">
+  <div class="pagehead">在庫<small>数を入れて「在庫を確定」。品目・発注先は「設定」で変えられます</small></div>
+  <!-- 在庫タブは数える欄が一番上。発注先・数える日・品目リストは「設定」ページ（2026-12-01 オーナーの要望） -->
+  <div class="st-wrap"><div class="st-main">
+  <div class="card">
+    <h2><span id="stockDate"></span><span class="sub">数を入れると、この日の日報と一緒に保存・同期されます</span></h2>
+    <div class="chips" id="stockTabs"></div>
+    <div id="stockCount"></div>
+    <button class="reg new" id="stockSend" style="margin-top:16px">在庫を確定</button>
+    <div class="hint" id="stockSendHint">「在庫を確定」を押すと勤怠Botが預かり、最後の人の「退勤」への返信でスタッフのLINEグループに投稿します（家から持ってくるもの・買い出し・発注・棚卸の結果。担当者をメンション。返信なのでLINEの送信数を使いません）。今日数える品目が全部入るまでは押せません</div>
+  </div>
+  </div>
+  <!-- 家から持ってくるもの・発注が必要なもの：iPadの横向きなど広い画面では右に小さく、スマホでは数える欄の下（2026-12-04 オーナーの要望） -->
+  <aside class="st-side">
+  <div class="card" id="stockBringCard" style="display:none">
+    <h2>家から持ってくるもの<span class="sub">お店の数が「補充点」以下で、家に残っている品目</span></h2>
+    <div id="stockBring"></div>
+  </div>
+  <div class="card">
+    <h2>発注が必要なもの<span class="sub">数が「発注点」以下の品目（家にも置いている品目は、お店＋家の合計で見る）</span></h2>
+    <div id="stockOrder"></div>
+  </div>
+  </aside></div>
+</div>
+
+<!-- ===== 設定 ===== -->
+<div class="page" id="p-set">
+  <div class="pagehead">設定</div>
+  <div class="grp">つなぐ</div>
+  <div class="card">
+    <h2>USENレジ連携・スマホ同期</h2>
+    <label class="t">合言葉</label>
+    <div style="display:flex;gap:8px"><input type="password" id="sqKey" autocomplete="off" placeholder="Vercelに設定した NIPPO_TOKEN と同じ文字" style="flex:1">
+      <button class="small-btn" id="sqKeyShow" type="button">表示</button></div>
+    <div class="hint">入れると、会計と本日売上がUSENレジ（伝票明細）から自動で入ります。<br>スマホでもこのページを開いて同じ合言葉を入れると、iPadで書いた日報の続きをスマホで編集・送信できます（常連リストや名前の一覧も共有されます）。</div>
+    <div class="hint" id="syncState" style="margin-top:6px"></div>
+  </div>
+  <div class="grp">日報</div>
+  <div class="card">
+    <h2>累計売上</h2>
+    <div class="chips" id="cumMode"></div>
+    <div class="hint">「月ごと」は毎月1日に0から数え直します。</div>
+  </div>
+  <div class="card">
+    <h2>営業報告に載せる組</h2>
+    <div class="chips" id="repMode"></div>
+  </div>
+  <div class="grp">在庫</div>
+  <div class="card">
+    <h2>在庫：発注先<span class="sub">発注のしかた・届くまでの日数（リードタイム）・連絡先（スマホとiPadで共有）</span></h2>
+    <button class="reg addb" id="vendorAdd">＋ 発注先を追加</button>
+    <div id="vendorList"></div>
+  </div>
+  <div class="card">
+    <h2>在庫：数える日<span class="sub">「週ごと」「月ごと」の品目を数える日。全部の品目に共通です（スマホとiPadで共有）</span></h2>
+    <div id="countRule"></div>
+  </div>
+  <div class="card">
+    <h2>在庫：品目リスト<span class="sub">数えたい食材・調味料・備品を登録します（スマホとiPadで共有）</span></h2>
+    <button class="reg addb" id="stockAdd">＋ 品目を追加</button>
+    <div id="stockItems"></div>
+  </div>
+</div>
+</main>
+
+<div class="bar" id="bar">
+  <button class="b1" id="btnPrev">プレビュー</button>
+  <button class="b2" id="btnCopy">コピー</button>
+  <button class="b3" id="btnShare">LINEで送る</button>
+</div>
+<nav class="tabbar" id="tabbar">
+  <button data-tab="today"><svg viewBox="0 0 24 24"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M13.5 6.5l3 3"/></svg>今日の日報</button>
+  <button data-tab="reg"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>常連</button>
+  <button data-tab="stock"><svg viewBox="0 0 24 24"><path d="M3.5 7.5L12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5L12 12l8.5-4.5M12 12v9"/></svg>在庫</button>
+  <button data-tab="hist"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>履歴</button>
+  <button data-tab="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/></svg>設定</button>
+</nav>
+<div id="toast"></div>
+
+<script>
+const API='https://task-app-nine-liard.vercel.app/api/nippo_usen_sales'; // USENレジの伝票明細から取る
+const $=id=>document.getElementById(id);
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},
+          set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}if(typeof onLsSet==='function')onLsSet(k)}};
+/* ---------- 端末間同期（iPadで書いた日報を、スマホでも続けて編集・送信する） ----------
+   日報は1日ずつ、常連・名前・よく使う言葉・表示設定はまとめてサーバーに置く。
+   各データの _u（最終更新時刻）が新しい方が勝つ。合言葉（設定）が入っている端末だけ同期する。 */
+// ===== 新UIの試作（六本木の日報をもとに作り直す） =====
+// 試作の間は本番と保存場所を分ける。初回だけ、本番（六本木）の日報と設定を写してくる（本番側は書き換えない）
+const V2_TEST=true;
+(()=>{if(localStorage.getItem('nippov2_seeded'))return;
+  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('nippousen_')){const nk='nippov2_'+k.slice(10);if(localStorage.getItem(nk)==null)localStorage.setItem(nk,localStorage.getItem(k))}}
+  ['nippov2_sync_init','nippov2_sync_since','nippov2_dirty','nippov2_shared_dirty'].forEach(k=>localStorage.removeItem(k));
+  localStorage.setItem('nippov2_seeded','1')})();
+var SYNC_API='https://task-app-nine-liard.vercel.app/api/nippo_sync',SYNC_STORE='usen'; // 今の店（鰻）と別の場所に保存する
+var SHARED_KEYS=['nippov2_src_custom','nippov2_regs','nippov2_stock_items','nippov2_vendors','nippov2_count_rule','nippov2_names','nippov2_kw_who','nippov2_countries','nippov2_kw_react','nippov2_kw_hand','nippov2_kw_who_list','nippov2_kw_react_list','nippov2_kw_hand_list','nippov2_cummode','nippov2_repmode'];
+var syncApplying=false,syncTimer=null,syncBusy=false,syncAgain=false,syncMsg='',onRemote=null;
+function onLsSet(k){if(syncApplying||!SHARED_KEYS.includes(k))return;ls.set('nippov2_shared_u',Date.now());ls.set('nippov2_shared_dirty',true);syncSoon()}
+function markDirty(d){const q=ls.get('nippov2_dirty',[]);if(!q.includes(d)){q.push(d);ls.set('nippov2_dirty',q)}syncSoon()}
+function syncSoon(){clearTimeout(syncTimer);syncTimer=setTimeout(syncNow,1500)}
+const uOf=o=>+((o&&o._u)||0);
+// 人が書いた中身があるか（記入者・天気・記録・申し送りなど）。中身のある日報を、空の日報で上書きしないために使う
+const hasContent=o=>!!(o&&((o.customers||[]).length||o.who||o.weather||(o.handover||'').trim()||(o.inbound||'').trim()||+o.talked||+o.review||Object.keys(o.inv||{}).length||Object.keys(o.invh||{}).length));
+// サーバーから来た日報・共有データを取り込む。今開いている日報が変わったら onRemote で画面を描き直す
+function applyRemote(reports,shared){
+  let touched=[];
+  if(reports){const a=ls.get('nippov2_all',{}),dels=ls.get('nippov2_dels',{});
+    Object.entries(reports).forEach(([d,rem])=>{if(!rem)return;const loc=a[d];
+      if(rem._del){if(loc&&uOf(loc)<=uOf(rem)){delete a[d];touched.push(d)}if(!dels[d]||uOf(dels[d])<uOf(rem))dels[d]=rem;return}
+      if(dels[d]&&uOf(dels[d])>=uOf(rem))return;
+      if(hasContent(loc)&&!hasContent(rem)){markDirty(d);return} // 空の日報は、こちらの中身のある日報に勝たせない（こちらを送り直す）
+      if(!loc||uOf(rem)>uOf(loc)||(!hasContent(loc)&&hasContent(rem))){a[d]=rem;touched.push(d)}});
+    syncApplying=true;ls.set('nippov2_all',a);ls.set('nippov2_dels',dels);syncApplying=false}
+  let sharedChanged=false;
+  if(shared&&shared.data&&uOf(shared)>+ls.get('nippov2_shared_u',0)){
+    syncApplying=true;Object.entries(shared.data).forEach(([k,v])=>{if(SHARED_KEYS.includes(k)&&v!=null)ls.set(k,v)});
+    ls.set('nippov2_shared_u',uOf(shared));ls.set('nippov2_shared_dirty',false);syncApplying=false;sharedChanged=true}
+  if((touched.length||sharedChanged)&&onRemote)onRemote(touched,sharedChanged);
+}
+async function syncPost(body){
+  const key=ls.get('nippov2_sqkey','');
+  const res=await fetch(SYNC_API,{method:'POST',headers:{'Content-Type':'application/json','X-App-Token':key},body:JSON.stringify(Object.assign({store:SYNC_STORE},body))});
+  const j=await res.json().catch(()=>({}));
+  if(!res.ok||!j.ok)throw new Error(j.error||res.status);
+  return j;
+}
+async function syncNow(){
+  if(V2_TEST)return; // 試作の間は他の端末と同期しない（本番の日報に混ざらないように）
+  if(!ls.get('nippov2_sqkey',''))return;
+  if(syncBusy){syncAgain=true;return}
+  syncBusy=true;
+  try{
+    // 1) 他の端末の変更を受け取る（初回は全部。2回目からは前回以降の分だけ。時計のずれを見込んで10分さかのぼる）
+    const first=!ls.get('nippov2_sync_init',false);
+    const since=first?0:Math.max(0,+ls.get('nippov2_sync_since',0)-600000);
+    const p=await syncPost({op:'pull',since});
+    applyRemote(p.reports,p.shared);
+    if(p.prices&&typeof p.prices==='object'&&JSON.stringify(p.prices)!==JSON.stringify(ls.get('nippov2_prices',{}))){ls.set('nippov2_prices',p.prices);if(onRemote)onRemote([],true)} // 在庫の単価（レシートから。見るだけ。変わった時だけ描き直す）
+    const mx=Math.max(+ls.get('nippov2_sync_since',0),...Object.values(p.reports||{}).map(uOf));
+    ls.set('nippov2_sync_since',mx);
+    if(first){
+      // この端末にしかない日報（同期を始める前に書いたもの）をサーバーへ上げる
+      Object.keys(ls.get('nippov2_all',{})).forEach(d=>{if(!(p.reports||{})[d])markDirty(d)});
+      if(!p.shared&&SHARED_KEYS.some(k=>localStorage.getItem(k)!=null)){syncApplying=true;ls.set('nippov2_shared_u',Date.now());ls.set('nippov2_shared_dirty',true);syncApplying=false}
+      ls.set('nippov2_sync_init',true);
+    }
+    // 2) この端末の変更を送る
+    const dirty=ls.get('nippov2_dirty',[]),a=ls.get('nippov2_all',{}),dels=ls.get('nippov2_dels',{});
+    const reports={};dirty.forEach(d=>{if(a[d])reports[d]=a[d];else if(dels[d])reports[d]=dels[d]});
+    const sendShared=ls.get('nippov2_shared_dirty',false);
+    let shared=null;
+    if(sendShared){const data={};SHARED_KEYS.forEach(k=>{const v=ls.get(k,null);if(v!=null)data[k]=v});shared={_u:+ls.get('nippov2_shared_u',Date.now()),data}}
+    if(Object.keys(reports).length||shared){
+      const r=await syncPost({op:'push',reports,shared});
+      // 送っている間にまた書き換えた日は、次の回でもう一度送る
+      const now=ls.get('nippov2_all',{}),nd=ls.get('nippov2_dels',{});
+      ls.set('nippov2_dirty',ls.get('nippov2_dirty',[]).filter(d=>!(d in reports)||uOf(now[d]||nd[d])>uOf(reports[d])));
+      if(shared&&+ls.get('nippov2_shared_u',0)===shared._u)ls.set('nippov2_shared_dirty',false);
+      applyRemote(r.reports,r.shared);
+    }
+    syncMsg='✓ '+new Date().toTimeString().slice(0,5)+' に同期しました';
+  }catch(e){syncMsg='⚠️ 同期できませんでした（'+(e.message||'通信エラー')+'）。電波が戻ったら自動で送り直します'}
+  syncBusy=false;
+  const st=document.getElementById('syncState');if(st)st.textContent=syncMsg;
+  const sb=document.getElementById('syncBar');if(sb){const bad=syncMsg.startsWith('⚠️');sb.style.display=bad?'':'none';sb.textContent=bad?syncMsg:''}
+  if(syncAgain){syncAgain=false;syncSoon()}
+}
+// 来店経緯のボタン。「＋追加」で足した項目（nippo_src_custom）は「聞けなかった」の前に並ぶ
+const SRC_BASE=['リピーター','インスタ','スレッズ','X','看板','グーグル','チラシ','紹介','インフルエンサー','出前','声かけ','通りがかり'];
+const SRC_UNKNOWN='聞けなかった';
+const customSrcs=()=>ls.get('nippov2_src_custom',[]);
+const sources=()=>SRC_BASE.concat(customSrcs().filter(x=>x&&!SRC_BASE.includes(x)&&x!==SRC_UNKNOWN),[SRC_UNKNOWN]);
+function addSourcePrompt(){const w=(prompt('来店経緯に追加する項目（例：YouTube、ホテルの紹介）')||'').trim();if(!w)return null;
+  if(sources().includes(w)){toast('「'+w+'」はもうあります');return w}
+  ls.set('nippov2_src_custom',customSrcs().concat(w));toast('「'+w+'」を追加しました');return w}
+const MENU=['うな重特上','うな重上','うな重並','ひつまぶし特上','ひつまぶし上','ひつまぶし並','コース'];
+const WEATHERS=['快晴','晴','晴時々曇','曇時々晴','曇','曇時々雨','小雨','雨','大雨','雪','晴のち曇','晴のち雨','曇のち晴','曇のち雨','雨のち晴','雨のち曇','台風'];
+// よく使う言葉。[ボタン名, 入る文]（六本木の過去の日報が届いたら、そこから選び直す）
+const KW_REACT=[
+  ['美味しい','「美味しい」とのお言葉。'],['ふわふわ','「ふわふわで美味しい」とのお声。'],['ふっくら','「ふっくらして美味しい」とのお声。'],
+  ['香ばしい','「香ばしくて美味しい」とのお声。'],['山椒が良い','「山椒がいい香り」とのお声。'],['臭みがない','「臭みがなく食べやすい」とのお声。'],
+  ['小骨が少ない','「小骨が少なくて食べやすい」とのお声。'],['また来ます','「また来ます」とのお言葉。'],
+  ['友達を連れてくる','「今度は友達を連れてきます」とのこと。'],['口コミを書いてくれた','口コミを書いていただきました。'],
+];
+const KW_WHO=['出張の方','観光の方','近隣の会社','近所にお住まい','仕事で六本木に来られる方','サラリーマン','カップル','ご夫婦','家族連れ','鰻好きの方','インバウンド','海外の方','久しぶりのご来店','以前から気になっていた'];
+const SEXES=['男性','女性'];
+const AGES=['10代','20代','30代','40代','50代','60代','70代以上'];
+// インバウンド（海外の方）の国。「どんなお客さん」で「インバウンド」か「海外の方」を選ぶと出てくる。「＋追加」で足した国（nippo_countries）は後ろに並ぶ
+const COUNTRIES=['韓国','台湾','中国','香港','タイ','シンガポール','アメリカ','オーストラリア','イギリス','フランス','ドイツ'];
+const INBOUND_WORDS=['インバウンド','海外の方'];
+const countries=()=>COUNTRIES.concat(ls.get('nippov2_countries',[]).filter(x=>x&&!COUNTRIES.includes(x)));
+const isInbound=words=>words.some(w=>INBOUND_WORDS.some(k=>String(w||'').includes(k)));
+// 国のボタン（1つだけ選ぶ。もう一度押すと外す）
+function countryChips(el,get,set){
+  el.innerHTML='';
+  countries().forEach(t=>{const b=document.createElement('button');b.className='chip'+(get()===t?' on':'');b.textContent=t;
+    b.onclick=()=>{set(get()===t?'':t);countryChips(el,get,set)};el.appendChild(b)});
+  const a=document.createElement('button');a.className='chip add';a.textContent='＋追加';
+  a.onclick=()=>{const w=(prompt('国を追加します（例：ベトナム）')||'').trim();if(!w)return;
+    if(!countries().includes(w))ls.set('nippov2_countries',ls.get('nippov2_countries',[]).concat(w));set(w);countryChips(el,get,set)};
+  el.appendChild(a);
+}
+const KW_HAND=[
+  ['人通り多い','人通りが多かったです。'],['人通り少ない','人通りが少なかったです。'],['雨','雨で人通りが少なかったです。'],
+  ['満席','満席の時間帯がありました。'],['お断りあり','◯名お断りしました。'],['鰻完売','鰻が完売しました。'],
+  ['備品切れ','◯◯がもうないです。'],
+];
+// 文章欄の末尾に言葉を足す（前の文と改行でつなぐ）
+function addText(el,t){const v=el.value.replace(/\s+$/,'');el.value=v?(v.endsWith('。')||v.endsWith('」')?v+t:v+'。'+t):t;el.dispatchEvent(new Event('input'))}
+/* よく使う言葉ボタンの並び。「✏️編集」で並べ替え・削除・名前の変更をしたら、その並びを key+'_list' に保存する
+   （端末間で同期）。まだ編集していなければ、最初から入っている言葉＋「＋追加」で足した言葉 */
+function kwList(defs,key){const L=ls.get(key+'_list',null);const pair=d=>Array.isArray(d)?d:[d,d];
+  if(Array.isArray(L))return L.map(pair);
+  return defs.map(pair).concat(ls.get(key,[]).filter(x=>!defs.some(d=>pair(d)[0]===x)).map(x=>[x,x]))}
+function kwAdd(defs,key,w){w=(w||'').trim();if(!w)return false;const L=kwList(defs,key);
+  if(L.some(d=>d[0]===w||d[1]===w)){toast('「'+w+'」はもうあります');return false}
+  if(Array.isArray(ls.get(key+'_list',null)))ls.set(key+'_list',L.concat([[w,w]]));else ls.set(key,ls.get(key,[]).concat(w));return true}
+// 言葉ボタンの最後に付ける「＋追加」「✏️編集」
+function kwTail(box,defs,key,title,redraw){
+  const a=document.createElement('button');a.className='chip add';a.textContent='＋追加';
+  a.onclick=()=>{if(kwAdd(defs,key,prompt('いつも使う言葉を、ボタンとして追加します')))redraw()};box.appendChild(a);
+  const e=document.createElement('button');e.className='chip add';e.textContent='✏️編集';
+  e.onclick=()=>openKwEditor(title,defs,key,redraw);box.appendChild(e);
+}
+// 言葉ボタンの編集シート（並べ替え・削除・名前の変更・追加・最初に戻す）
+function openKwEditor(title,defs,key,onDone){
+  let L=kwList(defs,key).map(d=>d.slice());
+  const bg=document.createElement('div');bg.className='sheet-bg';
+  const sh=document.createElement('div');sh.className='sheet';bg.appendChild(sh);
+  const save=()=>ls.set(key+'_list',L.map(([l,t])=>l===t?l:[l,t]));
+  const close=()=>{bg.remove();onDone&&onDone()};
+  bg.onclick=ev=>{if(ev.target===bg)close()};
+  sh.innerHTML=`<h2>${esc(title)}のボタンを編集<button class="small-btn r" id="keClose">完了</button></h2>
+    <div class="hint" style="margin:0 0 8px">↑↓で並べ替え、🗑で削除、言葉を押すと名前を変えられます。変えた内容は、ほかの端末にも反映されます</div>
+    <div id="keList"></div>
+    <div class="ke-add"><input type="text" id="keNew" placeholder="追加する言葉"><button class="small-btn" id="keAddBtn">追加</button></div>
+    <button class="small-btn" id="keReset" style="margin-top:12px">最初の並びに戻す</button>`;
+  document.body.appendChild(bg);
+  const body=sh.querySelector('#keList');
+  function draw(){body.innerHTML='';
+    L.forEach((d,i)=>{const row=document.createElement('div');row.className='ke-row';
+      const lab=document.createElement('button');lab.className='ke-lab';
+      lab.innerHTML=esc(d[0])+(d[1]!==d[0]?'<small>'+esc(d[1])+'</small>':'');
+      lab.onclick=()=>{const n=(prompt('ボタンの名前',d[0])||'').trim();if(!n)return;
+        if(d[1]===d[0])d[1]=n;else{const t=(prompt('押したときに入る文',d[1])||'').trim();if(t)d[1]=t}
+        d[0]=n;save();draw()};
+      const mk=(txt,fn,dis)=>{const b=document.createElement('button');b.className='ke-btn';b.textContent=txt;b.disabled=!!dis;b.onclick=fn;return b};
+      row.append(lab,mk('↑',()=>{[L[i-1],L[i]]=[L[i],L[i-1]];save();draw()},i===0),
+        mk('↓',()=>{[L[i+1],L[i]]=[L[i],L[i+1]];save();draw()},i===L.length-1),
+        mk('🗑',()=>{if(!confirm('「'+d[0]+'」を消しますか？'))return;L.splice(i,1);save();draw()}));
+      body.appendChild(row)});
+    if(!L.length)body.innerHTML='<div class="hint">ボタンがありません。下から追加してください</div>';
+  }
+  const add=()=>{const inp=sh.querySelector('#keNew');const w=inp.value.trim();if(!w)return;
+    if(L.some(d=>d[0]===w)){toast('「'+w+'」はもうあります');return}L.push([w,w]);inp.value='';save();draw()};
+  sh.querySelector('#keAddBtn').onclick=add;
+  sh.querySelector('#keNew').onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();add()}};
+  sh.querySelector('#keReset').onclick=()=>{if(!confirm('最初から入っているボタンだけの並びに戻しますか？（追加した言葉は消えます）'))return;
+    L=defs.map(d=>Array.isArray(d)?d.slice():[d,d]);save();draw()};
+  sh.querySelector('#keClose').onclick=close;
+  draw();
+}
+const KW_TITLE={'nippov2_kw_who':'どんなお客さん','nippov2_kw_react':'反応','nippov2_kw_hand':'よく使う言葉'};
+function kwChips(defs,onTap,customKey){
+  const box=document.createElement('div');box.className='chips kw';
+  kwList(defs,customKey).forEach(([lab,t])=>{const b=document.createElement('button');b.className='chip';b.textContent=lab;b.onclick=()=>onTap(t,b);box.appendChild(b)});
+  kwTail(box,defs,customKey,KW_TITLE[customKey]||'言葉',()=>box.replaceWith(kwChips(defs,onTap,customKey)));
+  return box;
+}
+const TEXT=['date','who','sales','cum','handover','inbound'];
+const yen=n=>'¥'+Number(n||0).toLocaleString();
+// 営業日の始まり。深夜営業の店は '05:00' などにすると、0時〜5時の会計・日報は前の日（その日の営業の続き）として扱う
+const DAY_START='05:00';
+const DAY_START_MIN=+DAY_START.slice(0,2)*60+(+DAY_START.slice(3,5));
+const todayStr=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset()-DAY_START_MIN);return d.toISOString().slice(0,10)};
+// 営業日の中の時刻の並び順にする（DAY_START より前の時刻は、24時・25時…として後ろに回す。例：00:11 → 24:11）
+const bizT=t=>t&&t<DAY_START?String(+t.slice(0,2)+24)+t.slice(2):(t||'');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let toastTimer;
+function toast(m,undo){const t=$('toast');t.innerHTML='';const s=document.createElement('span');s.textContent=m;t.appendChild(s);
+  if(undo){const b=document.createElement('button');b.textContent='取り消す';b.onclick=()=>{undo();t.classList.remove('show')};t.appendChild(b)}
+  t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),undo?5000:1800)}
+
+let R;              // 編集中の日報
+let openId=null;    // 開いているお客さんカード
+let cumTouched=false;
+let qN=1,qTake=false;
+let qWhoText='',qReactText='',qCountry='';
+const qSex=[],qAge=[];
+let qSqs=[],qNone=false,qAuto=true; // 選んだSquareの会計（複数可）／「会計なし」／一番新しい会計を自動で選ぶか
+let qSrcs={},qReg=null; // qSrcs: 来店経緯ごとの人数 {インスタ:1, 看板:2}
+let qOrd={},qOther='';const qWho=[],qReact=[]; // 記録パネルで選んだ「食べたもの・お客さん・反応」 // 会計記録パネルの選択
+let SQ=null;        // Squareから取った今日のデータ {total,count,orders,at}
+let autoToday=true; // 履歴から過去の日報を開いたときは日付を勝手に変えない
+
+function blank(date){
+  return {date:date||todayStr(),who:'',whos:[],weather:'',customers:[],talked:0,review:0};
+}
+function allReports(){return ls.get('nippov2_all',{})}
+function latestBefore(date){const a=allReports();const k=Object.keys(a).filter(x=>x<date&&a[x].cum!==''&&a[x].cum!=null).sort().pop();return k?a[k]:null}
+const sameRep=(x,y)=>{const f=o=>JSON.stringify(Object.assign({},o,{_u:0}));return f(x)===f(y)};
+const isBlankRep=r=>sameRep(r,blank(r.date));
+// auto=true はSquareの売上・累計の自動更新。人の入力ではないので更新時刻を進めない（どの端末でも同じ値になるため、
+// 中身の少ない端末がSquareを読み直しただけで、ほかの端末の入力を上書きしてしまうのを防ぐ）
+function save(auto){if(!R.date)return;const a=allReports(),old=a[R.date];
+  if(old&&sameRep(old,R)){R._u=old._u;return} // 開いただけ・中身が同じなら更新時刻を進めない（他の端末の変更を上書きしないため）
+  if(auto&&old){R._u=old._u;a[R.date]=R;ls.set('nippov2_all',a);return}
+  if(!old&&isBlankRep(R)){R._u=0}            // まだ何も書いていない日は、他の端末の日報に負けるようにする
+  else{R._u=Date.now();markDirty(R.date);const dl=ls.get('nippov2_dels',{});if(dl[R.date]){delete dl[R.date];ls.set('nippov2_dels',dl)}}
+  a[R.date]=R;ls.set('nippov2_all',a)}
+
+/* ---------- 集計 ---------- */
+const guestTotal=()=>R.customers.reduce((s,c)=>s+(+c.n||0),0);
+// 日報の「来店経緯」欄。ボタンと同じ並びで全部出し、今のボタンにない項目（以前の「その他」など）は人数がある日だけ後ろに足す
+function srcCounts(){const o={};sources().forEach(s=>o[s]=0);const add=(k,v)=>{o[k]=(o[k]||0)+(+v||0)};
+  R.customers.forEach(c=>{if(c.srcs)Object.entries(c.srcs).forEach(([k,v])=>add(k,v));else if(c.src)add(c.src,c.n)});return o}
+function prevCum(){
+  const p=latestBefore(R.date);
+  if(!p)return(R.cumBase===''||R.cumBase==null)?null:+R.cumBase; // 前の日報がない日は「前日までの累計」を使う
+  if(ls.get('nippov2_cummode','month')==='month'&&p.date.slice(0,7)!==R.date.slice(0,7))return 0;
+  return +p.cum;
+}
+// 「月ごと」のときは、Squareの今月1日からの合計をそのまま使う（前日の日報に足していくと、送信後に入った会計の分がずれたまま残るため）
+const sqMonth=()=>ls.get('nippov2_cummode','month')==='month'&&SQ&&SQ.date===R.date&&SQ.month!=null?+SQ.month:null;
+function autoCum(){if(cumTouched)return;const m=sqMonth();
+  if(m!=null){R.cum=String(m);R.cumReg=true;$('cum').value=R.cum;return}
+  // レジの今月の合計から出した累計は、レジを読んでいない端末（スマホなど）で前回の日報からの計算に書き換えない
+  if(R.cumReg&&R.cum!==''&&R.cum!=null&&ls.get('nippov2_cummode','month')==='month'){$('cum').value=R.cum;return}
+  const pc=prevCum();if(pc==null)return;R.cumReg=false;R.cum=String(pc+(+R.sales||0));$('cum').value=R.cum}
+// USENレジの品名 → うな重・ひつまぶしの特上/上/並、コース（それ以外は「他」として表示だけ）
+function mapItems(items){
+  const ord={},other=[];
+  (items||[]).forEach(i=>{const n=i.name||'';let k=null;
+    const g=/\)\s*(特上|上|並)\s*$/.exec(n); // 「うな重)特上」の ) のあとが等級
+    if(/コース/.test(n))k='コース';
+    else if(g&&/^うな重/.test(n))k='うな重'+g[1];
+    else if(g&&/^ひつまぶし/.test(n))k='ひつまぶし'+g[1];
+    if(k)ord[k]=(ord[k]||0)+i.qty;else other.push(n+(i.qty>1?'×'+i.qty:''))});
+  return {ord,other:other.join('・')};
+}
+
+/* ---------- 元に戻す／やり直す ---------- */
+let UNDO=[],REDO=[];
+const panelState=()=>({qN,qTake,qSqs:qSqs.slice(),qNone,qAuto,qSex:qSex.slice(),qAge:qAge.slice(),qSrcs:Object.assign({},qSrcs),qReg,qOrd:Object.assign({},qOrd),qOther,qWho:qWho.slice(),qReact:qReact.slice(),qWhoText,qReactText,qCountry});
+function setPanel(x){qN=x.qN;qTake=x.qTake;qSqs=(x.qSqs||[]).slice();qNone=!!x.qNone;qAuto=!!x.qAuto;qSex.length=0;qSex.push(...(x.qSex||[]));qAge.length=0;qAge.push(...(x.qAge||[]));qSrcs=Object.assign({},x.qSrcs);qReg=x.qReg;qOrd=Object.assign({},x.qOrd);qOther=x.qOther;qWho.length=0;qWho.push(...x.qWho);qReact.length=0;qReact.push(...x.qReact);qWhoText=x.qWhoText||'';qReactText=x.qReactText||'';qCountry=x.qCountry||''}
+const snapNow=()=>({r:JSON.stringify(R),q:panelState()});
+// 取り消せる操作があるときだけボタンを出し、何を取り消すのかをボタンに書く
+function updUndo(){const u=UNDO[UNDO.length-1],r=REDO[REDO.length-1];
+  $('btnUndo').style.display=u?'':'none';$('btnRedo').style.display=r?'':'none';
+  $('btnUndo').textContent='↶ 取り消す：'+(u&&u.l||'さっきの操作');$('btnRedo').textContent='↷ 取り消しをやめる：'+(r&&r.l||'さっきの操作');
+  $('btnUndo').parentNode.style.display=u||r?'':'none'}
+function pushUndo(l){UNDO.push(Object.assign(snapNow(),{l}));if(UNDO.length>40)UNDO.shift();REDO=[];updUndo()}
+function applySnap(e){R=JSON.parse(e.r);openId=null;setPanel(e.q);renderAll();save();updUndo()}
+function undo(){if(!UNDO.length){toast('取り消せる操作はありません');return}const e=UNDO.pop();REDO.push(Object.assign(snapNow(),{l:e.l}));applySnap(e);toast('「'+(e.l||'さっきの操作')+'」を取り消しました')}
+function redo(){if(!REDO.length){toast('戻せる操作はありません');return}const e=REDO.pop();UNDO.push(Object.assign(snapNow(),{l:e.l}));applySnap(e);toast('「'+(e.l||'さっきの操作')+'」を元どおりにしました')}
+$('whoText').oninput=()=>{qWhoText=$('whoText').value;drawCountry()};$('reactText').oninput=()=>{qReactText=$('reactText').value};
+$('btnUndo').onclick=undo;$('btnRedo').onclick=redo;updUndo();
+function resetPanel(){qN=1;qTake=false;qSqs=[];qNone=false;qAuto=true;qOrd={};qOther='';qWho.length=0;qReact.length=0;qSex.length=0;qAge.length=0;qSrcs={};qReg=null;qWhoText='';qReactText='';qCountry=''}
+$('panelReset').onclick=()=>{resetPanel();renderQuick();toast('選び直せます')};
+
+/* ---------- 来店経緯の人数わけ（1組の中で人ごとに違うとき）---------- */
+const srcSum=m=>Object.values(m).reduce((a,b)=>a+b,0);
+const mainSrc=m=>Object.keys(m).sort((a,b)=>m[b]-m[a])[0]||'';
+// ボタンを押したときの動き。m を直接書き換え、うまくいかないときは理由を返す
+function tapSrc(m,total,src){
+  if(src in m){
+    if(Object.keys(m).length===1){delete m[src];return''}   // 1つだけ選んでいるとき：もう一度押すと外す
+    if(srcSum(m)<total){m[src]++;return''}                   // 足りない分があれば、そこに足す
+    const o=Object.keys(m).filter(k=>k!==src).sort((a,b)=>m[b]-m[a])[0];  // 足りなければ、他から1人もらう
+    m[o]--;if(!m[o])delete m[o];m[src]++;return''
+  }
+  if(!Object.keys(m).length){m[src]=total;return''}
+  if(srcSum(m)<total){m[src]=total-srcSum(m);return''}
+  const big=Object.keys(m).filter(k=>m[k]>1).sort((a,b)=>m[b]-m[a])[0];
+  if(!big)return'人数を増やしてください（今の人数は全員分選ばれています）';
+  m[big]--;m[src]=1;return'';
+}
+// 人数が変わったときに合計を合わせる
+function fitMap(m,total,force){
+  const k=Object.keys(m);if(!k.length)return;
+  if(k.length===1){m[k[0]]=total;return}
+  while(srcSum(m)>total){const b=mainSrc(m);if(m[b]>1)m[b]--;else{delete m[b]}}
+  if(force&&srcSum(m)<total)m[mainSrc(m)]+=total-srcSum(m);
+}
+function storeSrc(c,m){
+  const k=Object.keys(m);
+  if(!k.length){c.src='';c.srcs=null}
+  else if(k.length===1){c.src=k[0];c.srcs=null}
+  else{c.src=mainSrc(m);c.srcs=Object.assign({},m)}
+}
+const srcMapOf=c=>c.srcs?Object.assign({},c.srcs):(c.src?{[c.src]:+c.n||1}:{});
+
+/* ---------- 会計記録パネル ---------- */
+function renderQuick(){
+  $('nRow').innerHTML='';
+  [1,2,3,4,5,6].forEach(n=>{const b=document.createElement('button');b.textContent=n===6?'6+':n;b.className=qN===n?'on':'';
+    b.onclick=()=>{qN=n===6?(+prompt('人数',6)||6):n;fitMap(qSrcs,qN);renderQuick()};$('nRow').appendChild(b)});
+  if(qN>6){$('nRow').children[5].textContent=qN;$('nRow').children[5].className='on'}
+  const tk=document.createElement('button');tk.className='tk'+(qTake?' on':'');tk.textContent='テイクアウト';
+  tk.onclick=()=>{qTake=!qTake;renderQuick()};$('nRow').appendChild(tk);
+  renderOrdRow();
+  $('whoText').value=qWhoText;$('reactText').value=qReactText;
+  trimLimited(qSex,qN);trimLimited(qAge,qN);
+  toggleChips($('sexRow'),SEXES,qSex,()=>qN);toggleChips($('ageRow'),AGES,qAge,()=>qN);
+  panelChips($('whoRow'),KW_WHO,'nippov2_kw_who',qWho,drawCountry);
+  drawCountry();
+  panelChips($('reactRow'),KW_REACT,'nippov2_kw_react',qReact);
+  renderSrc();
+  renderSqBox();
+}
+// 「インバウンド」「海外の方」を選んだ時だけ、国のボタンを出す
+function drawCountry(){const on=isInbound(qWho.concat([qWhoText]));$('ctyBox').style.display=on?'':'none';
+  if(on)countryChips($('ctyRow'),()=>qCountry,v=>{qCountry=v})}
+// 来店経緯は「選ぶだけ」。記録は下の「この会計を記録する」で確定
+function renderSrc(){
+  $('srcBtns').innerHTML='';
+  const multi=Object.keys(qSrcs).length>1;
+  sources().forEach(src=>{const b=document.createElement('button');
+    const on=src in qSrcs;const rg=on&&src==='リピーター'&&qReg?regById(qReg):null;
+    b.className=[src==='リピーター'?'rep':'',src===SRC_UNKNOWN?'oth':'',on?'sel':''].join(' ').trim();
+    const sub=[rg?rg.name:'',multi&&on?'×'+qSrcs[src]:''].filter(Boolean).join(' ');
+    b.innerHTML=esc(src)+(sub?'<small>'+esc(sub)+'</small>':'');
+    b.onclick=()=>{
+      if(on){const single=Object.keys(qSrcs).length===1;tapSrc(qSrcs,qN,src);if(single&&src==='リピーター')qReg=null;renderSrc();return}
+      if(src==='リピーター'){openRegPicker(id=>{const m=tapSrc(qSrcs,qN,src);if(m){toast(m);return}qReg=id;renderSrc()});return}
+      const m=tapSrc(qSrcs,qN,src);if(m)toast(m);renderSrc()};
+    $('srcBtns').appendChild(b)});
+  const ad=document.createElement('button');ad.className='oth add';ad.textContent='＋追加';
+  ad.onclick=()=>{const w=addSourcePrompt();if(w&&!(w in qSrcs)){const m=tapSrc(qSrcs,qN,w);if(m)toast(m)}renderSrc()};
+  $('srcBtns').appendChild(ad);
+  const sum=srcSum(qSrcs),keys=Object.keys(qSrcs);
+  const note=$('srcNote');
+  note.className='hint'+(sum&&sum!==qN?' warn':'');
+  note.textContent=!keys.length?'人ごとに来店経緯が違うときは、別のボタンも押します。同じボタンをもう一度押すと、その人数が1人増えます（例：3名で インスタ1・看板2）'
+    :sum<qN?`あと${qN-sum}人分、別の来店経緯を押してください（内訳：${keys.map(k=>k+qSrcs[k]).join('・')}）`
+    :sum>qN?`${sum-qN}人多くなっています。人数を増やすか、来店経緯を外してください`
+    :keys.length>1?`内訳：${keys.map(k=>k+qSrcs[k]+'名').join('・')}（同じボタンを押すと、その人数が1人増えます）`:'';
+  const ok=keys.length>0&&sum===qN;
+  const bc=$('btnCommit');bc.classList.toggle('off',!ok);
+  bc.textContent=!keys.length?'来店経緯（必須）を選ぶと記録できます':!ok?(sum<qN?`あと${qN-sum}人分選んでください`:'人数と内訳が合いません')
+    :`この会計を記録する（${qN}名・${keys.length>1?keys.map(k=>k+qSrcs[k]).join('・'):keys[0]}）`;
+}
+$('btnCommit').onclick=()=>{
+  const keys=Object.keys(qSrcs);
+  // 来店経緯が足りないときは、来店経緯のボタンの所まで戻して光らせる（初めての人にも、どこを押せばよいか分かるように）
+  const need=()=>{$('srcLabel').scrollIntoView({behavior:'smooth',block:'start'});const g=$('srcBtns');g.classList.remove('flash');void g.offsetWidth;g.classList.add('flash')};
+  if(!keys.length){toast('来店経緯を選んでください（必須）');need();return}
+  if(srcSum(qSrcs)!==qN){need();toast(srcSum(qSrcs)<qN?`あと${qN-srcSum(qSrcs)}人分、来店経緯を選んでください`:'人数と内訳が合いません');return}
+  doRecord(Object.assign({},qSrcs),qReg);scrollTo({top:0,behavior:'smooth'});
+};
+function renderOrdRow(){
+  const el=$('ordRow');el.innerHTML='';
+  MENU.forEach(m=>{const b=document.createElement('button');b.className=qOrd[m]?'on':'';
+    b.innerHTML=esc(m)+(qOrd[m]?'<br>×'+qOrd[m]:'');
+    b.onclick=()=>{qOrd[m]=(qOrd[m]||0)+1;renderOrdRow()};el.appendChild(b)});
+  $('ordOther').textContent=qOther?'ほか：'+qOther:'';
+}
+$('ordClear').onclick=()=>{qOrd={};qOther='';renderOrdRow()};
+// 押すたびに選択／解除できる言葉ボタン（記録パネル用）
+function panelChips(el,defs,key,sel,onChange){
+  el.innerHTML='';
+  kwList(defs,key).forEach(([lab,t])=>{
+    const b=document.createElement('button');b.className='chip'+(sel.includes(t)?' on':'');b.textContent=lab;
+    b.onclick=()=>{const i=sel.indexOf(t);if(i>=0)sel.splice(i,1);else sel.push(t);b.classList.toggle('on',i<0);if(onChange)onChange()};el.appendChild(b)});
+  kwTail(el,defs,key,KW_TITLE[key]||'言葉',()=>panelChips(el,defs,key,sel,onChange));
+}
+// 押すたびに選択／解除（追加ボタンなし）
+// 性別・年代は人数までしか選べない（1名なら1つだけ。上限を超えたら、先に選んだものと入れ替える）
+function pickLimited(sel,t,limit){const i=sel.indexOf(t);if(i>=0){sel.splice(i,1);return}sel.push(t);while(sel.length>Math.max(1,limit))sel.shift()}
+function trimLimited(sel,limit){while(sel.length>Math.max(1,limit))sel.shift()}
+function toggleChips(el,list,sel,limit){
+  el.innerHTML='';
+  list.forEach(t=>{const b=document.createElement('button');b.className='chip'+(sel.includes(t)?' on':'');b.textContent=t;
+    b.onclick=()=>{if(limit)pickLimited(sel,t,limit());else{const i=sel.indexOf(t);if(i>=0)sel.splice(i,1);else sel.push(t)}toggleChips(el,list,sel,limit)};el.appendChild(b)});
+}
+// 選んだ会計（複数可）の中身を「食べたもの」に入れる
+function applySq(){
+  const ord={},other=[];
+  let take=false;
+  qSqs.forEach(id=>{const o=SQ&&SQ.orders.find(x=>x.id===id);if(!o)return;const m=mapItems(o.items);if(o.takeout)take=true;
+    Object.keys(m.ord).forEach(k=>ord[k]=(ord[k]||0)+m.ord[k]);if(m.other)other.push(m.other)});
+  qOrd=ord;qOther=other.join('・');
+  const g=qSqs.reduce((s,id)=>{const o=SQ&&SQ.orders.find(x=>x.id===id);return s+(o&&+o.guests||0)},0);if(g&&g!==qN){qN=g;fitMap(qSrcs,qN);setTimeout(renderQuick,0)} // USENレジの人数を入れる（一覧を描いている途中なので、描き直しは後で）
+  const sx=qSqs.reduce((a,id)=>{const o=SQ&&SQ.orders.find(x=>x.id===id);if(o){a.m+=+o.male||0;a.f+=+o.female||0}return a},{m:0,f:0});
+  if(sx.m||sx.f){qSex.length=0;if(sx.m)qSex.push('男性');if(sx.f)qSex.push('女性');setTimeout(renderQuick,0)} // USENレジの男女を性別に入れる
+  const cty=qSqs.map(id=>SQ&&SQ.orders.find(x=>x.id===id)).filter(Boolean).flatMap(o=>o.countries||[])[0];
+  if(cty){if(!qWho.some(w=>INBOUND_WORDS.includes(w)))qWho.push('インバウンド');qCountry=cty;
+    if(!countries().includes(cty))ls.set('nippov2_countries',ls.get('nippov2_countries',[]).concat(cty));setTimeout(renderQuick,0)} // USENレジの国別集計を、インバウンドと国に入れる
+  if(qSqs.length){qTake=take;const tb=document.querySelector('#nRow .tk');if(tb)tb.classList.toggle('on',qTake)} // Squareでテイクアウトの会計なら、テイクアウトを自動でオン
+  renderOrdRow();
+}
+function toggleSq(id){qAuto=false;qNone=false;const i=qSqs.indexOf(id);if(i>=0)qSqs.splice(i,1);else qSqs.push(id);applySq();renderSqBox()}
+function unassigned(){if(!SQ)return[];const used=new Set();R.customers.forEach(c=>{(c.sqIds||[]).concat(c.sqId?[c.sqId]:[]).forEach(id=>used.add(id))});
+  return SQ.orders.filter(o=>!used.has(o.id)).slice().sort((a,b)=>bizT(b.time).localeCompare(bizT(a.time)))} // 新しい順（深夜の会計が一番新しい）
+/* 会計を記録する画面の一番上に、その時点の組数・人数・売上・客単価（＝売上÷人数）を小さく1行で出す。
+   レジを読んだ時点の数字（読んでいなければ記録した分）。レジに人数が無いとき（Square）は、記録した組の人数を使う。
+   SLOTS：[名前, 始まりの時刻] の並びで、時間帯ごとに分けて最後に計を出す（昼だけの店は null）。SHOW_CASH：現金売上も出す */
+const SLOTS=[['昼','00:00'],['夜','16:00'],['深夜','22:00']],SHOW_CASH=false;
+function renderNow(){const e=$('nowStats');if(!e)return;
+  const u=SQ&&SQ.date===R.date,today=R.date===todayStr();
+  const regN=u&&SQ.orders.some(o=>o.guests!=null);
+  const rows=u?SQ.orders.map(o=>({t:o.time||'',n:+o.guests||0,y:+o.total||0})):R.customers.map(c=>({t:c.time||'',n:+c.n||0,y:null}));
+  const agg=f=>{const r=rows.filter(f);return{g:r.length,n:r.reduce((s,x)=>s+x.n,0),y:u?r.reduce((s,x)=>s+x.y,0):null}};
+  const all=agg(()=>true);
+  if(!u)all.y=+R.sales||0; // 記録した分のときは、売上は入力した本日売上
+  if(u&&!regN)all.n=guestTotal(); // レジに人数が無いときは、記録した組の人数
+  const h=u?(today?`${esc(SQ.at)}時点`:'1日分'):'記録分';
+  const f=(k,a)=>`${k?k+' ':''}<b>${a.g}組${a.n}人${a.y==null?'':' '+yen(a.y)}</b>${a.y!=null&&a.n?` 単価<b>${yen(Math.round(a.y/a.n))}</b>`:''}`;
+  let body;
+  if(SLOTS&&(!u||regN)){const slotOf=t=>{const b=bizT(t);let k=SLOTS.length-1;if(b)for(let i=SLOTS.length-1;i>=0;i--)if(b>=SLOTS[i][1]){k=i;break}return k};
+    body=SLOTS.map(([nm],i)=>f(nm,agg(x=>slotOf(x.t)===i))).join('｜')+`｜${f('計',all)}`}
+  else body=f('',all);
+  const cash=SHOW_CASH?(u&&SQ.cash!=null?+SQ.cash:(R.cash!==''&&R.cash!=null?+R.cash:null)):null;
+  e.innerHTML=`${h}　${body}${cash!=null?`｜現金 <b>${yen(cash)}</b>`:''}${u&&today?'<button class="link" id="nowUpd">更新</button>':''}`;
+  const b=$('nowUpd');if(b)b.onclick=()=>fetchSquare(true)}
+function renderSqBox(){
+  renderNow();
+  const box=$('sqBox');box.innerHTML='';
+  if(!ls.get('nippov2_sqkey','')){box.innerHTML='<div class="hint" style="margin:-4px 0 10px">設定で合言葉を入れると、USENレジの会計がここに並びます</div>';return}
+  if(!SQ){box.innerHTML='<div class="hint" style="margin:-4px 0 10px">'+(sqErr?'⚠️ USENレジを読めませんでした（'+esc(sqErr)+'）。右上の「読込」で伝票明細のPDF・CSVを読み込むこともできます。会計なしでも記録はできます':'まだ読み込んでいません。右上の「USEN更新」を押すと、USENレジの会計がここに並びます')+'</div>';return}
+  const list=unassigned();
+  qSqs=qSqs.filter(id=>list.some(o=>o.id===id));
+  if(qAuto&&!qNone&&!qSqs.length&&list.length&&!Object.keys(qOrd).length){qSqs=[list[0].id];applySq()}
+  qAuto=false;
+  const wrap=document.createElement('div');wrap.className='orders';
+  list.forEach(o=>{const m=mapItems(o.items);const b=document.createElement('button');b.className='ord'+(qSqs.includes(o.id)?' on':'');
+    const txt=[MENU.filter(k=>m.ord[k]).map(k=>k+'×'+m.ord[k]).join(' '),m.other].filter(Boolean).join('・')||'（明細なし）';
+    b.innerHTML=`<b>${esc(o.time)}</b>${o.table?' '+esc(o.table):''}${o.male||o.female?' '+(o.male?'男'+o.male:'')+(o.female?'女'+o.female:''):''}${(o.countries||[]).length?' '+esc(o.countries.join('・')):''} ${yen(o.total)}${o.takeout?' <b class="to">TO</b>':''}<br>${esc(txt)}`;
+    b.onclick=()=>toggleSq(o.id);wrap.appendChild(b)});
+  const nb=document.createElement('button');nb.className='ord none'+(qNone?' on':'');nb.innerHTML='<b>会計なし</b><br>USENレジと結びつけない';
+  nb.onclick=()=>{qAuto=false;qNone=!qNone;if(qNone){qSqs=[];qOrd={};qOther='';renderOrdRow()}renderSqBox()};wrap.appendChild(nb);
+  box.appendChild(wrap);
+  if(!list.length){const h=document.createElement('div');h.className='hint';h.style.margin='-6px 0 10px';h.textContent=`未記録の会計はありません（USENレジ ${SQ.orders.length}件・${SQ.at}更新）`;box.appendChild(h)}
+  else{const h=document.createElement('div');h.className='hint';h.style.margin='-6px 0 10px';h.textContent=`未記録 ${list.length}件（USENレジ ${SQ.orders.length}件・${SQ.at}更新）。1組で別々に会計したときは、両方押して選べます`;box.appendChild(h)}
+}
+function doRecord(map,regId){
+  pushUndo('会計の記録（'+qN+'名）');
+  const sel=qSqs.map(id=>SQ&&SQ.orders.find(x=>x.id===id)).filter(Boolean);
+  const keys=Object.keys(map);
+  const c={id:Date.now(),src:mainSrc(map),srcs:keys.length>1?Object.assign({},map):null,n:qN,takeout:qTake,ord:Object.assign({},qOrd),other:qOther,label:qWho.concat(qWhoText.trim()?[qWhoText.trim()]:[]).join('・'),country:isInbound(qWho.concat([qWhoText]))?qCountry:'',comment:qReact.join('')+qReactText.trim(),regId,
+    sex:qSex.slice(),age:qAge.slice(),
+    sqIds:sel.map(o=>o.id),time:sel.length?sel.map(o=>o.time).sort()[0]:new Date().toTimeString().slice(0,5)};
+  R.customers.unshift(c);save();
+  resetPanel();
+  renderQuick();renderCustomers();renderSales();
+  const rg=regId&&regById(regId);
+  toast(`記録しました：${rg&&keys.length===1?san(rg.name):keys.length>1?keys.map(k=>k+map[k]).join('・'):keys[0]} ${c.n}名`);
+}
+
+/* ---------- 常連（リピーター） ---------- */
+// {id,name:あだ名,feature:特徴,memo,created}。来店履歴は日報の記録（customers[].regId）から毎回数える
+const regs=()=>ls.get('nippov2_regs',[]);
+const saveRegs=a=>ls.set('nippov2_regs',a);
+const regById=id=>regs().find(r=>r.id===id);
+function regVisits(id){
+  const a=allReports();a[R.date]=R;const out=[];
+  Object.values(a).forEach(rep=>(rep.customers||[]).forEach(c=>{if(c.regId===id)out.push({date:rep.date,time:c.time||'',c})}));
+  return out.sort((x,y)=>(y.date+y.time).localeCompare(x.date+x.time));
+}
+function regStats(id){
+  const v=regVisits(id);const cnt={};
+  v.forEach(x=>MENU.forEach(m=>{if(+(x.c.ord||{})[m])cnt[m]=(cnt[m]||0)+1}));
+  const fav=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0]||'';
+  return {visits:v,count:v.length,last:v[0]?v[0].date:'',fav};
+}
+const san=n=>/(さん|様|ちゃん|くん)$/.test(n)?n:n+'さん';
+const md=d=>d?(+d.slice(5,7))+'/'+(+d.slice(8,10)):'';
+function regLine(r){const s=regStats(r.id);
+  return `${r.feature?esc(r.feature)+'<br>':''}来店${s.count}回${s.last?'・前回 '+md(s.last):''}${s.fav?'・よく'+s.fav:''}`}
+function newRegForm(box,onDone){
+  box.innerHTML=`<label class="t">あだ名（呼び方）</label><input type="text" id="nrName" placeholder="例：メガネの部長さん">
+    <label class="t" style="margin-top:10px">特徴</label><textarea id="nrFeat" style="min-height:70px" placeholder="例：50代男性・スーツ・いつも11時台・山椒多め"></textarea>
+    <div class="row" style="margin-top:10px"><button class="del-btn" id="nrCancel">やめる</button><button class="done-btn" id="nrOk">登録</button></div>`;
+  box.querySelector('#nrName').focus();
+  box.querySelector('#nrCancel').onclick=()=>onDone(null);
+  box.querySelector('#nrOk').onclick=()=>{const name=box.querySelector('#nrName').value.trim();if(!name){alert('あだ名を入れてください');return}
+    const r={id:'r'+Date.now(),name,feature:box.querySelector('#nrFeat').value.trim(),memo:'',created:todayStr()};
+    const a=regs();a.push(r);saveRegs(a);onDone(r.id)};
+}
+// リピーターを選ぶシート。onPick(regId または null)
+function openRegPicker(onPick){
+  const bg=document.createElement('div');bg.className='sheet-bg';
+  const sh=document.createElement('div');sh.className='sheet';bg.appendChild(sh);
+  const close=()=>bg.remove();
+  bg.onclick=e=>{if(e.target===bg)close()};
+  sh.innerHTML=`<h2>どの常連さん？<button class="small-btn r" id="rpClose">閉じる</button></h2>
+    <input type="text" id="rpQ" placeholder="あだ名・特徴で探す"><div id="rpBody"></div>`;
+  document.body.appendChild(bg);
+  sh.querySelector('#rpClose').onclick=close;
+  const body=sh.querySelector('#rpBody');
+  function list(){
+    const q=sh.querySelector('#rpQ').value.trim();
+    body.innerHTML='';
+    const sk=document.createElement('button');sk.className='reg skip';sk.textContent='登録しない（リピーターとだけ記録）';
+    sk.onclick=()=>{close();onPick(null)};body.appendChild(sk); // いちばん使うので一番上に
+    const nb=document.createElement('button');nb.className='reg addb';nb.textContent='＋ 新しい常連さんとして登録';
+    nb.onclick=()=>newRegForm(body,id=>{if(id){close();onPick(id)}else list()});body.appendChild(nb);
+    regs().filter(r=>!q||(r.name+r.feature+r.memo).includes(q))
+      .map(r=>({r,last:regStats(r.id).last})).sort((a,b)=>b.last.localeCompare(a.last))
+      .forEach(({r})=>{const b=document.createElement('button');b.className='reg';
+        b.innerHTML=`<b>${esc(r.name)}</b><small>${regLine(r)}</small>`;b.onclick=()=>{close();onPick(r.id)};body.appendChild(b)});
+  }
+  sh.querySelector('#rpQ').oninput=list;list();
+}
+let regOpen=null;
+function renderRegs(){
+  const q=$('regSearch').value.trim();const box=$('regList');box.innerHTML='';
+  const all=regs().filter(r=>!q||(r.name+r.feature+r.memo).includes(q))
+    .map(r=>({r,s:regStats(r.id)})).sort((a,b)=>b.s.last.localeCompare(a.s.last));
+  if(!all.length)box.innerHTML='<div class="hint" style="margin-top:10px">まだ登録がありません。会計のとき「リピーター」を押すと登録できます</div>';
+  all.forEach(({r,s})=>{
+    const d=document.createElement('div');d.className='cust'+(regOpen===r.id?' open':'');
+    d.innerHTML=`<div class="sum"><div class="tx"><b>${esc(r.name)}</b><span class="reg-tag">${s.count}回</span><small>${esc(r.feature||'特徴未入力')}</small></div></div>`;
+    if(regOpen!==r.id){const b=document.createElement('button');b.className='small-btn';b.textContent='詳しく';
+      b.onclick=()=>{regOpen=r.id;renderRegs()};d.querySelector('.sum').appendChild(b);box.appendChild(d);return}
+    const e=document.createElement('div');e.className='ed';
+    const upd=(k,v)=>{const a=regs();const x=a.find(y=>y.id===r.id);x[k]=v;saveRegs(a)};
+    e.innerHTML=`<div><label class="t">あだ名</label><input type="text" data-k="name"></div>
+      <div><label class="t">特徴</label><textarea data-k="feature" style="min-height:70px"></textarea></div>
+      <div><label class="t">メモ（好み・話したこと・家族など）</label><textarea data-k="memo" style="min-height:70px"></textarea></div>
+      <div class="hint">来店${s.count}回${s.last?'・前回 '+md(s.last):''}${s.fav?'・よく頼む：'+s.fav:''}</div>`;
+    e.querySelectorAll('[data-k]').forEach(i=>{i.value=r[i.dataset.k]||'';i.oninput=()=>upd(i.dataset.k,i.value.trim())});
+    const h=document.createElement('div');
+    h.innerHTML='<label class="t">来店履歴</label>'+(s.visits.length?s.visits.map(v=>
+      `<div class="visit"><b>${md(v.date)}</b> ${esc(v.time)}　${esc(ordText(v.c)||'')}${v.c.comment?'<br>💬'+esc(v.c.comment):''}</div>`).join(''):'<div class="hint">まだ来店記録がありません</div>');
+    e.appendChild(h);
+    const btns=document.createElement('div');btns.className='row';
+    const del=document.createElement('button');del.className='del-btn';del.textContent='削除';
+    del.onclick=()=>{if(confirm(`${r.name}を常連リストから削除しますか？（日報の記録は残ります）`)){const old=regs();saveRegs(old.filter(x=>x.id!==r.id));regOpen=null;renderRegs();toast('削除しました')}};
+    const ok=document.createElement('button');ok.className='done-btn';ok.textContent='閉じる';ok.onclick=()=>{regOpen=null;renderRegs()};
+    btns.append(del,ok);e.appendChild(btns);d.appendChild(e);box.appendChild(d);
+  });
+}
+$('regSearch').oninput=renderRegs;
+$('regAdd').onclick=()=>{const box=$('regList');newRegForm(box,id=>{regOpen=id;renderRegs()})};
+
+/* ---------- 在庫・棚卸 ---------- */
+// 「在庫を確定」：勤怠Botが預かり、最後の人の「退勤」への返信でスタッフのグループに投稿する（2026-12-04 から。以前の名前は「LINEで送る」。合言葉は日報と同じ）
+const STOCK_BOT=false;
+const STOCK_API='https://line-kintai-vercel.vercel.app/api/stock_post';
+// 品目リスト（nippo_stock_items。端末間で共有）：
+//   {id,name,cat,unit:在庫の単位,freq:'daily'|'weekly'|'monthly',wds:[曜日0-6],mday:毎月の日,par:発注点,qty:いつもの発注数,ounit:発注の単位,step:数える刻み,
+//    vendor:発注先の名前,place:置き場所,open:使いかけも数えるか(未設定なら刻みが1未満の品目だけ数える),
+//    home:家にも置いているか,refill:補充点(お店の数がこれ以下なら家から持ってくる),bring:持ってくる目安の数,
+//    per:発注の単位1つに入っている在庫の単位の数(1パック=100枚なら100),memo}
+// 家の数は、その日の日報の R.invh = {品目id: 数} に入れる（お店の数は R.inv）
+// 発注先リスト（nippo_vendors。端末間で共有）：{id,name,how:発注のしかた,staff:担当者(勤怠Botの発注のリストでメンションする人。未設定なら工藤さん。買い出しは明日のシフトの人),lead:届くまでの日数,off:[休みの曜日0-6],cutoff:'10:00'(この時刻までの注文はその日に発送),contact:URL・電話,memo}
+// 数えた数は、その日の日報の R.inv = {品目id: 数} に入れる（日報と一緒に同期され、勤怠botからも読める）
+// 発注数は今までのスプレッドシートと同じ計算：在庫が発注点以下なら「発注点 − 在庫 + いつもの発注数」
+const STOCK_CATS=['食材','調味料','備品','その他'];
+const FREQS=[['daily','毎日'],['weekly','週ごと'],['monthly','月ごと']];
+const WDS='日月火水木金土';
+// 今の店のスプレッドシート【在庫確認】（2026-11-25 時点）の品目。「今の在庫表の品目を入れる」で一度に登録できる
+const STOCK_PRESET=[];
+// 発注先（オーナー確認済み。2026-11-25）。届くまでの日数(lead)・休みの曜日(off, 0=日)・その日に発送する締め時間(cutoff)
+const VENDOR_PRESET=[];
+const stockItems=()=>ls.get('nippov2_stock_items',[]);
+const saveStockItems=a=>ls.set('nippov2_stock_items',a);
+const hasPar=it=>it.par!==''&&it.par!=null;
+// 数える日は頻度ごとに1つ（nippo_count_rule。端末間で共有。2026-12-01 オーナーの要望）：週ごと＝曜日 wds、月ごと＝日 mdays。
+// 品目ごとの wds・mdays は使わない（以前の名残）。勤怠Botの朝の「今日のやること」も同じ設定を読む
+const COUNT_RULE_DEFAULT={wds:[1,5],mdays:[10,25]};
+const countRule=()=>Object.assign({},COUNT_RULE_DEFAULT,ls.get('nippov2_count_rule',{}));
+const wdsOf=it=>(Array.isArray(countRule().wds)?countRule().wds:[]).map(Number);
+// 毎月数える日（複数可。以前の品目は mday の1日だけ）
+const mdaysOf=it=>{const a=(Array.isArray(countRule().mdays)&&countRule().mdays.length?countRule().mdays:[25]).map(Number).filter(n=>n>=1&&n<=31);return [...new Set(a)].sort((x,y)=>x-y)};
+const freqText=it=>it.freq==='weekly'?(wdsOf(it).length?'毎週（'+wdsOf(it).slice().sort().map(i=>WDS[i]).join('・')+'）':'曜日未設定')
+  :it.freq==='monthly'?'毎月'+mdaysOf(it).join('・')+'日':'毎日';
+const r2=n=>Math.round(n*100)/100;
+// 数える刻み（スクロールで選ぶ数の間隔）。未設定の品目は、発注点・発注数に小数があれば0.1、無ければ1
+const STEPS=[0.1,0.5,1,5,10,50,100];
+const stepOf=it=>+it.step||([it.par,it.qty].some(v=>v!==''&&v!=null&&+v%1!==0)?0.1:1);
+// 開封済み（使いかけ）も数える品目か。未設定なら、刻みが1未満（0.1・0.5）の品目は数える、それ以外は未開封だけ
+const openOf=it=>it.open!=null?!!it.open:stepOf(it)<1;
+const fmtN=(n,st)=>{const d=st<1?(String(st).split('.')[1]||'').length:0;return String(+(+n).toFixed(d))};
+// 選択肢の値。刻みに乗らない数（直接入力した3.7など）は、丸めずにそのまま
+const cntKey=(n,st)=>Math.abs(+fmtN(n,st)-(+n))<1e-9?fmtN(n,st):String(+n);
+// スクロールで選ぶ数の一覧。0から、発注点・発注数・前回の数より十分大きいところまで（多くても400個）
+// 最大在庫（お店に置く最大の数。2026-12-01 オーナーの要望）。決めてある品目は、お店の数をこれより大きく選べない
+const hasMax=it=>it.max!==''&&it.max!=null&&+it.max>0;
+// 単価（税込・1つあたり）。勤怠Botがレシートから記録したもの（nippo_prices。同期で受け取る）があればそれ、無ければ品目に手で入れた単価
+const receiptPrice=it=>(ls.get('nippov2_prices',{})||{})[String(it.id)]||null;
+const priceOf=it=>{const r=receiptPrice(it);if(r&&+r.price>0)return {price:+r.price,from:r};return it.price!==''&&it.price!=null&&+it.price>0?{price:+it.price,from:null}:null};
+const yenJ=n=>Math.round(n).toLocaleString('ja-JP')+'円';
+function countChoices(it,cur,last,cap){const st=stepOf(it);const lc=last!==undefined?last:lastCount(it.id,R.date);
+  const hi=cap!=null?cap:Math.max(st*30,(+it.par||0)*3,(+it.qty||0)*3,(lc?+lc.n:0)*2,cur!=null?+cur:0);
+  const n=Math.min(400,cap!=null?Math.floor(r2(cap/st)):Math.ceil(hi/st));const out=[];for(let i=0;i<=n;i++)out.push(fmtN(i*st,st));
+  if(cap!=null&&!out.includes(cntKey(cap,st)))out.push(cntKey(cap,st));
+  if(cur!=null&&!out.includes(cntKey(cur,st)))out.push(cntKey(cur,st));
+  return out.sort((a,b)=>a-b)}
+let stockTab='due',stockOpen=null,vendorOpen=null;
+// 「家から」は買うのではなく家から持ってくる（詰め替えなど）。その発注先の品目は「家から持ってくるもの」に出す
+const HOWS=['買い出し','ネット','電話','メール','LINE','FAX','家から'];
+// 「買い出し」は店に買いに行く(肉のハナマサ・スギ薬局など)。それ以外(ネット・電話…)が「発注」。以前の「店頭」は「買い出し」として扱う
+const fromHome=it=>{const v=vendorOf(it.vendor);return !!v&&v.how==='家から'};
+const vendors=()=>ls.get('nippov2_vendors',[]).map(v=>v.how==='店頭'?Object.assign({},v,{how:'買い出し'}):v);
+const saveVendors=a=>ls.set('nippov2_vendors',a);
+const vendorOf=name=>vendors().find(v=>v.name===name);
+const placesOf=()=>[...new Set(stockItems().map(it=>(it.place||'').trim()).filter(Boolean))];
+// 今注文した時の、発送日と届く日の目安。休みの曜日・締め時間を過ぎていたら、次に発送できる日から数える
+function arrival(v){const lead=v.lead!==''&&v.lead!=null?+v.lead:null;if(lead==null)return null;
+  const off=v.off||[],now=new Date(),hm=now.toTimeString().slice(0,5);let ship=todayStr(),late=!!(v.cutoff&&hm>=v.cutoff);
+  for(let i=0;i<14;i++){const wd=new Date(ship+'T00:00').getDay();if(!off.includes(wd)&&!(i===0&&late))break;ship=addDays(ship,1)}
+  return {ship,arrive:addDays(ship,lead),today:ship===todayStr(),lead}}
+function arrivalText(v){const a=arrival(v);if(!a)return '';
+  if(!a.lead&&a.today)return '・今日手に入る';
+  return a.today?`・今日${v.cutoff?v.cutoff+'までに':''}頼むと${md(a.arrive)}ごろ届く`:`・今頼むと${md(a.ship)}に発送、${md(a.arrive)}ごろ届く`}
+const addDays=(iso,n)=>{const d=new Date(iso+'T00:00');d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}; // 端末の時刻（日本時間）のまま数える
+// 発注先の一覧をレシートからの推定で作り、発注先が空いている品目に在庫表どおりの発注先を入れる
+function loadVendorPreset(){const t=Date.now();const have=vendors().map(v=>v.name);
+  saveVendors(vendors().concat(VENDOR_PRESET.filter(v=>!have.includes(v.name)).map((v,i)=>Object.assign({id:t+i,contact:''},v))));
+  const pre=Object.fromEntries(STOCK_PRESET.map(r=>[r[0],r[8]||'']));
+  saveStockItems(stockItems().map(it=>it.vendor||!pre[it.name]?it:Object.assign({},it,{vendor:pre[it.name]})))}
+// before の日より前（その日を含まない）に、最後に数えた数 {date,n}
+function lastCount(id,before){const a=allReports();
+  const d=Object.keys(a).filter(x=>x<before&&a[x].inv&&a[x].inv[id]!=null).sort().pop();return d?{date:d,n:a[d].inv[id]}:null}
+// 今の数（今日数えていれば今日の数、無ければ最後に数えた数）
+const curCount=it=>{const v=(R.inv||{})[it.id];return v!=null?{date:R.date,n:v}:lastCount(it.id,R.date)};
+// 家の数（家にも置いている品目だけ）。今日入れていれば今日の数、無ければ最後に入れた数
+function lastHome(id,before){const a=allReports();
+  const d=Object.keys(a).filter(x=>x<before&&a[x].invh&&a[x].invh[id]!=null).sort().pop();return d?{date:d,n:a[d].invh[id]}:null}
+const curHome=it=>{if(!it.home)return null;const v=(R.invh||{})[it.id];return v!=null?{date:R.date,n:v}:lastHome(it.id,R.date)};
+// 発注の判断に使う数：家にも置いている品目は お店＋家 の合計
+const totalCount=it=>{const c=curCount(it);if(!c)return null;const h=curHome(it);return h?r2(+c.n+(+h.n)):+c.n};
+const needOrder=it=>{const t=totalCount(it);return hasPar(it)&&t!=null&&t<=+it.par};
+// 発注数。ふつうは今までの在庫表と同じ「発注点 − 在庫 + いつもの発注数」。
+// 発注の単位が在庫と違い、1つあたりの数(per。1パック=100枚など)がある品目は、足りない数を発注の単位に直して切り上げ、いつもの発注数より少なくしない
+const orderQty=it=>{if(!needOrder(it))return 0;const per=+it.per||0;
+  if(per>0)return Math.max(+it.qty||0,Math.ceil(r2((+it.par-totalCount(it))/per)));
+  return Math.ceil(r2(+it.par-totalCount(it)+(+it.qty||0)))}; // 発注の単位で切り上げる（1.1本→2本。2026-12-02 オーナーの指定。勤怠Botも同じ）
+// 送料無料：発注先に「送料無料になる金額」(freeship)があれば、発注する品目の合計(単価×発注数)と比べる。単価の無い品目があれば合計は出せない
+function freeshipOf(vname,list){const v=vendorOf(vname),free=v&&+v.freeship>0?+v.freeship:0;if(!free)return null;
+  let amount=0,unpriced=0;list.forEach(it=>{const p=priceOf(it);if(p)amount+=p.price*orderQty(it);else unpriced++});
+  return {free,amount,unpriced,hold:!unpriced&&amount<free}}
+// 発注数の後ろに付ける「（100枚）」
+const perText=it=>+it.per>0&&orderQty(it)?`（${r2(orderQty(it)*it.per)}${it.unit||''}）`:'';
+// 家から持ってくる：お店の数が補充点以下で、家に残っている
+const needBring=it=>{if(!it.home||it.refill===''||it.refill==null)return false;const c=curCount(it),h=curHome(it);return !!c&&+c.n<=+it.refill&&(!h||+h.n>0)};
+function setCount(key,it,val){R[key]=Object.assign({},R[key]);if(val===''||val==null)delete R[key][it.id];else R[key][it.id]=+val;
+  if(!Object.keys(R[key]).length)delete R[key]}
+const ounitOf=it=>it.ounit||it.unit||'';
+// 今日数える品目か
+//   曜日：決めた曜日だけ／毎月○日：その日だけ（その月に無い日なら月末。日曜・祝日ならその前日）
+// 日本の祝日（振替休日・国民の休日も。予定アプリ yotei.html と同じ計算。勤怠Botの kintai/morning.py も同じ）
+const ymdOf=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
+const HOL={};
+function jpHol(y){if(HOL[y])return HOL[y];const s=new Set(),add=(m,d)=>s.add(ymdOf(new Date(y,m-1,d)));
+  const nthMon=(m,n)=>1+(8-new Date(y,m-1,1).getDay())%7+7*(n-1),eq=b=>Math.floor(b+0.242194*(y-1980)-Math.floor((y-1980)/4));
+  add(1,1);add(1,nthMon(1,2));add(2,11);add(2,23);add(3,eq(20.8431));add(4,29);add(5,3);add(5,4);add(5,5);add(7,nthMon(7,3));add(8,11);
+  add(9,nthMon(9,3));add(9,eq(23.2488));add(10,nthMon(10,2));add(11,3);add(11,23);
+  [...s].forEach(d=>{const mid=new Date(d+'T00:00');mid.setDate(mid.getDate()+1);const a=new Date(mid);a.setDate(a.getDate()+1);if(s.has(ymdOf(a))&&!s.has(ymdOf(mid))&&mid.getDay()!==0)s.add(ymdOf(mid))});
+  [...s].sort().forEach(d=>{const x=new Date(d+'T00:00');if(x.getDay()===0){do{x.setDate(x.getDate()+1)}while(s.has(ymdOf(x)));s.add(ymdOf(x))}});
+  return HOL[y]=s}
+// 毎月○日の、実際に数える日（日曜・祝日なら、その前の日曜・祝日でない日。2026-12-01 オーナーの指定）
+function countDay(y,m,day){const x=new Date(y,m,day);while(x.getDay()===0||jpHol(x.getFullYear()).has(ymdOf(x)))x.setDate(x.getDate()-1);return x}
+// 今日数える品目か。週ごと・月ごとは、その曜日・その日だけ（2026-12-02 オーナーの指定。前回から日がたっても、過ぎた日の分を持ち越さない）
+function dueOn(it,d){
+  if(it.freq==='weekly')return wdsOf(it).includes(d.getDay());
+  if(it.freq==='monthly'){const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();
+    return mdaysOf(it).some(x=>ymdOf(countDay(d.getFullYear(),d.getMonth(),Math.min(x,last)))===ymdOf(d))}
+  return true}
+function stockDue(it){return dueOn(it,new Date(R.date+'T00:00'))}
+// 次に数える日（「全部」で、今日数えない品目に出す）
+function nextDueText(it){const d=new Date(R.date+'T00:00');for(let i=1;i<=62;i++){d.setDate(d.getDate()+1);if(dueOn(it,d))return '次は '+md(ymdOf(d))+'('+WDS[d.getDay()]+')'}return '数える日が未設定'}
+// 数を選ぶ欄（スクロールで選ぶ。iPad・iPhoneではくるくる回す選び方になる）。刻みは品目ごと。一覧に無い数は「直接入力」
+function countSelect(it,key,v,last,label){
+  const cap=key==='inv'&&hasMax(it)?+it.max:null;
+  const inp=document.createElement('select');inp.className='cnt';
+  inp.innerHTML='<option value="">—</option>'+countChoices(it,v,last,cap).map(x=>`<option value="${x}">${x}</option>`).join('')+'<option value="__other">直接入力</option>';
+  inp.value=v!=null?cntKey(v,stepOf(it)):'';
+  inp.onchange=()=>{let val=inp.value;
+    if(val==='__other'){const w=prompt(`${it.name}${label}（${it.unit||''}）`+(cap!=null?`　最大 ${cap}`:''),v!=null?v:'');if(w==null||w.trim()===''||isNaN(+w)){renderStock();return}
+      if(cap!=null&&+w>cap){toast(`最大在庫（${cap}${it.unit||''}）より多い数は入れられません。本当に多い時は、設定の品目リストで最大在庫を直してください`);renderStock();return}
+      val=String(+w)}
+    setCount(key,it,val);save();renderStock()};
+  return inp}
+function renderStock(){
+  const items=stockItems().filter(it=>it.name);
+  const need=items.filter(it=>needOrder(it)&&!fromHome(it));
+  const bring=items.filter(needBring);
+  const bringOrd=items.filter(it=>needOrder(it)&&fromHome(it)); // 発注先が「家から」の品目（鰻のタレのペットボトルを一斗缶から詰め替える など）
+  $('stockBringCard').style.display=items.some(it=>it.home||fromHome(it))?'':'none';
+  $('stockBring').innerHTML=bring.length||bringOrd.length?bring.map(it=>{const c=curCount(it),h=curHome(it);
+    return `<div class="visit"><b>${esc(it.name)}</b>${it.bring?`　<b style="color:#c2410c">${it.bring}${esc(it.unit||'')} 持ってくる</b>`:''}`
+      +`<br><small>お店 ${c.n}${esc(it.unit||'')}・家 ${h?h.n+esc(it.unit||'')+'（'+md(h.date)+'）':'未入力'}・補充点 ${it.refill}${esc(it.unit||'')}</small></div>`}).join('')
+    +bringOrd.map(it=>{const c=curCount(it),v=vendorOf(it.vendor);
+      return `<div class="visit"><b>${esc(it.name)}</b>　<b style="color:#c2410c">${orderQty(it)}${esc(ounitOf(it))}${esc(perText(it))} 持ってくる</b>`
+        +`<br><small>お店 ${c.n}${esc(it.unit||'')}（${md(c.date)}）・${esc(v.memo||v.name)}</small></div>`}).join('')
+    :'<div class="hint">今、家から持ってくるものはありません</div>';
+  // 発注先ごとにまとめる（買い物・注文のリストとしてそのまま使える）
+  const byV={};need.forEach(it=>{const k=it.vendor||'';(byV[k]=byV[k]||[]).push(it)});
+  const today=todayStr();
+  $('stockOrder').innerHTML=need.length?Object.keys(byV).sort((a,b)=>(a==='')-(b==='')).map(k=>{const v=vendorOf(k);
+    const lead=v&&v.lead!==''&&v.lead!=null?+v.lead:null;
+    const head=k?`<b>■ ${esc(k)}</b>`+(v?`<small>　${esc(v.how||'')}${arrivalText(v)}${(v.off||[]).length?'（'+v.off.slice().sort().map(i=>WDS[i]).join('・')+'休み）':''}`
+      +(v.contact?'・'+(/^[^@\s]+@[^@\s]+$/.test(v.contact)?`<a href="mailto:${esc(v.contact)}">${esc(v.contact)}</a>`:/^https?:/.test(v.contact)?`<a href="${esc(v.contact)}" target="_blank" rel="noopener">注文ページ</a>`:/^[\d\-+() ]{6,}$/.test(v.contact)?`<a href="tel:${esc(v.contact.replace(/[^\d+]/g,''))}">${esc(v.contact)}</a>`:esc(v.contact)):'')+'</small>':'')
+      :'<b>■ 発注先が未設定</b>';
+    const fs=freeshipOf(k,byV[k]);
+    const fsText=!fs?'':fs.unpriced?`<div class="hint" style="margin:2px 0 0 12px">${fs.free.toLocaleString()}円以上で送料無料（単価が未登録の品目があり、合計が分かりません）</div>`
+      :fs.hold?`<div class="hint warn" style="margin:2px 0 0 12px">⏸ 今 約${Math.round(fs.amount).toLocaleString()}円。あと${Math.round(fs.free-fs.amount).toLocaleString()}円で送料無料になるまで発注しません</div>`
+      :`<div class="hint" style="margin:2px 0 0 12px">合計 約${Math.round(fs.amount).toLocaleString()}円・送料無料</div>`;
+    return `<div class="visit">${head}${fsText}`+byV[k].map(it=>{const c=curCount(it);
+      const h=curHome(it);
+      return `<div style="margin:4px 0 0 12px">${esc(it.name)}　<b style="color:#b91c1c">${orderQty(it)}${esc(ounitOf(it))}${esc(perText(it))}</b>`
+        +`<small style="color:var(--muted)">　${h?'お店 '+c.n+'＋家 '+h.n+'＝'+totalCount(it):'在庫 '+c.n}${esc(it.unit||'')}（${md(c.date)}）${it.place?'・'+esc(it.place):''}</small></div>`}).join('')+'</div>'}).join('')
+    :'<div class="hint">今、発注が必要なものはありません</div>';
+  $('stockDate').textContent=md(R.date)+' の棚卸';
+  $('stockSend').style.display=$('stockSendHint').style.display=STOCK_BOT&&items.length?'':'none';
+  {const n=stockLeft().length;$('stockSend').textContent=n?`在庫を確定（あと${n}品目）`:'在庫を確定';$('stockSend').style.opacity=n?'.55':''}
+  const tabs=$('stockTabs');tabs.innerHTML='';
+  const l1=document.createElement('span');l1.className='tabl';l1.textContent='表示';tabs.appendChild(l1);
+  [['due','今日数えるもの'],['all','全部']].forEach(([k,l])=>{const b=document.createElement('button');b.className='chip'+(stockTab===k?' on':'');b.textContent=l;
+    b.onclick=()=>{stockTab=k;renderStock()};tabs.appendChild(b)});
+  // 並べ方：数える日ごと／置き場所ごと（この端末だけの設定）
+  const grpBy=ls.get('nippov2_stock_group','freq');
+  const sep=document.createElement('span');sep.style.cssText='flex-basis:100%;height:0';tabs.appendChild(sep);
+  const l2=document.createElement('span');l2.className='tabl';l2.textContent='並べ方';tabs.appendChild(l2);
+  [['freq','数える日ごと'],['place','置き場所ごと']].forEach(([k,l])=>{const b=document.createElement('button');b.className='chip'+(grpBy===k?' on':'');b.textContent=l;
+    b.onclick=()=>{ls.set('nippov2_stock_group',k);renderStock()};tabs.appendChild(b)});
+  const box=$('stockCount');box.innerHTML='';
+  const list=items.filter(it=>stockTab==='all'||stockDue(it));
+  if(!items.length)box.innerHTML='<div class="hint" style="margin-top:10px">下の「品目リスト」から、数えたいものを登録してください</div>';
+  else if(!list.length)box.innerHTML='<div class="hint" style="margin-top:10px">今日数えるものはありません（週ごと・月ごとの品目は、数える日に出ます）</div>';
+  const groups=grpBy==='place'
+    ?placesOf().map(pl=>[it=>(it.place||'').trim()===pl,pl]).concat([[it=>!(it.place||'').trim(),'置き場所が未設定']])
+    :[['daily','毎日'],['weekly','週ごと（'+wdsOf({}).slice().sort().map(i=>WDS[i]).join('・')+'）'],['monthly','月ごと（'+mdaysOf({}).join('・')+'日）']].map(([fq,t])=>[it=>(it.freq||'daily')===fq,t]); // 見出しは「数える日」の設定から
+  groups.forEach(([match,title])=>{
+    const grp=list.filter(match);if(!grp.length)return;
+    const h=document.createElement('div');h.className='q-label';h.textContent=title;box.appendChild(h);
+    const grid=document.createElement('div');grid.className='stock-grid';box.appendChild(grid); // iPadでは左右2列、スマホでは1列
+    grp.forEach(it=>{
+      const lc=lastCount(it.id,R.date),v=(R.inv||{})[it.id];
+      const row=document.createElement('div');row.className='cust';
+      const tags=(needBring(it)||(needOrder(it)&&fromHome(it))?`<span class="reg-tag" style="background:#ea580c">家から</span>`:'')
+        +(needOrder(it)&&!fromHome(it)?`<span class="reg-tag" style="background:#dc2626">${orderQty(it)}${esc(ounitOf(it))}${esc(perText(it))} 発注</span>`:'');
+      row.innerHTML=`<div class="sum"><div class="tx"><b>${esc(it.name)}</b>${tags}`
+        +`<small>${lc?'前回 '+md(lc.date)+'：'+lc.n+esc(it.unit||''):'まだ数えていません'}${it.home&&it.refill!==''&&it.refill!=null?'・補充点 '+it.refill+esc(it.unit||''):''}${hasPar(it)?'・発注点 '+it.par+esc(it.unit||'')+(it.home?'（合計）':''):''}${hasMax(it)?'・最大 '+it.max+esc(it.unit||''):''}${grpBy!=='place'&&it.place?'・📍'+esc(it.place):''}<br>${openOf(it)?'使いかけも数える':'未開封だけ数える'}</small></div></div>`;
+      const u=()=>{const x=document.createElement('span');x.textContent=it.unit||'';x.style.cssText='min-width:28px;font-size:14px';return x};
+      // 週ごと・月ごとで今日が数える日でない品目は、数の欄を出さず次の日だけ見せる（今日もう入れてある数は直せるように出す）
+      const off=!stockDue(it)&&v==null&&(R.invh||{})[it.id]==null;
+      if(off){const x=document.createElement('span');x.className='hint';x.style.cssText='margin:0;white-space:nowrap';x.textContent=nextDueText(it);row.querySelector('.sum').append(x);grid.appendChild(row);return}
+      row.querySelector('.sum').append(countSelect(it,'inv',v,lc,'の数（お店）'),u());
+      // 家にも置いている品目は、家の数と「持ってきた」
+      if(it.home){const hv=(R.invh||{})[it.id],hl=lastHome(it.id,R.date);
+        const line=document.createElement('div');line.className='sum home-line';
+        line.innerHTML=`<div class="tx"><small>🏠 家${hl?'（前回 '+md(hl.date)+'：'+hl.n+esc(it.unit||'')+'）':''}</small></div>`;
+        const mv=document.createElement('button');mv.className='small-btn';mv.textContent='持ってきた';
+        mv.onclick=()=>{const w=prompt(`${it.name}を家から何${it.unit||''}持ってきましたか？\n（家の数が減って、お店の数が増えます）`,it.bring||'');
+          if(w==null||w.trim()===''||isNaN(+w)||+w<=0)return;
+          const c=curCount(it),h=curHome(it);setCount('inv',it,r2((c?+c.n:0)+(+w)));setCount('invh',it,r2(Math.max(0,(h?+h.n:0)-(+w))));
+          save();renderStock();toast(`${it.name}：家から${+w}${it.unit||''}持ってきました`)};
+        line.append(mv,countSelect(it,'invh',hv,hl,'の数（家）'),u());row.appendChild(line)}
+      grid.appendChild(row)});
+  });
+  if(!items.length)$('stockCount').innerHTML='<div class="hint">まだ品目がありません。上の「設定」の「在庫：品目リスト」で登録してください</div>';
+  renderStockSettings()}
+// 設定ページの在庫の部分（数える日・発注先・品目リスト）。品目・発注先を直すと renderStock から描き直す
+function renderStockSettings(){
+  renderCountRule();
+  renderVendors();
+  renderStockItems();
+}
+// 数える日（頻度ごと）：週ごとの曜日、月ごとの日
+function renderCountRule(){const box=$('countRule');box.innerHTML='';const r=countRule();
+  const save=(k,v)=>{const x=Object.assign({},countRule());x[k]=v;ls.set('nippov2_count_rule',x);renderStock()};
+  const w=document.createElement('div');w.innerHTML='<label class="t">週ごとの品目（曜日。いくつでも選べます）</label>';const c=document.createElement('div');c.className='chips';w.appendChild(c);
+  [...WDS].forEach((x,i)=>{const on=r.wds.map(Number).includes(i);const b=document.createElement('button');b.className='chip'+(on?' on':'');b.textContent=x;
+    b.onclick=()=>{const a=r.wds.map(Number).filter(y=>y!==i);if(!on)a.push(i);save('wds',a.sort())};c.appendChild(b)});
+  const m=document.createElement('div');m.innerHTML='<label class="t">月ごとの品目（毎月何日。いくつでも。例：10, 25）</label>';
+  const mi=document.createElement('input');mi.type='text';mi.inputMode='numeric';mi.value=mdaysOf({}).join(', ');mi.placeholder='10, 25';
+  mi.onchange=()=>{const a=mi.value.split(/[^\d]+/).map(Number).filter(n=>n>=1&&n<=31);save('mdays',a.length?[...new Set(a)].sort((x,y)=>x-y):COUNT_RULE_DEFAULT.mdays)};m.appendChild(mi);
+  const h=document.createElement('div');h.className='hint';h.textContent='週ごと・月ごとの品目は、その曜日・その日だけ数えます（月ごとの日が日曜・祝日なら、その前日）。過ぎた日の分は持ち越しません';
+  box.append(w,m,h)}
+function renderVendors(){
+  const box=$('vendorList');box.innerHTML='';const vs=vendors();
+  if(!vs.length){
+    box.innerHTML='<div class="hint" style="margin-top:10px">まだ発注先がありません</div>';
+    if(VENDOR_PRESET.length){const b=document.createElement('button');b.className='reg';
+      b.innerHTML=`<b>今の発注先を入れる（${VENDOR_PRESET.length}か所）</b><small>${VENDOR_PRESET.map(v=>v.name).join('・')}。発注のしかた・休み・届くまでの日数も入ります。発注先が空いている品目にも入れます</small>`;
+      b.onclick=()=>{loadVendorPreset();renderStock();toast('発注先を登録しました')};box.appendChild(b)}
+    return}
+  vs.forEach(v=>{
+    const n=stockItems().filter(it=>it.vendor===v.name).length;
+    const d=document.createElement('div');d.className='cust'+(vendorOpen===v.id?' open':'');
+    d.innerHTML=`<div class="sum"><div class="tx"><b>${esc(v.name||'（名前未入力）')}</b><small>${esc(v.how||'しかた未設定')}・届くまで${v.lead!==''&&v.lead!=null?(+v.lead?v.lead+'日':'その日'):'（未設定）'}`
+      +`${v.cutoff?'・'+esc(v.cutoff)+'までの注文は当日発送':''}${(v.off||[]).length?'・'+v.off.slice().sort().map(i=>WDS[i]).join('・')+'休み':''}${+v.freeship>0?'・'+(+v.freeship).toLocaleString()+'円以上で送料無料':''}${v.staff?'・担当 '+esc(v.staff):''}・品目${n}つ${v.contact?'・'+esc(v.contact):''}</small></div></div>`;
+    if(vendorOpen!==v.id){const b=document.createElement('button');b.className='small-btn';b.textContent='直す';
+      b.onclick=()=>{vendorOpen=v.id;renderVendors()};d.querySelector('.sum').appendChild(b);box.appendChild(d);return}
+    const e=document.createElement('div');e.className='ed';
+    const upd=(k,val)=>{const a=vendors();const x=a.find(y=>y.id===v.id);if(!x)return;
+      if(k==='name'&&x.name&&x.name!==val){saveStockItems(stockItems().map(it=>it.vendor===x.name?Object.assign({},it,{vendor:val}):it))} // 名前を変えたら品目の発注先も合わせる
+      x[k]=val;v[k]=val;saveVendors(a)};
+    e.innerHTML=`<div><label class="t">名前</label><input type="text" data-k="name" placeholder="例：肉のハナマサ"></div>
+      <div class="row"><div><label class="t">届くまでの日数（リードタイム）</label><input type="number" inputmode="numeric" min="0" step="1" data-k="lead" placeholder="店で買うなら0"></div>
+      <div><label class="t">この時刻までの注文は当日発送</label><input type="time" data-k="cutoff"></div></div>
+      <div><label class="t">送料無料になる金額（円・税込。この金額に届くまで発注しない。空なら決めない）</label><input type="number" inputmode="numeric" min="0" step="1" data-k="freeship" placeholder="例：5500"></div>
+      <div><label class="t">連絡先（注文ページのURL・電話番号・メールアドレス）</label><input type="text" data-k="contact" placeholder="https://… / 03-… / …@…"></div>
+      <div><label class="t">メモ（定休日・最低注文金額・送料 など）</label><input type="text" data-k="memo"></div>`;
+    e.querySelectorAll('[data-k]').forEach(i=>{const k=i.dataset.k;i.value=v[k]!=null?v[k]:'';
+      i.oninput=()=>upd(k,i.type==='number'?(i.value===''?'':+i.value):i.value.trim())});
+    const w=document.createElement('div');w.innerHTML='<label class="t">発注のしかた</label>';const c=document.createElement('div');c.className='chips';w.appendChild(c);
+    const draw=()=>{c.innerHTML='';HOWS.forEach(x=>{const b=document.createElement('button');b.className='chip'+(v.how===x?' on':'');b.textContent=x;
+      b.onclick=()=>{upd('how',v.how===x?'':x);draw()};c.appendChild(b)})};draw();
+    const ow=document.createElement('div');ow.innerHTML='<label class="t">休みの曜日（発送しない日）</label>';const oc=document.createElement('div');oc.className='chips';ow.appendChild(oc);
+    const drawOff=()=>{oc.innerHTML='';[...WDS].forEach((x,i)=>{const on=(v.off||[]).includes(i);const b=document.createElement('button');b.className='chip'+(on?' on':'');b.textContent=x;
+      b.onclick=()=>{const a=(v.off||[]).filter(y=>y!==i);if(!on)a.push(i);upd('off',a.sort());drawOff()};oc.appendChild(b)})};drawOff();
+    // 担当者：勤怠Botが毎日14時ごろ送る発注のリストで、この人をメンションする（買い出しは明日のシフトの人）
+    const sw=document.createElement('div');sw.innerHTML='<label class="t">担当者</label>';const sc=document.createElement('div');sc.className='chips';sw.appendChild(sc);
+    const drawStaff=()=>{sc.innerHTML='';getNames().forEach(x=>{const b=document.createElement('button');b.className='chip'+(v.staff===x?' on':'');b.textContent=x;
+      b.onclick=()=>{upd('staff',v.staff===x?'':x);drawStaff()};sc.appendChild(b)})};drawStaff();
+    if(STOCK_BOT){const h=document.createElement('div');h.className='hint';h.textContent='勤怠Botが毎日14時ごろ送る発注のリストで、この人をメンションします（未設定なら工藤さん）。買い出しは明日のシフトの人をメンションします';sw.appendChild(h)}
+    e.firstElementChild.after(w,sw,ow);
+    const items=stockItems().filter(it=>it.vendor===v.name);
+    if(items.length){const h=document.createElement('div');h.className='hint';h.textContent='この発注先の品目：'+items.map(it=>it.name).join('・');e.appendChild(h)}
+    const btns=document.createElement('div');btns.className='row';
+    const del=document.createElement('button');del.className='del-btn';del.textContent='削除';
+    del.onclick=()=>{if(!confirm(`発注先「${v.name}」を削除しますか？（品目の発注先の名前は残ります）`))return;
+      const old=vendors();saveVendors(old.filter(x=>x.id!==v.id));vendorOpen=null;renderStock();toast('削除しました')};
+    const ok=document.createElement('button');ok.className='done-btn';ok.textContent='閉じる';
+    ok.onclick=()=>{if(!v.name)saveVendors(vendors().filter(x=>x.id!==v.id));vendorOpen=null;renderStock()};
+    btns.append(del,ok);e.appendChild(btns);d.appendChild(e);box.appendChild(d)});
+}
+$('vendorAdd').onclick=()=>{const v={id:Date.now(),name:'',how:'',lead:'',off:[],cutoff:'',contact:'',memo:''};saveVendors(vendors().concat(v));vendorOpen=v.id;renderVendors();
+  setTimeout(()=>{const i=document.querySelector('#vendorList .cust.open input[data-k=name]');if(i)i.focus()},50)};
+function renderStockItems(){
+  const box=$('stockItems');box.innerHTML='';
+  const items=stockItems();
+  if(!items.length){
+    box.innerHTML='<div class="hint" style="margin-top:10px">まだ品目がありません</div>';
+    if(STOCK_PRESET.length){const b=document.createElement('button');b.className='reg';
+      b.innerHTML=`<b>今の在庫表の品目を入れる（${STOCK_PRESET.length}品目）</b><small>スプレッドシート【在庫確認】の 毎日・毎週（月、金）・毎月10日と25日 の品目と、発注点・発注数をまとめて登録します。あとから直せます</small>`;
+      b.onclick=()=>{const t=Date.now();saveStockItems(STOCK_PRESET.map(([name,cat,unit,freq,par,qty,ounit,step,vendor],i)=>({id:t+i,name,cat,unit,freq,step,vendor:vendor||'',place:'',
+        wds:freq==='weekly'?[1,5]:[],mday:25,mdays:freq==='monthly'?[10,25]:[],par,qty,ounit:ounit===unit?'':ounit,memo:''})));if(!vendors().length)loadVendorPreset();renderStock();toast('在庫表の品目を登録しました')};
+      box.appendChild(b)}
+    return}
+  items.forEach(it=>{
+    const d=document.createElement('div');d.className='cust'+(stockOpen===it.id?' open':'');
+    d.innerHTML=`<div class="sum"><div class="tx"><b>${esc(it.name||'（品名未入力）')}</b><small>${esc(it.cat||'分類なし')}・${freqText(it)}`
+      +`${hasPar(it)?'・発注点 '+it.par+esc(it.unit||''):''}${hasMax(it)?'・最大 '+it.max+esc(it.unit||''):''}${it.qty?'・発注 '+it.qty+esc(ounitOf(it)):''}${priceOf(it)?'・単価 '+yenJ(priceOf(it).price)+(priceOf(it).from?'（レシート）':''):''}${it.vendor?'・'+esc(it.vendor):''}${it.place?'・📍'+esc(it.place):''}</small></div></div>`;
+    if(stockOpen!==it.id){const b=document.createElement('button');b.className='small-btn';b.textContent='直す';
+      b.onclick=()=>{stockOpen=it.id;renderStockItems()};d.querySelector('.sum').appendChild(b);box.appendChild(d);return}
+    d.appendChild(stockForm(it));box.appendChild(d)});
+}
+function stockForm(it){
+  const e=document.createElement('div');e.className='ed';
+  const upd=(k,v)=>{const a=stockItems();const x=a.find(y=>y.id===it.id);if(!x)return;x[k]=v;it[k]=v;saveStockItems(a)};
+  e.innerHTML=`<div><label class="t">品名</label><input type="text" data-k="name" placeholder="例：鰻のタレ"></div>
+    <div class="row"><div><label class="t">在庫の単位</label><input type="text" data-k="unit" placeholder="本・袋・個・箱"></div>
+    <div><label class="t">発注点（この数以下で発注）</label><input type="number" inputmode="decimal" step="any" min="0" data-k="par" placeholder="例：1"></div></div>
+    <div><label class="t">最大在庫（お店に置く最大の数。数える時、これより大きい数は出ません）</label><input type="number" inputmode="decimal" step="any" min="0" data-k="max" placeholder="空なら決めない"></div>
+    <div><label class="t">単価（税込・発注の単位1つあたりの円。空でもよい）</label><input type="number" inputmode="numeric" step="any" min="0" data-k="price" placeholder="レシートを送ると自動で入ります"><div class="hint" data-receipt-price style="margin-top:4px"></div></div>
+    <div class="row"><div><label class="t">いつもの発注数</label><input type="number" inputmode="decimal" step="any" min="0" data-k="qty" placeholder="例：1"></div>
+    <div><label class="t">発注の単位（在庫と違う時だけ）</label><input type="text" data-k="ounit" placeholder="例：パック・袋・箱"><div class="hint warn" data-ounit-warn style="display:none;margin-top:4px">単位の名前（パック・袋・箱など）を入れてください。1つに入っている数（200本など）は、下の「発注の単位1つに入っている数」に入れます</div></div></div>
+    <div><label class="t">発注の単位1つに入っている数（在庫の単位で）</label><input type="number" inputmode="decimal" step="any" min="0" data-k="per" placeholder="例：1パック＝100枚なら 100"></div>
+    <div class="hint" style="margin-top:-6px">発注数は「発注点 − 在庫 + いつもの発注数」で計算します（今までの在庫表と同じ）。<br>上の「入っている数」を入れた品目は、足りない数を発注の単位に直して切り上げます（いつもの発注数より少なくしません）</div>
+    <div><label class="t">発注先</label><input type="text" data-k="vendor" placeholder="例：肉のハナマサ"><div class="chips" data-pick="vendor" style="margin-top:6px"></div></div>
+    <div><label class="t">置き場所</label><input type="text" data-k="place" placeholder="例：厨房の棚の上・ストッカー横・倉庫"><div class="chips" data-pick="place" style="margin-top:6px"></div></div>
+    <div><label class="t">メモ</label><input type="text" data-k="memo" placeholder="品番・サイズ など"></div>`;
+  {const rp=receiptPrice(it),h=e.querySelector('[data-receipt-price]');
+    h.textContent=rp?`レシートから：${yenJ(rp.price)}（${md(rp.date)} ${rp.vendor||''}「${rp.label||''}」${rp.qty>1?' '+rp.qty+'個で'+yenJ(rp.amount):''}）。こちらを使います`:'勤怠Botにレシートの写真を送ると、この品目の単価が自動で入ります'}
+  e.querySelectorAll('[data-k]').forEach(i=>{const k=i.dataset.k;i.value=it[k]!=null?it[k]:'';
+    i.oninput=()=>{upd(k,i.type==='number'?(i.value===''?'':+i.value):i.value.trim());if(k==='vendor'||k==='place')drawPick(k);if(k==='ounit')ounitWarn()}});
+  // 発注の単位に数字だけを入れた時の注意（「200」を入れると、一覧で「発注 1200」のように見えてしまうため）
+  const ounitWarn=()=>{e.querySelector('[data-ounit-warn]').style.display=/^[\d.,\s]+$/.test(it.ounit||'')?'':'none'};ounitWarn();
+  // 発注先・置き場所は、登録済みのものから押して選べる
+  const drawPick=k=>{const c=e.querySelector(`[data-pick=${k}]`);c.innerHTML='';
+    (k==='vendor'?vendors().map(v=>v.name).filter(Boolean):placesOf()).forEach(x=>{const b=document.createElement('button');b.className='chip'+(it[k]===x?' on':'');b.textContent=x;
+      b.onclick=()=>{const val=it[k]===x?'':x;upd(k,val);e.querySelector(`[data-k=${k}]`).value=val;drawPick(k)};c.appendChild(b)})};
+  drawPick('vendor');drawPick('place');
+  const box=(label)=>{const w=document.createElement('div');w.innerHTML=`<label class="t">${label}</label>`;const c=document.createElement('div');c.className='chips';w.appendChild(c);return [w,c]};
+  const [catW,catC]=box('分類');
+  const drawCat=()=>{catC.innerHTML='';STOCK_CATS.forEach(x=>{const b=document.createElement('button');b.className='chip'+(it.cat===x?' on':'');b.textContent=x;
+    b.onclick=()=>{upd('cat',x);drawCat()};catC.appendChild(b)})};
+  const [frW,frC]=box('数える日');
+  const frH=document.createElement('div');frH.className='hint';frW.appendChild(frH);
+  const drawFr=()=>{frC.innerHTML='';FREQS.forEach(([v,l])=>{const b=document.createElement('button');b.className='chip'+((it.freq||'daily')===v?' on':'');b.textContent=l;
+      b.onclick=()=>{upd('freq',v);if(v==='monthly'&&!it.mday)upd('mday',25);drawFr()};frC.appendChild(b)});
+    frH.textContent=it.freq==='weekly'||it.freq==='monthly'?freqText(it)+'に数えます（日にちは上の「数える日」で全部の品目まとめて変えられます）':''};
+  const [stW,stC]=box('数える刻み（スクロールで選ぶ数の間隔）');
+  const drawSt=()=>{stC.innerHTML='';STEPS.forEach(x=>{const b=document.createElement('button');b.className='chip'+(stepOf(it)===x?' on':'');b.textContent=x;
+    b.onclick=()=>{upd('step',x);drawSt()};stC.appendChild(b)})};
+  const [opW,opC]=box('開封済み（使いかけ）');
+  const drawOp=()=>{opC.innerHTML='';[[true,'使いかけも数える（0.3本など）'],[false,'未開封だけ数える']].forEach(([v,l])=>{const b=document.createElement('button');
+    b.className='chip'+(openOf(it)===v?' on':'');b.textContent=l;b.onclick=()=>{upd('open',v);drawOp()};opC.appendChild(b)})};
+  const [hmW,hmC]=box('家にも置いている（お店が減ったら家から持ってくる）');
+  const hmF=document.createElement('div');hmF.className='row';
+  hmF.innerHTML=`<div><label class="t">補充点（お店の数がこれ以下なら持ってくる）</label><input type="number" inputmode="decimal" step="any" min="0" data-h="refill" placeholder="例：10"></div>
+    <div><label class="t">持ってくる目安の数</label><input type="number" inputmode="decimal" step="any" min="0" data-h="bring" placeholder="例：25"></div>`;
+  hmF.querySelectorAll('[data-h]').forEach(i=>{const k=i.dataset.h;i.value=it[k]!=null?it[k]:'';i.oninput=()=>upd(k,i.value===''?'':+i.value)});
+  const drawHm=()=>{hmC.innerHTML='';[[true,'はい'],[false,'いいえ']].forEach(([v,l])=>{const b=document.createElement('button');
+    b.className='chip'+(!!it.home===v?' on':'');b.textContent=l;b.onclick=()=>{upd('home',v);drawHm()};hmC.appendChild(b)});hmF.style.display=it.home?'':'none'};
+  hmW.appendChild(hmF);
+  drawCat();drawFr();drawSt();drawOp();drawHm();
+  e.firstElementChild.after(catW,frW,stW,opW,hmW);
+  const btns=document.createElement('div');btns.className='row';
+  const del=document.createElement('button');del.className='del-btn';del.textContent='削除';
+  del.onclick=()=>{if(!confirm(`「${it.name||'この品目'}」を品目リストから削除しますか？（数えた記録は日報に残ります）`))return;
+    const old=stockItems();saveStockItems(old.filter(x=>x.id!==it.id));stockOpen=null;renderStock();toast('削除しました')};
+  const ok=document.createElement('button');ok.className='done-btn';ok.textContent='閉じる';
+  ok.onclick=()=>{if(!it.name){saveStockItems(stockItems().filter(x=>x.id!==it.id))}stockOpen=null;renderStock()};
+  btns.append(del,ok);e.appendChild(btns);return e;
+}
+// 送る中身（勤怠Botが文字にする）。数え方・発注数はこの画面と同じ計算
+function stockSnap(){
+  const items=stockItems().filter(it=>it.name);const u=it=>it.unit||'';
+  const bring=items.filter(needBring).map(it=>{const c=curCount(it),h=curHome(it);
+      return {name:it.name,qty:it.bring?it.bring+u(it):'',note:`お店 ${c.n}${u(it)}・家 ${h?h.n+u(it):'未入力'}`}})
+    .concat(items.filter(it=>needOrder(it)&&fromHome(it)).map(it=>{const v=vendorOf(it.vendor);
+      return {name:it.name,qty:orderQty(it)+ounitOf(it)+perText(it),note:(v&&v.memo)||it.vendor}}));
+  const byV={};items.filter(it=>needOrder(it)&&!fromHome(it)).forEach(it=>{(byV[it.vendor||'']=byV[it.vendor||'']||[]).push(it)});
+  const orders=Object.keys(byV).sort((a,b)=>(a==='')-(b==='')).map(k=>{const v=vendorOf(k);
+    const when=v?[v.how,arrivalText(v).replace(/^・/,''),(v.off||[]).length?'（'+v.off.slice().sort().map(i=>WDS[i]).join('・')+'休み）':''].filter(Boolean).join('・').replace('・（','（'):'';
+    return {vendor:k||'発注先が未設定',when,items:byV[k].map(it=>{const c=curCount(it),h=curHome(it);
+      // id・cd(数えた日)は、勤怠Botが14時の買い出し・発注のリストで同じ品目を重ねて出さないために使う
+      return {id:it.id,cd:[c&&c.date,h&&h.date].filter(Boolean).sort().pop()||'',n:orderQty(it),name:it.name,qty:orderQty(it)+ounitOf(it)+perText(it),note:h?`お店 ${c.n}＋家 ${h.n}＝${totalCount(it)}${u(it)}`:`在庫 ${c.n}${u(it)}`}})}});
+  const rows=items.filter(it=>(R.inv||{})[it.id]!=null||(R.invh||{})[it.id]!=null).map(it=>{const sv=(R.inv||{})[it.id],hv=(R.invh||{})[it.id];
+    return {name:it.name,store:sv!=null?sv+u(it):'—',home:it.home&&hv!=null?hv+u(it):'',par:hasPar(it)?it.par+u(it):'',
+      mark:needBring(it)||(needOrder(it)&&fromHome(it))?'家から':needOrder(it)?'発注 '+orderQty(it)+ounitOf(it):''}});
+  return {date:R.date,writer:R.who||'',bring,orders,rows};
+}
+// 今日数える品目で、まだ今日の数(お店)が入っていないもの
+const stockLeft=()=>stockItems().filter(it=>it.name&&stockDue(it)&&(R.inv||{})[it.id]==null);
+async function sendStock(){
+  if(V2_TEST){toast('試作版のため、在庫はLINEに送りません');return}
+  const key=ls.get('nippov2_sqkey','');
+  if(!key){toast('設定で合言葉を入れると、LINEに送れます');return}
+  // 今日数える品目に、まだ数が入っていないものがあれば送らない（2026-12-04 オーナーの要望。家の数は問わない）
+  const left=stockLeft();
+  if(left.length){stockTab='due';renderStock();alert(`まだ数が入っていない品目があるため、送れません（${left.length}品目）\n\n${left.map(it=>'・'+it.name).join('\n')}\n\n「今日数えるもの」で数を入れてから、もう一度押してください。`);return}
+  const snap=stockSnap();
+  if(!snap.rows.length&&!snap.bring.length&&!snap.orders.length){toast('送るものがありません（今日の数を入れてください）');return}
+  if(!confirm(`勤怠Botに在庫を預けます（最後の人の「退勤」への返信で、スタッフのLINEグループに投稿されます）。\n（今日数えた品目 ${snap.rows.length}・家から ${snap.bring.length}・発注 ${snap.orders.reduce((a,o)=>a+o.items.length,0)}）\nよろしいですか？`))return;
+  const b=$('stockSend');b.disabled=true;b.textContent='送っています…';
+  try{
+    const res=await fetch(STOCK_API,{method:'POST',headers:{'Content-Type':'application/json','X-App-Token':key},body:JSON.stringify(snap)});
+    const j=await res.json().catch(()=>({}));
+    if(!res.ok||!j.ok)throw new Error(j.error||res.status);
+    toast(j.duplicate?'同じ内容はもう送ってあります':j.stashed?(j.message||'勤怠Botが在庫を預かりました。最後の人の「退勤」で投稿します'):'LINEグループに送りました');
+  }catch(e){toast('送れませんでした：'+(e.message||'通信エラー'))}
+  b.disabled=false;renderStock();
+}
+$('stockSend').onclick=sendStock;
+$('stockAdd').onclick=()=>{const it={id:Date.now(),name:'',cat:'備品',unit:'',freq:'daily',wds:[1,5],mday:25,mdays:[10,25],par:'',qty:'',ounit:'',vendor:'',place:'',memo:''};
+  saveStockItems(stockItems().concat(it));stockOpen=it.id;renderStockItems();
+  setTimeout(()=>{const i=document.querySelector('#stockItems .cust.open input[data-k=name]');if(i)i.focus()},50)};
+
+/* ---------- Square ---------- */
+let sqBusy=false,sqErr='';
+const AUTO_HOURS=[['11:00','15:00'],['17:00','24:00'],['00:00','04:00']],AUTO_MIN=30; // 六本木の営業時間（昼・夜・深夜。閉店は3時30分なので4時まで）の間だけ、30分ごとに自動で読む
+async function fetchSquare(manual,auto){
+  if(!manual&&!auto){const st=csvStore()[R.date];if(st&&(!SQ||SQ.date!==R.date)){SQ=st;renderSqBox();renderSales()}return} // 自動では読みに行かない
+  const key=ls.get('nippov2_sqkey','');if(!key||sqBusy)return;
+  if(R.date!==todayStr()&&!manual)return;
+  sqBusy=true;$('btnSq').textContent='読込中…';
+  try{
+    const res=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','X-App-Token':key},body:JSON.stringify({date:R.date})});
+    const j=await res.json();
+    if(!res.ok||!j.ok)throw new Error(j.error||res.status);
+    SQ={total:j.total,count:j.count,month:j.month_total,orders:j.orders||[],at:new Date().toTimeString().slice(0,5),ts:Date.now(),date:R.date};csvSave(R.date,SQ);
+    if(j.cash!=null)SQ.cash=+j.cash; // 現金売上（1行の表示に使う）
+    R.sales=String(j.total);$('sales').value=R.sales;autoCum();save(true);
+    sqErr='';if(manual)toast('USENレジから更新しました');
+  }catch(e){sqErr=e.message||'通信エラー';if(manual)toast('USENレジを読めませんでした：'+sqErr);if(!SQ||SQ.date!==R.date){const st=csvStore()[R.date];if(st)SQ=st}} // つながらないときは、読み込んだPDF・CSVの会計を出す
+  sqBusy=false;$('btnSq').textContent='USEN更新';
+  renderSqBox();renderSales();
+}
+
+/* ---------- 音声入力（🎤ボタン） ----------
+   文字の欄の右下に🎤を付ける。押すと聞き取りを始め、話している間は欄の下に聞き取った文字を出す。
+   もう一度押すと止まり、聞き取った文字を欄の最後に入れる（黙っていて自動で止まったときも入れる）。
+   iPadのSafariは「確定した結果」を返さず途中の結果だけのことがあるので、途中の結果も使う。
+   使えない端末では、キーボードのマイクを使うよう案内する */
+const SpeechRec=window.SpeechRecognition||window.webkitSpeechRecognition;
+let micBusy=null;
+function addMic(el){
+  if(!el||el.dataset.mic)return;el.dataset.mic='1';
+  const wrap=document.createElement('div');wrap.className='mic-wrap';el.parentNode.insertBefore(wrap,el);wrap.appendChild(el);
+  const b=document.createElement('button');b.type='button';b.className='mic-btn';b.textContent='🎤';b.setAttribute('aria-label','音声で入力');wrap.appendChild(b);
+  const live=document.createElement('div');live.className='mic-live';wrap.after(live);
+  const put=t=>{t=(t||'').trim();if(!t)return;const v=el.value.replace(/\s+$/,'');
+    el.value=v?(/[。！？」]$/.test(v)?v+t:v+(el.tagName==='TEXTAREA'?'。':'・')+t):t;el.dispatchEvent(new Event('input'))};
+  b.onclick=()=>{
+    if(!SpeechRec){toast('この端末では、キーボードのマイク🎤から話して入力してください');el.focus();return}
+    if(micBusy){micBusy.stop();return} // もう一度押したら止めて、聞き取った分を入れる
+    const r=new SpeechRec();r.lang='ja-JP';r.interimResults=true;r.continuous=true;
+    let fin='',tmp='',done=false;micBusy=r;b.classList.add('on');live.textContent='聞き取り中…（終わったら🎤をもう一度押す）';live.style.display='block';
+    r.onresult=e=>{fin='';tmp='';for(let i=0;i<e.results.length;i++){const x=e.results[i];if(x.isFinal)fin+=x[0].transcript;else tmp+=x[0].transcript}
+      live.textContent=(fin+tmp)||'聞き取り中…'};
+    const finish=()=>{if(done)return;done=true;put(fin+tmp);micBusy=null;b.classList.remove('on');live.style.display='none';live.textContent=''};
+    r.onerror=e=>{const m={'not-allowed':'マイクの使用を許可してください（設定→Safari→マイク）','service-not-allowed':'音声入力がオフです（設定→一般→キーボード→音声入力）',
+      'no-speech':'声が聞き取れませんでした。もう一度🎤を押して、すぐに話してください','audio-capture':'マイクが使えません','network':'通信できず、聞き取れませんでした'}[e.error];
+      if(e.error!=='aborted')toast(m||('音声入力のエラー：'+e.error))};
+    r.onend=finish;
+    try{r.start()}catch(e){finish();toast('音声入力を始められませんでした')}
+  };
+}
+
+
+/* ---------- USENレジのCSV（伝票データ）を読み込む ----------
+   USENレジの管理画面「帳票管理」→「汎用検索」→ データ形式「売上データ(伝票)」→「CSV出力」したファイル。
+   読み込んだ会計は、Squareの会計と同じ一覧に並び、押して記録できる。読み込み直しても二重にならない
+   （伝票番号で見分ける）。列の名前は店の設定で違うことがあるので、よくある名前から探す。 */
+const CSV_COLS={
+  id:/伝票(番号|No|NO|ＮＯ|ID)|会計(番号|No|ID)|取引(番号|ID)|レシート(番号|No)|^伝票$/,
+  date:/^(営業日|会計日|売上日|日付|伝票日付|精算日)$/,
+  time:/会計(日時|時刻|時間)|精算(日時|時刻)|伝票(日時|時刻)|取引日時|^日時$|^時刻$|^時間$|退店|会計$/,
+  total:/伝票合計|会計合計|合計金額|総合計|お会計|支払合計|売上合計|税込合計|^合計$/,
+  amount:/^金額$|小計|売上金額|税込金額|商品金額|明細金額/,
+  name:/商品名|メニュー名|品名|^メニュー$|^商品$/,
+  qty:/^数量$|個数|^点数$/,
+  table:/テーブル|卓/,
+  guests:/客数|人数/,
+  status:/取消|キャンセル|状態|区分/};
+function csvDecode(buf){try{return new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(e){return new TextDecoder('shift_jis').decode(buf)}}
+function csvRows(text){const rows=[];let row=[],cur='',q=false;text=text.replace(/^﻿/,'');
+  for(let i=0;i<text.length;i++){const c=text[i];
+    if(q){if(c==='"'){if(text[i+1]==='"'){cur+='"';i++}else q=false}else cur+=c}
+    else if(c==='"')q=true;else if(c===','){row.push(cur);cur=''}
+    else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(cur);rows.push(row);row=[];cur=''}
+    else cur+=c}
+  if(cur||row.length){row.push(cur);rows.push(row)}
+  return rows.map(r=>r.map(x=>x.trim())).filter(r=>r.some(Boolean))}
+const csvNum=v=>{const n=Number(String(v||'').replace(/[¥￥,，円\s]/g,'').replace(/^\((.*)\)$/,'-$1'));return isNaN(n)?0:n};
+function csvDate(v){const m=String(v||'').match(/(\d{4})[\/\-年.](\d{1,2})[\/\-月.](\d{1,2})/);return m?m[1]+'-'+String(m[2]).padStart(2,'0')+'-'+String(m[3]).padStart(2,'0'):''}
+function csvTime(v){const m=String(v||'').match(/(\d{1,2}):(\d{2})/);return m?String(m[1]).padStart(2,'0')+':'+m[2]:''}
+// CSVの文字列 → {date, total, orders:[{id,time,total,items,table,guests}], dates:[CSVに入っていた日付]}
+function parseUsenCsv(text,want){
+  const rows=csvRows(text);
+  const hi=rows.findIndex(r=>r.filter(h=>Object.values(CSV_COLS).some(rx=>rx.test(h))).length>=2);
+  if(hi<0)throw new Error('見出しの行（伝票番号・金額など）が見つかりません');
+  const head=rows[hi],col={};
+  Object.entries(CSV_COLS).forEach(([k,rx])=>{const i=head.findIndex(h=>rx.test(h));if(i>=0)col[k]=i});
+  if(col.total==null&&col.amount==null)throw new Error('金額の列が見つかりません（見出し：'+head.join('、')+'）');
+  const get=(r,k)=>col[k]==null?'':(r[col[k]]||'');
+  const by=new Map(),dates=new Set();
+  rows.slice(hi+1).forEach((r,ri)=>{
+    if(/取消|キャンセル|返品|削除|VOID/i.test(get(r,'status')))return;
+    const d=csvDate(get(r,'date'))||csvDate(get(r,'time'));if(d)dates.add(d);
+    if(want&&d&&d!==want)return;
+    const id=get(r,'id')||('row'+ri);
+    if(!by.has(id))by.set(id,{id:'usen-'+id,time:'',total:0,_tot:null,items:[],table:'',guests:0});
+    const o=by.get(id);
+    o.time=o.time||csvTime(get(r,'time'));o.table=o.table||get(r,'table');
+    if(col.guests!=null)o.guests=Math.max(o.guests,csvNum(get(r,'guests')));
+    if(col.total!=null){const t=csvNum(get(r,'total'));if(t)o._tot=Math.max(o._tot||0,t)} // 伝票合計は明細の行ごとに同じ値が入るので、足さない
+    else o.total+=csvNum(get(r,'amount'));
+    const nm=get(r,'name');if(nm)o.items.push({name:nm,qty:col.qty!=null?(csvNum(get(r,'qty'))||1):1})});
+  const orders=[...by.values()].map(o=>{if(o._tot!=null)o.total=o._tot;delete o._tot;return o}).filter(o=>o.total||o.items.length)
+    .sort((a,b)=>(a.time||'').localeCompare(b.time||''));
+  return {orders,total:orders.reduce((s,o)=>s+o.total,0),dates:[...dates].sort()}}
+// 「売上管理」→「伝票明細」の画面を印刷→PDFで保存したもの（またはその画面の文字）から会計を拾う。
+// 1件ごとに「伝票番号 … テーブル/T3 … 会計済 … 金額:¥4,100 … 人数:1 … 営業日:2026/11/23 … 退店:2026/11/23 14:30」と並んでいる
+function parseUsenSlipText(text,want){
+  const flat=String(text).replace(/\s+/g,' '),rx=/(?:^|[^\d])(20\d{5})\s?(\d{8})(?!\d)/g,hits=[];let m;
+  while((m=rx.exec(flat)))hits.push({id:m[1]+m[2],at:m.index+m[0].length});
+  const orders=[],dates=new Set(),seen=new Set();
+  hits.forEach((h,i)=>{
+    const seg=flat.slice(h.at,i+1<hits.length?hits[i+1].at:flat.length),tight=seg.replace(/\s+/g,'');
+    const amt=tight.match(/金額:?[¥￥]?([\d,]+)/);if(!amt)return; // 金額のない番号（検索欄の日付など）は会計ではない
+    if(seen.has(h.id))return;seen.add(h.id);
+    if(/取消|キャンセル|返品|削除/.test(tight)&&!/会計済/.test(tight))return;
+    const day=seg.match(/営\s*業\s*日\s*:?\s*(\d{4}\/\d{1,2}\/\d{1,2})/),out=seg.match(/退\s*店\s*:?\s*(\d{4}\/\d{1,2}\/\d{1,2})\s*(\d{1,2}:\d{2})/),
+      inn=seg.match(/入\s*店\s*:?\s*(\d{4}\/\d{1,2}\/\d{1,2})\s*(\d{1,2}:\d{2})/);
+    const d=csvDate(day?day[1]:out?out[1]:inn?inn[1]:'');if(d)dates.add(d);if(want&&d&&d!==want)return;
+    const tb=tight.match(/(テーブル|カウンター|座敷|個室|テラス|テイクアウト|持ち帰り)[^\/]{0,6}\/([A-Za-z0-9０-９\-]+)/),ppl=tight.match(/人数:?(\d+)/);
+    orders.push({id:'usen-'+h.id,time:csvTime(out?out[2]:inn?inn[2]:''),total:csvNum(amt[1]),items:[],table:tb?tb[2]:'',guests:ppl?+ppl[1]:0,
+      takeout:!!(tb&&/テイクアウト|持ち帰り/.test(tb[1]))})});
+  orders.sort((a,b)=>(a.time||'').localeCompare(b.time||''));
+  return {orders,total:orders.reduce((s,o)=>s+o.total,0),dates:[...dates].sort()}}
+// PDFの文字を取り出す（pdf.js を必要なときだけ読み込む）
+async function pdfText(buf){
+  if(!window.pdfjsLib)await new Promise((ok,ng)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';sc.onload=ok;sc.onerror=()=>ng(new Error('PDFを読む部品を読み込めませんでした（電波を確認してください）'));document.head.appendChild(sc)});
+  pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const pdf=await pdfjsLib.getDocument({data:new Uint8Array(buf)}).promise,out=[];
+  for(let i=1;i<=pdf.numPages;i++){const c=await (await pdf.getPage(i)).getTextContent();out.push(c.items.map(x=>x.str+(x.hasEOL?'\n':' ')).join(''))}
+  return out.join('\n')}
+// 読み込んだ会計は日付ごとに端末に残す（開き直しても一覧が消えないように。1週間分）
+const csvStore=()=>ls.get('nippov2_csv',{});
+function csvSave(date,sq){const a=csvStore();a[date]=sq;Object.keys(a).sort().slice(0,-7).forEach(k=>delete a[k]);ls.set('nippov2_csv',a)}
+async function importCsv(file){
+  try{
+    const buf=await file.arrayBuffer(),head=new Uint8Array(buf.slice(0,4)),sig=String.fromCharCode(...head);
+    // CSV以外を選んだときは、何のファイルか教える（iPadではCSV以外も選べるようにしてある）
+    if(sig.startsWith('PK')){toast(`「${file.name}」はExcelのファイルです。CSVか、伝票明細を印刷→PDFで保存したものを選んでください`);return}
+    let p;
+    if(sig==='%PDF'){toast('PDFを読み込んでいます…');p=parseUsenSlipText(await pdfText(buf),R.date);if(!p.orders.length&&!p.dates.length)throw new Error('PDFの中に伝票（伝票番号と金額）が見つかりません。「売上管理」→「伝票明細」の一覧を印刷→PDFで保存したものを選んでください')}
+    else{const text=csvDecode(buf);try{p=parseUsenCsv(text,R.date)}catch(e){p=parseUsenSlipText(text,R.date);if(!p.orders.length&&!p.dates.length)throw e}}
+    if(!p.orders.length){
+      const other=p.dates.filter(d=>d!==R.date);
+      if(other.length){toast(`このCSVは ${other.map(d=>+d.slice(5,7)+'/'+(+d.slice(8,10))).join('・')} の分です（${+R.date.slice(5,7)}/${+R.date.slice(8,10)}の会計は入っていません）`);return}
+      toast('会計が見つかりませんでした');return}
+    SQ={total:p.total,count:p.orders.length,orders:p.orders,at:new Date().toTimeString().slice(0,5),date:R.date};csvSave(R.date,SQ);
+    R.sales=String(p.total);$('sales').value=R.sales;autoCum();save(true);
+    qAuto=true;renderSqBox();renderSales();toast(`読み込みました：会計${p.orders.length}件・${yen(p.total)}`);
+  }catch(e){toast('CSVを読めませんでした：'+(e.message||e))}
+}
+
+/* ---------- 画面描画 ---------- */
+const NAMES_DEFAULT=['江夏'];
+const OLD_STORE_NAMES=['工藤','上原','都丸','向井']; // 屋台うなぎのスタッフ
+const getNames=()=>ls.get('nippov2_names',NAMES_DEFAULT).filter(n=>!OLD_STORE_NAMES.includes(n));
+const whosOf=()=>R.whos||[];
+function setWhos(arr){R.whos=arr;R.who=arr.join('・');$('who').value=R.who}
+let nameDel=false;
+function renderNames(){
+  const box=$('nameChips');box.className='chips names';box.innerHTML='';
+  getNames().forEach(n=>{const b=document.createElement('button');
+    b.className='chip'+(nameDel?' del':(whosOf().includes(n)?' on':''));b.textContent=nameDel?'× '+n:n;
+    b.onclick=()=>{
+      if(nameDel){if(confirm(n+'を名前の一覧から消しますか？')){const old=getNames();ls.set('nippov2_names',old.filter(x=>x!==n));renderNames();toast(n+'を消しました')}return}
+      const cur=whosOf();setWhos(cur.includes(n)?cur.filter(x=>x!==n):cur.concat(n));save();renderNames();updBegin();renderSummary()};
+    box.appendChild(b)});
+  const a=document.createElement('button');a.className='chip add';a.textContent='＋ 名前を追加';
+  a.onclick=()=>{const w=prompt('追加する名前');if(w&&w.trim()){const q=getNames();if(!q.includes(w.trim()))q.push(w.trim());ls.set('nippov2_names',q);renderNames()}};
+  box.appendChild(a);
+  $('nameDel').textContent=nameDel?'完了':'名前を整理';
+}
+function updBegin(){
+  const ok=!!(R.who&&R.weather),b=$('btnBegin');
+  b.classList.toggle('off',!ok);
+  b.textContent=ok?`${R.started?'決定':'はじめる'}（${R.who}・${R.weather}）`:(!R.who?'記入者を選んでください':'天気を選んでください');
+}
+function renderStart(){renderNames();renderWeather();updBegin()}
+function renderSummary(){
+  const d=new Date(R.date+'T00:00');
+  $('btnStart').innerHTML=`${d.getMonth()+1}/${d.getDate()}（${'日月火水木金土'[d.getDay()]}）　${esc(R.weather||'―')}　${esc(R.who||'―')}<span>変更 ›</span>`;
+}
+$('nameDel').onclick=()=>{nameDel=!nameDel;renderNames()};
+$('btnBegin').onclick=()=>{
+  if(!(R.who&&R.weather)){toast(!R.who?'記入者を選んでください':'天気を選んでください');return}
+  R.started=true;save();renderSummary();go('form')};
+$('btnStart').onclick=()=>go('start');
+function renderAll(){renderSummary();$('hDate').textContent=(+R.date.slice(5,7))+'/'+(+R.date.slice(8,10));TEXT.forEach(f=>$(f).value=R[f]||'');renderWeather();renderQuick();renderCustomers();renderSteppers();renderSales()}
+function renderWeather(){
+  $('weather').innerHTML='';
+  WEATHERS.forEach(w=>{const b=document.createElement('button');b.className='chip'+(R.weather===w?' on':'');b.textContent=w;
+    b.onclick=()=>{R.weather=R.weather===w?'':w;renderWeather();save();updBegin();renderSummary()};$('weather').appendChild(b)});
+}
+function stepper(el,get,set,min=0){
+  el.innerHTML='';
+  const m=document.createElement('button');m.textContent='−';
+  const v=document.createElement('b');v.textContent=get();
+  const p=document.createElement('button');p.textContent='＋';
+  m.onclick=()=>{set(Math.max(min,get()-1));v.textContent=get()};
+  p.onclick=()=>{set(get()+1);v.textContent=get()};
+  el.append(m,v,p);
+}
+function renderSteppers(){document.querySelectorAll('[data-num]').forEach(el=>{const k=el.dataset.num;stepper(el,()=>+R[k]||0,v=>{R[k]=v;save()})})}
+function custTitle(c){
+  const allRep=c.srcs?Object.keys(c.srcs).every(k=>k==='リピーター'):c.src==='リピーター';
+  const type=allRep?'リピーター':'新規';
+  const parts=[];
+  if(c.srcs)parts.push(Object.keys(c.srcs).map(k=>k+c.srcs[k]+'名').join('／'));
+  else if(c.src&&c.src!=='リピーター'&&c.src!==SRC_UNKNOWN)parts.push(c.src+(['声かけ','通りがかり','その他'].includes(c.src)?'':'経由'));
+  const rg=c.regId&&regById(c.regId);if(rg)parts.push(san(rg.name));
+  if(!c.srcs)parts.push((+c.n||1)+'名');
+  (c.sex||[]).concat(c.age||[]).forEach(x=>parts.push(x));
+  if(c.label)parts.push(TT(c.label));
+  if(c.country&&!(c.label||'').includes(c.country))parts.push(c.country);
+  return type+'｜'+parts.join('・');
+}
+const ordText=c=>[MENU.filter(m=>+(c.ord||{})[m]).map(m=>m+'×'+c.ord[m]).join(' '),c.other].filter(Boolean).join('・');
+// TO（テイクアウト）は注文の頭に付ける
+const ordLine=c=>c.takeout?('TO'+(ordText(c)?' '+ordText(c):'')):ordText(c);
+function renderCustomers(){
+  const box=$('custList');box.innerHTML='';
+  if(!R.customers.length)box.innerHTML='<div class="hint">まだ記録がありません</div>';
+  R.customers.forEach(c=>{
+    const d=document.createElement('div');d.className='cust'+(openId===c.id?' open':'');
+    const _t=custTitle(c),_i=_t.indexOf('｜'),_ty=_t.slice(0,_i);
+    d.innerHTML=`<div class="sum"><div class="tx"><b><span class="tag ${_ty==='リピーター'?'rep':''}">${_ty}</span>${esc(c.time||'')} ${esc(_t.slice(_i+1))}</b><small>${esc(ordLine(c)||'注文なし')}${c.comment?'　💬'+esc(c.comment):''}</small></div></div>`;
+    if(openId!==c.id){const b=document.createElement('button');b.className='small-btn';b.textContent=c.comment?'編集':'反応を書く';
+      b.onclick=()=>{pushUndo((c.time||'')+'の組の編集');openId=c.id;renderCustomers()};d.querySelector('.sum').appendChild(b)}
+    else d.appendChild(editor(c));
+    box.appendChild(d);
+  });
+  renderCounts();
+}
+function renderCounts(){$('custCount').textContent=R.customers.length?R.customers.length+'組':'';
+  $('guestTotal').textContent=guestTotal()+'人';const sc=srcCounts();
+  $('srcSum').innerHTML=Object.keys(sc).filter(s=>sources().includes(s)||sc[s]).map(s=>`<span class="${sc[s]?'':'z'}">${esc(s)}：${sc[s]}人</span>`).join('');
+}
+function editor(c){
+  const e=document.createElement('div');e.className='ed';
+  const k=document.createElement('div');k.innerHTML='<label class="t">お客様の反応（マイク🎤で話して入力できます）</label>';
+  const ki=document.createElement('textarea');ki.style.minHeight='80px';ki.value=c.comment||'';
+  ki.oninput=()=>{c.comment=ki.value;save()};k.appendChild(ki);addMic(ki);
+  k.appendChild(kwChips(KW_REACT,t=>addText(ki,t),'nippov2_kw_react'));e.appendChild(k);
+  const l=document.createElement('div');l.innerHTML='<label class="t">どんなお客さん（見出しに入ります・任意）</label>';
+  const li=document.createElement('input');li.type='text';li.placeholder='例：近くの会社にお勤めの方々';li.value=c.label||'';
+  li.oninput=()=>{c.label=li.value;save()};l.appendChild(li);addMic(li);
+  // 見出しの言葉は「・」区切りで足す／もう一度押すと外す
+  l.appendChild(kwChips(KW_WHO,t=>{const p=li.value.split('・').map(s=>s.trim()).filter(Boolean);
+    const i=p.indexOf(t);if(i>=0)p.splice(i,1);else p.push(t);li.value=p.join('・');li.dispatchEvent(new Event('input'))},'nippov2_kw_who'));
+  const cb=document.createElement('div');cb.innerHTML='<label class="t">どこの国の方（インバウンド）</label>';
+  const cr=document.createElement('div');cr.className='chips';cb.appendChild(cr);l.appendChild(cb);
+  const drawC=()=>{const on=isInbound([li.value]);cb.style.display=on?'':'none';if(on)countryChips(cr,()=>c.country||'',v=>{c.country=v;save()})};
+  li.addEventListener('input',drawC);drawC();
+  e.appendChild(l);
+  const s=document.createElement('div');s.innerHTML='<label class="t">来店経緯（人ごとに違うときは、別のボタンも押します。同じボタンをもう一度押すと人数が増えます）</label>';
+  const sc=document.createElement('div');sc.className='chips';
+  const drawSrc=()=>{sc.innerHTML='';const m=srcMapOf(c);const multi=Object.keys(m).length>1;
+    const tapX=x=>{const mm=srcMapOf(c);const msg=tapSrc(mm,+c.n||1,x);fitMap(mm,+c.n||1,true);storeSrc(c,mm);save();drawSrc();renderCounts();if(msg)toast(msg)};
+    const list=sources();Object.keys(m).forEach(x=>{if(!list.includes(x))list.push(x)}); // 以前の「その他」なども、付いていれば表示する
+    list.forEach(x=>{const b=document.createElement('button');b.className='chip'+(x in m?' on':'');b.textContent=x+(multi&&x in m?' ×'+m[x]:'');
+      b.onclick=()=>tapX(x);sc.appendChild(b)});
+    const ad=document.createElement('button');ad.className='chip add';ad.textContent='＋追加';
+    ad.onclick=()=>{const w=addSourcePrompt();if(w&&!(w in srcMapOf(c)))tapX(w);else drawSrc()};sc.appendChild(ad)};
+  drawSrc();
+  s.appendChild(sc);e.appendChild(s);
+  const sa=document.createElement('div');sa.innerHTML='<label class="t">性別・年代</label>';
+  c.sex=c.sex||[];c.age=c.age||[];
+  const sr=document.createElement('div');sr.className='chips';const ar=document.createElement('div');ar.className='chips';ar.style.marginTop='6px';
+  const tog=(el,list,arr)=>{el.innerHTML='';list.forEach(t=>{const b=document.createElement('button');b.className='chip'+(arr.includes(t)?' on':'');b.textContent=t;
+    b.onclick=()=>{pickLimited(arr,t,+c.n||1);tog(el,list,arr);save()};el.appendChild(b)})};
+  const drawSA=()=>{trimLimited(c.sex,+c.n||1);trimLimited(c.age,+c.n||1);tog(sr,SEXES,c.sex);tog(ar,AGES,c.age)};
+  drawSA();sa.append(sr,ar);e.appendChild(sa);
+  e.prepend(s,sa,l,k); // 来店経緯 → 性別・年代 → どんなお客さん → 反応 の順に並べる
+  // 常連カードとの紐付け（新規のお客さんも、ここで登録しておけば次回から選べる）
+  const rgBox=document.createElement('div');const rg=c.regId&&regById(c.regId);
+  rgBox.innerHTML=`<label class="t">常連カード</label>${rg?`<div class="hint" style="margin:0 0 6px"><b>${esc(rg.name)}</b>　${esc(rg.feature||'')}</div>`:''}`;
+  const rb=document.createElement('button');rb.className='chip';rb.textContent=rg?'別の人に変える':(c.src==='リピーター'?'誰か選ぶ':'次回のために常連登録');
+  rb.onclick=()=>openRegPicker(id=>{c.regId=id;save();renderCustomers()});rgBox.appendChild(rb);e.appendChild(rgBox);
+  const r=document.createElement('div');r.className='row';
+  const n=document.createElement('div');n.innerHTML='<label class="t">人数</label>';
+  const ns=document.createElement('div');ns.className='step';n.appendChild(ns);
+  stepper(ns,()=>+c.n||1,v=>{c.n=v;if(c.srcs){const mm=srcMapOf(c);fitMap(mm,v,true);storeSrc(c,mm)}drawSA();save();renderCounts();drawSrc()},1);
+  const tk=document.createElement('div');tk.innerHTML='<label class="t">形態</label>';
+  const tb=document.createElement('button');tb.className='chip'+(c.takeout?' on':'');tb.textContent='テイクアウト';
+  tb.onclick=()=>{c.takeout=!c.takeout;tb.classList.toggle('on',c.takeout);save()};tk.appendChild(tb);
+  r.append(n,tk);e.appendChild(r);
+  const o=document.createElement('div');o.innerHTML='<label class="t">注文</label>';
+  const or=document.createElement('div');or.className='row';c.ord=c.ord||{};
+  MENU.forEach(m=>{const w=document.createElement('div');w.className='step';
+    const nm=document.createElement('span');nm.className='nm';nm.textContent=m;w.appendChild(nm);
+    const st=document.createElement('div');st.className='step';w.appendChild(st);
+    stepper(st,()=>+c.ord[m]||0,v=>{c.ord[m]=v;save()});or.appendChild(w)});
+  o.appendChild(or);e.appendChild(o);
+  const btns=document.createElement('div');btns.className='row';
+  const del=document.createElement('button');del.className='del-btn';del.textContent='削除';
+  del.onclick=()=>{if(!confirm('この組の記録を削除しますか？（元に戻せません）'))return;R.customers=R.customers.filter(x=>x!==c);openId=null;save();renderCustomers();renderSqBox();renderSales();toast('削除しました')};
+  const ok=document.createElement('button');ok.className='done-btn';ok.textContent='完了';
+  ok.onclick=()=>{openId=null;renderCustomers()};
+  btns.append(del,ok);e.appendChild(btns);
+  return e;
+}
+function renderSales(){
+  $('regChk').checked=!!R.regChecked;
+  const h=$('salesHint');
+  if(SQ&&SQ.date===R.date){
+    const left=unassigned().length;
+    h.textContent=`USENレジから自動（${SQ.at}更新・会計${SQ.count}件）`;
+    h.innerHTML=esc(h.textContent)+(left?`<div class="gap">来店経緯が未記録の会計が ${left}件 あります</div>`:'');
+  }else h.textContent=ls.get('nippov2_sqkey','')?'':'設定で合言葉を入れるとUSENレジから自動で入ります';
+  autoCum();
+  const pc=prevCum(),first=!latestBefore(R.date),sm=sqMonth();
+  $('cumBaseBox').style.display=first&&sm==null?'':'none';
+  if(first)$('cumBase').value=R.cumBase||'';
+  $('cumHint').textContent=sm!=null?`USENレジの${+R.date.slice(5,7)}/1〜${+R.date.slice(5,7)}/${+R.date.slice(8,10)}の合計から自動`+(cumTouched?'（手入力中）':'')
+    :pc==null?'下の「前日までの累計」を入れると、本日売上と足して自動で出ます'
+    :`${first?'前日までの累計':'前回の累計'} ${yen(pc)} ＋ 本日売上 で自動計算`+(cumTouched?'（手入力中）':'');
+}
+
+/* ---------- 日報の文章 ---------- */
+/* ---------- 日報の文を整える（AI） ----------
+   音声入力などで話したままの文は、入力欄にはそのまま残す。日報の文面（プレビュー・コピー・送信）にするときだけ、
+   サーバー（/api/nippo_tidy、Gemini）で読みやすい報告の文に整えたものを使う。整えた文は R.tidy に「元の文→整えた文」で持つ
+   （元の文を直すと、次に出すときに整え直す）。整えられなかったときは、元の文のまま出す */
+var TIDY_API='https://task-app-nine-liard.vercel.app/api/nippo_tidy';
+const TIDY_MIN=12; // これより短い文（「美味しい」など）は整えない
+const TT=s=>{s=(s||'').trim();return s&&R.tidy&&R.tidy[s]||s};
+function tidyTargets(){const a=[R.handover,R.inbound,R.flow];R.customers.forEach(c=>{a.push(c.comment);if((c.label||'').length>20)a.push(c.label)});
+  return [...new Set(a.map(x=>(x||'').trim()).filter(x=>x.length>=TIDY_MIN))]}
+let tidyBusy=false;
+async function tidyAll(){
+  const key=ls.get('nippov2_sqkey','');const all=tidyTargets();R.tidy=R.tidy||{};
+  const need=all.filter(t=>!R.tidy[t]);if(!need.length||!key||tidyBusy)return;
+  tidyBusy=true;toast('日報の文を読みやすく整えています…');
+  try{
+    const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),30000);
+    const res=await fetch(TIDY_API,{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json','X-App-Token':key},
+      body:JSON.stringify({store:typeof SYNC_STORE!=='undefined'?SYNC_STORE:'',texts:need})});clearTimeout(tm);
+    const j=await res.json().catch(()=>({}));
+    if(!res.ok||!j.ok)throw new Error(j.error||res.status);
+    const m={};all.forEach(t=>{if(R.tidy[t])m[t]=R.tidy[t]});need.forEach((t,i)=>{m[t]=j.texts[i]||t});R.tidy=m;save();
+  }catch(e){toast('文を整えられなかったので、書いたままの文で出します（'+(e.name==='AbortError'?'時間切れ':e.message)+'）')}
+  tidyBusy=false;
+}
+function reportText(){
+  const SEP='＝＝＝＝＝＝＝＝＝＝＝＝＝';
+  const d=new Date(R.date+'T00:00');const wd='日月火水木金土'[d.getDay()];
+  const L=['【日報】',`日付：${d.getMonth()+1}月${d.getDate()}日（${wd}）`,`天気：${R.weather||''}`,`記入者：${R.who||''}`,SEP,
+    '▼実績',`① 本日売上：${yen(R.sales)}`,`② 累計売上：${yen(R.cum)}`,`③ 客数：${guestTotal()}人`,SEP,'▼来店経緯'];
+  const sc=srcCounts();
+  // 「：」の位置をそろえるため、名前を全角スペースで同じ幅（8文字）にそろえる（Xだけは全角のＸにする）
+  const RS=Object.keys(sc).filter(s=>sources().includes(s)||sc[s]);
+  const W=Math.max(...RS.map(x=>[...x].length));
+  const zen=t=>t.replace(/[!-~]/g,ch=>String.fromCharCode(ch.charCodeAt(0)+0xFEE0)).replace(/ /g,'　'); // 半角の英数字は全角にして幅をそろえる（X→Ｘ）
+  RS.forEach(s=>{const name=zen(s);L.push(name+'　'.repeat(W-[...name].length)+`：${sc[s]}人`)});
+  L.push(SEP,'▼営業報告（お客様の反応）');
+  const only=ls.get('nippov2_repmode','all')==='detail';
+  R.customers.slice().reverse()
+    .filter(c=>!only||(c.comment||'').trim()||c.label||(c.sex||[]).length||(c.age||[]).length||c.regId)
+    .forEach(c=>{const o=ordLine(c);L.push('',custTitle(c),(TT(c.comment)+(o?`（${o}）`:'')).trim())});
+  L.push('','▼申し送り事項');if((R.handover||'').trim())L.push(TT(R.handover));
+  L.push('','▼インバウンド');
+  const ib={};R.customers.forEach(c=>{if(c.country||isInbound([c.label]))ib[c.country||'国不明']=(ib[c.country||'国不明']||0)+(+c.n||1)});
+  const ibk=Object.keys(ib).sort((a,b)=>(a==='国不明')-(b==='国不明')||ib[b]-ib[a]);
+  if(ibk.length)L.push('ご来店：'+ibk.map(k=>k+' '+ib[k]+'名').join('・'));
+  if((R.inbound||'').trim())L.push(TT(R.inbound));
+  L.push('',`話せた方：${+R.talked||0}人`,`口コミ依頼できた人数：${+R.review||0}人`);
+  return L.join('\n');
+}
+
+/* ---------- 画面切替 ---------- */
+let page='form',lastMain='form';
+function go(p){
+  page=p;if(p==='form'||p==='end')lastMain=p;
+  ['form','end','start','prev','hist','reg','stock','set'].forEach(x=>$('p-'+x).style.display=x===p?'block':'none');
+  document.body.classList.toggle('on-stock',p==='stock'); // 在庫タブだけ横に広く使う（右に家から・発注の小さな欄）
+  const showBar=(p==='end'||p==='prev');$('bar').style.display=showBar?'flex':'none';document.body.classList.toggle('has-bar',showBar);
+  $('flowWrap').style.display=['start','form','end','prev'].includes(p)?'block':'none';
+  const tab=['start','form','end','prev'].includes(p)?'today':p;
+  document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
+  renderFlow();
+  $('btnPrev').textContent=p==='prev'?'入力に戻る':'プレビュー';
+  if(p==='prev')$('prevText').textContent=reportText();
+  if(p==='hist')renderHist();
+  if(p==='set'){renderSettings();stockOpen=vendorOpen=null;renderStock()}
+  if(p==='start')renderStart();
+  if(p==='reg'){regOpen=null;renderRegs()}
+  if(p==='stock'){stockOpen=null;renderStock()}
+  if(p==='form'){renderQuick();fetchSquare(false)}
+  if(p==='end'){renderSales();renderCounts();fetchSquare(false)}
+  scrollTo(0,0);
+}
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{const t=b.dataset.tab;go(t==='today'?(R.started?lastMain:'start'):t)});
+document.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>{const s=b.dataset.step;if(s!=='start'&&!R.started){toast('先に「① 開始」で記入者と天気を選んでください');go('start');return}go(s)});
+// 上の流れ（① 開始 → ② 会計を記録 → ③ 締め・送信）：済んだところに ✓、今いるところを強調
+function renderFlow(){
+  if(!$('flow'))return;
+  const d=new Date(R.date+'T00:00'),md=`${d.getMonth()+1}/${d.getDate()}（${'日月火水木金土'[d.getDay()]}）`;
+  const n=(R.customers||[]).length,cur=page==='prev'?'end':page;
+  const st={start:R.started,form:n>0,end:!!R.sent};
+  $('flStart').textContent=R.started?`${md} ${R.weather||''}・${R.who||''}`:'記入者・天気';
+  $('flForm').textContent=n?`${n}組 記録済み`:'1組ずつ記録';
+  $('flEnd').textContent=R.sent?'送信済み':'売上確認・LINE送信';
+  document.querySelectorAll('[data-step]').forEach(b=>{const k=b.dataset.step;b.classList.toggle('cur',k===cur);b.classList.toggle('done',!!st[k]&&k!==cur);b.querySelector('i').textContent=st[k]&&k!==cur?'✓':({start:1,form:2,end:3}[k])});
+  const past=R.date!==todayStr();$('pastBar').style.display=past?'flex':'none';
+  if(past)$('pastTxt').textContent=`${md}の日報を開いています`;
+}
+{const _rc=renderCustomers;renderCustomers=function(){_rc.apply(this,arguments);renderFlow()}}
+{const _rs=renderSummary;renderSummary=function(){_rs.apply(this,arguments);renderFlow()}}
+$('btnPrev').onclick=async()=>{if(page==='prev'){go(lastMain);return}await tidyAll();go('prev')};
+$('btnToEnd').onclick=()=>go('end');
+$('btnBackForm').onclick=()=>go('form');
+
+function renderHist(){
+  const a=allReports();const keys=Object.keys(a).filter(k=>{const o=a[k];return o.started||(o.customers||[]).length||o.sales}).sort().reverse();
+  $('histList').innerHTML=keys.length?'':'<div class="hint">まだ保存された日報はありません</div>';
+  keys.forEach(k=>{const o=a[k];const r=document.createElement('div');r.className='h-item';
+    const n=(o.customers||[]).reduce((s,c)=>s+(+c.n||0),0);
+    r.innerHTML=`<div class="d"><b>${k.replace(/-/g,'/')}</b> ${esc(o.weather||'')}<small>売上 ${yen(o.sales)}・${n}人・${esc(o.who||'')}${o.sent?'・送信済み':''}</small></div>`;
+    const b=document.createElement('button');b.className='small-btn';b.textContent='開く';b.onclick=()=>{autoToday=false;SQ=null;load(o);go('form')};
+    const dl=document.createElement('button');dl.className='small-btn';dl.textContent='削除';dl.style.color='#b91c1c';
+    dl.onclick=()=>{if(!confirm(k.replace(/-/g,'/')+'の日報を削除しますか？'))return;
+      const all=allReports(),old=all[k];delete all[k];ls.set('nippov2_all',all);
+      const dl=ls.get('nippov2_dels',{});dl[k]={date:k,_del:true,_u:Date.now()};ls.set('nippov2_dels',dl);markDirty(k);
+      if(R.date===k)load(blank(k));
+      renderHist();toast('日報を削除しました')};
+    r.appendChild(b);r.appendChild(dl);$('histList').appendChild(r)});
+}
+function renderSettings(){
+  $('sqKey').value=ls.get('nippov2_sqkey','');$('syncState').textContent=ls.get('nippov2_sqkey','')?(syncMsg||'同期中…'):'合言葉が未入力のため、この端末だけに保存しています';
+  const mode=ls.get('nippov2_cummode','month');$('cumMode').innerHTML='';
+  [['month','月ごと'],['all','ずっと足し続ける']].forEach(([v,t])=>{const b=document.createElement('button');b.className='chip'+(mode===v?' on':'');b.textContent=t;
+    b.onclick=()=>{ls.set('nippov2_cummode',v);renderSettings()};$('cumMode').appendChild(b)});
+  const rm=ls.get('nippov2_repmode','all');$('repMode').innerHTML='';
+  [['all','記録した組すべて'],['detail','反応・お客さん情報を入れた組だけ']].forEach(([v,t])=>{const b=document.createElement('button');b.className='chip'+(rm===v?' on':'');b.textContent=t;
+    b.onclick=()=>{ls.set('nippov2_repmode',v);renderSettings()};$('repMode').appendChild(b)});
+}
+$('sqKeyShow').onclick=()=>{const k=$('sqKey'),show=k.type==='password';k.type=show?'text':'password';$('sqKeyShow').textContent=show?'隠す':'表示'};
+$('sqKey').oninput=()=>{ls.set('nippov2_sqkey',$('sqKey').value.trim());SQ=null;sqErr='';syncSoon()};
+
+/* ---------- 入力イベント ---------- */
+TEXT.forEach(f=>$(f).addEventListener('input',()=>{
+  R[f]=$(f).value;
+  if(f==='cum'){cumTouched=$('cum').value!=='';R.cumManual=cumTouched}
+  if(f==='sales')autoCum();
+  save();if(f==='sales'||f==='cum')renderSales();
+}));
+$('regChk').addEventListener('change',()=>{R.regChecked=$('regChk').checked;save()});
+// 売上・客数を書き換えたら、もう一度見比べてもらう
+['sales','cum'].forEach(f=>$(f).addEventListener('input',()=>{if(R.regChecked){R.regChecked=false;$('regChk').checked=false;save()}}));
+$('cumBase').addEventListener('input',()=>{R.cumBase=$('cumBase').value;cumTouched=false;R.cumManual=false;save();renderSales()});
+$('date').addEventListener('change',()=>{
+  const o=allReports()[$('date').value];SQ=null;autoToday=$('date').value===todayStr();
+  if(o)load(o);else{const keep={who:R.who,whos:R.whos||[],weather:R.weather};load(Object.assign(blank($('date').value),keep))}
+  fetchSquare(false); // 日付を変えただけでは読みに行かない
+});
+$('addCust').onclick=()=>{
+  const c={id:Date.now(),src:'',n:1,takeout:false,ord:{},label:'',comment:'',time:new Date().toTimeString().slice(0,5)};
+  pushUndo('手で追加');R.customers.unshift(c);openId=c.id;save();renderCustomers();
+};
+$('btnSq').onclick=()=>fetchSquare(true);
+// 自動の読み取り（今日の日報を開いていて、画面が表示されているとき）
+//  ・アプリを開いたとき：前に読んでから5分たっていれば読む（営業時間の外でも。締めの前に開いたときも最新に）
+//  ・開いている間：営業時間中だけ、前に読んでから30分たったら読む
+const OPEN_MIN=5;
+let autoFail=0;
+function autoCheck(opened){
+  if(document.visibilityState!=='visible'||R.date!==todayStr()||!ls.get('nippov2_sqkey','')||sqBusy)return;
+  const now=new Date().toTimeString().slice(0,5);if(!opened&&!AUTO_HOURS.some(([a,b])=>now>=a&&now<b))return;
+  const last=SQ&&SQ.date===R.date?(SQ.ts||0):0;
+  if(Date.now()-Math.max(last,autoFail)<(opened?OPEN_MIN:AUTO_MIN)*60000)return;
+  autoFail=Date.now(); // 失敗したときも、しばらく待つ（何度もログインしないように）
+  fetchSquare(false,true);
+}
+setInterval(()=>autoCheck(false),60000);
+document.addEventListener('visibilitychange',()=>autoCheck(true));
+setTimeout(()=>autoCheck(true),1500);
+$('btnCsv').onclick=()=>$('csvFile').click();
+$('csvFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importCsv(f)};
+$('btnNew').onclick=()=>{
+  if(!confirm('今日の日報を開きますか？（今の内容は保存済みです）'))return;
+  SQ=null;autoToday=true;load(allReports()[todayStr()]||blank());go(R.started?'form':'start');
+};
+async function copy(t){
+  try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}
+  toast('コピーしました。LINEに貼り付けてください');
+}
+function check(){
+  if(!R.regChecked){toast('精算画面と見比べたチェック（必須）を入れてください');go('end');
+    setTimeout(()=>{const g=$('regChkBox');g.scrollIntoView({behavior:'smooth',block:'center'});g.classList.remove('flash');void g.offsetWidth;g.classList.add('flash')},100);return false}
+  const left=SQ&&SQ.date===R.date?unassigned().length:0;
+  if(left&&!confirm(`来店経緯が未記録の会計が${left}件あります。このまま進めますか？`))return false;
+  const miss=R.customers.filter(c=>!c.src).length;
+  if(miss&&!confirm(`来店経緯が未選択の記録が${miss}件あります。このまま進めますか？`))return false;
+  return true;
+}
+$('btnCopy').onclick=async()=>{if(!check())return;await tidyAll();copy(reportText())};
+function nextDay(d){const x=new Date(d+'T00:00');x.setDate(x.getDate()+1);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}
+// 送信できたら、翌日の開始画面へ（今日の日報は「履歴」から開けます）
+function afterSent(){
+  const sentDate=R.date;R.sent=true;save();
+  const nd=nextDay(sentDate);SQ=null;autoToday=true;
+  load(allReports()[nd]||blank(nd));go('start');
+  toast(`送信しました。${+nd.slice(5,7)}/${+nd.slice(8,10)}の開始画面です`);
+}
+// 「日報を確定」：勤怠Botに渡して預け、最後の人の「退勤」への返信でスタッフのグループに投稿する（iPadにLINEが無くても送れる。以前の名前は「LINEで送る」）。
+// 合言葉（勤怠Botの NIPPO_TOKEN と同じ）が未設定の端末や、Botで送れなかったときは、これまでどおり共有メニューで送る
+const SEND_API='https://line-kintai-vercel.vercel.app/api/nippo_post';
+async function shareSend(t){
+  if(navigator.share){
+    let ok=false;try{await navigator.share({text:t});ok=true}catch(e){}
+    if(ok)afterSent();
+  }else{afterSent();location.href='https://line.me/R/share?text='+encodeURIComponent(t)}
+}
+const BTN_SHARE='LINEで送る';
+let sending=false;
+$('btnShare').onclick=async()=>{
+  if(sending||!check())return;await tidyAll();const t=reportText();
+  const key=ls.get('nippov2_sqkey','');
+  shareSend(t);return; // この店では勤怠Botを使わない（今の店のグループに投稿されるため）。共有メニュー・コピーで送る
+  if(!key){shareSend(t);return}
+  if(!confirm('勤怠Botにこの日報を渡します。\nそのあとスタッフのLINEグループで「日報」と送ると、Botが日報を投稿します。よろしいですか？'))return;
+  sending=true;const btn=$('btnShare');btn.textContent='送信中…';btn.disabled=true;
+  let err='',stashMsg='';
+  try{
+    const res=await fetch(SEND_API,{method:'POST',headers:{'Content-Type':'application/json','X-App-Token':key},body:JSON.stringify({text:t,date:R.date,writers:whosOf()})});
+    const j=await res.json().catch(()=>({}));
+    if(!res.ok||!j.ok)err=j.error||('エラー '+res.status);
+    else if(j.stashed)stashMsg=j.message||'勤怠Botが日報を預かりました。グループで「日報」と送ると投稿されます'; // LINEの送信数の上限対策：Botが預かり、グループの「日報」への返信で投稿する
+  }catch(e){err='通信エラー（電波を確認してください）'}
+  sending=false;btn.textContent=BTN_SHARE;btn.disabled=false;
+  if(!err){if(stashMsg)alert(stashMsg);afterSent();return}
+  if(confirm('勤怠Botで送れませんでした：'+err+'\n\n共有メニュー（メール・コピーなど）で送りますか？'))shareSend(t);
+};
+$('btnExport').onclick=()=>{
+  const blob=new Blob([JSON.stringify(allReports(),null,1)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='nippo-backup.json';a.click()};
+
+function load(o){R=JSON.parse(JSON.stringify(o));R.customers=R.customers||[];if(R.who&&!R.whos)R.whos=R.who.split('・');if(R.who&&R.weather)R.started=true;openId=null;cumTouched=false;UNDO=[];REDO=[];
+  // 累計を手で直した日報は、そのまま残す（以前の日報は印が無いので、「ずっと足し続ける」のときだけ計算と違うかで判断する）
+  if(R.cumManual!=null)cumTouched=!!R.cumManual;
+  else if(ls.get('nippov2_cummode','month')!=='month'){const pc=prevCum();if(R.cum!==''&&R.cum!=null&&pc!=null&&+R.cum!==pc+(+R.sales||0))cumTouched=true}
+  renderAll();save()}
+
+// アプリを開き直したとき・1分ごとにSquareを読み直す（会計直後に開けば最新の会計が出る）
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(page==='form'||page==='end')){
+  if(autoToday&&R.date<todayStr()){/* 開きっぱなしで日をまたいだら今日の日報へ */SQ=null;load(allReports()[todayStr()]||blank());go(R.started?'form':'start')}
+  fetchSquare(false)}});
+setInterval(()=>{if(!document.hidden&&(page==='form'||page==='end'))fetchSquare(false)},60000);
+
+$('handKw').appendChild(kwChips(KW_HAND,t=>addText($('handover'),t),'nippov2_kw_hand'));
+// 他の端末で書き換えられた日報が届いたら、開いている画面に反映する
+onRemote=(dates,sharedChanged)=>{
+  const a=allReports();
+  if(dates.includes(R.date)){
+    const fresh=a[R.date];
+    if(fresh){load(fresh);if(page==='start'&&R.started)go('form');else if(page==='prev')$('prevText').textContent=reportText();else if(page==='end')renderCounts()}
+    else{load(blank(R.date));go('start')}
+    toast('ほかの端末の変更を取り込みました');
+  }else if(sharedChanged){renderAll()}
+  if(page==='hist')renderHist();
+  if(page==='reg')renderRegs();
+  if(page==='start')renderStart();
+  if(page==='set')renderSettings();
+};
+// 文字の欄に🎤（音声入力）を付ける
+['whoText','reactText','handover','inbound'].forEach(id=>addMic($(id)));
+load(allReports()[todayStr()]||blank());
+go(R.started?'form':'start');
+syncNow();
+// アプリに戻ってきたとき・30秒ごとに、ほかの端末の変更を受け取る
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncNow()});
+setInterval(()=>{if(!document.hidden)syncNow()},30000);
+</script>
+</body>
+</html>
