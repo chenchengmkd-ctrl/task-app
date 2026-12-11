@@ -34,6 +34,9 @@
   textarea{min-height:70px;resize:vertical}
   input:focus,textarea:focus{outline:none;border-color:#14a69a;box-shadow:0 0 0 3px rgba(20,166,154,.15)}
   .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .prv{margin-top:8px;padding:8px 10px;border-radius:12px;background:#f6f9f8;border:1px dashed var(--line)}
+  .prv .ph{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--muted)}.prv .ph button{margin-left:auto;font-size:12px;font-weight:700;color:var(--accent);padding:3px 8px;border-radius:8px;background:#fff;border:1px solid var(--line)}
+  .prv .chips{margin-top:6px}.prv .chip{background:#fff;color:#3b4442}.prv .chip b{font-weight:700;margin-left:4px;font-variant-numeric:tabular-nums}
   .chip{padding:6px 11px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:13px;white-space:nowrap}
   .chip.on{background:var(--g);border-color:transparent;color:#fff;font-weight:600}
   .hint{color:var(--muted);font-size:12px;margin-top:5px}
@@ -905,6 +908,16 @@ function itemList(box,list,kwKey,label){const rpOn=kwKey==='kw_out_pers';
   const h=document.createElement('div');h.className='grp';
   h.innerHTML=`<div class="grp-h">${label}<span class="tot" data-tot></span></div>`;
   const rows=document.createElement('div');h.appendChild(rows);
+  // 前回の報告の同じ欄（入金・出金）：押すと同じ名前と金額で足せる
+  {const m=kwKey.match(/^kw_(in|out)_(\w+)$/),pr=m&&latestBefore(R.date),pl=pr&&pr[m[2]]?(pr[m[2]][m[1]==='in'?'ins':'outs']||[]).filter(x=>(x.k||'').trim()&&num(x.v)):[];
+    if(pl.length){const pv=document.createElement('div');pv.className='prv';
+      pv.innerHTML=`<div class="ph">前回（${md(pr.date)}）の${label}　${m[1]==='in'?'＋':'−'}${fmt(sum(pl))}<button>前回と同じにする</button></div><div class="chips"></div>`;
+      const add=x=>list.push({k:x.k.trim(),v:String(num(x.v))});
+      pl.forEach(x=>{const b=document.createElement('button');b.className='chip';b.innerHTML=`＋ ${esc(x.k.trim())}<b>${fmt(num(x.v))}</b>`;
+        b.onclick=()=>{add(x);save();draw();refresh();toast(`「${x.k.trim()} ${fmt(num(x.v))}」を入れました。金額は直せます`)};pv.querySelector('.chips').appendChild(b)});
+      pv.querySelector('button').onclick=()=>{const have=new Set(list.map(x=>(x.k||'').trim()+'|'+num(x.v)));const n=pl.filter(x=>!have.has(x.k.trim()+'|'+num(x.v)));
+        if(!n.length){toast('前回と同じ内容がもう入っています');return}n.forEach(add);save();draw();refresh();toast(`前回の${label}を${n.length}件入れました。金額は直せます`)};
+      h.appendChild(pv)}}
   const draw=()=>{rows.innerHTML='';list.forEach((it,i)=>{const r=document.createElement('div');r.className='item';
       const k=document.createElement('input');k.type='text';k.className='k';k.placeholder='内容';k.value=it.k;
       k.oninput=()=>{it.k=k.value;save();refresh()};
