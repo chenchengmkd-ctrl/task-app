@@ -303,9 +303,6 @@
       <div><label class="t">米冷蔵（kg）</label><input type="number" inputmode="decimal" step="0.1" data-eel="riceFridge"></div>
       <div><label class="t">米冷凍庫（kg）</label><input type="number" inputmode="decimal" step="0.1" data-eel="riceFreezer"></div>
     </div>
-    <div class="row" style="margin-top:10px">
-      <div><label class="t">明日の仕込み（尾・任意）</label><input type="number" inputmode="decimal" step="0.5" data-eel="prep"></div>
-    </div>
     <div class="q-label" style="margin-top:14px">今日あったこと（あった時だけ押す）</div>
     <div class="chips" id="eelEvChips"></div>
     <div id="eelEvBox"></div>
@@ -1334,22 +1331,27 @@ async function sendStock(){
 $('stockSend').onclick=sendStock;
 
 /* ---------- 鰻・米（在庫日報） ---------- */
-// その日の日報の R.eel = {stocker,start,remain,riceBag,riceFridge,riceFreezer(kg),prep,ev:[開いた「今日あったこと」],fridge,burned,added,yoshi,note} に入れる（日報と一緒に同期）。
+// その日の日報の R.eel = {stocker,start,remain,riceBag,riceFridge,riceFreezer(kg),ev:[開いた「今日あったこと」],fridge,burned,added,yoshi:{盛り:個数},note} に入れる（日報と一緒に同期）。
 // 「鰻・米を確定」で、今までスタッフが手で書いていた在庫日報と同じ形の文にして勤怠Botに預ける（/api/nippo_post の kind:'eel'）。
 // 勤怠Botは日報と同じ吹き出しで投稿し、鰻の減り・米の残りの点検（kintai/daily_report.py の parse_stock）もそこで読む。
 // 2026-12-11 オーナーの指定：スタートは残り鰻と並べて別の行、残り鰻のカッコには使用した尾数（スタート＋営業中の追加−残り）。
-// 冷蔵庫に入れた・焦がした（ロス）・営業中に追加で仕込んだ・吉野家に買い出しは、あった時だけ書く。廃棄は書かない
+// 冷蔵庫に入れた・焦がした（ロス）・営業中に追加で仕込んだ・吉野家に買い出しは、あった時だけ書く。廃棄は書かない。
+// 冷蔵庫に入れた鰻は残り鰻の内訳として、残り鰻のすぐ下の行に「└」で書く。吉野家は「大盛り2個」のように盛りと個数で書く。
+// 明日の仕込みは勤怠Botが考える（kintai/prep.py）ので入れない
 const EEL_REQ=[['stocker','鰻ストッカー'],['start','スタート'],['remain','残り鰻'],['riceBag','米袋'],['riceFridge','米冷蔵'],['riceFreezer','米冷凍庫']];
 // [キー, ボタン, 入力欄の見出し, 入力の種類]
 const EEL_EV=[['fridge','鰻を冷蔵庫に入れた','冷蔵庫に入れた鰻（尾）','num'],['burned','焦がした（ロス）','焦がした鰻（尾）','num'],
-  ['added','営業中に追加で仕込んだ','追加で仕込んだ鰻（尾）','num'],['yoshi','吉野家に買い出し','買ったもの（任意。例：米 5kg）','text']];
+  ['added','営業中に追加で仕込んだ','追加で仕込んだ鰻（尾）','num'],['yoshi','吉野家に買い出し','買った数（個）','yoshi']];
+const YOSHI_SIZES=['並盛','大盛り','特盛'];
+const yoshiOf=()=>{const y=(R.eel||{}).yoshi;return y&&typeof y==='object'?y:{}};
+const yoshiText=()=>YOSHI_SIZES.filter(z=>+yoshiOf()[z]>0).map(z=>`${z}${+yoshiOf()[z]}個`).join('・');
 const eelVal=k=>{const v=(R.eel||{})[k];return v==null?'':String(v)};
 const eelNum=k=>eelVal(k).trim()===''?null:+eelVal(k);
 const eelEv=()=>Array.isArray((R.eel||{}).ev)?R.eel.ev:[];
 const eelUsed=()=>eelNum('start')==null||eelNum('remain')==null?null:Math.round((eelNum('start')+(eelEv().includes('added')?eelNum('added')||0:0)-eelNum('remain'))*100)/100;
-// 前の日の「残り＋明日の仕込み」を、今日のスタートの目安に出す
+// 前の日の残りを、今日のスタートの目安に出す
 function prevEel(){const a=allReports();const k=Object.keys(a).filter(x=>x<R.date&&a[x].eel&&a[x].eel.remain!=null&&a[x].eel.remain!=='').sort().pop();return k?Object.assign({date:k},a[k].eel):null}
-function setEel(k,v){R.eel=Object.assign({},R.eel);if(v==null||String(v).trim()==='')delete R.eel[k];else R.eel[k]=v;save();renderEel()}
+function setEel(k,v){R.eel=Object.assign({},R.eel);if(v==null||(typeof v!=='object'&&String(v).trim()===''))delete R.eel[k];else R.eel[k]=v;save();renderEel()}
 function bindEel(el){el.oninput=()=>setEel(el.dataset.eel,el.tagName==='TEXTAREA'||el.type==='text'?el.value:(el.value.trim()===''?'':+el.value))}
 function renderEel(){
   // 今日あったこと：押したものだけ入力欄を出す
@@ -1362,28 +1364,31 @@ function renderEel(){
     chips.appendChild(b);
     if(!on)return;
     const d=document.createElement('div');d.style.marginTop='10px';
-    d.innerHTML=`<label class="t">${esc(title)}</label>`+(type==='num'?`<input type="number" inputmode="decimal" step="0.5" data-eel="${k}">`:`<input type="text" data-eel="${k}">`);
+    if(type==='yoshi'){
+      d.innerHTML=`<label class="t">吉野家で買った数（個）</label><div class="row">`+YOSHI_SIZES.map(z=>`<div><label class="t">${z}</label><input type="number" inputmode="numeric" step="1" min="0" data-yoshi="${z}"></div>`).join('')+'</div>';
+      d.querySelectorAll('[data-yoshi]').forEach(el=>{el.value=yoshiOf()[el.dataset.yoshi]||'';
+        el.oninput=()=>{const y=Object.assign({},yoshiOf());if(el.value.trim()===''||+el.value<=0)delete y[el.dataset.yoshi];else y[el.dataset.yoshi]=+el.value;setEel('yoshi',Object.keys(y).length?y:null)}});
+    }else d.innerHTML=`<label class="t">${esc(title)}</label><input type="number" inputmode="decimal" step="0.5" data-eel="${k}">`;
     box.appendChild(d)})}
   document.querySelectorAll('[data-eel]').forEach(el=>{bindEel(el);if(document.activeElement!==el)el.value=eelVal(el.dataset.eel)});
   const p=prevEel();
-  $('eelStartHint').textContent=p?`${md(p.date)}の残り ${p.remain}尾`+(p.prep!=null&&p.prep!==''?`＋仕込み ${p.prep}尾＝${+p.remain+(+p.prep)}尾`:''):'';
+  $('eelStartHint').textContent=p?`${md(p.date)}の残り ${p.remain}尾`:'';
   const u=eelUsed();$('eelUsedHint').textContent=u==null?'':`使用 ${u}尾（スタート${eelEv().includes('added')&&eelNum('added')?'＋追加':''}−残り）`;
   const left=eelLeft();
   $('eelSend').textContent=left.length?`鰻・米を確定（あと${left.length}つ）`:'鰻・米を確定';$('eelSend').style.opacity=left.length?'.55':'';
 }
-// まだ入っていない欄（押した「今日あったこと」の尾数も入れる。吉野家の買ったものは任意）
-const eelLeft=()=>EEL_REQ.filter(([k])=>eelNum(k)==null).concat(EEL_EV.filter(([k,,,t])=>t==='num'&&eelEv().includes(k)&&eelNum(k)==null).map(([k,l])=>[k,l]));
+// まだ入っていない欄（押した「今日あったこと」の尾数・吉野家の個数も入れる）
+const eelLeft=()=>EEL_REQ.filter(([k])=>eelNum(k)==null).concat(EEL_EV.filter(([k,,,t])=>eelEv().includes(k)&&(t==='yoshi'?!yoshiText():eelNum(k)==null)).map(([k,l])=>[k,l]));
 const kgText=v=>String(Math.round(v*1000)/1000)+'kg';
 function eelText(){
   const d=new Date(R.date+'T00:00'),wd='日月火水木金土'[d.getDay()],n=eelNum,ev=eelEv();
   const L=['【鰻・米】',`日付：${d.getMonth()+1}月${d.getDate()}日（${wd}）`,`記入者：${R.who||''}`,
-    `鰻ストッカー：${n('stocker')}尾`,`スタート：${n('start')}尾`,`残り鰻：${n('remain')}尾（使用：${eelUsed()}尾）`,
-    `米袋：${kgText(n('riceBag'))}`,`米冷蔵：${kgText(n('riceFridge'))}`,`米冷凍庫：${kgText(n('riceFreezer'))}`];
-  if(n('prep')!=null)L.push(`明日の仕込み：${n('prep')}尾`);
+    `鰻ストッカー：${n('stocker')}尾`,`スタート：${n('start')}尾`,`残り鰻：${n('remain')}尾（使用：${eelUsed()}尾）`];
+  if(ev.includes('fridge')&&n('fridge')!=null)L.push(`└冷蔵庫に入れた：${n('fridge')}尾`);
+  L.push(`米袋：${kgText(n('riceBag'))}`,`米冷蔵：${kgText(n('riceFridge'))}`,`米冷凍庫：${kgText(n('riceFreezer'))}`);
   if(ev.includes('added')&&n('added'))L.push(`営業中に追加で仕込み：${n('added')}尾`);
-  if(ev.includes('fridge')&&n('fridge')!=null)L.push(`鰻を冷蔵庫に入れました：${n('fridge')}尾`);
   if(ev.includes('burned')&&n('burned'))L.push(`${n('burned')}尾焦がしました（ロス）`);
-  if(ev.includes('yoshi'))L.push('吉野家に買い出しに行きました'+(eelVal('yoshi').trim()?`（${eelVal('yoshi').trim()}）`:''));
+  if(ev.includes('yoshi')&&yoshiText())L.push(`吉野家に買い出し：${yoshiText()}`);
   const note=eelVal('note').trim();if(note)L.push(note);
   return L.join('\n');
 }
