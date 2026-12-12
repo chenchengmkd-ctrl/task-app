@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="日報（六本木）">
+<meta name="apple-mobile-web-app-title" content="日報">
 <title>日報 新UI（試作）</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%9D%3C/text%3E%3C/svg%3E">
 <style>
@@ -125,6 +125,11 @@
   .bar{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.95);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;z-index:6}
   .bar button{flex:1;padding:13px 4px;border-radius:12px;font-weight:700;font-size:15px;white-space:nowrap}
   .b1,.b2{background:var(--g-soft);color:#c2410c}.b3{background:var(--g);color:#fff;flex:1.4!important;box-shadow:0 4px 12px rgba(255,94,98,.35)}
+  /* 確定したボタンはグレーにする（押し直しはできる。2026-12-12 オーナーの要望） */
+  .bar .b3.done,.reg.new.done{background:#e5e7eb;color:#6b7280;border-color:#e5e7eb;box-shadow:none}
+  .done-tag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:#e5e7eb;color:#4b5563;font-size:11px;font-weight:700}
+  label.t .prv{margin-left:6px;font-weight:500;font-size:11px;color:#a8a29e}
+  .copy-link{display:block;margin:10px auto 0;color:var(--muted);font-size:12px;text-decoration:underline;text-underline-offset:3px}
   .page{display:none}
   .h-item{display:flex;align-items:center;gap:8px;padding:12px 2px;border-bottom:1px solid var(--line)}
   .h-item:last-child{border:none}
@@ -150,6 +155,7 @@
     .st-side .visit{font-size:12px}
     .st-side .visit small{display:block}
   }
+  select.cnt.eel{width:100%;text-align:left;padding:12px}
   select.cnt{flex:none;width:96px;border:1px solid var(--line);border-radius:10px;padding:10px 8px;background:#fff;font-size:17px;text-align:center;color:inherit}
   .stock-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
   .stock-grid .cust{margin-top:0;min-width:0}
@@ -425,6 +431,13 @@
   /* 記録したら ② の数字が弾む */
   .flow button.bump small{animation:pop .4s cubic-bezier(.3,.7,.4,1.4);color:var(--ink);font-weight:800}
   @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+  /* 在庫：鰻・米／レジ金／棚卸・発注を、上の切り替えで1つずつ出す（長い1枚をスクロールしなくてよいように） */
+  .seg{position:relative;display:flex;padding:4px;margin:0 0 14px;border-radius:999px;background:var(--soft);isolation:isolate}
+  .seg button{flex:1;padding:10px 4px;border-radius:999px;font-size:14px;font-weight:700;color:var(--muted)}
+  .seg button.on{color:var(--ink)}
+  .seg .knob{position:absolute;top:4px;bottom:4px;left:0;border-radius:999px;background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.12);z-index:-1;transition:transform .34s cubic-bezier(.3,1.2,.5,1),width .34s cubic-bezier(.3,1.2,.5,1)}
+  .seg button .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--req);margin-left:5px;vertical-align:2px}
+  .seg button .ok{color:var(--ok-ink);margin-left:4px}
 </style>
 </head>
 <body>
@@ -435,7 +448,6 @@
 </header>
 
 <main>
-<!-- 今日の日報の流れ（開始 → 会計を記録 → 締め・送信）。今どこにいて、次に何をするかが一目で分かるように -->
 <div id="flowWrap">
   <div class="pastbar" id="pastBar" style="display:none"><span id="pastTxt"></span><button id="btnNew">今日の日報へ</button></div>
   <div class="flow" id="flow">
@@ -452,7 +464,7 @@
   <div class="now" id="nowStats"></div>
 
   <div class="card quick">
-    <h2>1組ずつ記録<span class="sub">上から順に選んで、一番下のボタンで記録します</span>
+    <h2>1組ずつ記録<span class="sub">上から順に選んで、「記録する」を押します</span>
       <span class="r"><button class="link" id="panelReset">選んだ内容をクリア</button><button class="link" id="btnSq">USEN更新</button><button class="link" id="btnCsv">読込</button><input type="file" id="csvFile" style="display:none"></span></h2>
     <div id="sqBox"></div>
     <div class="sec"><span class="no">1</span>人数</div>
@@ -470,7 +482,7 @@
     <div class="q-label">どんなお客さん</div>
     <div class="scroll-row" id="whoRow"></div>
     <div id="ctyBox" style="display:none"><div class="q-label">どこの国の方（インバウンド）</div><div class="scroll-row" id="ctyRow"></div></div>
-    <input type="text" id="whoText" class="free" placeholder="今回のお客さんを書く（例：近くの会社にお勤めの方々）">
+    <input type="text" id="whoText" class="free" placeholder="今回のお客さんを書く（例：名古屋からの出張の方々）">
     <div class="q-label">反応</div>
     <div class="scroll-row" id="reactRow"></div>
     <textarea id="reactText" class="free" placeholder="今回の反応を具体的に書く（マイク🎤も使えます）"></textarea>
@@ -516,13 +528,13 @@
     </div>
   </div>
 
-  <div class="hint" style="margin:4px 4px 14px">送信したあと、次の日の「① 開始」に進みます。</div>
+  <div class="hint" style="margin:4px 4px 14px">入力できたら下の「日報を確定」を押します。勤怠Botが預かり、最後の人の「退勤」でスタッフのLINEグループに投稿されます。押したあと、明日の開始画面に進みます。</div>
 </div>
 
 <!-- ===== はじめの設定（日付・記入者・天気）===== -->
 <div class="page" id="p-start">
   <div class="guide" id="guide" style="display:none"><button class="x" id="guideX" aria-label="閉じる">×</button><b>はじめての日報（3ステップ）</b>
-    <ol><li>① 開始：記入者と天気を選ぶ</li><li>② 会計を記録：お客さんが帰ったら、1組ずつ人数・来店経緯を選んで記録</li><li>③ 締め・送信：営業が終わったら、売上を確認してLINEで送る</li></ol></div>
+    <ol><li>① 開始：記入者と天気を選ぶ</li><li>② 会計を記録：お客さんが帰ったら、1組ずつ人数・来店経緯を選んで記録</li><li>③ 締め・送信：営業が終わったら、売上を確認して送る</li></ol></div>
   <div class="card start">
     <h2 style="font-size:20px">今日の日報をはじめる</h2>
     <div class="hint" style="margin:-6px 0 14px">最初に1回だけ入れます。あとから上の「① 開始」で直せます。</div>
@@ -538,7 +550,7 @@
 </div>
 
 <!-- ===== プレビュー ===== -->
-<div class="page" id="p-prev"><div class="hint" style="margin:0 4px 8px">話した・書いた文は、日報に出すときだけAIで読みやすく整えています（入力欄の文はそのまま残ります）</div><div class="card"><pre class="prev" id="prevText"></pre></div></div>
+<div class="page" id="p-prev"><div class="hint" style="margin:0 4px 8px">話した・書いた文は、日報に出すときだけAIで読みやすく整えています（入力欄の文はそのまま残ります）</div><div class="card"><pre class="prev" id="prevText"></pre></div><button class="copy-link" id="btnCopy">文をコピーする</button></div>
 
 <!-- ===== 履歴 ===== -->
 <div class="page" id="p-hist"><div class="pagehead">履歴<small>前の日の日報を開いて、見直し・送り直しができます</small></div><div class="card"><h2>過去の日報</h2><div id="histList"></div></div>
@@ -559,11 +571,47 @@
 
 <!-- ===== 在庫・棚卸 ===== -->
 <div class="page" id="p-stock">
-  <div class="pagehead">在庫<small>数を入れて「在庫を確定」。品目・発注先は「設定」で変えられます</small></div>
+  <div class="pagehead">在庫<small>閉店時に数えて、それぞれ「確定」を押します。品目・発注先は「設定」で変えられます</small></div>
+  <div class="seg" id="stSeg"><button data-st="eel">鰻・米</button><button data-st="reji">レジ金</button><button data-st="stock">棚卸・発注</button></div>
   <!-- 在庫タブは数える欄が一番上。発注先・数える日・品目リストは「設定」ページ（2026-12-01 オーナーの要望） -->
   <div class="st-wrap"><div class="st-main">
-  <div class="card">
-    <h2><span id="stockDate"></span><span class="sub">数を入れると、この日の日報と一緒に保存・同期されます</span></h2>
+  <!-- 鰻・米（今までLINEに手で書いていた在庫日報。2026-12-11 オーナーの要望でアプリから送る） -->
+  <div class="card" id="eelCard">
+    <h2>鰻・米<span class="sub">閉店時に数えて入れます。日報と一緒に保存・同期され、「鰻・米を確定」で今までの在庫日報と同じ形で送ります</span></h2>
+    <div class="row">
+      <div><label class="t">鰻ストッカー（尾）<span class="prv" id="eelPrev_stocker"></span></label><select class="cnt eel" data-eel="stocker" data-max="100" data-step="1"></select></div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <div><label class="t">スタート（尾）<span class="prv" id="eelPrev_start"></span></label><select class="cnt eel" data-eel="start" data-max="60" data-step="0.5"></select><div class="hint" id="eelStartHint"></div></div>
+      <div><label class="t">残り鰻（尾）</label><select class="cnt eel" data-eel="remain" data-max="60" data-step="0.5"></select><div class="hint" id="eelUsedHint"></div></div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <div><label class="t">米袋（kg）<span class="prv" id="eelPrev_riceBag"></span></label><select class="cnt eel" data-eel="riceBag" data-max="10" data-step="0.05" data-unit="kg"></select></div>
+      <div><label class="t">米冷蔵（kg）</label><select class="cnt eel" data-eel="riceFridge" data-max="10" data-step="0.05" data-unit="kg"></select></div>
+      <div><label class="t">米冷凍庫（kg）</label><select class="cnt eel" data-eel="riceFreezer" data-max="10" data-step="0.05" data-unit="kg"></select></div>
+    </div>
+    <div class="q-label" style="margin-top:14px">今日あったこと（あった時だけ押す）</div>
+    <div class="chips" id="eelEvChips"></div>
+    <div id="eelEvBox"></div>
+    <div style="margin-top:10px"><label class="t">メモ（任意）</label><textarea data-eel="note" style="min-height:60px"></textarea></div>
+    <button class="reg new" id="eelSend" style="margin-top:16px">鰻・米を確定</button>
+    <div class="hint" id="eelSendHint">「鰻・米を確定」を押すと勤怠Botが預かり、最後の人の「退勤」への返信で、日報と一緒にスタッフのLINEグループに投稿します（返信なのでLINEの送信数を使いません）。鰻ストッカー・スタート・残り鰻・米の3つが入るまでは押せません</div>
+  </div>
+  <!-- レジ金（今まで工藤さんがLINEに手で書いていた報告。2026-12-12 オーナーの要望でアプリから送る） -->
+  <div class="card" id="rejiCard">
+    <h2>レジ金<span class="sub">お札・硬貨の枚数を選ぶと金額と合計を自動で出します。本日の現金売上は、USENレジの精算画面を見て入れます</span></h2>
+    <div class="q-label">1. レジ金</div>
+    <div id="rejiRows"></div>
+    <div class="stat"><span>合計</span><span class="big" id="rejiSum">—</span></div>
+    <div class="row" style="margin-top:10px">
+      <div><label class="t">2. 本日の現金売上（円）</label><input type="number" inputmode="numeric" id="rejiCash"><div class="hint" id="rejiCashHint"></div></div>
+      <div><label class="t">3. 合計（たまっている現金売上・円）</label><input type="number" inputmode="numeric" id="rejiTotal"><div class="hint" id="rejiTotalHint"></div></div>
+    </div>
+    <button class="reg new" id="rejiSend" style="margin-top:16px">レジ金を確定</button>
+    <div class="hint">「レジ金を確定」を押すと勤怠Botが預かり、最後の人の「退勤」への返信で、日報と一緒にスタッフのLINEグループに投稿します（返信なのでLINEの送信数を使いません）。全部の枚数（0枚も）と2・3が入るまでは押せません</div>
+  </div>
+  <div class="card" id="stockCard">
+    <h2><span id="stockDate"></span><span class="sub">数を入れると、この日の日報と一緒に保存・同期されます（鰻と米は上の「鰻・米」へ）</span></h2>
     <div class="chips" id="stockTabs"></div>
     <div id="stockCount"></div>
     <button class="reg new" id="stockSend" style="margin-top:16px">在庫を確定</button>
@@ -597,7 +645,7 @@
     <label class="t">合言葉</label>
     <div style="display:flex;gap:8px"><input type="password" id="sqKey" autocomplete="off" placeholder="Vercelに設定した NIPPO_TOKEN と同じ文字" style="flex:1">
       <button class="small-btn" id="sqKeyShow" type="button">表示</button></div>
-    <div class="hint">入れると、会計と本日売上がUSENレジ（伝票明細）から自動で入ります。<br>スマホでもこのページを開いて同じ合言葉を入れると、iPadで書いた日報の続きをスマホで編集・送信できます（常連リストや名前の一覧も共有されます）。</div>
+    <div class="hint">入れると、会計と本日売上がUSENレジ（伝票明細）から自動で入ります（六本木の合言葉）。<br>スマホでもこのページを開いて同じ合言葉を入れると、iPadで書いた日報の続きをスマホで編集・送信できます（常連リストや名前の一覧も共有されます）。</div>
     <div class="hint" id="syncState" style="margin-top:6px"></div>
   </div>
   <div class="grp">日報</div>
@@ -630,8 +678,7 @@
 
 <div class="bar" id="bar">
   <button class="b1" id="btnPrev">プレビュー</button>
-  <button class="b2" id="btnCopy">コピー</button>
-  <button class="b3" id="btnShare">LINEで送る</button>
+  <button class="b3" id="btnShare">日報を確定</button>
 </div>
 <nav class="tabbar" id="tabbar">
   <button data-tab="today"><svg viewBox="0 0 24 24"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M13.5 6.5l3 3"/></svg>今日の日報</button>
@@ -656,14 +703,19 @@ const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.par
 /* ---------- 端末間同期（iPadで書いた日報を、スマホでも続けて編集・送信する） ----------
    日報は1日ずつ、常連・名前・よく使う言葉・表示設定はまとめてサーバーに置く。
    各データの _u（最終更新時刻）が新しい方が勝つ。合言葉（設定）が入っている端末だけ同期する。 */
-// ===== 新UIの試作（六本木の日報をもとに作り直す） =====
-// 試作の間は本番と保存場所を分ける。初回だけ、本番（六本木）の日報と設定を写してくる（本番側は書き換えない）
+// ===== 新UIの試作 =====
+// 試作の間は本番と保存場所を分ける。初回だけ、屋台うなぎの日報の設定・データを写す（合言葉はUSENレジを読めるよう六本木のもの）。本番側は書き換えない
 const V2_TEST=true;
 (()=>{if(localStorage.getItem('nippov2_seeded'))return;
-  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('nippousen_')){const nk='nippov2_'+k.slice(10);if(localStorage.getItem(nk)==null)localStorage.setItem(nk,localStorage.getItem(k))}}
+  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('nippo_')){const nk='nippov2_'+k.slice(6);if(localStorage.getItem(nk)==null)localStorage.setItem(nk,localStorage.getItem(k))}}
+  const uk=localStorage.getItem('nippousen_sqkey');if(uk)localStorage.setItem('nippov2_sqkey',uk);
   ['nippov2_sync_init','nippov2_sync_since','nippov2_dirty','nippov2_shared_dirty'].forEach(k=>localStorage.removeItem(k));
   localStorage.setItem('nippov2_seeded','1')})();
-var SYNC_API='https://task-app-nine-liard.vercel.app/api/nippo_sync',SYNC_STORE='usen'; // 今の店（鰻）と別の場所に保存する
+// 送る通信は止める（勤怠Bot・同期）。USENレジ・AIのまとめ直しの読み取りだけ通す
+{const _f=window.fetch;window.fetch=function(u,o){const s=String(u);
+  if(V2_TEST&&(/line-kintai|unaichi-bot|hamburg-biyori|nippo_sync/.test(s)))return Promise.reject(new Error('試作版のため送信しません'));
+  return _f.apply(this,arguments)}}
+var SYNC_API='https://task-app-nine-liard.vercel.app/api/nippo_sync',SYNC_STORE='usen';
 var SHARED_KEYS=['nippov2_src_custom','nippov2_regs','nippov2_stock_items','nippov2_vendors','nippov2_count_rule','nippov2_names','nippov2_kw_who','nippov2_countries','nippov2_kw_react','nippov2_kw_hand','nippov2_kw_who_list','nippov2_kw_react_list','nippov2_kw_hand_list','nippov2_cummode','nippov2_repmode'];
 var syncApplying=false,syncTimer=null,syncBusy=false,syncAgain=false,syncMsg='',onRemote=null;
 function onLsSet(k){if(syncApplying||!SHARED_KEYS.includes(k))return;ls.set('nippov2_shared_u',Date.now());ls.set('nippov2_shared_dirty',true);syncSoon()}
@@ -696,7 +748,7 @@ async function syncPost(body){
   return j;
 }
 async function syncNow(){
-  if(V2_TEST)return; // 試作の間は他の端末と同期しない（本番の日報に混ざらないように）
+  if(V2_TEST)return;
   if(!ls.get('nippov2_sqkey',''))return;
   if(syncBusy){syncAgain=true;return}
   syncBusy=true;
@@ -746,14 +798,18 @@ function addSourcePrompt(){const w=(prompt('来店経緯に追加する項目（
   ls.set('nippov2_src_custom',customSrcs().concat(w));toast('「'+w+'」を追加しました');return w}
 const MENU=['うな重特上','うな重上','うな重並','ひつまぶし特上','ひつまぶし上','ひつまぶし並','コース'];
 const WEATHERS=['快晴','晴','晴時々曇','曇時々晴','曇','曇時々雨','小雨','雨','大雨','雪','晴のち曇','晴のち雨','曇のち晴','曇のち雨','雨のち晴','雨のち曇','台風'];
-// よく使う言葉。[ボタン名, 入る文]（六本木の過去の日報が届いたら、そこから選び直す）
+// よく使う言葉（2026年5〜10月の日報116件から多かった表現を拾ったもの）。[ボタン名, 入る文]
 const KW_REACT=[
   ['美味しい','「美味しい」とのお言葉。'],['ふわふわ','「ふわふわで美味しい」とのお声。'],['ふっくら','「ふっくらして美味しい」とのお声。'],
-  ['香ばしい','「香ばしくて美味しい」とのお声。'],['山椒が良い','「山椒がいい香り」とのお声。'],['臭みがない','「臭みがなく食べやすい」とのお声。'],
-  ['小骨が少ない','「小骨が少なくて食べやすい」とのお声。'],['また来ます','「また来ます」とのお言葉。'],
-  ['友達を連れてくる','「今度は友達を連れてきます」とのこと。'],['口コミを書いてくれた','口コミを書いていただきました。'],
+  ['この値段でこの味','「この値段でこの味はすごい」とのお声。'],['安くて美味しい','「安くて美味しい」とのお声。'],
+  ['一口目から','一口目から「美味しい」と言っていただきました。'],['また来ます','「また来ます」とのお言葉。'],
+  ['山椒が良い','「山椒がいい香り」とのお声。'],['関西風','「関西風で美味しい」とのお声。'],['香ばしい','「香ばしくて美味しい」とのお声。'],
+  ['臭みがない','「臭みがなく食べやすい」とのお声。'],['小骨が少ない','「小骨が少なくて食べやすい」とのお声。'],
+  ['ボリューム','ボリュームに満足していただきました。'],['胃もたれしない','「胃もたれしない」とのお声。'],
+  ['やっぱり美味しい','「やっぱり美味しいね」とのお言葉。'],['友達を連れてくる','「今度は友達を連れてきます」とのこと。'],
+  ['口コミを書いてくれた','口コミを書いていただきました。'],['お吸い物が欲しい','ご意見：お吸い物が欲しい。'],
 ];
-const KW_WHO=['出張の方','観光の方','近隣の会社','近所にお住まい','仕事で六本木に来られる方','サラリーマン','カップル','ご夫婦','家族連れ','鰻好きの方','インバウンド','海外の方','久しぶりのご来店','以前から気になっていた'];
+const KW_WHO=['出張の方','観光の方','近隣の会社','近所にお住まい','仕事で神田に来られる方','サラリーマン','カップル','ご夫婦','家族連れ','鰻好きの方','インバウンド','海外の方','久しぶりのご来店','以前から気になっていた'];
 const SEXES=['男性','女性'];
 const AGES=['10代','20代','30代','40代','50代','60代','70代以上'];
 // インバウンド（海外の方）の国。「どんなお客さん」で「インバウンド」か「海外の方」を選ぶと出てくる。「＋追加」で足した国（nippo_countries）は後ろに並ぶ
@@ -773,7 +829,10 @@ function countryChips(el,get,set){
 }
 const KW_HAND=[
   ['人通り多い','人通りが多かったです。'],['人通り少ない','人通りが少なかったです。'],['雨','雨で人通りが少なかったです。'],
-  ['満席','満席の時間帯がありました。'],['お断りあり','◯名お断りしました。'],['鰻完売','鰻が完売しました。'],
+  ['11時台に集中','11時台に来店が集中しました。'],['12時台が弱い','12時台は来店が少なかったです。'],
+  ['ご飯完売','ご飯が完売しました。'],['鰻完売','鰻が完売しました。'],['お断りあり','◯名お断りしました。'],
+  ['吉野家でご飯購入','ご飯が足りず吉野家で購入しました。'],['おにぎり完売','おにぎりが完売しました。'],
+  ['出張の方が多い','出張の方が多かったです。'],['看板で来店多い','看板を見てご来店の方が多かったです。'],
   ['備品切れ','◯◯がもうないです。'],
 ];
 // 文章欄の末尾に言葉を足す（前の文と改行でつなぐ）
@@ -898,11 +957,11 @@ function autoCum(){if(cumTouched)return;const m=sqMonth();
   // レジの今月の合計から出した累計は、レジを読んでいない端末（スマホなど）で前回の日報からの計算に書き換えない
   if(R.cumReg&&R.cum!==''&&R.cum!=null&&ls.get('nippov2_cummode','month')==='month'){$('cum').value=R.cum;return}
   const pc=prevCum();if(pc==null)return;R.cumReg=false;R.cum=String(pc+(+R.sales||0));$('cum').value=R.cum}
-// USENレジの品名 → うな重・ひつまぶしの特上/上/並、コース（それ以外は「他」として表示だけ）
+// Squareの品名 → 特上/上/並（鰻重だけ数える。それ以外は「他」として表示だけ）
 function mapItems(items){
   const ord={},other=[];
   (items||[]).forEach(i=>{const n=i.name||'';let k=null;
-    const g=/\)\s*(特上|上|並)\s*$/.exec(n); // 「うな重)特上」の ) のあとが等級
+    const g=/\)\s*(特上|上|並)\s*$/.exec(n);
     if(/コース/.test(n))k='コース';
     else if(g&&/^うな重/.test(n))k='うな重'+g[1];
     else if(g&&/^ひつまぶし/.test(n))k='ひつまぶし'+g[1];
@@ -1051,12 +1110,12 @@ function applySq(){
   qSqs.forEach(id=>{const o=SQ&&SQ.orders.find(x=>x.id===id);if(!o)return;const m=mapItems(o.items);if(o.takeout)take=true;
     Object.keys(m.ord).forEach(k=>ord[k]=(ord[k]||0)+m.ord[k]);if(m.other)other.push(m.other)});
   qOrd=ord;qOther=other.join('・');
-  const g=qSqs.reduce((s,id)=>{const o=SQ&&SQ.orders.find(x=>x.id===id);return s+(o&&+o.guests||0)},0);if(g&&g!==qN){qN=g;fitMap(qSrcs,qN);setTimeout(renderQuick,0)} // USENレジの人数を入れる（一覧を描いている途中なので、描き直しは後で）
+  const g=qSqs.reduce((s,id)=>{const o=SQ&&SQ.orders.find(x=>x.id===id);return s+(o&&+o.guests||0)},0);if(g&&g!==qN){qN=g;fitMap(qSrcs,qN);setTimeout(renderQuick,0)}
   const sx=qSqs.reduce((a,id)=>{const o=SQ&&SQ.orders.find(x=>x.id===id);if(o){a.m+=+o.male||0;a.f+=+o.female||0}return a},{m:0,f:0});
-  if(sx.m||sx.f){qSex.length=0;if(sx.m)qSex.push('男性');if(sx.f)qSex.push('女性');setTimeout(renderQuick,0)} // USENレジの男女を性別に入れる
+  if(sx.m||sx.f){qSex.length=0;if(sx.m)qSex.push('男性');if(sx.f)qSex.push('女性');setTimeout(renderQuick,0)}
   const cty=qSqs.map(id=>SQ&&SQ.orders.find(x=>x.id===id)).filter(Boolean).flatMap(o=>o.countries||[])[0];
   if(cty){if(!qWho.some(w=>INBOUND_WORDS.includes(w)))qWho.push('インバウンド');qCountry=cty;
-    if(!countries().includes(cty))ls.set('nippov2_countries',ls.get('nippov2_countries',[]).concat(cty));setTimeout(renderQuick,0)} // USENレジの国別集計を、インバウンドと国に入れる
+    if(!countries().includes(cty))ls.set('nippov2_countries',ls.get('nippov2_countries',[]).concat(cty));setTimeout(renderQuick,0)}
   if(qSqs.length){qTake=take;const tb=document.querySelector('#nRow .tk');if(tb)tb.classList.toggle('on',qTake)} // Squareでテイクアウトの会計なら、テイクアウトを自動でオン
   renderOrdRow();
 }
@@ -1207,7 +1266,7 @@ $('regAdd').onclick=()=>{const box=$('regList');newRegForm(box,id=>{regOpen=id;r
 
 /* ---------- 在庫・棚卸 ---------- */
 // 「在庫を確定」：勤怠Botが預かり、最後の人の「退勤」への返信でスタッフのグループに投稿する（2026-12-04 から。以前の名前は「LINEで送る」。合言葉は日報と同じ）
-const STOCK_BOT=false;
+const STOCK_BOT=true;
 const STOCK_API='https://line-kintai-vercel.vercel.app/api/stock_post';
 // 品目リスト（nippo_stock_items。端末間で共有）：
 //   {id,name,cat,unit:在庫の単位,freq:'daily'|'weekly'|'monthly',wds:[曜日0-6],mday:毎月の日,par:発注点,qty:いつもの発注数,ounit:発注の単位,step:数える刻み,
@@ -1222,9 +1281,9 @@ const STOCK_CATS=['食材','調味料','備品','その他'];
 const FREQS=[['daily','毎日'],['weekly','週ごと'],['monthly','月ごと']];
 const WDS='日月火水木金土';
 // 今の店のスプレッドシート【在庫確認】（2026-11-25 時点）の品目。「今の在庫表の品目を入れる」で一度に登録できる
-const STOCK_PRESET=[];
+const STOCK_PRESET=[["鰻のタレ","調味料","本","daily",1,1,"本",0.1,"岩国魚市場"],["料理酒","調味料","本","daily",0.4,1,"本",0.1,"肉のハナマサ"],["本みりん","調味料","本","daily",0.2,1,"本",0.1,"肉のハナマサ"],["お茶","食材","本","daily",1,1,"本",1,"肉のハナマサ"],["山椒","調味料","袋","daily",30,10,"袋",1,"やまつ辻田"],["タレ瓶","備品","個","daily",20,10,"個",1,"シモジマ"],["弁当パック","備品","個","daily",15,5,"個",5,"シモジマ"],["おにぎりパック","備品","個","daily",15,5,"個",5,"シモジマ"],["おにぎりシール","備品","枚","daily",20,1,"枚",1,"自宅で印刷"],["ガスボンベ","備品","本","weekly",1,3,"本",1,"肉のハナマサ"],["ラップ","備品","本","weekly",0,1,"本",1,"肉のハナマサ"],["チラシ","備品","枚","weekly",20,20,"枚",10,"セブン-イレブン"],["ダスター","備品","枚","weekly",30,20,"枚",10,"シモジマ"],["ペーパータオル","備品","個","weekly",0,1,"個",1,"シモジマ"],["箸","備品","本","weekly",25,25,"本",5,"シモジマ"],["おしぼり","備品","本","weekly",25,25,"本",5,"シモジマ"],["ニトリル","備品","箱","monthly",0.3,1,"箱",0.1,"シモジマ"],["つまようじ","備品","個","monthly",0.3,1,"個",0.1,"シモジマ"],["ガムテープ","備品","個","monthly",1,1,"個",1,"シモジマ"],["輪ゴム","備品","箱","monthly",0.3,1,"箱",0.1,"シモジマ"],["テイクアウト透明パック","備品","袋","monthly",0.1,1,"袋",0.1,"シモジマ"],["テイクアウト袋","備品","パック","monthly",30,1,"枚",1,"シモジマ"]];
 // 発注先（オーナー確認済み。2026-11-25）。届くまでの日数(lead)・休みの曜日(off, 0=日)・その日に発送する締め時間(cutoff)
-const VENDOR_PRESET=[];
+const VENDOR_PRESET=[{"name":"岩国魚市場","how":"メール","lead":2,"off":[0,3],"cutoff":"10:00","memo":"水・日が休み。朝10時までの注文で当日発送、だいたい2日後に届く"},{"name":"肉のハナマサ","how":"買い出し","lead":0,"off":[],"cutoff":"","memo":""},{"name":"シモジマ","how":"ネット","lead":"","off":[],"cutoff":"","memo":"基本はネット注文。店頭でも買える"},{"name":"やまつ辻田","how":"電話","lead":"","off":[],"cutoff":"","memo":""},{"name":"セブン-イレブン","how":"買い出し","lead":0,"off":[],"cutoff":"","memo":"チラシの印刷"},{"name":"自宅で印刷","how":"","lead":0,"off":[],"cutoff":"","memo":"おにぎりシール"}];
 const stockItems=()=>ls.get('nippov2_stock_items',[]);
 const saveStockItems=a=>ls.set('nippov2_stock_items',a);
 const hasPar=it=>it.par!==''&&it.par!=null;
@@ -1376,8 +1435,10 @@ function renderStock(){
         +`<small style="color:var(--muted)">　${h?'お店 '+c.n+'＋家 '+h.n+'＝'+totalCount(it):'在庫 '+c.n}${esc(it.unit||'')}（${md(c.date)}）${it.place?'・'+esc(it.place):''}</small></div>`}).join('')+'</div>'}).join('')
     :'<div class="hint">今、発注が必要なものはありません</div>';
   $('stockDate').textContent=md(R.date)+' の棚卸';
+  renderEel();renderReji();
   $('stockSend').style.display=$('stockSendHint').style.display=STOCK_BOT&&items.length?'':'none';
-  {const n=stockLeft().length;$('stockSend').textContent=n?`在庫を確定（あと${n}品目）`:'在庫を確定';$('stockSend').style.opacity=n?'.55':''}
+  {const n=stockLeft().length;$('stockSend').textContent=n?`在庫を確定（あと${n}品目）`:'在庫を確定';$('stockSend').style.opacity=n?'.55':'';
+    doneBtn('stockSend','stockCard',R.stockSent,n?null:JSON.stringify(stockSnap()),'在庫')}
   const tabs=$('stockTabs');tabs.innerHTML='';
   const l1=document.createElement('span');l1.className='tabl';l1.textContent='表示';tabs.appendChild(l1);
   [['due','今日数えるもの'],['all','全部']].forEach(([k,l])=>{const b=document.createElement('button');b.className='chip'+(stockTab===k?' on':'');b.textContent=l;
@@ -1592,7 +1653,6 @@ function stockSnap(){
 // 今日数える品目で、まだ今日の数(お店)が入っていないもの
 const stockLeft=()=>stockItems().filter(it=>it.name&&stockDue(it)&&(R.inv||{})[it.id]==null);
 async function sendStock(){
-  if(V2_TEST){toast('試作版のため、在庫はLINEに送りません');return}
   const key=ls.get('nippov2_sqkey','');
   if(!key){toast('設定で合言葉を入れると、LINEに送れます');return}
   // 今日数える品目に、まだ数が入っていないものがあれば送らない（2026-12-04 オーナーの要望。家の数は問わない）
@@ -1606,20 +1666,206 @@ async function sendStock(){
     const res=await fetch(STOCK_API,{method:'POST',headers:{'Content-Type':'application/json','X-App-Token':key},body:JSON.stringify(snap)});
     const j=await res.json().catch(()=>({}));
     if(!res.ok||!j.ok)throw new Error(j.error||res.status);
+    R.stockSent=sentNow(JSON.stringify(snap));save();
     toast(j.duplicate?'同じ内容はもう送ってあります':j.stashed?(j.message||'勤怠Botが在庫を預かりました。最後の人の「退勤」で投稿します'):'LINEグループに送りました');
   }catch(e){toast('送れませんでした：'+(e.message||'通信エラー'))}
   b.disabled=false;renderStock();
 }
 $('stockSend').onclick=sendStock;
+
+/* ---------- レジ金 ---------- */
+// その日の日報の R.reji = {c:{額面:枚数}, cash:本日の現金売上を手で直した時, total:3の合計を手で直した時, sum3:送った時の3の合計} に入れる（日報と一緒に同期）。
+// 2の本日の現金売上は、手で直していなければSquareの現金売上（R.cash）。3の合計は「毎日たまっていく現金売上の合計」で、
+// 手で直していなければ、前に送った日の3の合計＋本日の現金売上（銀行に入れた日などは手で直す）。「レジ金を確定」で /api/nippo_post の kind:'reji'
+const REJI_DENOMS=[10000,5000,1000,500,100];
+const yenN=v=>(+v).toLocaleString('ja-JP');
+const rejiOf=()=>R.reji&&typeof R.reji==='object'?R.reji:{};
+const rejiCnt=d=>{const c=(rejiOf().c||{})[d];return c==null||c===''?null:+c};
+const rejiSum=()=>REJI_DENOMS.reduce((a,d)=>a+(rejiCnt(d)||0)*d,0);
+const rejiCash=()=>rejiOf().cash!=null&&rejiOf().cash!==''?+rejiOf().cash:(R.cash!=null&&R.cash!==''?+R.cash:null);
+function prevReji(){const a=allReports();const k=Object.keys(a).filter(x=>x<R.date&&a[x].reji&&a[x].reji.sum3!=null).sort().pop();return k?{date:k,sum3:+a[k].reji.sum3}:null}
+const rejiAutoTotal=()=>{const p=prevReji(),c=rejiCash();return p&&c!=null?p.sum3+c:null};
+const rejiTotal=()=>rejiOf().total!=null&&rejiOf().total!==''?+rejiOf().total:rejiAutoTotal();
+function setReji(f){R.reji=JSON.parse(JSON.stringify(rejiOf()));f(R.reji);save();renderReji()}
+function renderReji(){
+  const box=$('rejiRows');
+  if(!box.childNodes.length){
+    box.innerHTML=REJI_DENOMS.map(d=>`<div class="row" style="align-items:center;margin-top:6px"><div style="flex:0 0 90px;min-width:0"><b>${yenN(d)}円</b></div>`
+      +`<div style="min-width:0"><select class="cnt eel" data-reji="${d}" data-max="${d>=1000?50:100}" data-step="1"></select></div>`
+      +`<div style="flex:0 0 110px;min-width:0;text-align:right" id="rejiAmt${d}"></div></div>`).join('');
+    box.querySelectorAll('[data-reji]').forEach(el=>el.onchange=()=>{const d=el.dataset.reji,v=pickEel(el,yenN(d)+'円（枚）');if(v===undefined){fillEelSelect(el,rejiCnt(d));return}
+      setReji(r=>{r.c=r.c||{};if(v==null)delete r.c[d];else r.c[d]=v})});
+    $('rejiCash').oninput=()=>setReji(r=>{const v=$('rejiCash').value.trim();if(v==='')delete r.cash;else r.cash=+v});
+    $('rejiTotal').oninput=()=>setReji(r=>{const v=$('rejiTotal').value.trim();if(v==='')delete r.total;else r.total=+v});
+  }
+  REJI_DENOMS.forEach(d=>{fillEelSelect(box.querySelector(`[data-reji="${d}"]`),rejiCnt(d));$('rejiAmt'+d).textContent=rejiCnt(d)==null?'':yenN(rejiCnt(d)*d)+'円'});
+  $('rejiSum').textContent=REJI_DENOMS.some(d=>rejiCnt(d)!=null)?yenN(rejiSum())+'円':'—';
+  const c=rejiCash(),t=rejiTotal(),p=prevReji();
+  if(document.activeElement!==$('rejiCash'))$('rejiCash').value=c==null?'':c;
+  if(document.activeElement!==$('rejiTotal'))$('rejiTotal').value=t==null?'':t;
+  $('rejiCashHint').textContent='USENレジの精算画面の現金売上を入れてください';
+  $('rejiTotalHint').textContent=rejiOf().total!=null?'手で直した金額です（消すと自動の計算に戻ります）':p?`${md(p.date)}の合計 ${yenN(p.sum3)}円＋本日の現金売上`:'最初の1回は手で入れます';
+  const left=rejiLeft();$('rejiSend').textContent=left.length?`レジ金を確定（あと${left.length}つ）`:'レジ金を確定';$('rejiSend').style.opacity=left.length?'.55':'';
+  doneBtn('rejiSend','rejiCard',R.rejiSent,left.length?null:rejiText(),'レジ金');
+}
+const rejiLeft=()=>REJI_DENOMS.filter(d=>rejiCnt(d)==null).map(d=>yenN(d)+'円の枚数').concat(rejiCash()==null?['本日の現金売上']:[],rejiTotal()==null?['3の合計']:[]);
+function rejiText(){
+  const d=new Date(R.date+'T00:00'),wd='日月火水木金土'[d.getDay()];
+  const L=['【レジ金】',`日付：${d.getMonth()+1}月${d.getDate()}日（${wd}）`,`記入者：${R.who||''}`,'','1.レジ金'];
+  REJI_DENOMS.forEach(x=>L.push(`${yenN(x)}円　${rejiCnt(x)}枚　${yenN(rejiCnt(x)*x)}円`));
+  L.push(`合計　${yenN(rejiSum())}円`,'','2.本日の現金売上',`¥${yenN(rejiCash())}`,'',`3.合計　¥${yenN(rejiTotal())}`);
+  return L.join('\n');
+}
+let rejiSending=false;
+$('rejiSend').onclick=async()=>{
+  if(rejiSending)return;
+  const left=rejiLeft();
+  if(left.length){alert(`まだ入っていない欄があるため、送れません\n\n${left.map(l=>'・'+l).join('\n')}\n\n0枚の時は 0 を選んでください。`);return}
+  const key=ls.get('nippov2_sqkey','');
+  if(!key){toast('設定で合言葉を入れると、LINEに送れます');return}
+  const t=rejiText();
+  if(!confirm(`勤怠Botにレジ金の報告を預けます（最後の人の「退勤」への返信で、日報と一緒にスタッフのLINEグループに投稿されます）。\n\n${t}\n\nよろしいですか？`))return;
+  rejiSending=true;const b=$('rejiSend');b.disabled=true;b.textContent='送っています…';
+  try{
+    const res=await fetch(SEND_API,{method:'POST',headers:{'Content-Type':'application/json','X-App-Token':key},body:JSON.stringify({kind:'reji',text:t,date:R.date,writers:whosOf()})});
+    const j=await res.json().catch(()=>({}));
+    if(!res.ok||!j.ok)throw new Error(j.error||res.status);
+    R.rejiSent=sentNow(t);
+    setReji(r=>{r.sum3=rejiTotal()}); // 次の日の3の合計の計算に使う
+    toast(j.duplicate?'同じ内容はもう送ってあります':j.stashed?(j.message||'勤怠Botがレジ金の報告を預かりました。最後の人の「退勤」で投稿します'):'LINEグループに送りました');
+  }catch(e){toast('送れませんでした：'+(e.message||'通信エラー'))}
+  rejiSending=false;b.disabled=false;renderReji();
+};
+
+/* ---------- 鰻・米（在庫日報） ---------- */
+// その日の日報の R.eel = {stocker,start,remain,riceBag,riceFridge,riceFreezer(kg),ev:[開いた「今日あったこと」],fridge,burned,added,yoshi:{盛り:個数},note} に入れる（日報と一緒に同期）。
+// 「鰻・米を確定」で、今までスタッフが手で書いていた在庫日報と同じ形の文にして勤怠Botに預ける（/api/nippo_post の kind:'eel'）。
+// 勤怠Botは日報と同じ吹き出しで投稿し、鰻の減り・米の残りの点検（kintai/daily_report.py の parse_stock）もそこで読む。
+// 2026-12-11 オーナーの指定：スタートは残り鰻と並べて別の行、残り鰻のカッコには使用した尾数（スタート＋営業中の追加−残り）。
+// 冷蔵庫に入れた・焦がした（ロス）・営業中に追加で仕込んだ・吉野家に買い出しは、あった時だけ書く。廃棄は書かない。
+// 冷蔵庫に入れた鰻は残り鰻の内訳として、残り鰻のすぐ下の行に「└」で書く。吉野家は「大盛り2個」のように個数で書く（大盛りだけ）。
+// 明日の仕込みは勤怠Botが考える（kintai/prep.py）ので入れない
+const EEL_REQ=[['stocker','鰻ストッカー'],['start','スタート'],['remain','残り鰻'],['riceBag','米袋'],['riceFridge','米冷蔵'],['riceFreezer','米冷凍庫']];
+// [キー, ボタン, 入力欄の見出し, 入力の種類]
+const EEL_EV=[['fridge','鰻を冷蔵庫に入れた','冷蔵庫に入れた鰻（尾）','num'],['burned','焦がした（ロス）','焦がした鰻（尾）','num'],
+  ['added','営業中に追加で仕込んだ','追加で仕込んだ鰻（尾）','num'],['yoshi','吉野家に買い出し','買った数（個）','yoshi']];
+const YOSHI_SIZES=['大盛り']; // 吉野家は大盛りだけ（2026-12-11 オーナー）
+const yoshiOf=()=>{const y=(R.eel||{}).yoshi;return y&&typeof y==='object'?y:{}};
+const yoshiText=()=>YOSHI_SIZES.filter(z=>+yoshiOf()[z]>0).map(z=>`${z}${+yoshiOf()[z]}個`).join('・');
+const eelVal=k=>{const v=(R.eel||{})[k];return v==null?'':String(v)};
+const eelNum=k=>eelVal(k).trim()===''?null:+eelVal(k);
+const eelEv=()=>Array.isArray((R.eel||{}).ev)?R.eel.ev:[];
+const eelUsed=()=>eelNum('start')==null||eelNum('remain')==null?null:Math.round((eelNum('start')+(eelEv().includes('added')?eelNum('added')||0:0)-eelNum('remain'))*100)/100;
+// 前の日の残りを、今日のスタートの目安に出す
+function prevDay(d){const x=new Date(d+'T00:00');x.setDate(x.getDate()-1);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}
+function prevEel(){const a=allReports();const k=Object.keys(a).filter(x=>x<R.date&&a[x].eel&&a[x].eel.remain!=null&&a[x].eel.remain!=='').sort().pop();return k?Object.assign({date:k},a[k].eel):null}
+function setEel(k,v){R.eel=Object.assign({},R.eel);if(v==null||(typeof v!=='object'&&String(v).trim()===''))delete R.eel[k];else R.eel[k]=v;save();renderEel()}
+// 数はスクロールで選ぶ（棚卸と同じ。iPad・iPhoneではくるくる回す選び方になる。2026-12-12 オーナーの要望）。範囲に無い数は「直接入力」
+const EEL_LABEL={stocker:'鰻ストッカー（尾）',start:'スタート（尾）',remain:'残り鰻（尾）',riceBag:'米袋（kg）',riceFridge:'米冷蔵（kg）',riceFreezer:'米冷凍庫（kg）',fridge:'冷蔵庫に入れた鰻（尾）',burned:'焦がした鰻（尾）',added:'追加で仕込んだ鰻（尾）'};
+const fmtEel=(v,st)=>String(+v.toFixed(st<0.1?2:st<1?1:0));
+// 米の選択肢は1kg未満を「750g」、1kg以上を「1.25kg」と出す（値はkg）
+const kgLabel=v=>+v===0?'0':+v<1?Math.round(v*1000)+'g':(+(+v).toFixed(2))+'kg';
+function fillEelSelect(el,v){
+  const st=+el.dataset.step||1,mx=+el.dataset.max||30,mn=+el.dataset.min||0,cur=v==null||v===''?'':String(+v);
+  if(!el.dataset.filled){const o=['<option value="">—</option>'];for(let i=Math.round(mn/st);i*st<=mx+1e-9;i++){const x=fmtEel(i*st,st);o.push(`<option value="${x}">${el.dataset.unit==='kg'?kgLabel(x):x}</option>`)}
+    o.push('<option value="__other">直接入力</option>');el.innerHTML=o.join('');el.dataset.filled='1'}
+  if(cur!==''&&![...el.options].some(o=>o.value===cur)){const op=document.createElement('option');op.value=cur;op.textContent=el.dataset.unit==='kg'?kgLabel(cur):cur;el.insertBefore(op,el.lastChild)}
+  el.value=cur}
+// 選んだ値。「—」は null、直接入力をやめた時は undefined
+function pickEel(el,label){
+  if(el.value==='')return null;
+  if(el.value!=='__other')return +el.value;
+  const w=prompt(label,'');if(w==null||w.trim()===''||isNaN(+w))return undefined;return +w}
+function bindEel(el){
+  if(el.tagName==='SELECT'){el.onchange=()=>{const k=el.dataset.eel,v=pickEel(el,EEL_LABEL[k]||k);if(v===undefined){fillEelSelect(el,eelVal(k));return}setEel(k,v)};return}
+  el.oninput=()=>setEel(el.dataset.eel,el.value)}
+function renderEel(){
+  // 今日あったこと：押したものだけ入力欄を出す
+  // 入力中に作り直すと入力欄から外れるので、押したものが変わった時だけ作り直す
+  const chips=$('eelEvChips'),box=$('eelEvBox'),sig=eelEv().join(',');
+  if(chips.dataset.sig!==sig||!chips.childNodes.length){chips.dataset.sig=sig;chips.innerHTML='';box.innerHTML='';
+  EEL_EV.forEach(([k,label,title,type])=>{const on=eelEv().includes(k);
+    const b=document.createElement('button');b.className='chip'+(on?' on':'');b.textContent=label;
+    b.onclick=()=>{R.eel=Object.assign({},R.eel);R.eel.ev=on?eelEv().filter(x=>x!==k):eelEv().concat(k);if(on)delete R.eel[k];if(!R.eel.ev.length)delete R.eel.ev;save();renderEel()};
+    chips.appendChild(b);
+    if(!on)return;
+    const d=document.createElement('div');d.style.marginTop='10px';
+    if(type==='yoshi'){
+      d.innerHTML=`<div class="row">`+YOSHI_SIZES.map(z=>`<div><label class="t">吉野家 ${z}（個）</label><select class="cnt eel" data-yoshi="${z}" data-max="5" data-step="1" data-min="1"></select></div>`).join('')+'</div>';
+      d.querySelectorAll('[data-yoshi]').forEach(el=>{fillEelSelect(el,yoshiOf()[el.dataset.yoshi]);
+        el.onchange=()=>{const v=pickEel(el,'吉野家 '+el.dataset.yoshi+'（個）');if(v===undefined){fillEelSelect(el,yoshiOf()[el.dataset.yoshi]);return}
+          const y=Object.assign({},yoshiOf());if(v==null||v<=0)delete y[el.dataset.yoshi];else y[el.dataset.yoshi]=v;setEel('yoshi',Object.keys(y).length?y:null)}});
+    }else d.innerHTML=`<label class="t">${esc(title)}</label><select class="cnt eel" data-eel="${k}" data-max="30" data-step="0.5"></select>`;
+    box.appendChild(d)})}
+  document.querySelectorAll('[data-eel]').forEach(el=>{bindEel(el);if(el.tagName==='SELECT')fillEelSelect(el,eelVal(el.dataset.eel));else if(document.activeElement!==el)el.value=eelVal(el.dataset.eel)});
+  const p=prevEel();
+  // 前日の数を見出しの横に小さく出す（鰻ストッカー・米袋は前日の数、スタートは前日の残り鰻。2026-12-12 オーナーの要望）
+  const pl=p?(p.date===prevDay(R.date)?'前日':md(p.date))+' ':'',pv=k=>p&&p[k]!=null&&p[k]!==''?+p[k]:null;
+  $('eelPrev_stocker').textContent=pv('stocker')==null?'':pl+pv('stocker')+'尾';
+  $('eelPrev_start').textContent=pv('remain')==null?'':pl+'残り '+pv('remain')+'尾';
+  $('eelPrev_riceBag').textContent=pv('riceBag')==null?'':pl+kgText(pv('riceBag'));
+  $('eelStartHint').textContent='';
+  const u=eelUsed();$('eelUsedHint').textContent=u==null?'':`使用 ${u}尾（スタート${eelEv().includes('added')&&eelNum('added')?'＋追加':''}−残り）`;
+  const left=eelLeft();
+  $('eelSend').textContent=left.length?`鰻・米を確定（あと${left.length}つ）`:'鰻・米を確定';$('eelSend').style.opacity=left.length?'.55':'';
+  if(!left.length)doneBtn('eelSend','eelCard',R.eelSent,eelText(),'鰻・米');
+  else doneBtn('eelSend','eelCard',null);
+}
+// 確定したボタンはグレーにして「✓ 確定済み」と出す。確定したあとに中身を直したら、元の色に戻して押し直せるようにする
+function doneBtn(id,cardId,sent,cur,name){
+  const b=$(id),h=cardId&&document.querySelector('#'+cardId+' h2');
+  let tag=h&&h.querySelector('.done-tag');
+  const done=!!(sent&&sent.sig===cur),changed=!!(sent&&sent.sig!==cur);
+  b.classList.toggle('done',done);
+  if(done)b.textContent=`✓ ${name}は確定済み（${sent.at}）`;
+  else if(changed&&cur!=null)b.textContent=`直した${name}を確定し直す`;
+  if(h){if(sent&&!tag){tag=document.createElement('span');tag.className='done-tag';h.firstChild.after(tag)}
+    if(tag){tag.style.display=sent?'':'none';tag.textContent=done?'✓ 確定済み':'確定後に変更あり'}}
+}
+const sentNow=sig=>({sig,at:new Date().toTimeString().slice(0,5)});
+// まだ入っていない欄（押した「今日あったこと」の尾数・吉野家の個数も入れる）
+const eelLeft=()=>EEL_REQ.filter(([k])=>eelNum(k)==null).concat(EEL_EV.filter(([k,,,t])=>eelEv().includes(k)&&(t==='yoshi'?!yoshiText():eelNum(k)==null)).map(([k,l])=>[k,l]));
+const kgText=v=>v>0&&v<1?Math.round(v*1000)+'g':String(Math.round(v*1000)/1000)+'kg'; // 1kg未満は「750g」
+function eelText(){
+  const d=new Date(R.date+'T00:00'),wd='日月火水木金土'[d.getDay()],n=eelNum,ev=eelEv();
+  const L=['【鰻・米】',`日付：${d.getMonth()+1}月${d.getDate()}日（${wd}）`,`記入者：${R.who||''}`,
+    `鰻ストッカー：${n('stocker')}尾`,`スタート：${n('start')}尾`,`残り鰻：${n('remain')}尾（使用：${eelUsed()}尾）`];
+  if(ev.includes('fridge')&&n('fridge')!=null)L.push(`└冷蔵庫に入れた：${n('fridge')}尾`);
+  L.push(`米袋：${kgText(n('riceBag'))}`,`米冷蔵：${kgText(n('riceFridge'))}`,`米冷凍庫：${kgText(n('riceFreezer'))}`);
+  if(ev.includes('added')&&n('added'))L.push(`営業中に追加で仕込み：${n('added')}尾`);
+  if(ev.includes('burned')&&n('burned'))L.push(`${n('burned')}尾焦がしました（ロス）`);
+  if(ev.includes('yoshi')&&yoshiText())L.push(`吉野家に買い出し：${yoshiText()}`);
+  const note=eelVal('note').trim();if(note)L.push(note);
+  return L.join('\n');
+}
+let eelSending=false;
+$('eelSend').onclick=async()=>{
+  if(eelSending)return;
+  const left=eelLeft();
+  if(left.length){alert(`まだ入っていない欄があるため、送れません\n\n${left.map(([,l])=>'・'+l).join('\n')}\n\n0の時は 0 を入れてください。`);return}
+  const key=ls.get('nippov2_sqkey','');
+  if(!key){toast('設定で合言葉を入れると、LINEに送れます');return}
+  const t=eelText();
+  if(!confirm(`勤怠Botに鰻・米を預けます（最後の人の「退勤」への返信で、日報と一緒にスタッフのLINEグループに投稿されます）。\n\n${t}\n\nよろしいですか？`))return;
+  eelSending=true;const b=$('eelSend');b.disabled=true;b.textContent='送っています…';
+  try{
+    const res=await fetch(SEND_API,{method:'POST',headers:{'Content-Type':'application/json','X-App-Token':key},body:JSON.stringify({kind:'eel',text:t,date:R.date,writers:whosOf()})});
+    const j=await res.json().catch(()=>({}));
+    if(!res.ok||!j.ok)throw new Error(j.error||res.status);
+    R.eelSent=sentNow(t);save();
+    toast(j.duplicate?'同じ内容はもう送ってあります':j.stashed?(j.message||'勤怠Botが鰻・米を預かりました。最後の人の「退勤」で投稿します'):'LINEグループに送りました');
+  }catch(e){toast('送れませんでした：'+(e.message||'通信エラー'))}
+  eelSending=false;b.disabled=false;renderEel();
+};
 $('stockAdd').onclick=()=>{const it={id:Date.now(),name:'',cat:'備品',unit:'',freq:'daily',wds:[1,5],mday:25,mdays:[10,25],par:'',qty:'',ounit:'',vendor:'',place:'',memo:''};
   saveStockItems(stockItems().concat(it));stockOpen=it.id;renderStockItems();
   setTimeout(()=>{const i=document.querySelector('#stockItems .cust.open input[data-k=name]');if(i)i.focus()},50)};
 
 /* ---------- Square ---------- */
 let sqBusy=false,sqErr='';
-const AUTO_HOURS=[['11:00','15:00'],['17:00','24:00'],['00:00','04:00']],AUTO_MIN=30; // 六本木の営業時間（昼・夜・深夜。閉店は3時30分なので4時まで）の間だけ、30分ごとに自動で読む
+const AUTO_HOURS=[['11:00','15:00'],['17:00','24:00'],['00:00','04:00']],AUTO_MIN=30;
 async function fetchSquare(manual,auto){
-  if(!manual&&!auto){const st=csvStore()[R.date];if(st&&(!SQ||SQ.date!==R.date)){SQ=st;renderSqBox();renderSales()}return} // 自動では読みに行かない
+  if(!manual&&!auto){const st=csvStore()[R.date];if(st&&(!SQ||SQ.date!==R.date)){SQ=st;renderSqBox();renderSales()}return} // 自動の読み込みは autoCheck が決める
   const key=ls.get('nippov2_sqkey','');if(!key||sqBusy)return;
   if(R.date!==todayStr()&&!manual)return;
   sqBusy=true;$('btnSq').textContent='読込中…';
@@ -1628,12 +1874,12 @@ async function fetchSquare(manual,auto){
     const j=await res.json();
     if(!res.ok||!j.ok)throw new Error(j.error||res.status);
     SQ={total:j.total,count:j.count,month:j.month_total,orders:j.orders||[],at:new Date().toTimeString().slice(0,5),ts:Date.now(),date:R.date};csvSave(R.date,SQ);
-    if(j.cash!=null)SQ.cash=+j.cash; // 現金売上（1行の表示に使う）
+    if(j.cash!=null){SQ.cash=+j.cash;R.cash=String(j.cash)} // 現金売上（1行の表示・レジ金の報告に使う）
     R.sales=String(j.total);$('sales').value=R.sales;autoCum();save(true);
     sqErr='';if(manual)toast('USENレジから更新しました');
-  }catch(e){sqErr=e.message||'通信エラー';if(manual)toast('USENレジを読めませんでした：'+sqErr);if(!SQ||SQ.date!==R.date){const st=csvStore()[R.date];if(st)SQ=st}} // つながらないときは、読み込んだPDF・CSVの会計を出す
+  }catch(e){sqErr=e.message||'通信エラー';if(manual)toast('USENレジを読めませんでした：'+sqErr);if(!SQ||SQ.date!==R.date){const st=csvStore()[R.date];if(st)SQ=st}}
   sqBusy=false;$('btnSq').textContent='USEN更新';
-  renderSqBox();renderSales();
+  renderSqBox();renderSales();renderReji();
 }
 
 /* ---------- 音声入力（🎤ボタン） ----------
@@ -1767,9 +2013,10 @@ async function importCsv(file){
 }
 
 /* ---------- 画面描画 ---------- */
-const NAMES_DEFAULT=['江夏'];
-const OLD_STORE_NAMES=['工藤','上原','都丸','向井']; // 屋台うなぎのスタッフ
-const getNames=()=>ls.get('nippov2_names',NAMES_DEFAULT).filter(n=>!OLD_STORE_NAMES.includes(n));
+const NAMES_DEFAULT=['江夏','工藤','上原','都丸'];
+// 以前に保存した一覧に「向井」が残っていたら「上原」に入れ替える
+(()=>{const q=ls.get('nippov2_names',null);if(q&&q.includes('向井')){ls.set('nippov2_names',q.map(n=>n==='向井'?'上原':n).filter((n,i,a)=>a.indexOf(n)===i))}})();
+const getNames=()=>ls.get('nippov2_names',NAMES_DEFAULT);
 const whosOf=()=>R.whos||[];
 function setWhos(arr){R.whos=arr;R.who=arr.join('・');$('who').value=R.who}
 let nameDel=false;
@@ -1801,7 +2048,7 @@ $('btnBegin').onclick=()=>{
   if(!(R.who&&R.weather)){toast(!R.who?'記入者を選んでください':'天気を選んでください');return}
   R.started=true;save();renderSummary();go('form')};
 $('btnStart').onclick=()=>go('start');
-function renderAll(){renderSummary();$('hDate').textContent=(+R.date.slice(5,7))+'/'+(+R.date.slice(8,10));TEXT.forEach(f=>$(f).value=R[f]||'');renderWeather();renderQuick();renderCustomers();renderSteppers();renderSales()}
+function renderAll(){renderSummary();$('hDate').textContent=(+R.date.slice(5,7))+'/'+(+R.date.slice(8,10));TEXT.forEach(f=>$(f).value=R[f]||'');renderWeather();renderQuick();renderCustomers();renderSteppers();renderSales();renderEel();renderReji()}
 function renderWeather(){
   $('weather').innerHTML='';
   WEATHERS.forEach(w=>{const b=document.createElement('button');b.className='chip'+(R.weather===w?' on':'');b.textContent=w;
@@ -1858,7 +2105,7 @@ function editor(c){
   ki.oninput=()=>{c.comment=ki.value;save()};k.appendChild(ki);addMic(ki);
   k.appendChild(kwChips(KW_REACT,t=>addText(ki,t),'nippov2_kw_react'));e.appendChild(k);
   const l=document.createElement('div');l.innerHTML='<label class="t">どんなお客さん（見出しに入ります・任意）</label>';
-  const li=document.createElement('input');li.type='text';li.placeholder='例：近くの会社にお勤めの方々';li.value=c.label||'';
+  const li=document.createElement('input');li.type='text';li.placeholder='例：名古屋からの出張の方々';li.value=c.label||'';
   li.oninput=()=>{c.label=li.value;save()};l.appendChild(li);addMic(li);
   // 見出しの言葉は「・」区切りで足す／もう一度押すと外す
   l.appendChild(kwChips(KW_WHO,t=>{const p=li.value.split('・').map(s=>s.trim()).filter(Boolean);
@@ -1995,18 +2242,19 @@ function go(p){
   document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
   renderFlow();
   $('btnPrev').textContent=p==='prev'?'入力に戻る':'プレビュー';
+  renderShareBtn();
   if(p==='prev')$('prevText').textContent=reportText();
   if(p==='hist')renderHist();
   if(p==='set'){renderSettings();stockOpen=vendorOpen=null;renderStock()}
   if(p==='start')renderStart();
   if(p==='reg'){regOpen=null;renderRegs()}
-  if(p==='stock'){stockOpen=null;renderStock()}
+  if(p==='stock'){stockOpen=null;renderStock();fetchSquare(false)} // レジ金の本日の現金売上のため、Squareも読む
   if(p==='form'){renderQuick();fetchSquare(false)}
   if(p==='end'){renderSales();renderCounts();fetchSquare(false)}
   scrollTo(0,0);
 }
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{const t=b.dataset.tab;go(t==='today'?(R.started?lastMain:'start'):t)});
-document.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>{const s=b.dataset.step;if(s!=='start'&&!R.started){toast('先に「① 開始」で記入者と天気を選んでください');go('start');return}go(s)});
+document.querySelectorAll('#flow [data-step]').forEach(b=>b.onclick=()=>{const s=b.dataset.step;if(s!=='start'&&!R.started){toast('先に「① 開始」で記入者と天気を選んでください');go('start');return}go(s)});
 // 上の流れ（① 開始 → ② 会計を記録 → ③ 締め・送信）：済んだところに ✓、今いるところを強調
 function renderFlow(){
   if(!$('flow'))return;
@@ -2016,12 +2264,13 @@ function renderFlow(){
   $('flStart').textContent=R.started?`${md} ${R.weather||''}・${R.who||''}`:'記入者・天気';
   $('flForm').textContent=n?`${n}組 記録済み`:'1組ずつ記録';
   $('flEnd').textContent=R.sent?'送信済み':'売上確認・LINE送信';
-  document.querySelectorAll('[data-step]').forEach(b=>{const k=b.dataset.step;b.classList.toggle('cur',k===cur);b.classList.toggle('done',!!st[k]&&k!==cur);b.querySelector('i').textContent=st[k]&&k!==cur?'✓':({start:1,form:2,end:3}[k])});
+  document.querySelectorAll('#flow [data-step]').forEach(b=>{const k=b.dataset.step;b.classList.toggle('cur',k===cur);b.classList.toggle('done',!!st[k]&&k!==cur);b.querySelector('i').textContent=st[k]&&k!==cur?'✓':({start:1,form:2,end:3}[k])});
   const past=R.date!==todayStr();$('pastBar').style.display=past?'flex':'none';
   if(past)$('pastTxt').textContent=`${md}の日報を開いています`;
 }
 {const _rc=renderCustomers;renderCustomers=function(){_rc.apply(this,arguments);renderFlow()}}
 {const _rs=renderSummary;renderSummary=function(){_rs.apply(this,arguments);renderFlow()}}
+
 $('btnPrev').onclick=async()=>{if(page==='prev'){go(lastMain);return}await tidyAll();go('prev')};
 $('btnToEnd').onclick=()=>go('end');
 $('btnBackForm').onclick=()=>go('form');
@@ -2069,7 +2318,6 @@ TEXT.forEach(f=>$(f).addEventListener('input',()=>{
   save();if(f==='sales'||f==='cum')renderSales();
 }));
 $('regChk').addEventListener('change',()=>{R.regChecked=$('regChk').checked;save()});
-// 売上・客数を書き換えたら、もう一度見比べてもらう
 ['sales','cum'].forEach(f=>$(f).addEventListener('input',()=>{if(R.regChecked){R.regChecked=false;$('regChk').checked=false;save()}}));
 $('cumBase').addEventListener('input',()=>{R.cumBase=$('cumBase').value;cumTouched=false;R.cumManual=false;save();renderSales()});
 $('date').addEventListener('change',()=>{
@@ -2082,9 +2330,8 @@ $('addCust').onclick=()=>{
   pushUndo('手で追加');R.customers.unshift(c);openId=c.id;save();renderCustomers();
 };
 $('btnSq').onclick=()=>fetchSquare(true);
-// 自動の読み取り（今日の日報を開いていて、画面が表示されているとき）
-//  ・アプリを開いたとき：前に読んでから5分たっていれば読む（営業時間の外でも。締めの前に開いたときも最新に）
-//  ・開いている間：営業時間中だけ、前に読んでから30分たったら読む
+$('btnCsv').onclick=()=>$('csvFile').click();
+$('csvFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importCsv(f)};
 const OPEN_MIN=5;
 let autoFail=0;
 function autoCheck(opened){
@@ -2092,14 +2339,12 @@ function autoCheck(opened){
   const now=new Date().toTimeString().slice(0,5);if(!opened&&!AUTO_HOURS.some(([a,b])=>now>=a&&now<b))return;
   const last=SQ&&SQ.date===R.date?(SQ.ts||0):0;
   if(Date.now()-Math.max(last,autoFail)<(opened?OPEN_MIN:AUTO_MIN)*60000)return;
-  autoFail=Date.now(); // 失敗したときも、しばらく待つ（何度もログインしないように）
+  autoFail=Date.now();
   fetchSquare(false,true);
 }
 setInterval(()=>autoCheck(false),60000);
 document.addEventListener('visibilitychange',()=>autoCheck(true));
 setTimeout(()=>autoCheck(true),1500);
-$('btnCsv').onclick=()=>$('csvFile').click();
-$('csvFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importCsv(f)};
 $('btnNew').onclick=()=>{
   if(!confirm('今日の日報を開きますか？（今の内容は保存済みです）'))return;
   SQ=null;autoToday=true;load(allReports()[todayStr()]||blank());go(R.started?'form':'start');
@@ -2135,14 +2380,17 @@ async function shareSend(t){
     if(ok)afterSent();
   }else{afterSent();location.href='https://line.me/R/share?text='+encodeURIComponent(t)}
 }
-const BTN_SHARE='LINEで送る';
+const BTN_SHARE='日報を確定';
+// 確定済みの日報（履歴から開いた時など）は、ボタンをグレーにする。押し直しはできる
+function renderShareBtn(){const b=$('btnShare');if(sending)return;b.classList.toggle('done',!!R.sent);b.textContent=R.sent?'✓ 日報は確定済み':BTN_SHARE}
 let sending=false;
 $('btnShare').onclick=async()=>{
-  if(sending||!check())return;await tidyAll();const t=reportText();
+  if(sending||!check())return;
+  if(R.sent&&!confirm('この日報は確定済みです。もう一度確定して送りますか？'))return;
+  await tidyAll();const t=reportText();
   const key=ls.get('nippov2_sqkey','');
-  shareSend(t);return; // この店では勤怠Botを使わない（今の店のグループに投稿されるため）。共有メニュー・コピーで送る
   if(!key){shareSend(t);return}
-  if(!confirm('勤怠Botにこの日報を渡します。\nそのあとスタッフのLINEグループで「日報」と送ると、Botが日報を投稿します。よろしいですか？'))return;
+  if(!confirm('勤怠Botにこの日報を預けます。\n最後の人の「退勤」への返信で、スタッフのLINEグループに投稿されます（グループで「日報」と送っても投稿されます）。よろしいですか？'))return;
   sending=true;const btn=$('btnShare');btn.textContent='送信中…';btn.disabled=true;
   let err='',stashMsg='';
   try{
@@ -2151,7 +2399,7 @@ $('btnShare').onclick=async()=>{
     if(!res.ok||!j.ok)err=j.error||('エラー '+res.status);
     else if(j.stashed)stashMsg=j.message||'勤怠Botが日報を預かりました。グループで「日報」と送ると投稿されます'; // LINEの送信数の上限対策：Botが預かり、グループの「日報」への返信で投稿する
   }catch(e){err='通信エラー（電波を確認してください）'}
-  sending=false;btn.textContent=BTN_SHARE;btn.disabled=false;
+  sending=false;btn.disabled=false;renderShareBtn();
   if(!err){if(stashMsg)alert(stashMsg);afterSent();return}
   if(confirm('勤怠Botで送れませんでした：'+err+'\n\n共有メニュー（メール・コピーなど）で送りますか？'))shareSend(t);
 };
@@ -2163,7 +2411,7 @@ function load(o){R=JSON.parse(JSON.stringify(o));R.customers=R.customers||[];if(
   // 累計を手で直した日報は、そのまま残す（以前の日報は印が無いので、「ずっと足し続ける」のときだけ計算と違うかで判断する）
   if(R.cumManual!=null)cumTouched=!!R.cumManual;
   else if(ls.get('nippov2_cummode','month')!=='month'){const pc=prevCum();if(R.cum!==''&&R.cum!=null&&pc!=null&&+R.cum!==pc+(+R.sales||0))cumTouched=true}
-  renderAll();save()}
+  renderAll();save();renderShareBtn()}
 
 // アプリを開き直したとき・1分ごとにSquareを読み直す（会計直後に開けば最新の会計が出る）
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(page==='form'||page==='end')){
@@ -2194,7 +2442,8 @@ syncNow();
 // アプリに戻ってきたとき・30秒ごとに、ほかの端末の変更を受け取る
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncNow()});
 setInterval(()=>{if(!document.hidden)syncNow()},30000);
-
+// 試作の間は、LINEの共有メニューも開かない（送る文はプレビューで見られる）
+if(V2_TEST)shareSend=async t=>{toast('試作版のため送信しません');go('prev')};
 /* ===== 動き（Muse風） ===== */
 // 開いたときの「日報」をすっと消す
 setTimeout(()=>{const sp=$('splash');if(sp){sp.classList.add('hide');setTimeout(()=>sp.remove(),600)}},350);
@@ -2295,7 +2544,8 @@ addEventListener('touchend',e=>{if(window._sx==null)return;const t=e.changedTouc
 // 浮かぶ「記録する」ボタン：本物のボタンが見えていないときだけ出す（文字と押せる・押せないは本物と同じ）
 (()=>{const fab=$('fabCommit'),bc=$('btnCommit');let visible=true;
   const sync=()=>{fab.textContent=bc.textContent;fab.classList.toggle('off',bc.classList.contains('off'));
-    fab.classList.toggle('show',page==='form'&&!visible&&!document.querySelector('.sheet-bg'))};
+    fab.classList.toggle('show',page==='form'&&!visible&&(!bc.classList.contains('off')||scrollY>260)&&!document.querySelector('.sheet-bg'))};
+  addEventListener('scroll',()=>sync(),{passive:true});
   new IntersectionObserver(es=>{visible=es[0].isIntersecting;sync()},{rootMargin:'0px 0px -90px 0px'}).observe(bc);
   new MutationObserver(sync).observe(bc,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['class']});
   fab.onclick=()=>bc.click();
@@ -2322,7 +2572,26 @@ $('p-end').addEventListener('input',()=>setTimeout(renderChk,0));$('p-end').addE
 (()=>{const g=$('guide');if(!ls.get('nippov2_guide_done',false))g.style.display='block';$('guideX').onclick=()=>{ls.set('nippov2_guide_done',true);g.style.display='none'}})();
 // 記録したら、上の ② の「○組 記録済み」を弾ませる
 {let n0=(R.customers||[]).length;const _rf=renderFlow;renderFlow=function(){_rf.apply(this,arguments);const n=(R.customers||[]).length;
-  if(n>n0){const b=document.querySelector('[data-step=form]');if(b){b.classList.remove('bump');void b.offsetWidth;b.classList.add('bump')}}n0=n}}
+  if(n>n0){const b=document.querySelector('#flow [data-step=form]');if(b){b.classList.remove('bump');void b.offsetWidth;b.classList.add('bump')}}n0=n}}
+// 在庫：上の切り替え（鰻・米／レジ金／棚卸・発注）で1つずつ出す。まだ確定していないものには赤い点
+(()=>{const seg=$('stSeg');if(!seg)return;const knob=document.createElement('span');knob.className='knob';seg.prepend(knob);
+  const parts={eel:['eelCard'],reji:['rejiCard'],stock:['stockCard','stockBringCard',null]};
+  const side=document.querySelector('#p-stock .st-side');
+  let cur=ls.get('nippov2_stseg','eel');
+  function show(k){cur=k;ls.set('nippov2_stseg',k);
+    ['eelCard','rejiCard','stockCard'].forEach(id=>{const e=$(id);if(e)e.style.display=parts[k].includes(id)?'':'none'});
+    if(side)side.style.display=k==='stock'?'':'none';
+    seg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.st===k));
+    const on=seg.querySelector('button.on');if(on){knob.style.width=on.offsetWidth+'px';knob.style.transform=`translateX(${on.offsetLeft-4}px)`}
+    const pg=$('p-stock');pg.classList.remove('enter');void pg.offsetWidth;pg.classList.add('enter')}
+  function marks(){const sent={eel:'eelSend',reji:'rejiSend',stock:'stockSend'};
+    seg.querySelectorAll('button').forEach(b=>{const btn=$(sent[b.dataset.st]);const done=btn&&/確定済み/.test(btn.textContent);
+      b.querySelectorAll('.dot,.ok').forEach(x=>x.remove());const m=document.createElement('span');m.className=done?'ok':'dot';m.textContent=done?'✓':'';b.appendChild(m)})}
+  seg.querySelectorAll('button').forEach(b=>b.onclick=()=>show(b.dataset.st));
+  {const _go=go;go=function(p){_go.apply(this,arguments);if(p==='stock'){show(cur);marks()}}}
+  const mo=new MutationObserver(marks);['eelSend','rejiSend','stockSend'].forEach(id=>{const e=$(id);if(e)mo.observe(e,{subtree:true,childList:true,characterData:true})});
+  addEventListener('resize',()=>{if(page==='stock')show(cur)});
+})();
 </script>
 </body>
 </html>

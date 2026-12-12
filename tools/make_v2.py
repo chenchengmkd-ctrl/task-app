@@ -1,0 +1,280 @@
+"""新UIの日報アプリ（試作）を作る。
+
+  python3 tools/make_v2.py
+
+- 機能は屋台うなぎの日報（nippo.html）をそのまま使う（鰻・米、レジ金、在庫、常連、AIのまとめ直しなど）
+- レジまわりだけ USENレジ（六本木の nippo-usen.html と同じ読み取り。PDF・CSVの読み込み、開くたびの自動読み込み）
+- その上に、新しい見た目と使い勝手（tools/nippo_v2/ の CSS・JS）を重ねる
+- 試作の間は、保存場所を本番と分け、同期・LINEへの送信はしない（V2_TEST）
+
+nippo.html を直したら、これを実行し直すと nippo2.html にも反映される。
+置き換える場所が見つからないとエラーで止まる。
+"""
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from make_store_apps import Doc, USEN_CSV_JS, ROOT  # noqa: E402
+
+V2 = os.path.join(ROOT, 'tools', 'nippo_v2')
+
+
+def part(name):
+    return open(os.path.join(V2, name), encoding='utf-8').read()
+
+
+def base(d):
+    """屋台うなぎの日報を、試作用の保存場所・USENレジの精算チェックつきにする。"""
+    d.s = d.s.replace('白洲', '勤怠Bot')
+    d.s = d.s.replace("'nippo_", "'nippov2_")  # 本番の日報と、端末内の保存場所を分ける
+    d.rep('<title>日報</title>', '<title>日報 新UI（試作）</title>')
+    d.rep('<meta name="theme-color" content="#ff7a50">', '<meta name="theme-color" content="#000000">')
+    d.rep('<h1>日報<small id="hDate"></small></h1>', '<h1>日報<small>新UI試作</small><small id="hDate"></small></h1>')
+    # 売上をレジの精算画面と見比べたチェック（入れないと送れない）
+    d.rep('<div class="src-grid" id="srcSum"></div>', '''<div class="src-grid" id="srcSum"></div>
+    <label class="regchk" id="regChkBox"><input type="checkbox" id="regChk"><span><span class="req" style="margin:0 6px 0 0">必須</span>USENレジの精算画面と見比べて、売上・客数が合っていることを確認しました</span></label>''')
+    d.rep("  .hint.warn{", "  .regchk{display:flex;gap:10px;align-items:flex-start;margin-top:14px;padding:12px;border:1.5px solid var(--line);border-radius:12px;font-size:14px;font-weight:700;line-height:1.5}\n"
+          "  .regchk input{width:22px;height:22px;flex:0 0 22px;margin-top:1px}\n  .regchk.flash{animation:srcFlash .9s 2}#regChkBox{scroll-margin-top:120px}\n  .hint.warn{")
+    d.rep("""function check(){
+  const left=SQ&&SQ.date===R.date?unassigned().length:0;""", """function check(){
+  if(!R.regChecked){toast('精算画面と見比べたチェック（必須）を入れてください');go('end');
+    setTimeout(()=>{const g=$('regChkBox');g.scrollIntoView({behavior:'smooth',block:'center'});g.classList.remove('flash');void g.offsetWidth;g.classList.add('flash')},100);return false}
+  const left=SQ&&SQ.date===R.date?unassigned().length:0;""")
+    d.rep("""$('cumBase').addEventListener('input',""", """$('regChk').addEventListener('change',()=>{R.regChecked=$('regChk').checked;save()});
+['sales','cum'].forEach(f=>$(f).addEventListener('input',()=>{if(R.regChecked){R.regChecked=false;$('regChk').checked=false;save()}}));
+$('cumBase').addEventListener('input',""")
+    d.rep("function renderSales(){", "function renderSales(){\n  $('regChk').checked=!!R.regChecked;")
+    d.rep("`Squareの${+R.date.slice(5,7)}/1〜", "`USENレジの${+R.date.slice(5,7)}/1〜")
+    d.rep("var SYNC_API='https://task-app-nine-liard.vercel.app/api/nippo_sync';",
+          "var SYNC_API='https://task-app-nine-liard.vercel.app/api/nippo_sync',SYNC_STORE='usen';")
+    d.rep("body:JSON.stringify(body)});\n  const j=await res.json().catch(()=>({}));",
+          "body:JSON.stringify(Object.assign({store:SYNC_STORE},body))});\n  const j=await res.json().catch(()=>({}));")
+
+
+def usen_register(d):
+    """レジまわりを USENレジに（六本木の日報と同じ読み取り）。"""
+    d.rep("const API='https://task-app-nine-liard.vercel.app/api/nippo_sales';",
+          "const API='https://task-app-nine-liard.vercel.app/api/nippo_usen_sales'; // USENレジの伝票明細から取る")
+    d.rep('<button class="link" id="btnSq">Square更新</button>',
+          '<button class="link" id="btnSq">USEN更新</button><button class="link" id="btnCsv">読込</button><input type="file" id="csvFile" style="display:none">')
+    d.rep("sqBusy=false;$('btnSq').textContent='Square更新';", "sqBusy=false;$('btnSq').textContent='USEN更新';")
+    d.rep("toast('Squareから更新しました')", "toast('USENレジから更新しました')")
+    d.rep("async function fetchSquare(manual){",
+          "const AUTO_HOURS=[['11:00','15:00'],['17:00','24:00'],['00:00','04:00']],AUTO_MIN=30;\n"
+          "async function fetchSquare(manual,auto){\n  if(!manual&&!auto){const st=csvStore()[R.date];if(st&&(!SQ||SQ.date!==R.date)){SQ=st;renderSqBox();renderSales()}return} // 自動の読み込みは autoCheck が決める")
+    d.rep("SQ={total:j.total,count:j.count,month:j.month_total,orders:j.orders||[],at:new Date().toTimeString().slice(0,5),date:R.date};",
+          "SQ={total:j.total,count:j.count,month:j.month_total,orders:j.orders||[],at:new Date().toTimeString().slice(0,5),ts:Date.now(),date:R.date};csvSave(R.date,SQ);")
+    d.rep("  fetchSquare(true);\n});", "  fetchSquare(false); // 日付を変えただけでは読みに行かない\n});")
+    d.rep("}catch(e){sqErr=e.message||'通信エラー';if(manual)toast('Squareを読めませんでした：'+sqErr)}",
+          "}catch(e){sqErr=e.message||'通信エラー';if(manual)toast('USENレジを読めませんでした：'+sqErr);"
+          "if(!SQ||SQ.date!==R.date){const st=csvStore()[R.date];if(st)SQ=st}}")
+    d.rep("Squareの会計がここに並びます", "USENレジの会計がここに並びます")
+    d.rep("⚠️ Squareを読めませんでした（", "⚠️ USENレジを読めませんでした（")
+    d.rep("。合言葉を確認してください。会計なしでも記録はできます", "。右上の「読込」で伝票明細のPDF・CSVを読み込むこともできます。会計なしでも記録はできます")
+    d.rep("'Squareを読み込み中…'", "'まだ読み込んでいません。右上の「USEN更新」を押すと、USENレジの会計がここに並びます'")
+    d.rep("<br>Squareと結びつけない", "<br>USENレジと結びつけない")
+    d.rep("（Square ${SQ.orders.length}件・${SQ.at}更新）", "（USENレジ ${SQ.orders.length}件・${SQ.at}更新）", 2)
+    d.rep("h.textContent=`Squareから自動（${SQ.at}更新・会計${SQ.count}件）`;", "h.textContent=`USENレジから自動（${SQ.at}更新・会計${SQ.count}件）`;")
+    d.rep("h.textContent=ls.get('nippov2_sqkey','')?'':'設定で合言葉を入れるとSquareから自動で入ります';",
+          "h.textContent=ls.get('nippov2_sqkey','')?'':'設定で合言葉を入れるとUSENレジから自動で入ります';")
+    d.rep('<h2>実績<span class="sub">最後の確認用。売上はSquareから自動で入ります</span></h2>',
+          '<h2>実績<span class="sub">最後の確認用。売上はUSENレジから自動で入ります</span></h2>')
+    d.rep("<h2>Square連携・スマホ同期</h2>", "<h2>USENレジ連携・スマホ同期</h2>")
+    d.rep("入れると、本日売上と会計ごとの注文がSquareから自動で入ります。", "入れると、会計と本日売上がUSENレジ（伝票明細）から自動で入ります（六本木の合言葉）。")
+    # レジ金：USENレジからは現金売上が取れないので、手で入れる
+    d.rep("本日の現金売上はSquareから自動で入ります", "本日の現金売上は、USENレジの精算画面を見て入れます")
+    d.rep("$('rejiCashHint').textContent=rejiOf().cash!=null?'手で直した金額です（消すとSquareの金額に戻ります）':R.cash!=null&&R.cash!==''?'Squareの現金売上':'Squareを読むと自動で入ります';",
+          "$('rejiCashHint').textContent='USENレジの精算画面の現金売上を入れてください';")
+    # 会計の一覧にテーブル番号・男女・国。会計を選んだら、USENレジの人数・男女・国を入れる
+    d.rep("b.innerHTML=`<b>${esc(o.time)}</b> ${yen(o.total)}",
+          "b.innerHTML=`<b>${esc(o.time)}</b>${o.table?' '+esc(o.table):''}${o.male||o.female?' '+(o.male?'男'+o.male:'')+(o.female?'女'+o.female:''):''}${(o.countries||[]).length?' '+esc(o.countries.join('・')):''} ${yen(o.total)}")
+    d.rep("  qOrd=ord;qOther=other.join('・');\n  if(qSqs.length){qTake=take;",
+          "  qOrd=ord;qOther=other.join('・');\n"
+          "  const g=qSqs.reduce((s,id)=>{const o=SQ&&SQ.orders.find(x=>x.id===id);return s+(o&&+o.guests||0)},0);if(g&&g!==qN){qN=g;fitMap(qSrcs,qN);setTimeout(renderQuick,0)}\n"
+          "  const sx=qSqs.reduce((a,id)=>{const o=SQ&&SQ.orders.find(x=>x.id===id);if(o){a.m+=+o.male||0;a.f+=+o.female||0}return a},{m:0,f:0});\n"
+          "  if(sx.m||sx.f){qSex.length=0;if(sx.m)qSex.push('男性');if(sx.f)qSex.push('女性');setTimeout(renderQuick,0)}\n"
+          "  const cty=qSqs.map(id=>SQ&&SQ.orders.find(x=>x.id===id)).filter(Boolean).flatMap(o=>o.countries||[])[0];\n"
+          "  if(cty){if(!qWho.some(w=>INBOUND_WORDS.includes(w)))qWho.push('インバウンド');qCountry=cty;\n"
+          "    if(!countries().includes(cty))ls.set('nippov2_countries',ls.get('nippov2_countries',[]).concat(cty));setTimeout(renderQuick,0)}\n"
+          "  if(qSqs.length){qTake=take;")
+    # メニュー：USENレジの品名（今の読み取り先は六本木のUSENレジ）
+    d.rep("const MENU=['特上','上','並','おにぎり','混ぜご飯'];",
+          "const MENU=['うな重特上','うな重上','うな重並','ひつまぶし特上','ひつまぶし上','ひつまぶし並','コース'];")
+    d.rep("""    if(n.includes('おにぎり'))k='おにぎり';
+    else if(n.includes('混ぜ'))k='混ぜご飯';
+    else if(n.includes('重'))k=n.includes('特')?'特上':n.includes('並')?'並':'上';""",
+          """    const g=/\\)\\s*(特上|上|並)\\s*$/.exec(n);
+    if(/コース/.test(n))k='コース';
+    else if(g&&/^うな重/.test(n))k='うな重'+g[1];
+    else if(g&&/^ひつまぶし/.test(n))k='ひつまぶし'+g[1];""")
+    # 営業日は朝5時で切り替え（深夜営業）。昼・夜・深夜に分けて集計。現金はUSENレジから取れないので出さない
+    d.rep("const DAY_START='00:00';", "const DAY_START='05:00';")
+    d.rep("const SLOTS=null,SHOW_CASH=true;", "const SLOTS=[['昼','00:00'],['夜','16:00'],['深夜','22:00']],SHOW_CASH=false;")
+    # 開くたびに（前回から5分以内なら読まない）、開いている間は営業時間中30分ごとに読む
+    d.rep("$('btnSq').onclick=()=>fetchSquare(true);", """$('btnSq').onclick=()=>fetchSquare(true);
+$('btnCsv').onclick=()=>$('csvFile').click();
+$('csvFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importCsv(f)};
+const OPEN_MIN=5;
+let autoFail=0;
+function autoCheck(opened){
+  if(document.visibilityState!=='visible'||R.date!==todayStr()||!ls.get('nippov2_sqkey','')||sqBusy)return;
+  const now=new Date().toTimeString().slice(0,5);if(!opened&&!AUTO_HOURS.some(([a,b])=>now>=a&&now<b))return;
+  const last=SQ&&SQ.date===R.date?(SQ.ts||0):0;
+  if(Date.now()-Math.max(last,autoFail)<(opened?OPEN_MIN:AUTO_MIN)*60000)return;
+  autoFail=Date.now();
+  fetchSquare(false,true);
+}
+setInterval(()=>autoCheck(false),60000);
+document.addEventListener('visibilitychange',()=>autoCheck(true));
+setTimeout(()=>autoCheck(true),1500);""")
+    d.rep("/* ---------- 画面描画 ---------- */", USEN_CSV_JS.replace("'nippousen_", "'nippov2_") + "\n/* ---------- 画面描画 ---------- */")
+
+
+def test_mode(d):
+    """試作の間：本番と保存場所を分け、初回だけ本番のデータを写す。同期・LINEへの送信はしない。"""
+    d.rep("var SYNC_API=", """// ===== 新UIの試作 =====
+// 試作の間は本番と保存場所を分ける。初回だけ、屋台うなぎの日報の設定・データを写す（合言葉はUSENレジを読めるよう六本木のもの）。本番側は書き換えない
+const V2_TEST=true;
+(()=>{if(localStorage.getItem('nippov2_seeded'))return;
+  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('nippo_')){const nk='nippov2_'+k.slice(6);if(localStorage.getItem(nk)==null)localStorage.setItem(nk,localStorage.getItem(k))}}
+  const uk=localStorage.getItem('nippousen_sqkey');if(uk)localStorage.setItem('nippov2_sqkey',uk);
+  ['nippov2_sync_init','nippov2_sync_since','nippov2_dirty','nippov2_shared_dirty'].forEach(k=>localStorage.removeItem(k));
+  localStorage.setItem('nippov2_seeded','1')})();
+// 送る通信は止める（勤怠Bot・同期）。USENレジ・AIのまとめ直しの読み取りだけ通す
+{const _f=window.fetch;window.fetch=function(u,o){const s=String(u);
+  if(V2_TEST&&(/line-kintai|unaichi-bot|hamburg-biyori|nippo_sync/.test(s)))return Promise.reject(new Error('試作版のため送信しません'));
+  return _f.apply(this,arguments)}}
+var SYNC_API=""")
+    d.rep("async function syncNow(){\n", "async function syncNow(){\n  if(V2_TEST)return;\n")
+    i = d.s.rindex("</script>")
+    d.s = d.s[:i] + "// 試作の間は、LINEの共有メニューも開かない（送る文はプレビューで見られる）\nif(V2_TEST)shareSend=async t=>{toast('試作版のため送信しません');go('prev')};\n" + d.s[i:]
+    d.rep('<header>', '<div style="background:#1e1b3a;color:#c4b5fd;font-size:11px;text-align:center;padding:3px">試作版：本番の日報とは別に保存しています（同期・LINE送信なし）</div>\n<header>')
+
+
+def ui(d):
+    """新しい見た目と使い勝手。"""
+    d.rep("</style>\n</head>", part('ui.css') + "</style>\n</head>")
+    d.rep("<body>\n", "<body>\n<div id=\"splash\"><b>日報</b></div>\n")
+    i = d.s.index("<script>\n")
+    d.s = d.s[:i] + "<script>\n" + part('head.js') + "</script>\n" + d.s[i:]
+    # ヘッダーの右のボタンは、下のタブへ
+    d.rep("""  <button data-go="hist">履歴</button>
+  <button data-go="reg">常連</button>
+  <button data-go="stock">在庫</button>
+  <button data-go="set">設定</button>
+  <button id="btnNew">新規</button>
+</header>
+
+<main>""", """</header>
+
+<main>
+<div id="flowWrap">
+  <div class="pastbar" id="pastBar" style="display:none"><span id="pastTxt"></span><button id="btnNew">今日の日報へ</button></div>
+  <div class="flow" id="flow">
+    <button data-step="start"><i>1</i><b>開始</b><small id="flStart"></small></button>
+    <button data-step="form"><i>2</i><b>会計を記録</b><small id="flForm"></small></button>
+    <button data-step="end"><i>3</i><b>締め・送信</b><small id="flEnd"></small></button>
+  </div>
+</div>""")
+    # 記録の画面：番号つきの手順、任意の欄はまとめて折りたためる
+    d.rep('  <button class="sumline" id="btnStart"></button>', '  <button class="sumline" id="btnStart" style="display:none"></button>')
+    d.rep('    <h2>会計を記録<span class="sub">1組分を選んで、一番下のボタンで記録します（来店経緯は必須）</span>',
+          '    <h2>1組ずつ記録<span class="sub">上から順に選んで、「記録する」を押します</span>')
+    d.rep('    <div class="q-label">人数</div>', '    <div class="sec"><span class="no">1</span>人数</div>')
+    d.rep('    <div class="q-label">食べたもの<button class="link" id="ordClear">クリア</button></div>',
+          '    <div class="sec"><span class="no">2</span>食べたもの<span class="r"><button class="link" id="ordClear">クリア</button></span></div>')
+    d.rep('    <div class="q-label" id="srcLabel">来店経緯<span class="req">必須</span></div>',
+          '    <div class="sec" id="srcLabel"><span class="no">3</span>来店経緯<span class="req">必須</span></div>')
+    d.rep('    <div class="q-label">性別・年代（任意・人数分まで選べます）</div>',
+          '    <details class="opt" open><summary>お客さんの様子<small>任意（書けるときだけ）</small></summary>\n    <div class="q-label">性別・年代（人数分まで選べます）</div>')
+    d.rep('    <textarea id="reactText" class="free" placeholder="今回の反応を具体的に書く（マイク🎤も使えます）"></textarea>\n    <button',
+          '    <textarea id="reactText" class="free" placeholder="今回の反応を具体的に書く（マイク🎤も使えます）"></textarea>\n    </details>\n    <button')
+    d.rep('    <div class="q-label">どんなお客さん（任意）</div>', '    <div class="q-label">どんなお客さん</div>')
+    d.rep('    <div class="q-label">反応（任意）</div>', '    <div class="q-label">反応</div>')
+    d.rep('    <h2>記録済み <span id="custCount" class="sub"></span><span class="sub">記録した組は営業報告に載ります（設定で変えられます）</span>',
+          '    <h2>今日の記録 <span id="custCount" class="sub"></span><span class="sub">押すと直せます</span>')
+    d.rep('  <button class="commit" id="btnToEnd" style="margin-top:4px">営業おわり → 申し送り・実績へ</button>',
+          '  <button class="next" id="btnToEnd">営業が終わったら：③ 締め・送信へ ›</button>')
+    d.rep("""  if(!R.customers.length)box.innerHTML='<div class="hint">まだ記録がありません</div>';""",
+          """  if(!R.customers.length)box.innerHTML='<div class="empty"><svg viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17" rx="3"/><path d="M8 8.5h8M8 12.5h8M8 16.5h5"/></svg><b>まだ記録がありません</b>上で人数と来店経緯を選んで「記録する」を押すと、ここに並びます</div>';""")
+    # 締めの画面：送信前のチェックを一番上、必須の売上確認、その下に任意の申し送り・インバウンド
+    d.rep('  <button class="sumline" id="btnBackForm">‹ 会計の記録に戻る</button>',
+          '  <button class="sumline" id="btnBackForm" style="display:none">‹ 会計の記録に戻る</button>\n'
+          '  <div class="card chk" id="chkCard"><h2>送信前のチェック<span class="cnt" id="chkCnt"></span></h2><div class="bar2"><i id="chkBar"></i></div><div id="chkList"></div></div>')
+    d.rep('    <h2>実績<span class="sub">最後の確認用。売上はUSENレジから自動で入ります</span></h2>',
+          '    <h2>売上の確認<span class="req">必須</span><span class="sub">売上はUSENレジから自動で入ります</span></h2>')
+    i0 = d.s.index('  <div class="card"><h2>申し送り事項')
+    i1 = d.s.index('  <div class="card">\n    <h2>売上の確認')
+    i2 = d.s.index('  <div class="hint" style="margin:4px 4px 14px">入力できたら')
+    d.s = d.s[:i0] + d.s[i1:i2] + d.s[i0:i1] + d.s[i2:]
+    # 開始の画面：はじめてのガイド、日付は横に並べて選ぶ
+    d.rep('<div class="page" id="p-start">\n', """<div class="page" id="p-start">
+  <div class="guide" id="guide" style="display:none"><button class="x" id="guideX" aria-label="閉じる">×</button><b>はじめての日報（3ステップ）</b>
+    <ol><li>① 開始：記入者と天気を選ぶ</li><li>② 会計を記録：お客さんが帰ったら、1組ずつ人数・来店経緯を選んで記録</li><li>③ 締め・送信：営業が終わったら、売上を確認して送る</li></ol></div>
+""")
+    d.rep("""    <h2 style="font-size:20px">今日の日報</h2>
+    <div class="hint" style="margin:-6px 0 14px">最初に1回だけ入れます。入れたあとは、この画面は出ません。</div>""",
+          """    <h2 style="font-size:20px">今日の日報をはじめる</h2>
+    <div class="hint" style="margin:-6px 0 14px">最初に1回だけ入れます。あとから上の「① 開始」で直せます。</div>""")
+    d.rep('    <label class="t">日付</label><div class="datebox"><input type="date" id="date"></div>',
+          '    <label class="t">日付</label><div class="dstrip" id="dstrip"></div>\n    <div class="dother">ほかの日は、ここから選べます</div><div class="datebox"><input type="date" id="date"></div>')
+    # 各ページの大きな見出し
+    d.rep('<div class="page" id="p-hist"><div class="card"><h2>過去の日報</h2>',
+          '<div class="page" id="p-hist"><div class="pagehead">履歴<small>前の日の日報を開いて、見直し・送り直しができます</small></div><div class="card"><h2>過去の日報</h2>')
+    d.rep('<div class="page" id="p-reg">\n  <div class="card">',
+          '<div class="page" id="p-reg">\n  <div class="pagehead">常連さん<small>記録で「リピーター」を選ぶと、ここに回数・注文がたまります</small></div>\n  <div class="card">')
+    d.rep('<div class="page" id="p-stock">',
+          '<div class="page" id="p-stock">\n  <div class="pagehead">在庫<small>閉店時に数えて、それぞれ「確定」を押します。品目・発注先は「設定」で変えられます</small></div>\n'
+          '  <div class="seg" id="stSeg"><button data-st="eel">鰻・米</button><button data-st="reji">レジ金</button><button data-st="stock">棚卸・発注</button></div>')
+    # 設定：見た目を一番上に。見出しで分ける（一覧の形は tail.js で作る）
+    d.rep('<div class="page" id="p-set">\n  <div class="card">\n    <h2>USENレジ連携・スマホ同期</h2>',
+          '<div class="page" id="p-set">\n  <div class="pagehead">設定</div>\n  <div class="grp">見た目</div>\n  <div class="card">\n'
+          '    <h2>色の組み合わせ<span class="sub">この端末だけに保存されます（iPadとスマホで別々に選べます）</span></h2>\n    <div class="themes" id="themes"></div>\n  </div>\n'
+          '  <div class="grp">つなぐ</div>\n  <div class="card">\n    <h2>USENレジ連携・スマホ同期</h2>')
+    d.rep('  <div class="card">\n    <h2>累計売上</h2>', '  <div class="grp">日報</div>\n  <div class="card">\n    <h2>累計売上</h2>')
+    d.rep('  <div class="card">\n    <h2>在庫：発注先', '  <div class="grp">在庫</div>\n  <div class="card">\n    <h2>在庫：発注先')
+    # 下のタブ・浮かぶ記録ボタン・読み込み中
+    d.rep('<div id="toast"></div>', """<nav class="tabbar" id="tabbar">
+  <button data-tab="today"><svg viewBox="0 0 24 24"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M13.5 6.5l3 3"/></svg>今日の日報</button>
+  <button data-tab="reg"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>常連</button>
+  <button data-tab="stock"><svg viewBox="0 0 24 24"><path d="M3.5 7.5L12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5L12 12l8.5-4.5M12 12v9"/></svg>在庫</button>
+  <button data-tab="hist"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>履歴</button>
+  <button data-tab="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/></svg>設定</button>
+</nav>
+<div id="toast"></div>
+<button id="fabCommit" class="off"></button>
+<div id="busy"><div><i></i></div></div>""")
+    # 画面切替：下の操作は締め・プレビューだけ。上の流れ・下のタブの今いる場所
+    d.rep("  $('bar').style.display=(p==='form'||p==='end'||p==='prev')?'flex':'none';",
+          """  const showBar=(p==='end'||p==='prev');$('bar').style.display=showBar?'flex':'none';document.body.classList.toggle('has-bar',showBar);
+  $('flowWrap').style.display=['start','form','end','prev'].includes(p)?'block':'none';
+  const tab=['start','form','end','prev'].includes(p)?'today':p;
+  document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
+  renderFlow();""")
+    d.rep("  document.querySelectorAll('[data-go]').forEach(b=>b.textContent=b.dataset.go===p?'戻る':({hist:'履歴',reg:'常連',stock:'在庫',set:'設定'}[b.dataset.go]));\n", "")
+    d.rep("document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(page===b.dataset.go?lastMain:b.dataset.go));", part('core.js'))
+    # 一番上の数字（売上を大きく）
+    i0 = d.s.index("function renderNow(){")
+    i1 = d.s.index("const b=$('nowUpd');if(b)b.onclick=()=>fetchSquare(true)}", i0) + len("const b=$('nowUpd');if(b)b.onclick=()=>fetchSquare(true)}")
+    d.s = d.s[:i0] + part('now.js').rstrip('\n') + d.s[i1:]
+    # 色の組み合わせ
+    d.rep("function renderSettings(){", part('themes.js') + "function renderSettings(){renderThemes();")
+    # 最後に、動き・タイミー風・UX
+    i = d.s.rindex("</script>")
+    d.s = d.s[:i] + part('tail.js') + d.s[i:]
+
+
+def main():
+    src = open(os.path.join(ROOT, 'nippo.html'), encoding='utf-8').read()
+    d = Doc(src)
+    base(d)
+    usen_register(d)
+    test_mode(d)
+    ui(d)
+    with open(os.path.join(ROOT, 'nippo2.html'), 'w', encoding='utf-8') as f:
+        f.write(d.s)
+    print('wrote nippo2.html')
+
+
+if __name__ == '__main__':
+    main()
