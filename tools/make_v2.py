@@ -28,7 +28,7 @@ def base(d):
     d.s = d.s.replace('白洲', '勤怠Bot')
     d.s = d.s.replace("'nippo_", "'nippov2_")  # 本番の日報と、端末内の保存場所を分ける
     d.rep('<title>日報</title>', '<title>日報 新UI（試作）</title>')
-    d.rep('<meta name="theme-color" content="#ff7a50">', '<meta name="theme-color" content="#000000">')
+    d.rep('<meta name="theme-color" content="#ff7a50">', '<meta name="theme-color" content="#f4f4f6">')
     d.rep('<h1>日報<small id="hDate"></small></h1>', '<h1>日報<small>新UI試作</small><small id="hDate"></small></h1>')
     # 売上をレジの精算画面と見比べたチェック（入れないと送れない）
     d.rep('<div class="src-grid" id="srcSum"></div>', '''<div class="src-grid" id="srcSum"></div>
@@ -148,7 +148,7 @@ var SYNC_API=""")
     d.rep("async function syncNow(){\n", "async function syncNow(){\n  if(V2_TEST)return;\n")
     i = d.s.rindex("</script>")
     d.s = d.s[:i] + "// 試作の間は、LINEの共有メニューも開かない（送る文はプレビューで見られる）\nif(V2_TEST)shareSend=async t=>{toast('試作版のため送信しません');go('prev')};\n" + d.s[i:]
-    d.rep('<header>', '<div style="background:#1e1b3a;color:#c4b5fd;font-size:11px;text-align:center;padding:3px">試作版：本番の日報とは別に保存しています（同期・LINE送信なし）</div>\n<header>')
+    d.rep('<header>', '<div style="background:#ede9fe;color:#5b21b6;font-size:11px;text-align:center;padding:3px">試作版：本番の日報とは別に保存しています（同期・LINE送信なし）</div>\n<header>')
 
 
 def ui(d):

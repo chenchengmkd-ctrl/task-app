@@ -35,22 +35,14 @@
   .next{width:100%;margin:6px 0 4px;padding:16px;border-radius:14px;background:#fff;border:1.5px solid #ff7a45;color:var(--accent);font-size:16px;font-weight:800}
 
   /* ===== 見た目（Muse風：余白多め・色は少なく・大きな見出し・丸く浮いた下のタブ）。色の組み合わせは「設定 → 見た目」で選ぶ ===== */
-  /* ブラック（はじめの見た目） */
-  :root,:root[data-theme=black]{--bg:#000;--card:#161618;--ink:#f2f2f4;--muted:#8e8e93;--line:#2c2c2e;--soft:#1f1f22;--field:#0e0e10;--btn:#1c1c1f;
-    --sel:#f2f2f4;--sel-ink:#000;--dash:#3a3a3e;--accent:#4c8dff;--send:#2f6df6;--send-ink:#fff;--tab:rgba(36,36,40,.92);--tab-line:#333338;--tab-on:#0b0b0d;--tab-on-ink:#fff;
-    --ok-bg:#14532d;--ok-ink:#6ee7b7;--req:#f87171;--req-line:#7f1d1d;--warn-bg:#2a2110;--warn:#fbbf24;--shadow:0 10px 30px rgba(0,0,0,.6);--rep:#34d399;color-scheme:dark}
-  /* ホワイト（白い背景・黒と青） */
-  :root[data-theme=white]{--bg:#f4f4f6;--card:#fff;--ink:#111114;--muted:#7b7b82;--line:#e4e4e9;--soft:#f0f0f3;--field:#fafafb;--btn:#fff;
+  /* ホワイト（はじめの見た目。白い背景・黒と青） */
+  :root,:root[data-theme=white]{--bg:#f4f4f6;--card:#fff;--ink:#111114;--muted:#7b7b82;--line:#e4e4e9;--soft:#f0f0f3;--field:#fafafb;--btn:#fff;
     --sel:#111114;--sel-ink:#fff;--dash:#c9c9d0;--accent:#2563eb;--send:#2563eb;--send-ink:#fff;--tab:rgba(255,255,255,.94);--tab-line:#e4e4e9;--tab-on:#111114;--tab-on-ink:#fff;
     --ok-bg:#dcfce7;--ok-ink:#15803d;--req:#dc2626;--req-line:#fecaca;--warn-bg:#fef3c7;--warn:#b45309;--shadow:0 10px 30px rgba(0,0,0,.10);--rep:#15803d;color-scheme:light}
   /* ベージュ（あたたかい白・茶とオレンジ。お店らしい落ち着いた色） */
   :root[data-theme=beige]{--bg:#f6f1ea;--card:#fffdf9;--ink:#2b2118;--muted:#8b7d6f;--line:#ebe2d6;--soft:#f3ece2;--field:#fffdf9;--btn:#fffdf9;
     --sel:#3a2a1c;--sel-ink:#fff8ef;--dash:#d6c7b4;--accent:#c2410c;--send:#e8552d;--send-ink:#fff;--tab:rgba(255,253,249,.95);--tab-line:#ebe2d6;--tab-on:#3a2a1c;--tab-on-ink:#fff8ef;
     --ok-bg:#e3f0dc;--ok-ink:#3f6b2a;--req:#c2410c;--req-line:#f5cbb5;--warn-bg:#fbefd9;--warn:#a16207;--shadow:0 10px 30px rgba(90,60,30,.12);--rep:#3f6b2a;color-scheme:light}
-  /* ネイビー（紺の背景・白と水色。夜の店内でまぶしくない） */
-  :root[data-theme=navy]{--bg:#0b1220;--card:#121c2e;--ink:#e8eef8;--muted:#8796ad;--line:#22304a;--soft:#18243a;--field:#0d1626;--btn:#16223a;
-    --sel:#e8eef8;--sel-ink:#0b1220;--dash:#33446a;--accent:#5eb4ff;--send:#3b82f6;--send-ink:#fff;--tab:rgba(20,30,50,.94);--tab-line:#273656;--tab-on:#0b1220;--tab-on-ink:#fff;
-    --ok-bg:#123a2c;--ok-ink:#6ee7b7;--req:#fb7185;--req-line:#5b1f2e;--warn-bg:#2b2412;--warn:#fbbf24;--shadow:0 10px 30px rgba(0,0,0,.5);--rep:#34d399;color-scheme:dark}
   :root{--g:var(--sel);--g-soft:var(--soft)}
   body{background:var(--bg)!important;color:var(--ink);font-size:16px;letter-spacing:.01em}
   header{background:var(--bg);box-shadow:none;padding:14px 20px 6px;color:var(--ink)}
@@ -58,7 +50,7 @@
   header h1 small{color:var(--muted);font-weight:500}
   main{padding:8px 16px}
   .card{background:var(--card);border:0;border-radius:26px;padding:20px;box-shadow:none;margin-bottom:14px}
-  :root[data-theme=white] .card,:root[data-theme=beige] .card{box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 20px rgba(0,0,0,.04)}
+  :root .card{box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 20px rgba(0,0,0,.04)}
   h2{color:var(--ink)}
   input[type=text],input[type=number],input[type=date],input[type=password],textarea,select.cnt,.datebox{background:var(--field);border:1px solid var(--line);color:var(--ink);border-radius:14px}
   input::placeholder,textarea::placeholder{color:var(--muted);opacity:.7}
@@ -107,7 +99,7 @@
   .tabbar button.on{background:var(--tab-on);color:var(--tab-on-ink)}
   /* 今日の流れ */
   .flow button{background:var(--card);border:1.5px solid transparent;border-radius:20px;padding:10px 12px}
-  :root[data-theme=white] .flow button,:root[data-theme=beige] .flow button{border-color:var(--line)}
+  :root .flow button{border-color:var(--line)}
   .flow button i{background:var(--soft);color:var(--muted)}
   .flow button b{color:var(--ink)}
   .flow button.cur{background:var(--card);border-color:var(--sel)!important;box-shadow:none}

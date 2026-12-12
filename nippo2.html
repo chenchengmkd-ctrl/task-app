@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#f4f4f6">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="日報">
 <title>日報 新UI（試作）</title>
@@ -212,22 +212,14 @@
   .next{width:100%;margin:6px 0 4px;padding:16px;border-radius:14px;background:#fff;border:1.5px solid #ff7a45;color:var(--accent);font-size:16px;font-weight:800}
 
   /* ===== 見た目（Muse風：余白多め・色は少なく・大きな見出し・丸く浮いた下のタブ）。色の組み合わせは「設定 → 見た目」で選ぶ ===== */
-  /* ブラック（はじめの見た目） */
-  :root,:root[data-theme=black]{--bg:#000;--card:#161618;--ink:#f2f2f4;--muted:#8e8e93;--line:#2c2c2e;--soft:#1f1f22;--field:#0e0e10;--btn:#1c1c1f;
-    --sel:#f2f2f4;--sel-ink:#000;--dash:#3a3a3e;--accent:#4c8dff;--send:#2f6df6;--send-ink:#fff;--tab:rgba(36,36,40,.92);--tab-line:#333338;--tab-on:#0b0b0d;--tab-on-ink:#fff;
-    --ok-bg:#14532d;--ok-ink:#6ee7b7;--req:#f87171;--req-line:#7f1d1d;--warn-bg:#2a2110;--warn:#fbbf24;--shadow:0 10px 30px rgba(0,0,0,.6);--rep:#34d399;color-scheme:dark}
-  /* ホワイト（白い背景・黒と青） */
-  :root[data-theme=white]{--bg:#f4f4f6;--card:#fff;--ink:#111114;--muted:#7b7b82;--line:#e4e4e9;--soft:#f0f0f3;--field:#fafafb;--btn:#fff;
+  /* ホワイト（はじめの見た目。白い背景・黒と青） */
+  :root,:root[data-theme=white]{--bg:#f4f4f6;--card:#fff;--ink:#111114;--muted:#7b7b82;--line:#e4e4e9;--soft:#f0f0f3;--field:#fafafb;--btn:#fff;
     --sel:#111114;--sel-ink:#fff;--dash:#c9c9d0;--accent:#2563eb;--send:#2563eb;--send-ink:#fff;--tab:rgba(255,255,255,.94);--tab-line:#e4e4e9;--tab-on:#111114;--tab-on-ink:#fff;
     --ok-bg:#dcfce7;--ok-ink:#15803d;--req:#dc2626;--req-line:#fecaca;--warn-bg:#fef3c7;--warn:#b45309;--shadow:0 10px 30px rgba(0,0,0,.10);--rep:#15803d;color-scheme:light}
   /* ベージュ（あたたかい白・茶とオレンジ。お店らしい落ち着いた色） */
   :root[data-theme=beige]{--bg:#f6f1ea;--card:#fffdf9;--ink:#2b2118;--muted:#8b7d6f;--line:#ebe2d6;--soft:#f3ece2;--field:#fffdf9;--btn:#fffdf9;
     --sel:#3a2a1c;--sel-ink:#fff8ef;--dash:#d6c7b4;--accent:#c2410c;--send:#e8552d;--send-ink:#fff;--tab:rgba(255,253,249,.95);--tab-line:#ebe2d6;--tab-on:#3a2a1c;--tab-on-ink:#fff8ef;
     --ok-bg:#e3f0dc;--ok-ink:#3f6b2a;--req:#c2410c;--req-line:#f5cbb5;--warn-bg:#fbefd9;--warn:#a16207;--shadow:0 10px 30px rgba(90,60,30,.12);--rep:#3f6b2a;color-scheme:light}
-  /* ネイビー（紺の背景・白と水色。夜の店内でまぶしくない） */
-  :root[data-theme=navy]{--bg:#0b1220;--card:#121c2e;--ink:#e8eef8;--muted:#8796ad;--line:#22304a;--soft:#18243a;--field:#0d1626;--btn:#16223a;
-    --sel:#e8eef8;--sel-ink:#0b1220;--dash:#33446a;--accent:#5eb4ff;--send:#3b82f6;--send-ink:#fff;--tab:rgba(20,30,50,.94);--tab-line:#273656;--tab-on:#0b1220;--tab-on-ink:#fff;
-    --ok-bg:#123a2c;--ok-ink:#6ee7b7;--req:#fb7185;--req-line:#5b1f2e;--warn-bg:#2b2412;--warn:#fbbf24;--shadow:0 10px 30px rgba(0,0,0,.5);--rep:#34d399;color-scheme:dark}
   :root{--g:var(--sel);--g-soft:var(--soft)}
   body{background:var(--bg)!important;color:var(--ink);font-size:16px;letter-spacing:.01em}
   header{background:var(--bg);box-shadow:none;padding:14px 20px 6px;color:var(--ink)}
@@ -235,7 +227,7 @@
   header h1 small{color:var(--muted);font-weight:500}
   main{padding:8px 16px}
   .card{background:var(--card);border:0;border-radius:26px;padding:20px;box-shadow:none;margin-bottom:14px}
-  :root[data-theme=white] .card,:root[data-theme=beige] .card{box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 20px rgba(0,0,0,.04)}
+  :root .card{box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 20px rgba(0,0,0,.04)}
   h2{color:var(--ink)}
   input[type=text],input[type=number],input[type=date],input[type=password],textarea,select.cnt,.datebox{background:var(--field);border:1px solid var(--line);color:var(--ink);border-radius:14px}
   input::placeholder,textarea::placeholder{color:var(--muted);opacity:.7}
@@ -284,7 +276,7 @@
   .tabbar button.on{background:var(--tab-on);color:var(--tab-on-ink)}
   /* 今日の流れ */
   .flow button{background:var(--card);border:1.5px solid transparent;border-radius:20px;padding:10px 12px}
-  :root[data-theme=white] .flow button,:root[data-theme=beige] .flow button{border-color:var(--line)}
+  :root .flow button{border-color:var(--line)}
   .flow button i{background:var(--soft);color:var(--muted)}
   .flow button b{color:var(--ink)}
   .flow button.cur{background:var(--card);border-color:var(--sel)!important;box-shadow:none}
@@ -442,7 +434,7 @@
 </head>
 <body>
 <div id="splash"><b>日報</b></div>
-<div style="background:#1e1b3a;color:#c4b5fd;font-size:11px;text-align:center;padding:3px">試作版：本番の日報とは別に保存しています（同期・LINE送信なし）</div>
+<div style="background:#ede9fe;color:#5b21b6;font-size:11px;text-align:center;padding:3px">試作版：本番の日報とは別に保存しています（同期・LINE送信なし）</div>
 <header>
   <h1>日報<small>新UI試作</small><small id="hDate"></small></h1>
 </header>
@@ -693,7 +685,8 @@
 
 <script>
 // 色の組み合わせ：ページを描く前に当てる（端末ごと。同期しない）
-(()=>{let t='black';try{t=JSON.parse(localStorage.getItem('nippov2_theme'))||'black'}catch(e){}document.documentElement.dataset.theme=t;const m=document.querySelector('meta[name=theme-color]');if(m)m.content={black:'#000000',white:'#f4f4f6',beige:'#f6f1ea',navy:'#0b1220',yellow:'#ffffff'}[t]||'#000000'})();
+(()=>{let t='white';try{t=JSON.parse(localStorage.getItem('nippov2_theme'))||'white'}catch(e){}if(!['white','beige','yellow'].includes(t))t='white'; // 黒い背景（ブラック・ネイビー）はやめた（2026-12-12）。選んであった端末はホワイトに
+document.documentElement.dataset.theme=t;const m=document.querySelector('meta[name=theme-color]');if(m)m.content={white:'#f4f4f6',beige:'#f6f1ea',yellow:'#ffffff'}[t]})();
 </script>
 <script>
 const API='https://task-app-nine-liard.vercel.app/api/nippo_usen_sales'; // USENレジの伝票明細から取る
@@ -2290,9 +2283,9 @@ function renderHist(){
       renderHist();toast('日報を削除しました')};
     r.appendChild(b);r.appendChild(dl);$('histList').appendChild(r)});
 }
-const THEMES=[['black','ブラック','#000','#f2f2f4'],['white','ホワイト','#f4f4f6','#111114'],['beige','ベージュ','#f6f1ea','#e8552d'],['yellow','イエロー','#fff','#ffe14d'],['navy','ネイビー','#0b1220','#5eb4ff']];
+const THEMES=[['white','ホワイト','#f4f4f6','#111114'],['beige','ベージュ','#f6f1ea','#e8552d'],['yellow','イエロー','#fff','#ffe14d']];
 function renderThemes(){
-  const cur=document.documentElement.dataset.theme||'black',box=$('themes');box.innerHTML='';
+  const cur=document.documentElement.dataset.theme||'white',box=$('themes');box.innerHTML='';
   THEMES.forEach(([k,name,bg,ac])=>{const b=document.createElement('button');b.className=k===cur?'on':'';
     b.innerHTML=`<span class="sw" style="background:${bg}"><span style="background:${ac}"></span></span>${name}`;
     b.onclick=()=>{ls.set('nippov2_theme',k);document.documentElement.dataset.theme=k;const m=document.querySelector('meta[name=theme-color]');if(m)m.content=bg;renderThemes()};
@@ -2524,7 +2517,7 @@ const setList=document.createElement('div');
   const back=document.createElement('button');back.className='sback';back.id='setBack';back.innerHTML='<b>‹</b>設定';back.style.display='none';back.onclick=()=>closeSetSub();head.after(back);
   setGrps.forEach(g=>g.style.display='none');setCards.forEach(c=>c.style.display='none');
 })();
-function setVals(){const th=THEMES.find(t=>t[0]===(document.documentElement.dataset.theme||'black'));const v=document.querySelector('[data-val="0"]');if(v&&th)v.textContent=th[1];
+function setVals(){const th=THEMES.find(t=>t[0]===(document.documentElement.dataset.theme||'white'));const v=document.querySelector('[data-val="0"]');if(v&&th)v.textContent=th[1];
   const k=document.querySelector('[data-val="1"]');if(k)k.textContent=ls.get('nippov2_sqkey','')?'設定済み':'未設定'}
 function openSetSub(i){setSub=i;const p=$('p-set');setList.style.display='none';p.querySelector('.pagehead').style.display='none';$('setBack').style.display='flex';
   setCards.forEach((c,j)=>c.style.display=j===i?'block':'none');p.classList.remove('enter','enter-l','enter-r');void p.offsetWidth;p.classList.add('enter-l');scrollTo(0,0)}
