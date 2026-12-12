@@ -540,7 +540,12 @@ function kwChips(defs,onTap,customKey){
 }
 const TEXT=['date','who','sales','cum','handover','inbound'];
 const yen=n=>'¥'+Number(n||0).toLocaleString();
-const todayStr=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
+// 営業日の始まり。深夜営業の店は '05:00' などにすると、0時〜5時の会計・日報は前の日（その日の営業の続き）として扱う
+const DAY_START='05:00';
+const DAY_START_MIN=+DAY_START.slice(0,2)*60+(+DAY_START.slice(3,5));
+const todayStr=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset()-DAY_START_MIN);return d.toISOString().slice(0,10)};
+// 営業日の中の時刻の並び順にする（DAY_START より前の時刻は、24時・25時…として後ろに回す。例：00:11 → 24:11）
+const bizT=t=>t&&t<DAY_START?String(+t.slice(0,2)+24)+t.slice(2):(t||'');
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let toastTimer;
 function toast(m,undo){const t=$('toast');t.innerHTML='';const s=document.createElement('span');s.textContent=m;t.appendChild(s);
@@ -757,11 +762,11 @@ function applySq(){
 }
 function toggleSq(id){qAuto=false;qNone=false;const i=qSqs.indexOf(id);if(i>=0)qSqs.splice(i,1);else qSqs.push(id);applySq();renderSqBox()}
 function unassigned(){if(!SQ)return[];const used=new Set();R.customers.forEach(c=>{(c.sqIds||[]).concat(c.sqId?[c.sqId]:[]).forEach(id=>used.add(id))});
-  return SQ.orders.filter(o=>!used.has(o.id)).slice().reverse()} // 新しい順
+  return SQ.orders.filter(o=>!used.has(o.id)).slice().sort((a,b)=>bizT(b.time).localeCompare(bizT(a.time)))} // 新しい順（深夜の会計が一番新しい）
 /* 会計を記録する画面の一番上に、その時点の組数・人数・売上・客単価（＝売上÷人数）を小さく1行で出す。
    レジを読んだ時点の数字（読んでいなければ記録した分）。レジに人数が無いとき（Square）は、記録した組の人数を使う。
-   NIGHT_FROM：この時刻からの会計を夜として、昼・夜・計に分ける（昼だけの店は null）。SHOW_CASH：現金売上も出す */
-const NIGHT_FROM='16:00',SHOW_CASH=false;
+   SLOTS：[名前, 始まりの時刻] の並びで、時間帯ごとに分けて最後に計を出す（昼だけの店は null）。SHOW_CASH：現金売上も出す */
+const SLOTS=[['昼','00:00'],['夜','16:00'],['深夜','22:00']],SHOW_CASH=false;
 function renderNow(){const e=$('nowStats');if(!e)return;
   const u=SQ&&SQ.date===R.date,today=R.date===todayStr();
   const regN=u&&SQ.orders.some(o=>o.guests!=null);
@@ -773,7 +778,8 @@ function renderNow(){const e=$('nowStats');if(!e)return;
   const h=u?(today?`${esc(SQ.at)}時点`:'1日分'):'記録分';
   const f=(k,a)=>`${k?k+' ':''}<b>${a.g}組${a.n}人${a.y==null?'':' '+yen(a.y)}</b>${a.y!=null&&a.n?` 単価<b>${yen(Math.round(a.y/a.n))}</b>`:''}`;
   let body;
-  if(NIGHT_FROM&&(!u||regN)){const day=agg(x=>x.t&&x.t<NIGHT_FROM),night=agg(x=>!x.t||x.t>=NIGHT_FROM);body=`${f('昼',day)}｜${f('夜',night)}｜${f('計',all)}`}
+  if(SLOTS&&(!u||regN)){const slotOf=t=>{const b=bizT(t);let k=SLOTS.length-1;if(b)for(let i=SLOTS.length-1;i>=0;i--)if(b>=SLOTS[i][1]){k=i;break}return k};
+    body=SLOTS.map(([nm],i)=>f(nm,agg(x=>slotOf(x.t)===i))).join('｜')+`｜${f('計',all)}`}
   else body=f('',all);
   const cash=SHOW_CASH?(u&&SQ.cash!=null?+SQ.cash:(R.cash!==''&&R.cash!=null?+R.cash:null)):null;
   e.innerHTML=`${h}　${body}${cash!=null?`｜現金 <b>${yen(cash)}</b>`:''}${u&&today?'<button class="link" id="nowUpd">更新</button>':''}`;
@@ -1310,7 +1316,7 @@ $('stockAdd').onclick=()=>{const it={id:Date.now(),name:'',cat:'備品',unit:'',
 
 /* ---------- Square ---------- */
 let sqBusy=false,sqErr='';
-const AUTO_HOURS=[['11:00','15:00'],['17:00','21:00']],AUTO_MIN=30; // 六本木の営業時間（昼・夜）の間だけ、30分ごとに自動で読む
+const AUTO_HOURS=[['11:00','15:00'],['17:00','24:00'],['00:00','04:00']],AUTO_MIN=30; // 六本木の営業時間（昼・夜・深夜。閉店は3時30分なので4時まで）の間だけ、30分ごとに自動で読む
 async function fetchSquare(manual,auto){
   if(!manual&&!auto){const st=csvStore()[R.date];if(st&&(!SQ||SQ.date!==R.date)){SQ=st;renderSqBox();renderSales()}return} // 自動では読みに行かない
   const key=ls.get('nippousen_sqkey','');if(!key||sqBusy)return;
@@ -1748,19 +1754,22 @@ $('addCust').onclick=()=>{
   pushUndo('手で追加');R.customers.unshift(c);openId=c.id;save();renderCustomers();
 };
 $('btnSq').onclick=()=>fetchSquare(true);
-// 自動の読み取り：今日の日報を開いていて、画面が表示されていて、営業時間中で、前に読んでから30分たったとき
+// 自動の読み取り（今日の日報を開いていて、画面が表示されているとき）
+//  ・アプリを開いたとき：前に読んでから5分たっていれば読む（営業時間の外でも。締めの前に開いたときも最新に）
+//  ・開いている間：営業時間中だけ、前に読んでから30分たったら読む
+const OPEN_MIN=5;
 let autoFail=0;
-function autoCheck(){
+function autoCheck(opened){
   if(document.visibilityState!=='visible'||R.date!==todayStr()||!ls.get('nippousen_sqkey','')||sqBusy)return;
-  const now=new Date().toTimeString().slice(0,5);if(!AUTO_HOURS.some(([a,b])=>now>=a&&now<b))return;
+  const now=new Date().toTimeString().slice(0,5);if(!opened&&!AUTO_HOURS.some(([a,b])=>now>=a&&now<b))return;
   const last=SQ&&SQ.date===R.date?(SQ.ts||0):0;
-  if(Date.now()-Math.max(last,autoFail)<AUTO_MIN*60000)return;
-  autoFail=Date.now(); // 失敗しても30分は待つ
+  if(Date.now()-Math.max(last,autoFail)<(opened?OPEN_MIN:AUTO_MIN)*60000)return;
+  autoFail=Date.now(); // 失敗したときも、しばらく待つ（何度もログインしないように）
   fetchSquare(false,true);
 }
-setInterval(autoCheck,60000);
-document.addEventListener('visibilitychange',autoCheck);
-setTimeout(autoCheck,3000);
+setInterval(()=>autoCheck(false),60000);
+document.addEventListener('visibilitychange',()=>autoCheck(true));
+setTimeout(()=>autoCheck(true),1500);
 $('btnCsv').onclick=()=>$('csvFile').click();
 $('csvFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importCsv(f)};
 $('btnNew').onclick=()=>{

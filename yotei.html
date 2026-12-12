@@ -18,7 +18,7 @@
   body{background:linear-gradient(180deg,#dcf4ef 0,#eef6f4 340px,#f4f7f6 100%) fixed;font-family:-apple-system,"Hiragino Sans","Hiragino Kaku Gothic ProN","Segoe UI","Meiryo",sans-serif;color:var(--ink);font-size:16px;line-height:1.55;padding-bottom:100px;-webkit-font-smoothing:antialiased}
   button,input,textarea{font:inherit;color:inherit}
   button{cursor:pointer;border:none;background:none}
-  header{position:sticky;top:0;z-index:5;background:var(--g);color:#fff;box-shadow:0 2px 14px rgba(14,124,134,.30);padding:8px 12px 8px 16px;display:flex;align-items:center}
+  header{position:sticky;top:0;z-index:5;background:var(--g);color:#fff;box-shadow:0 2px 14px rgba(14,124,134,.30);padding:calc(8px + env(safe-area-inset-top,0px)) calc(12px + env(safe-area-inset-right,0px)) 8px calc(16px + env(safe-area-inset-left,0px));display:flex;align-items:center}
   header h1{font-size:19px;font-weight:700;letter-spacing:.02em;flex:1}
   header h1 small{font-size:13px;font-weight:600;color:rgba(255,255,255,.85);margin-left:8px}
   header button{color:#fff;padding:8px 9px;font-size:14px;font-weight:700;border-radius:8px}
@@ -32,8 +32,15 @@
   label.t{display:block;font-weight:600;margin-bottom:6px;font-size:13px;color:var(--muted)}
   input[type=text],input[type=number],input[type=date],input[type=time],textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 11px;background:#fff;font-size:16px;min-width:0}
   textarea{min-height:70px;resize:vertical}
+  /* iPhoneのSafariは日付・時刻の入力欄を指定の幅より広く描くので、見た目の装飾を外して枠の中に収める */
+  input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;display:block;max-width:100%;min-height:44px;text-align:left;line-height:1.3}
+  input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:left}
   input:focus,textarea:focus{outline:none;border-color:#14a69a;box-shadow:0 0 0 3px rgba(20,166,154,.15)}
   .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .prv{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-top:6px;font-size:11px;color:var(--muted)}
+  .prv .chip{padding:2px 8px;font-size:12px;background:#f6f9f8;color:#3b4442;border-style:dashed}
+  .cashnow{display:flex;align-items:baseline;gap:8px;background:var(--g);color:#fff;border-radius:12px;padding:7px 14px;margin-bottom:10px}
+  .cashnow small{font-size:12px;font-weight:700;opacity:.9}.cashnow b{margin-left:auto;font-size:18px;font-weight:800;font-variant-numeric:tabular-nums}
   .chip{padding:6px 11px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:13px;white-space:nowrap}
   .chip.on{background:var(--g);border-color:transparent;color:#fff;font-weight:600}
   .hint{color:var(--muted);font-size:12px;margin-top:5px}
@@ -53,6 +60,11 @@
   .total b{font-size:20px}
   .neg{color:var(--neg)!important}
   .srow{display:flex;gap:6px;margin-top:6px;align-items:center}
+  .pauto{margin-top:14px;border-top:1px dashed var(--line);padding-top:10px;font-size:13px;color:var(--muted)}
+  .pauto b{color:var(--ink);font-weight:700}.pauto .rr{display:flex;gap:6px;align-items:center;margin-top:6px}
+  .pauto .rr input[type=text]{flex:1;min-width:0}.pauto .rr select{flex:0 0 auto;padding:9px 6px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:14px}
+  .pauto .rr .x{flex:0 0 34px;height:34px;border-radius:9px;background:var(--soft);color:var(--neg);font-weight:700}
+  .atag{font-size:10px;font-weight:700;color:var(--accent);background:var(--soft);border-radius:6px;padding:2px 6px;white-space:nowrap}
   .srow input[type=time]{flex:0 0 92px;padding:10px 6px}
   .srow input[type=date]{flex:1;padding:10px 6px}
   .srow input.t{flex:1}
@@ -61,6 +73,11 @@
   .addrow{margin-top:8px}
   .tog{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);margin-top:6px}
   .tog input{width:18px;height:18px}
+  .umv{display:flex;gap:6px;align-items:center;margin-top:8px}.umv input.a{flex:1;min-width:0}
+  .umv button{flex:0 0 auto;padding:9px 12px;border-radius:10px;background:var(--g);color:#fff;font-weight:700;font-size:13px}
+  .item .rp{flex:0 0 auto;padding:7px 8px;border-radius:9px;border:1px dashed var(--line);font-size:11px;font-weight:700;color:var(--muted);white-space:nowrap}
+  .item .rp.on{border:1px solid #3568a8;background:#e6eef8;color:#2a5aa0}
+  .item .lk{flex:0 0 auto;font-size:10px;font-weight:700;color:var(--accent);background:var(--soft);border-radius:6px;padding:2px 5px;white-space:nowrap}
   .bar{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.95);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;z-index:6}
   .bar button{flex:1;padding:13px 4px;border-radius:12px;font-weight:700;font-size:15px;white-space:nowrap}
   .b1,.b2{background:var(--g-soft);color:var(--accent)}.b3{background:var(--g);color:#fff;flex:1.4!important;box-shadow:0 4px 12px rgba(14,124,134,.35)}
@@ -72,9 +89,9 @@
   .h-item{display:flex;align-items:center;gap:8px;padding:12px 2px;border-bottom:1px solid var(--line)}
   .h-item:last-child{border:none}
   .h-item .d{flex:1}.h-item small{color:var(--muted);display:block;font-size:12px}
-  #toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:14px;opacity:0;transition:.25s;pointer-events:none;z-index:30;display:flex;gap:14px;align-items:center;white-space:nowrap;font-size:14px}
+  #toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:14px;opacity:0;transition:.25s;pointer-events:none;z-index:30;display:flex;gap:14px;align-items:center;width:max-content;max-width:calc(100vw - 32px);line-height:1.45;font-size:14px}
   #toast.show{opacity:1;pointer-events:auto}
-  #toast button{color:#fff;font-weight:700;text-decoration:underline}
+  #toast button{color:#fff;font-weight:700;text-decoration:underline;flex:0 0 auto;white-space:nowrap}
   .tabs{display:flex;gap:6px;margin-bottom:12px;background:rgba(255,255,255,.7);border:1px solid var(--line);border-radius:14px;padding:4px}
   .tabs button{flex:1;padding:9px 4px;border-radius:10px;font-weight:700;font-size:14px;color:var(--muted);position:relative}
   @media (max-width:400px){.tabs button{font-size:13px;padding:9px 2px}}
@@ -432,6 +449,7 @@
 <!-- ===== ホーム（もとのダッシュボード。見るだけ） ===== -->
 <div class="page" id="p-home">
   <div class="hbar"><div class="d"><small id="hDay"></small><b id="hmDate"></b></div><button id="btnReload" aria-label="更新">↻ 更新</button></div>
+  <div class="cashnow" data-cashnow></div>
   <div class="hgrid">
   <section class="card" id="cSched">
     <h2><span class="n">1</span>予定<span class="sub" id="schedSub"></span></h2>
@@ -462,6 +480,7 @@
 </div>
 <!-- ===== 入力 ===== -->
 <div class="page" id="p-form">
+  <div class="cashnow" data-cashnow></div>
   <div class="card">
     <label class="t">報告の日付</label><input type="date" id="date">
     <div class="hint">「昨日残」は前回の報告の残高から自動で入ります。</div>
@@ -473,6 +492,7 @@
     <div id="plans"></div>
     <div class="chips" id="planChips"></div>
     <button class="small-btn addrow" id="addPlan">＋ 予定を追加</button>
+    <div class="pauto" id="planAuto"></div>
   </div>
 
   <div class="card">
@@ -720,6 +740,13 @@
     <div class="hint">日報アプリの合言葉とは別です。もう1台にも同じ合言葉を入れてください。人に推測されにくい言葉にしてください。<br>はじめては、データが入っている方の端末で先に合言葉を入れてください。あとから入れた端末は、同じ日・同じ項目はサーバーの内容になり、その端末にしかないものは追加されます。</div>
   </div>
   <div class="card">
+    <h2>返済シート<span class="sub">資金報告を送ると、Googleスプレッドシートに自動で書きます</span></h2>
+    <label class="t">返済として書く項目（個人口座の出金。「、」区切り）</label>
+    <input type="text" id="rpKw" placeholder="例：法人入金、鰻代金">
+    <div class="hint" id="rpState" style="margin-top:6px"></div>
+    <button class="small-btn addrow" id="rpCheck">書き込めるか確かめる</button>
+  </div>
+  <div class="card">
     <h2>見出しの名前</h2>
     <label class="t">法人口座</label><input type="text" id="nm_corp">
     <label class="t" style="margin-top:10px">個人口座</label><input type="text" id="nm_pers">
@@ -758,7 +785,7 @@ const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.par
 /* ---------- スマホとiPadの同期（日報とは別の、自分で決めた合言葉。合言葉ごとに保存場所が分かれる） ----------
    資金報告は日付ごと、ほかのデータは「k.保存名」ごとに1件として送る。新しく保存した方が勝つ。 */
 const SYNC_API='https://task-app-nine-liard.vercel.app/api/teiki_sync';
-const SYNC_KEYS=['teiki_rules','teiki_dash','teiki_cfg','teiki_cf','shin_tasks','shin_days','shin_recent','teiki_rt','teiki_rtlog','teiki_plan','teiki_shift','teiki_staff','teiki_recur','teiki_once','teiki_reji','teiki_plan_rule','teiki_plan_none'];
+const SYNC_KEYS=['teiki_repay_kw','teiki_plan_auto','teiki_rules','teiki_dash','teiki_cfg','teiki_cf','shin_tasks','shin_days','shin_recent','teiki_rt','teiki_rtlog','teiki_plan','teiki_shift','teiki_staff','teiki_recur','teiki_once','teiki_reji','teiki_plan_rule','teiki_plan_none'];
 let syApplying=false,syTimer=null,syBusy=false,sySnap=null,syAllTimer=null,syMsg='';
 const syKey=()=>ls.get('teiki_sync_key','');
 function lsRaw(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
@@ -787,7 +814,7 @@ function syApply(entries){const u=ls.get('teiki_sync_u',{}),dirty=new Set(ls.get
     if(aCh){_lsSet('teiki_all',a);CACHE=null;sySnap=snapAll()}
     lsRaw('teiki_sync_u',u);lsRaw('teiki_sync_dirty',[...dirty])}finally{syApplying=false}
   return changed}
-async function syncNow(){if(syKey().length<8||syBusy)return;genbaImport();makotoImport();botSync();syBusy=true;
+async function syncNow(){if(syKey().length<8||syBusy)return;genbaImport();makotoImport();botSync();repayRetry();syBusy=true;
   try{let changed=false;
     // はじめての同期：先にサーバーの分を入れてから、この端末にしかないものを送る
     if(!ls.get('teiki_sync_init',false)){const j=await syPost({op:'pull',since:0});changed=syApply(j.reports)||changed;const have=new Set(Object.keys(j.reports||{}));
@@ -867,11 +894,16 @@ function blank(date){
   return {date,corp:{prev:'',ins:[],outs:[]},pers:{prev:'',ins:[],outs:[],unpaid:p?p.pers.unpaid:'',unpaidToday:p?!!p.pers.unpaidToday:true},
     cash:{prev:'',sales:'',bank:'',outs:[]},
     plans:p?(p.plans||[]).filter(x=>!x.d||x.d>date).map(x=>Object.assign({},x)):[],
+    planSkip:p?(p.planSkip||[]).filter(x=>x.split('|')[1]>=date):[],
     sched:[],note:'',sent:false};
 }
 const sum=list=>list.reduce((s,x)=>s+num(x.v),0);
 function autoPrev(id,date){const p=latestBefore(date);return p?bal(p,id):null}
 function prevOf(o,id){const a=o[id];if(a.prev!==''&&a.prev!=null)return num(a.prev);const v=autoPrev(id,o.date);return v==null?0:v}
+// 手元資金：いちばん新しい報告の 法人＋個人＋屋台現金（レジ金は除く）。未入金分は入る予定として別に出す
+function renderCashNow(){const a=allReports();if(R&&R.date)a[R.date]=R;const d=Object.keys(a).filter(k=>k<=dstr(new Date(Date.now()+864e5))).sort().pop();
+  document.querySelectorAll('[data-cashnow]').forEach(e=>{if(!d){e.style.display='none';return}const o=a[d],C=cfg(),ids=['corp','pers','cash'],v=ids.map(id=>bal(o,id)),t=v.reduce((x,y)=>x+y,0),up=num(o.pers&&o.pers.unpaid);
+    e.style.display='';e.innerHTML=`<small>手元資金</small><b>¥${fmt(t)}</b>`})}
 function bal(o,id){const a=o[id];const p=prevOf(o,id);
   if(id==='cash')return p+num(a.sales)-num(a.bank)-sum(a.outs);
   return p+sum(a.ins)-sum(a.outs)}
@@ -882,17 +914,30 @@ function moneyInput(val,ph,on){const i=document.createElement('input');i.type='t
   i.addEventListener('input',()=>{on(i.value);save();refresh()});
   i.addEventListener('blur',()=>{if(i.value!=='')i.value=num(i.value).toLocaleString('ja-JP')});
   return i}
-function itemList(box,list,kwKey,label){
+function itemList(box,list,kwKey,label){const rpOn=kwKey==='kw_out_pers';
   const h=document.createElement('div');h.className='grp';
   h.innerHTML=`<div class="grp-h">${label}<span class="tot" data-tot></span></div>`;
   const rows=document.createElement('div');h.appendChild(rows);
+  // 前回の報告の同じ欄（入金・出金）：押すと同じ名前と金額で足せる
+  {const m=kwKey.match(/^kw_(in|out)_(\w+)$/),pr=m&&latestBefore(R.date),pl=pr&&pr[m[2]]?(pr[m[2]][m[1]==='in'?'ins':'outs']||[]).filter(x=>(x.k||'').trim()&&num(x.v)):[];
+    if(pl.length){const pv=document.createElement('div');pv.className='prv';
+      pv.innerHTML=`<span>前回 ${md(pr.date)}</span>`;
+      const add=x=>list.push({k:x.k.trim(),v:String(num(x.v))});
+      pl.forEach(x=>{const b=document.createElement('button');b.className='chip';b.textContent=`${x.k.trim()} ${fmt(num(x.v))}`;
+        b.onclick=()=>{add(x);save();draw();refresh();toast(`「${x.k.trim()} ${fmt(num(x.v))}」を入れました。金額は直せます`)};pv.appendChild(b)});
+      h.appendChild(pv)}}
   const draw=()=>{rows.innerHTML='';list.forEach((it,i)=>{const r=document.createElement('div');r.className='item';
       const k=document.createElement('input');k.type='text';k.className='k';k.placeholder='内容';k.value=it.k;
       k.oninput=()=>{it.k=k.value;save();refresh()};
-      const a=moneyInput(it.v,'金額',v=>it.v=v);
+      const a=moneyInput(it.v,'金額',v=>{if(it.link==='unpaid')unpaidAdd(num(it.v)-num(v));it.v=v});
       const x=document.createElement('button');x.className='x';x.textContent='×';
-      x.onclick=()=>{list.splice(i,1);save();draw();refresh()};
-      r.append(k,a,x);rows.appendChild(r)});
+      x.onclick=()=>{list.splice(i,1);if(it.link==='unpaid'){unpaidAdd(num(it.v));toast(`未入金分に${fmt(num(it.v))}円を戻しました`)}save();draw();refresh()};
+      if(it.link==='unpaid'){const lk=document.createElement('span');lk.className='lk';lk.textContent='未入金から';r.append(k,lk,a,x)}
+      else if(rpOn){// 個人口座の出金：この行を返済シートに書くかどうか
+        const rb=document.createElement('button');rb.className='rp'+(isRepay(it)?' on':'');rb.textContent=isRepay(it)?'返済 ✓':'返済';rb.title='返済シートに書く';
+        rb.onclick=()=>{it.repay=!isRepay(it);save();draw();if(R.sent)repaySend(R);toast(it.repay?'返済シートに書く行にしました'+(R.sent?'':'（送ったときに書きます）'):'返済シートに書かない行にしました')};
+        r.append(k,a,rb,x)}
+      else r.append(k,a,x);rows.appendChild(r)});
     h.querySelector('[data-tot]').textContent=(label==='入金'?'＋':'−')+fmt(sum(list)).replace('−','')};
   const c=document.createElement('div');c.className='chips';
   words(kwKey).forEach(w=>{const b=document.createElement('button');b.className='chip';b.textContent=w;
@@ -901,6 +946,19 @@ function itemList(box,list,kwKey,label){
   plus.onclick=()=>{list.push({k:'',v:''});save();draw();refresh();rows.lastChild.querySelector('.k').focus()};c.appendChild(plus);c.appendChild(editChip(kwKey));
   h.appendChild(c);draw();box.appendChild(h);h._draw=draw;return h}
 
+// 未入金分を増減する（表示中の欄も書き直す）
+function unpaidAdd(d){const a=R.pers;a.unpaid=String(Math.max(0,num(a.unpaid)+d));const e=document.querySelector('[data-unpaid]');if(e)e.value=num(a.unpaid).toLocaleString('ja-JP')}
+// 入金された分を、未入金分から「バイト代」の入金へ移す。金額が空なら未入金分の全額
+function unpaidToIncome(raw){const a=R.pers,left=num(a.unpaid),amt=raw===''?left:num(raw);
+  if(!(amt>0)){toast(left?'金額を入れてください':'未入金分がありません');return}
+  if(amt>left&&!confirm(`未入金分（${fmt(left)}円）より多い金額です。未入金分は0円にして、${fmt(amt)}円をバイト代に入れますか？`))return;
+  const before=JSON.parse(JSON.stringify(a));
+  a.unpaid=String(Math.max(0,left-amt));
+  // 同じ日に未入金から移した「バイト代」があれば足し、金額が空の「バイト代」があればそこに入れる
+  const row=a.ins.find(x=>x.link==='unpaid')||a.ins.find(x=>x.k==='バイト代'&&(x.v===''||x.v==null));
+  if(row){row.v=String(num(row.v)+amt);row.k=row.k||'バイト代';row.link='unpaid'}else a.ins.push({k:'バイト代',v:String(amt),link:'unpaid'});
+  save();renderAccts();
+  toast(`${fmt(amt)}円を未入金分からバイト代へ移しました`,()=>{R.pers=before;save();renderAccts()})}
 function renderAccts(){
   const box=$('accts');box.innerHTML='';const C=cfg();
   ACCTS.forEach(def=>{const a=R[def.id];const card=document.createElement('div');card.className='card';card.dataset.acct=def.id;
@@ -919,16 +977,25 @@ function renderAccts(){
     itemList(card,a.outs,'kw_out_'+def.id,'出金');
     if(def.unpaid){
       const g=document.createElement('div');g.className='grp';
-      const u=document.createElement('div');u.className='line';u.style.marginTop='0';u.innerHTML='<span class="lb">未入金分</span>';u.appendChild(moneyInput(a.unpaid,'金額',v=>a.unpaid=v));
+      const u=document.createElement('div');u.className='line';u.style.marginTop='0';u.innerHTML='<span class="lb">未入金分</span>';
+      const ui=moneyInput(a.unpaid,'金額',v=>a.unpaid=v);ui.dataset.unpaid='';u.appendChild(ui);
       const t=document.createElement('label');t.className='tog';t.innerHTML='<input type="checkbox"> 「本日分含む」と書く';
       t.querySelector('input').checked=!!a.unpaidToday;t.querySelector('input').onchange=e=>{a.unpaidToday=e.target.checked;save()};
-      g.append(u,t);card.appendChild(g)}
+      // 入金されたら：未入金分から引いて、上の入金に「バイト代」として足す
+      const mv=document.createElement('div');mv.className='umv';
+      const mi=document.createElement('input');mi.type='text';mi.inputMode='numeric';mi.className='a';mi.placeholder='入金された金額';
+      mi.addEventListener('blur',()=>{if(mi.value!=='')mi.value=num(mi.value).toLocaleString('ja-JP')});
+      const mb=document.createElement('button');mb.textContent='バイト代へ移す';mb.onclick=()=>unpaidToIncome(mi.value);
+      mv.append(mi,mb);
+      const mh=document.createElement('div');mh.className='hint';mh.textContent='バイト代が口座に入ったら押します。未入金分が減って、入金に「バイト代」が増えます（金額が空なら全額）。';
+      g.append(u,t,mv,mh);card.appendChild(g)}
     const tot=document.createElement('div');tot.className='total';tot.innerHTML='<span>残高（自動）</span><b data-bal2></b>';card.appendChild(tot);
     box.appendChild(card)});
   refresh();
 }
 // 数字が変わるたびに合計と残高だけ書き直す（入力中の欄はそのまま）
 function refresh(){
+  clearTimeout(refresh._c);refresh._c=setTimeout(renderCashNow,300);
   if(trOpen){clearTimeout(refresh._t);refresh._t=setTimeout(renderTrend,500)}
   document.querySelectorAll('[data-acct]').forEach(card=>{const id=card.dataset.acct;const b=bal(R,id);
     card.querySelectorAll('[data-bal],[data-bal2]').forEach(e=>{e.textContent=fmt(b);e.classList.toggle('neg',b<0)});
@@ -941,7 +1008,36 @@ function refresh(){
   });
 }
 
+// ---- 決まっている入出金予定：毎月◯日・毎週◯曜日。7日前から、金額は空のまま枠だけ自動で出す ----
+// teiki_plan_auto：[{id,k,type:'m'|'w',day:'19'|'末',wd:0-6}]
+const PLAN_AUTO_DAYS=7;
+const planAutoDef=[{id:1,k:'家賃',type:'m',day:'19'},{id:2,k:'水道光熱費',type:'m',day:'29'},{id:3,k:'スクエア入金額',type:'w',wd:3}];
+const planAutoGet=()=>ls.get('teiki_plan_auto',null)||planAutoDef;
+function planAutoDates(r,from){const out=[],f=new Date(from+'T00:00');
+  for(let i=0;i<PLAN_AUTO_DAYS;i++){const d=new Date(f);d.setDate(f.getDate()+i);const ld=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();
+    if(r.type==='w'?d.getDay()===+r.wd:d.getDate()===(r.day==='末'?ld:Math.min(+r.day||1,ld)))out.push(dstr(d))}return out}
+// いま開いている報告に、まだ無い自動の予定を足す（自分で消したものは足さない）
+function planAutoFill(){if(!R||!R.date)return false;const skip=new Set(R.planSkip||[]);let add=false;
+  planAutoGet().forEach(r=>{const k=(r.k||'').trim();if(!k)return;planAutoDates(r,R.date).forEach(d=>{
+    if(skip.has(k+'|'+d)||R.plans.some(p=>(p.k||'').trim()===k&&p.d===d))return;R.plans.push({d,k,v:'',auto:true});add=true})});
+  if(add){R.plans.sort((a,b)=>(a.d||'9').localeCompare(b.d||'9'));save()}return add}
+let paOpen=false;
+function renderPlanAuto(){const box=$('planAuto'),l=planAutoGet(),put=v=>{ls.set('teiki_plan_auto',v);renderPlans()};
+  const lab=r=>`${esc(r.k||'（名前なし）')}（${r.type==='w'?'毎週'+WD[+r.wd]+'曜':'毎月'+(r.day==='末'?'末日':(r.day||1)+'日')}）`;
+  box.innerHTML=`自動で出す予定：${l.length?l.map(r=>'<b>'+lab(r)+'</b>').join('・'):'なし'}　<button class="small-btn" id="paTog">${paOpen?'閉じる':'編集'}</button>`+
+    (paOpen?'<div class="hint" style="margin-top:4px">日付の7日前から、金額は空のまま一覧に出ます。金額が決まったら入れてください。</div>':'');
+  $('paTog').onclick=()=>{paOpen=!paOpen;renderPlanAuto()};if(!paOpen)return;
+  l.forEach((r,i)=>{const e=document.createElement('div');e.className='rr';
+    const t=document.createElement('input');t.type='text';t.value=r.k||'';t.placeholder='内容（例：家賃）';t.onchange=()=>{r.k=t.value.trim();put(l)};
+    const ty=document.createElement('select');ty.innerHTML='<option value="m">毎月</option><option value="w">毎週</option>';ty.value=r.type||'m';ty.onchange=()=>{r.type=ty.value;if(r.type==='w'&&r.wd==null)r.wd=3;if(r.type==='m'&&!r.day)r.day='1';put(l);paOpen=true};
+    const dd=document.createElement('select');
+    if(r.type==='w'){dd.innerHTML=[...WD].map((w,j)=>`<option value="${j}">${w}曜</option>`).join('');dd.value=String(r.wd??3);dd.onchange=()=>{r.wd=+dd.value;put(l)}}
+    else{dd.innerHTML=[...Array(31)].map((_,j)=>`<option value="${j+1}">${j+1}日</option>`).join('')+'<option value="末">末日</option>';dd.value=String(r.day||'1');dd.onchange=()=>{r.day=dd.value;put(l)}}
+    const x=document.createElement('button');x.className='x';x.textContent='×';x.onclick=()=>{l.splice(i,1);put(l)};
+    e.append(t,ty,dd,x);box.appendChild(e)});
+  const a=document.createElement('button');a.className='small-btn addrow';a.textContent='＋ 決まっている予定を追加';a.onclick=()=>{l.push({id:Date.now(),k:'',type:'m',day:'1'});put(l)};box.appendChild(a)}
 function renderPlans(){
+  planAutoFill();renderPlanAuto();
   const box=$('plans');box.innerHTML='';
   chipRow($('planChips'),'kw_plan',w=>{R.plans.push({d:'',k:w,v:''});save();renderPlans();const a=$('plans').querySelectorAll('input.a');a[a.length-1].focus()});
   if(!R.plans.length)box.innerHTML='<div class="hint">なし</div>';
@@ -949,8 +1045,8 @@ function renderPlans(){
     const d=document.createElement('input');d.type='date';d.value=p.d||'';d.onchange=()=>{p.d=d.value;save()};
     const t=document.createElement('input');t.type='text';t.className='t';t.placeholder='内容（例：鰻代金）';t.value=p.k||'';t.oninput=()=>{p.k=t.value;save()};
     const a=moneyInput(p.v,'金額',v=>p.v=v);
-    const x=document.createElement('button');x.className='x';x.textContent='×';x.onclick=()=>{R.plans.splice(i,1);save();renderPlans()};
-    r.append(d,a,x);const r2=document.createElement('div');r2.className='srow';r2.appendChild(t);
+    const x=document.createElement('button');x.className='x';x.textContent='×';x.onclick=()=>{R.plans.splice(i,1);if(p.auto&&p.d){(R.planSkip=R.planSkip||[]).push((p.k||'').trim()+'|'+p.d)}save();renderPlans()};
+    r.append(d,a,x);const r2=document.createElement('div');r2.className='srow';r2.appendChild(t);if(p.auto){const g=document.createElement('span');g.className='atag';g.textContent='自動';r2.appendChild(g)}
     const w=document.createElement('div');w.style.marginTop=i?'12px':'0';w.append(r,r2);box.appendChild(w)});
 }
 // 時刻は30分きざみで選ぶ（前に入れた半端な時刻はそのまま残す）
@@ -1009,7 +1105,9 @@ function reportText(){
   const items=list=>list.filter(x=>(x.k||'').trim()).map(x=>`└${x.k.trim()}${fmt(num(x.v))}`);
   ['corp','pers'].forEach(id=>{const a=R[id];
     L.push('',`▼${C['nm_'+id]}`,`昨日残　${fmt(prevOf(R,id))}`,`入金　　＋${fmt(sum(a.ins))}`,...items(a.ins),`出金　　−${fmt(sum(a.outs))}`,...items(a.outs));
-    if(id==='pers'&&(a.unpaid!==''||a.unpaidToday))L.push(`未入金分　${fmt(num(a.unpaid))}${a.unpaidToday?'(本日分含む)':''}`);
+    if(id==='pers'&&(a.unpaid!==''||a.unpaidToday)){L.push(`未入金分　${fmt(num(a.unpaid))}${a.unpaidToday?'(本日分含む)':''}`);
+      // 未入金分から口座へ移したバイト代は、未入金分の下にもマイナスで書く
+      const mv=a.ins.filter(x=>x.link==='unpaid').reduce((t,x)=>t+num(x.v),0);if(mv)L.push(`└口座へ入金−${fmt(mv)}`)}
     L.push(`残高　${fmt(bal(R,id))}`,SEP)});
   const c=R.cash;
   L.push('',`▼${C.nm_cash}`,`昨日残　${fmt(prevOf(R,'cash'))}`,`現金売上　＋${fmt(num(c.sales))}`);
@@ -1067,6 +1165,7 @@ function go(p){
   if(p==='form'){renderAll();rjLink()}
   if(p==='reji')renderReji();
   if(p==='home'&&window.homeShow)homeShow();
+  if(p==='home'||p==='form')renderCashNow();
   scrollTo(0,0);
 }
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(page===b.dataset.go?lastMain:b.dataset.go));
@@ -1075,7 +1174,7 @@ $('btnPrev').onclick=()=>go(page==='prev'?'form':'prev');
 
 function toast(m,undo,label){const t=$('toast');t.innerHTML='';const s=document.createElement('span');s.textContent=m;t.appendChild(s);
   if(undo){const b=document.createElement('button');b.textContent=label||'取り消す';b.onclick=()=>{undo();t.classList.remove('show')};t.appendChild(b)}
-  t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),undo?6000:2200)}
+  t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),Math.max(undo?6000:2200,String(m).length*120))}
 async function copy(t){
   try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}
   toast('コピーしました。LINEに貼り付けてください');
@@ -1084,7 +1183,7 @@ async function copy(t){
 $('btnCopy').onclick=async()=>{if(!check())return;await copy(reportText());toast('コピーしました。LINEに貼って送ったら →',afterSent,'送った・翌日へ')};
 // 送信できたら翌日の報告へ（間違えたときは「取り消す」で戻れます）
 function afterSent(){
-  const sent=R.date;R.sent=true;save();
+  const sent=R.date;R.sent=true;save();repaySend(R);
   const nd=nextDay(sent);load(allReports()[nd]||blank(nd));go('form');
   toast(`送信しました。${md(nd)}の報告です`,()=>{load(allReports()[sent]);R.sent=false;save();go('form')});
 }
@@ -1108,7 +1207,31 @@ function renderHist(){
       renderHist();toast('削除しました',()=>{const x=allReports();x[k]=old;putAll(x);if(R.date===k)R=old;renderHist()})};
     r.append(b,dl);$('histList').appendChild(r)});
 }
-function renderSettings(){const C=cfg();NM_KEYS.forEach(k=>$(k).value=C[k]);renderKw();syShow()}
+function renderSettings(){const C=cfg();NM_KEYS.forEach(k=>$(k).value=C[k]);renderKw();syShow();$('rpKw').value=repayKw().join('、')}
+// ---- 返済シート：個人口座の出金のうち決めた項目を、送ったときに Googleスプレッドシートへ書く ----
+const repayKw=()=>ls.get('teiki_repay_kw',null)||['法人入金','鰻代金'];
+$('rpKw').onchange=()=>{ls.set('teiki_repay_kw',$('rpKw').value.split(/[、,，\s]+/).map(x=>x.trim()).filter(Boolean));$('rpKw').value=repayKw().join('、')};
+// 行ごとの「返済」ボタンで決める。押していない行は、項目名（法人入金・鰻代金など）で決める
+const isRepay=x=>x.repay!=null?!!x.repay:repayKw().some(w=>(x.k||'').includes(w));
+function repayEntries(o){let ch=false;
+  const en=(o.pers&&o.pers.outs||[]).filter(x=>num(x.v)>0&&isRepay(x)).map(x=>{if(!x.rid){x.rid=Date.now().toString(36)+Math.random().toString(36).slice(2,6);ch=true}
+    return {key:`${o.date}|${x.rid}`,date:o.date,amount:num(x.v),label:(x.k||'').trim()}});
+  if(ch&&o===R)save();return en}
+// 送った日の分をシートとそろえる（外した行はシートからも消す）
+async function repaySend(o){const en=repayEntries(o);if((!en.length&&!o.repaySent)||syKey().length<8)return;
+  try{const j=await kgCall('repay',{entries:en,date:o.date});const r=j.repay||{};const n=(r.added||0)+(r.updated||0);
+    if(!o.repaySent){o.repaySent=true;if(o===R)save();else{const a=allReports();if(a[o.date]){a[o.date].repaySent=true;putAll(a)}}}
+    if(n||r.removed)setTimeout(()=>toast(`返済シートに${n?'書きました（'+en.map(e=>e.label+' '+fmt(e.amount)).join('・')+'）':''}${r.removed?(n?'・':'')+r.removed+'件消しました':''}`),R.sent?300:2600)}
+  catch(e){setTimeout(()=>toast(/^返済シート/.test(e.message)?e.message:'返済シートに書けませんでした：'+e.message),2600)}}
+// 書けなかった送信済みの報告（直近14日）を、あとで書き直す（10分に1回まで）
+let repayRetryAt=0;
+function repayRetry(){if(Date.now()-repayRetryAt<10*60*1000)return;repayRetryAt=Date.now();const a=allReports(),lim=dstr(new Date(Date.now()-14*864e5));
+  Object.values(a).filter(o=>o.sent&&!o.repaySent&&o.date>=lim&&(o.pers&&o.pers.outs||[]).some(x=>x.rid&&isRepay(x)&&num(x.v)>0)&&(o.pers.outs||[]).filter(x=>isRepay(x)&&num(x.v)>0).every(x=>x.rid)).sort((x,y)=>x.date.localeCompare(y.date)).slice(0,5).forEach(o=>repaySend(o))}
+$('rpCheck').onclick=async()=>{const st=$('rpState');if(syKey().length<8){st.textContent='先に上で同期の合言葉を決めてください';return}
+  st.textContent='確かめています…';
+  try{const j=await kgCall('repay_info'),i=j.info||{};
+    st.innerHTML=i.sheet?`書き込み先：「${esc(i.tab)}」タブ。<br>書けないときは、スプレッドシートの「共有」に <b style="user-select:all">${esc(i.email)}</b> を「編集者」で追加してください。`:'返済シートの場所がまだ設定されていません'}
+  catch(e){st.textContent=e.message}};
 function renderKw(){
   const kws=KW();if(!kws.some(x=>x[0]===kwTab))kwTab=kws[0][0];
   $('kwSel').innerHTML=kws.map(([k,n])=>`<option value="${k}">${esc(n)}</option>`).join('');$('kwSel').value=kwTab;$('kwSel').onchange=()=>{kwTab=$('kwSel').value;renderKw()};

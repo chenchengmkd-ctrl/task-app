@@ -379,9 +379,11 @@ def sales_detail(date_iso, location_id=None):
     items = {}
     total = 0
     by_hour = {}
+    slips = []
     for o in orders:
         total += _amount(o.get('total_money'))
         closed = o.get('closed_at') or o.get('created_at') or ''
+        slips.append(_slip(o, closed))
         # RFC3339のUTC表記なのでJSTへ直してから時間帯に振り分ける
         if len(closed) >= 13:
             try:
@@ -411,7 +413,38 @@ def sales_detail(date_iso, location_id=None):
         'items': ranked,
         'byHour': by_hour,
         'usage': _unagi_usage(ranked),  # 鰻・ご飯の使用量目安（出数と一緒に保存し、後から振り返れるようにする）
+        '_slips': slips,  # 伝票1枚ずつ（保存は別のキー。store_sales_detail を参照）
     }
+
+
+PAY_LABEL = {'CASH': '現金', 'CARD': 'カード', 'WALLET': '電子マネー・QR', 'SQUARE_GIFT_CARD': 'ギフトカード'}
+
+
+def _slip(o, closed):
+    """注文1件を、伝票1枚の短い形にする（勤怠ボットの白洲が「時間帯・持ち帰り・一緒に頼んだ物」を調べるのに使う）。
+    {id: 注文ID, t: 'HH:MM'(JST), total: 税込, items: [[品名, 個数, 金額]], to: 持ち帰りを含む, pay: 支払い方法}。個人の情報は入れない。"""
+    t = ''
+    if len(closed) >= 16:
+        try:
+            t = f'{(int(closed[11:13]) + 9) % 24:02d}:{closed[14:16]}'
+        except ValueError:
+            pass
+    rows = []
+    for li in (o.get('line_items') or []):
+        name = (li.get('name') or '（名称なし）').strip()
+        variation = (li.get('variation_name') or '').strip()
+        key = f'{name}（{variation}）' if variation and variation.lower() != 'regular' else name
+        try:
+            qty = int(float(li.get('quantity') or 0))
+        except (TypeError, ValueError):
+            qty = 0
+        rows.append([key, qty, _amount(li.get('total_money'))])
+    kinds = {(f.get('type') or '') for f in (o.get('fulfillments') or [])}
+    to = any(r[0].upper().startswith('TO') or 'テイクアウト' in r[0] or '持ち帰り' in r[0] for r in rows) \
+        or bool(kinds & {'PICKUP', 'DELIVERY', 'SHIPMENT'})
+    pays = sorted({PAY_LABEL.get(t_.get('type') or '', 'その他') for t_ in (o.get('tenders') or [])})
+    # id: Squareの注文ID。日報アプリでお客様の記録に会計を選ぶと、同じIDが残る(sqIds)。白洲がお客様の記録とつなぐのに使う
+    return {'id': o.get('id') or '', 't': t, 'total': _amount(o.get('total_money')), 'items': rows, 'to': to, 'pay': '・'.join(pays)}
 
 
 def store_sales_detail(date_iso):
@@ -423,9 +456,14 @@ def store_sales_detail(date_iso):
     detail = sales_detail(date_iso)
     if detail is None:
         return None
+    slips = detail.pop('_slips', [])
     if detail['customers'] == 0:
         return detail  # 営業していない日は保存しない（空データでグラフを汚さない）
     finance_mod.kv_set(f'sales:{date_iso}', detail)
+    try:  # 伝票1枚ずつ（birdmen:slips:YYYY-MM-DD）。分析タブの sales: を重くしないよう別のキーに
+        finance_mod.kv_set(f'slips:{date_iso}', {'date': date_iso, 'slips': slips})
+    except Exception as e:
+        print('square slips save error:', e)
     return detail
 
 

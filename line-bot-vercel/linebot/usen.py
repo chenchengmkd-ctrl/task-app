@@ -247,7 +247,8 @@ def parse_slips(html):
             'items': [],
             'args': list(args.groups()) if args else None,  # 詳細を開くための値（返す前に外す）
         })
-    out.sort(key=lambda o: o['time'])
+    # 営業日の中の順番：深夜（0時〜5時）の会計は、その日の最後に並べる
+    out.sort(key=lambda o: ('1' if o['time'] < '05:00' else '0') + o['time'])
     return out
 
 

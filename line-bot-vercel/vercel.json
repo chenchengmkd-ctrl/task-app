@@ -1,4 +1,5 @@
 {
+  "regions": ["hnd1"],
   "functions": {
     "app.py": {
       "maxDuration": 60
