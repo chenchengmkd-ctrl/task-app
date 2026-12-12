@@ -293,16 +293,16 @@
   <div class="card" id="eelCard">
     <h2>鰻・米<span class="sub">閉店時に数えて入れます。日報と一緒に保存・同期され、「鰻・米を確定」で今までの在庫日報と同じ形で送ります</span></h2>
     <div class="row">
-      <div><label class="t">鰻ストッカー（尾）</label><select class="cnt eel" data-eel="stocker" data-max="150" data-step="0.5"></select></div>
+      <div><label class="t">鰻ストッカー（尾）</label><select class="cnt eel" data-eel="stocker" data-max="30" data-step="1"></select></div>
     </div>
     <div class="row" style="margin-top:10px">
       <div><label class="t">スタート（尾）</label><select class="cnt eel" data-eel="start" data-max="60" data-step="0.5"></select><div class="hint" id="eelStartHint"></div></div>
       <div><label class="t">残り鰻（尾）</label><select class="cnt eel" data-eel="remain" data-max="60" data-step="0.5"></select><div class="hint" id="eelUsedHint"></div></div>
     </div>
     <div class="row" style="margin-top:10px">
-      <div><label class="t">米袋（kg）</label><select class="cnt eel" data-eel="riceBag" data-max="30" data-step="0.1"></select></div>
-      <div><label class="t">米冷蔵（kg）</label><select class="cnt eel" data-eel="riceFridge" data-max="30" data-step="0.1"></select></div>
-      <div><label class="t">米冷凍庫（kg）</label><select class="cnt eel" data-eel="riceFreezer" data-max="30" data-step="0.1"></select></div>
+      <div><label class="t">米袋（kg）</label><select class="cnt eel" data-eel="riceBag" data-max="10" data-step="0.05" data-unit="kg"></select></div>
+      <div><label class="t">米冷蔵（kg）</label><select class="cnt eel" data-eel="riceFridge" data-max="10" data-step="0.05" data-unit="kg"></select></div>
+      <div><label class="t">米冷凍庫（kg）</label><select class="cnt eel" data-eel="riceFreezer" data-max="10" data-step="0.05" data-unit="kg"></select></div>
     </div>
     <div class="q-label" style="margin-top:14px">今日あったこと（あった時だけ押す）</div>
     <div class="chips" id="eelEvChips"></div>
@@ -1355,12 +1355,14 @@ function prevEel(){const a=allReports();const k=Object.keys(a).filter(x=>x<R.dat
 function setEel(k,v){R.eel=Object.assign({},R.eel);if(v==null||(typeof v!=='object'&&String(v).trim()===''))delete R.eel[k];else R.eel[k]=v;save();renderEel()}
 // 数はスクロールで選ぶ（棚卸と同じ。iPad・iPhoneではくるくる回す選び方になる。2026-12-12 オーナーの要望）。範囲に無い数は「直接入力」
 const EEL_LABEL={stocker:'鰻ストッカー（尾）',start:'スタート（尾）',remain:'残り鰻（尾）',riceBag:'米袋（kg）',riceFridge:'米冷蔵（kg）',riceFreezer:'米冷凍庫（kg）',fridge:'冷蔵庫に入れた鰻（尾）',burned:'焦がした鰻（尾）',added:'追加で仕込んだ鰻（尾）'};
-const fmtEel=(v,st)=>String(+v.toFixed(st<1?1:0));
+const fmtEel=(v,st)=>String(+v.toFixed(st<0.1?2:st<1?1:0));
+// 米の選択肢は1kg未満を「750g」、1kg以上を「1.25kg」と出す（値はkg）
+const kgLabel=v=>+v===0?'0':+v<1?Math.round(v*1000)+'g':(+(+v).toFixed(2))+'kg';
 function fillEelSelect(el,v){
   const st=+el.dataset.step||1,mx=+el.dataset.max||30,mn=+el.dataset.min||0,cur=v==null||v===''?'':String(+v);
-  if(!el.dataset.filled){const o=['<option value="">—</option>'];for(let i=Math.round(mn/st);i*st<=mx+1e-9;i++){const x=fmtEel(i*st,st);o.push(`<option value="${x}">${x}</option>`)}
+  if(!el.dataset.filled){const o=['<option value="">—</option>'];for(let i=Math.round(mn/st);i*st<=mx+1e-9;i++){const x=fmtEel(i*st,st);o.push(`<option value="${x}">${el.dataset.unit==='kg'?kgLabel(x):x}</option>`)}
     o.push('<option value="__other">直接入力</option>');el.innerHTML=o.join('');el.dataset.filled='1'}
-  if(cur!==''&&![...el.options].some(o=>o.value===cur)){const op=document.createElement('option');op.value=op.textContent=cur;el.insertBefore(op,el.lastChild)}
+  if(cur!==''&&![...el.options].some(o=>o.value===cur)){const op=document.createElement('option');op.value=cur;op.textContent=el.dataset.unit==='kg'?kgLabel(cur):cur;el.insertBefore(op,el.lastChild)}
   el.value=cur}
 // 選んだ値。「—」は null、直接入力をやめた時は undefined
 function pickEel(el,label){
@@ -1382,7 +1384,7 @@ function renderEel(){
     if(!on)return;
     const d=document.createElement('div');d.style.marginTop='10px';
     if(type==='yoshi'){
-      d.innerHTML=`<div class="row">`+YOSHI_SIZES.map(z=>`<div><label class="t">吉野家 ${z}（個）</label><select class="cnt eel" data-yoshi="${z}" data-max="20" data-step="1" data-min="1"></select></div>`).join('')+'</div>';
+      d.innerHTML=`<div class="row">`+YOSHI_SIZES.map(z=>`<div><label class="t">吉野家 ${z}（個）</label><select class="cnt eel" data-yoshi="${z}" data-max="5" data-step="1" data-min="1"></select></div>`).join('')+'</div>';
       d.querySelectorAll('[data-yoshi]').forEach(el=>{fillEelSelect(el,yoshiOf()[el.dataset.yoshi]);
         el.onchange=()=>{const v=pickEel(el,'吉野家 '+el.dataset.yoshi+'（個）');if(v===undefined){fillEelSelect(el,yoshiOf()[el.dataset.yoshi]);return}
           const y=Object.assign({},yoshiOf());if(v==null||v<=0)delete y[el.dataset.yoshi];else y[el.dataset.yoshi]=v;setEel('yoshi',Object.keys(y).length?y:null)}});
@@ -1397,7 +1399,7 @@ function renderEel(){
 }
 // まだ入っていない欄（押した「今日あったこと」の尾数・吉野家の個数も入れる）
 const eelLeft=()=>EEL_REQ.filter(([k])=>eelNum(k)==null).concat(EEL_EV.filter(([k,,,t])=>eelEv().includes(k)&&(t==='yoshi'?!yoshiText():eelNum(k)==null)).map(([k,l])=>[k,l]));
-const kgText=v=>String(Math.round(v*1000)/1000)+'kg';
+const kgText=v=>v>0&&v<1?Math.round(v*1000)+'g':String(Math.round(v*1000)/1000)+'kg'; // 1kg未満は「750g」
 function eelText(){
   const d=new Date(R.date+'T00:00'),wd='日月火水木金土'[d.getDay()],n=eelNum,ev=eelEv();
   const L=['【鰻・米】',`日付：${d.getMonth()+1}月${d.getDate()}日（${wd}）`,`記入者：${R.who||''}`,
