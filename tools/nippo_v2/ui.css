@@ -312,3 +312,7 @@
   body.dp-open{overflow:hidden}
   .ctags span.rsv{background:var(--accent);color:#fff}
   #dpRsvName{margin-top:8px}
+  .demo{margin-top:12px;text-align:center}.demo>button{width:100%;padding:12px;border-radius:14px;border:1.5px dashed #a78bfa;background:#f5f3ff;color:#5b21b6;font-weight:700;font-size:14px}
+  .demo small{display:block;color:var(--muted);font-size:11px;margin-top:4px}
+  .demo.on{padding:12px;border-radius:16px;background:#f5f3ff;color:#5b21b6;text-align:left}.demo.on b{font-size:14px}.demo.on span{font-size:12px;margin-left:8px}
+  .demo.on div{display:flex;gap:8px;margin-top:8px}.demo.on div button{flex:1;padding:10px;border-radius:12px;border:1px solid #c4b5fd;background:#fff;color:#5b21b6;font-weight:700;font-size:13px}

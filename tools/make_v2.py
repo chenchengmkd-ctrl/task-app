@@ -261,7 +261,7 @@ def ui(d):
     d.rep("function renderSettings(){", part('themes.js') + "function renderSettings(){renderThemes();")
     # 最後に、動き・タイミー風・UX
     i = d.s.rindex("</script>")
-    d.s = d.s[:i] + part('tail.js') + part('deep.js') + d.s[i:]
+    d.s = d.s[:i] + part('tail.js') + part('deep.js') + part('demo.js') + d.s[i:]
 
 
 def main():
