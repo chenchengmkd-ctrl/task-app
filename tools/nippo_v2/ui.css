@@ -115,7 +115,7 @@
   .grp{color:var(--muted)}
   .now{color:var(--muted)}.now b{color:var(--ink)}
   /* 設定 → 見た目（色の組み合わせ） */
-  .themes{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:10px}
+  .themes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}@media(min-width:700px){.themes{grid-template-columns:repeat(5,minmax(0,1fr))}}
   .themes button{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 4px;border-radius:18px;border:1.5px solid var(--line);background:transparent;color:var(--ink);font-size:13px;font-weight:700}
   .themes button.on{border-color:var(--sel);box-shadow:0 0 0 1px var(--sel) inset}
   .themes .sw{width:52px;height:52px;border-radius:50%;position:relative;overflow:hidden;border:1px solid rgba(128,128,128,.35)}
@@ -174,6 +174,20 @@
   :root[data-theme=yellow] .sec .no,:root[data-theme=yellow] .flow button.cur i{background:#1a1a1a;color:#ffe14d}
   :root[data-theme=yellow] .src-btns button.sel{background:#fff8cc}
   :root[data-theme=yellow] .flow button.cur{background:#fffbe6}
+
+  /* ===== 色の組み合わせ（白い背景の仲間）：ミント・スカイ・さくら・ラベンダー・オレンジ・グレー ===== */
+  :root[data-theme=mint]{--bg:#eef7f2;--card:#ffffff;--ink:#14261d;--muted:#6f8a7c;--line:#d8ebe0;--soft:#e6f2eb;--field:#fff;--btn:#fff;--sel:#1f8a5b;--sel-ink:#ffffff;--dash:#b5d6c3;--accent:#13795b;--send:#1f8a5b;--send-ink:#fff;--tab:rgba(255,255,255,.95);--tab-line:#d8ebe0;--tab-on:#1f8a5b;--tab-on-ink:#fff;--ok-bg:#dcfce7;--ok-ink:#15803d;--req:#dc2626;--req-line:#fecaca;--warn-bg:#fef3c7;--warn:#b45309;--shadow:0 10px 30px rgba(0,0,0,.08);--rep:#15803d;color-scheme:light}
+  :root[data-theme=mint] .src-btns button.sel{background:#e6f2eb}
+  :root[data-theme=sky]{--bg:#eef5fc;--card:#ffffff;--ink:#132233;--muted:#6c8299;--line:#d6e5f4;--soft:#e4eef9;--field:#fff;--btn:#fff;--sel:#2563eb;--sel-ink:#ffffff;--dash:#b6cde8;--accent:#1d5fd8;--send:#2563eb;--send-ink:#fff;--tab:rgba(255,255,255,.95);--tab-line:#d6e5f4;--tab-on:#2563eb;--tab-on-ink:#fff;--ok-bg:#dcfce7;--ok-ink:#15803d;--req:#dc2626;--req-line:#fecaca;--warn-bg:#fef3c7;--warn:#b45309;--shadow:0 10px 30px rgba(0,0,0,.08);--rep:#15803d;color-scheme:light}
+  :root[data-theme=sky] .src-btns button.sel{background:#e4eef9}
+  :root[data-theme=sakura]{--bg:#fdf1f4;--card:#ffffff;--ink:#2e1820;--muted:#957480;--line:#f3dbe2;--soft:#fae6ec;--field:#fff;--btn:#fff;--sel:#e0567a;--sel-ink:#ffffff;--dash:#ebbfcc;--accent:#c73f63;--send:#e0567a;--send-ink:#fff;--tab:rgba(255,255,255,.95);--tab-line:#f3dbe2;--tab-on:#e0567a;--tab-on-ink:#fff;--ok-bg:#dcfce7;--ok-ink:#15803d;--req:#dc2626;--req-line:#fecaca;--warn-bg:#fef3c7;--warn:#b45309;--shadow:0 10px 30px rgba(0,0,0,.08);--rep:#15803d;color-scheme:light}
+  :root[data-theme=sakura] .src-btns button.sel{background:#fae6ec}
+  :root[data-theme=lavender]{--bg:#f4f1fb;--card:#ffffff;--ink:#1f1a33;--muted:#7d7596;--line:#e2dcf3;--soft:#ece7f8;--field:#fff;--btn:#fff;--sel:#6d5bd0;--sel-ink:#ffffff;--dash:#cbc1ea;--accent:#5b49c4;--send:#6d5bd0;--send-ink:#fff;--tab:rgba(255,255,255,.95);--tab-line:#e2dcf3;--tab-on:#6d5bd0;--tab-on-ink:#fff;--ok-bg:#dcfce7;--ok-ink:#15803d;--req:#dc2626;--req-line:#fecaca;--warn-bg:#fef3c7;--warn:#b45309;--shadow:0 10px 30px rgba(0,0,0,.08);--rep:#15803d;color-scheme:light}
+  :root[data-theme=lavender] .src-btns button.sel{background:#ece7f8}
+  :root[data-theme=orange]{--bg:#fff5ec;--card:#ffffff;--ink:#2b1a0e;--muted:#93785f;--line:#f6e0cc;--soft:#fdeadb;--field:#fff;--btn:#fff;--sel:#f07a2a;--sel-ink:#ffffff;--dash:#f0c8a6;--accent:#d4611a;--send:#f07a2a;--send-ink:#fff;--tab:rgba(255,255,255,.95);--tab-line:#f6e0cc;--tab-on:#f07a2a;--tab-on-ink:#fff;--ok-bg:#dcfce7;--ok-ink:#15803d;--req:#dc2626;--req-line:#fecaca;--warn-bg:#fef3c7;--warn:#b45309;--shadow:0 10px 30px rgba(0,0,0,.08);--rep:#15803d;color-scheme:light}
+  :root[data-theme=orange] .src-btns button.sel{background:#fdeadb}
+  :root[data-theme=gray]{--bg:#f2f2f2;--card:#ffffff;--ink:#1c1c1c;--muted:#7a7a7a;--line:#e0e0e0;--soft:#ebebeb;--field:#fff;--btn:#fff;--sel:#4a4a4a;--sel-ink:#ffffff;--dash:#c8c8c8;--accent:#3a3a3a;--send:#333333;--send-ink:#fff;--tab:rgba(255,255,255,.95);--tab-line:#e0e0e0;--tab-on:#4a4a4a;--tab-on-ink:#fff;--ok-bg:#dcfce7;--ok-ink:#15803d;--req:#dc2626;--req-line:#fecaca;--warn-bg:#fef3c7;--warn:#b45309;--shadow:0 10px 30px rgba(0,0,0,.08);--rep:#15803d;color-scheme:light}
+  :root[data-theme=gray] .src-btns button.sel{background:#ebebeb}
   /* 一番上の数字（タイミーのウォレット残高のように、売上を大きく） */
   .now{margin:0 0 14px;padding:16px 18px;border-radius:22px;background:var(--card);white-space:normal;overflow:visible;font-size:13px}
   :root[data-theme=white] .now,:root[data-theme=beige] .now,:root[data-theme=yellow] .now{border:1px solid var(--line)}
