@@ -311,6 +311,19 @@
     <button class="reg new" id="eelSend" style="margin-top:16px">鰻・米を確定</button>
     <div class="hint" id="eelSendHint">「鰻・米を確定」を押すと白洲が預かり、最後の人の「退勤」への返信で、日報と一緒にスタッフのLINEグループに投稿します（返信なのでLINEの送信数を使いません）。鰻ストッカー・スタート・残り鰻・米の3つが入るまでは押せません</div>
   </div>
+  <!-- レジ金（今まで工藤さんがLINEに手で書いていた報告。2026-12-12 オーナーの要望でアプリから送る） -->
+  <div class="card" id="rejiCard">
+    <h2>レジ金<span class="sub">お札・硬貨の枚数を選ぶと金額と合計を自動で出します。本日の現金売上はSquareから自動で入ります</span></h2>
+    <div class="q-label">1. レジ金</div>
+    <div id="rejiRows"></div>
+    <div class="stat"><span>合計</span><span class="big" id="rejiSum">—</span></div>
+    <div class="row" style="margin-top:10px">
+      <div><label class="t">2. 本日の現金売上（円）</label><input type="number" inputmode="numeric" id="rejiCash"><div class="hint" id="rejiCashHint"></div></div>
+      <div><label class="t">3. 合計（たまっている現金売上・円）</label><input type="number" inputmode="numeric" id="rejiTotal"><div class="hint" id="rejiTotalHint"></div></div>
+    </div>
+    <button class="reg new" id="rejiSend" style="margin-top:16px">レジ金を確定</button>
+    <div class="hint">「レジ金を確定」を押すと白洲が預かり、最後の人の「退勤」への返信で、日報と一緒にスタッフのLINEグループに投稿します（返信なのでLINEの送信数を使いません）。全部の枚数（0枚も）と2・3が入るまでは押せません</div>
+  </div>
   <div class="card">
     <h2><span id="stockDate"></span><span class="sub">数を入れると、この日の日報と一緒に保存・同期されます（鰻と米は上の「鰻・米」へ）</span></h2>
     <div class="chips" id="stockTabs"></div>
@@ -1095,7 +1108,7 @@ function renderStock(){
         +`<small style="color:var(--muted)">　${h?'お店 '+c.n+'＋家 '+h.n+'＝'+totalCount(it):'在庫 '+c.n}${esc(it.unit||'')}（${md(c.date)}）${it.place?'・'+esc(it.place):''}</small></div>`}).join('')+'</div>'}).join('')
     :'<div class="hint">今、発注が必要なものはありません</div>';
   $('stockDate').textContent=md(R.date)+' の棚卸';
-  renderEel();
+  renderEel();renderReji();
   $('stockSend').style.display=$('stockSendHint').style.display=STOCK_BOT&&items.length?'':'none';
   {const n=stockLeft().length;$('stockSend').textContent=n?`在庫を確定（あと${n}品目）`:'在庫を確定';$('stockSend').style.opacity=n?'.55':''}
   const tabs=$('stockTabs');tabs.innerHTML='';
@@ -1331,6 +1344,68 @@ async function sendStock(){
 }
 $('stockSend').onclick=sendStock;
 
+/* ---------- レジ金 ---------- */
+// その日の日報の R.reji = {c:{額面:枚数}, cash:本日の現金売上を手で直した時, total:3の合計を手で直した時, sum3:送った時の3の合計} に入れる（日報と一緒に同期）。
+// 2の本日の現金売上は、手で直していなければSquareの現金売上（R.cash）。3の合計は「毎日たまっていく現金売上の合計」で、
+// 手で直していなければ、前に送った日の3の合計＋本日の現金売上（銀行に入れた日などは手で直す）。「レジ金を確定」で /api/nippo_post の kind:'reji'
+const REJI_DENOMS=[10000,5000,1000,500,100];
+const yenN=v=>(+v).toLocaleString('ja-JP');
+const rejiOf=()=>R.reji&&typeof R.reji==='object'?R.reji:{};
+const rejiCnt=d=>{const c=(rejiOf().c||{})[d];return c==null||c===''?null:+c};
+const rejiSum=()=>REJI_DENOMS.reduce((a,d)=>a+(rejiCnt(d)||0)*d,0);
+const rejiCash=()=>rejiOf().cash!=null&&rejiOf().cash!==''?+rejiOf().cash:(R.cash!=null&&R.cash!==''?+R.cash:null);
+function prevReji(){const a=allReports();const k=Object.keys(a).filter(x=>x<R.date&&a[x].reji&&a[x].reji.sum3!=null).sort().pop();return k?{date:k,sum3:+a[k].reji.sum3}:null}
+const rejiAutoTotal=()=>{const p=prevReji(),c=rejiCash();return p&&c!=null?p.sum3+c:null};
+const rejiTotal=()=>rejiOf().total!=null&&rejiOf().total!==''?+rejiOf().total:rejiAutoTotal();
+function setReji(f){R.reji=JSON.parse(JSON.stringify(rejiOf()));f(R.reji);save();renderReji()}
+function renderReji(){
+  const box=$('rejiRows');
+  if(!box.childNodes.length){
+    box.innerHTML=REJI_DENOMS.map(d=>`<div class="row" style="align-items:center;margin-top:6px"><div style="flex:0 0 90px;min-width:0"><b>${yenN(d)}円</b></div>`
+      +`<div style="min-width:0"><select class="cnt eel" data-reji="${d}" data-max="${d>=1000?50:100}" data-step="1"></select></div>`
+      +`<div style="flex:0 0 110px;min-width:0;text-align:right" id="rejiAmt${d}"></div></div>`).join('');
+    box.querySelectorAll('[data-reji]').forEach(el=>el.onchange=()=>{const d=el.dataset.reji,v=pickEel(el,yenN(d)+'円（枚）');if(v===undefined){fillEelSelect(el,rejiCnt(d));return}
+      setReji(r=>{r.c=r.c||{};if(v==null)delete r.c[d];else r.c[d]=v})});
+    $('rejiCash').oninput=()=>setReji(r=>{const v=$('rejiCash').value.trim();if(v==='')delete r.cash;else r.cash=+v});
+    $('rejiTotal').oninput=()=>setReji(r=>{const v=$('rejiTotal').value.trim();if(v==='')delete r.total;else r.total=+v});
+  }
+  REJI_DENOMS.forEach(d=>{fillEelSelect(box.querySelector(`[data-reji="${d}"]`),rejiCnt(d));$('rejiAmt'+d).textContent=rejiCnt(d)==null?'':yenN(rejiCnt(d)*d)+'円'});
+  $('rejiSum').textContent=REJI_DENOMS.some(d=>rejiCnt(d)!=null)?yenN(rejiSum())+'円':'—';
+  const c=rejiCash(),t=rejiTotal(),p=prevReji();
+  if(document.activeElement!==$('rejiCash'))$('rejiCash').value=c==null?'':c;
+  if(document.activeElement!==$('rejiTotal'))$('rejiTotal').value=t==null?'':t;
+  $('rejiCashHint').textContent=rejiOf().cash!=null?'手で直した金額です（消すとSquareの金額に戻ります）':R.cash!=null&&R.cash!==''?'Squareの現金売上':'Squareを読むと自動で入ります';
+  $('rejiTotalHint').textContent=rejiOf().total!=null?'手で直した金額です（消すと自動の計算に戻ります）':p?`${md(p.date)}の合計 ${yenN(p.sum3)}円＋本日の現金売上`:'最初の1回は手で入れます';
+  const left=rejiLeft();$('rejiSend').textContent=left.length?`レジ金を確定（あと${left.length}つ）`:'レジ金を確定';$('rejiSend').style.opacity=left.length?'.55':'';
+}
+const rejiLeft=()=>REJI_DENOMS.filter(d=>rejiCnt(d)==null).map(d=>yenN(d)+'円の枚数').concat(rejiCash()==null?['本日の現金売上']:[],rejiTotal()==null?['3の合計']:[]);
+function rejiText(){
+  const d=new Date(R.date+'T00:00'),wd='日月火水木金土'[d.getDay()];
+  const L=['【レジ金】',`日付：${d.getMonth()+1}月${d.getDate()}日（${wd}）`,`記入者：${R.who||''}`,'','1.レジ金'];
+  REJI_DENOMS.forEach(x=>L.push(`${yenN(x)}円　${rejiCnt(x)}枚　${yenN(rejiCnt(x)*x)}円`));
+  L.push(`合計　${yenN(rejiSum())}円`,'','2.本日の現金売上',`¥${yenN(rejiCash())}`,'',`3.合計　¥${yenN(rejiTotal())}`);
+  return L.join('\n');
+}
+let rejiSending=false;
+$('rejiSend').onclick=async()=>{
+  if(rejiSending)return;
+  const left=rejiLeft();
+  if(left.length){alert(`まだ入っていない欄があるため、送れません\n\n${left.map(l=>'・'+l).join('\n')}\n\n0枚の時は 0 を選んでください。`);return}
+  const key=ls.get('nippo_sqkey','');
+  if(!key){toast('設定で合言葉を入れると、LINEに送れます');return}
+  const t=rejiText();
+  if(!confirm(`白洲にレジ金の報告を預けます（最後の人の「退勤」への返信で、日報と一緒にスタッフのLINEグループに投稿されます）。\n\n${t}\n\nよろしいですか？`))return;
+  rejiSending=true;const b=$('rejiSend');b.disabled=true;b.textContent='送っています…';
+  try{
+    const res=await fetch(SEND_API,{method:'POST',headers:{'Content-Type':'application/json','X-App-Token':key},body:JSON.stringify({kind:'reji',text:t,date:R.date,writers:whosOf()})});
+    const j=await res.json().catch(()=>({}));
+    if(!res.ok||!j.ok)throw new Error(j.error||res.status);
+    setReji(r=>{r.sum3=rejiTotal()}); // 次の日の3の合計の計算に使う
+    toast(j.duplicate?'同じ内容はもう送ってあります':j.stashed?(j.message||'白洲がレジ金の報告を預かりました。最後の人の「退勤」で投稿します'):'LINEグループに送りました');
+  }catch(e){toast('送れませんでした：'+(e.message||'通信エラー'))}
+  rejiSending=false;b.disabled=false;renderReji();
+};
+
 /* ---------- 鰻・米（在庫日報） ---------- */
 // その日の日報の R.eel = {stocker,start,remain,riceBag,riceFridge,riceFreezer(kg),ev:[開いた「今日あったこと」],fridge,burned,added,yoshi:{盛り:個数},note} に入れる（日報と一緒に同期）。
 // 「鰻・米を確定」で、今までスタッフが手で書いていた在庫日報と同じ形の文にして勤怠Botに預ける（/api/nippo_post の kind:'eel'）。
@@ -1445,12 +1520,12 @@ async function fetchSquare(manual){
     const j=await res.json();
     if(!res.ok||!j.ok)throw new Error(j.error||res.status);
     SQ={total:j.total,count:j.count,month:j.month_total,orders:j.orders||[],at:new Date().toTimeString().slice(0,5),date:R.date};
-    if(j.cash!=null)SQ.cash=+j.cash; // 現金売上（1行の表示に使う）
+    if(j.cash!=null){SQ.cash=+j.cash;R.cash=String(j.cash)} // 現金売上（1行の表示・レジ金の報告に使う）
     R.sales=String(j.total);$('sales').value=R.sales;autoCum();save(true);
     sqErr='';if(manual)toast('Squareから更新しました');
   }catch(e){sqErr=e.message||'通信エラー';if(manual)toast('Squareを読めませんでした：'+sqErr)}
   sqBusy=false;$('btnSq').textContent='Square更新';
-  renderSqBox();renderSales();
+  renderSqBox();renderSales();renderReji();
 }
 
 /* ---------- 音声入力（🎤ボタン） ----------
@@ -1519,7 +1594,7 @@ $('btnBegin').onclick=()=>{
   if(!(R.who&&R.weather)){toast(!R.who?'記入者を選んでください':'天気を選んでください');return}
   R.started=true;save();renderSummary();go('form')};
 $('btnStart').onclick=()=>go('start');
-function renderAll(){renderSummary();$('hDate').textContent=(+R.date.slice(5,7))+'/'+(+R.date.slice(8,10));TEXT.forEach(f=>$(f).value=R[f]||'');renderWeather();renderQuick();renderCustomers();renderSteppers();renderSales();renderEel()}
+function renderAll(){renderSummary();$('hDate').textContent=(+R.date.slice(5,7))+'/'+(+R.date.slice(8,10));TEXT.forEach(f=>$(f).value=R[f]||'');renderWeather();renderQuick();renderCustomers();renderSteppers();renderSales();renderEel();renderReji()}
 function renderWeather(){
   $('weather').innerHTML='';
   WEATHERS.forEach(w=>{const b=document.createElement('button');b.className='chip'+(R.weather===w?' on':'');b.textContent=w;
@@ -1714,7 +1789,7 @@ function go(p){
   if(p==='set'){renderSettings();stockOpen=vendorOpen=null;renderStock()}
   if(p==='start')renderStart();
   if(p==='reg'){regOpen=null;renderRegs()}
-  if(p==='stock'){stockOpen=null;renderStock()}
+  if(p==='stock'){stockOpen=null;renderStock();fetchSquare(false)} // レジ金の本日の現金売上のため、Squareも読む
   if(p==='form'){renderQuick();fetchSquare(false)}
   if(p==='end'){renderSales();renderCounts();fetchSquare(false)}
   scrollTo(0,0);
