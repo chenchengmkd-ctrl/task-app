@@ -294,7 +294,7 @@
   .grp{color:var(--muted)}
   .now{color:var(--muted)}.now b{color:var(--ink)}
   /* 設定 → 見た目（色の組み合わせ） */
-  .themes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+  .themes{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:10px}
   .themes button{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 4px;border-radius:18px;border:1.5px solid var(--line);background:transparent;color:var(--ink);font-size:13px;font-weight:700}
   .themes button.on{border-color:var(--sel);box-shadow:0 0 0 1px var(--sel) inset}
   .themes .sw{width:52px;height:52px;border-radius:50%;position:relative;overflow:hidden;border:1px solid rgba(128,128,128,.35)}
@@ -340,6 +340,60 @@
   #splash{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;align-items:center;justify-content:center;transition:opacity .35s ease .15s}
   #splash b{font-size:34px;font-weight:800;color:var(--ink);letter-spacing:.08em;animation:pop .5s cubic-bezier(.3,.7,.4,1.4)}
   #splash.hide{opacity:0;pointer-events:none}
+
+  /* ===== タイミーを参考に ===== */
+  /* イエロー（白い背景・選んだものは黄色・大事なボタンは青） */
+  :root[data-theme=yellow]{--bg:#fff;--card:#fff;--ink:#1a1a1a;--muted:#8a8a8a;--line:#ececec;--soft:#f4f4f4;--field:#fff;--btn:#fff;
+    --sel:#ffe14d;--sel-ink:#1a1a1a;--dash:#d4d4d4;--accent:#1a6cf0;--send:#1a6cf0;--send-ink:#fff;--tab:rgba(255,255,255,.96);--tab-line:#e6e6e6;--tab-on:#ececec;--tab-on-ink:#1a1a1a;
+    --ok-bg:#e7f6ec;--ok-ink:#16803c;--req:#e5484d;--req-line:#fbd0d1;--warn-bg:#fff7d6;--warn:#a16207;--shadow:0 6px 24px rgba(0,0,0,.10);--rep:#16803c;color-scheme:light}
+  :root[data-theme=yellow] .card{border:1px solid var(--line);box-shadow:none}
+  :root[data-theme=yellow] .flow button{border-color:var(--line)}
+  :root[data-theme=yellow] .commit{background:var(--send);color:#fff}
+  :root[data-theme=yellow] .commit.off{background:var(--soft);color:var(--muted)}
+  :root[data-theme=yellow] .sec .no,:root[data-theme=yellow] .flow button.cur i{background:#1a1a1a;color:#ffe14d}
+  :root[data-theme=yellow] .src-btns button.sel{background:#fff8cc}
+  :root[data-theme=yellow] .flow button.cur{background:#fffbe6}
+  /* 一番上の数字（タイミーのウォレット残高のように、売上を大きく） */
+  .now{margin:0 0 14px;padding:16px 18px;border-radius:22px;background:var(--card);white-space:normal;overflow:visible;font-size:13px}
+  :root[data-theme=white] .now,:root[data-theme=beige] .now,:root[data-theme=yellow] .now{border:1px solid var(--line)}
+  .kpi-top{display:flex;align-items:flex-end;gap:10px}
+  .kpi-top small{display:block;color:var(--muted);font-size:12px;font-weight:600}
+  .kpi-top .yen{font-size:32px;font-weight:800;letter-spacing:.01em;line-height:1.15;color:var(--ink)}
+  .kpi-top .link{margin-left:auto;padding:7px 14px;border-radius:999px;border:1px solid var(--line);font-size:13px;color:var(--ink)}
+  .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:8px;margin-top:12px}
+  .kpi span{padding:8px 10px;border-radius:14px;background:var(--soft)}
+  .kpi small{display:block;color:var(--muted);font-size:11px;font-weight:600}
+  .kpi b{font-size:17px;color:var(--ink)}
+  .kpi-slots{display:flex;gap:6px;margin-top:10px;overflow-x:auto;scrollbar-width:none}
+  .kpi-slots span{flex:0 0 auto;padding:5px 10px;border-radius:999px;border:1px solid var(--line);font-size:12px;color:var(--muted);white-space:nowrap}
+  .kpi-slots b{color:var(--ink)}
+  @media(max-width:480px){.now,.now .link{font-size:inherit}}
+  /* 日付を横に並べて選ぶ（今日・昨日…） */
+  .dstrip{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 0 8px}
+  .dstrip button{flex:0 0 56px;display:flex;flex-direction:column;align-items:center;padding:8px 0;border-radius:14px;border:1px solid var(--line);background:var(--btn);color:var(--ink);font-size:17px;font-weight:700;line-height:1.2}
+  .dstrip button small{font-size:11px;font-weight:600;color:var(--muted)}
+  .dstrip button small.sun{color:#e5484d}.dstrip button small.sat{color:#1a6cf0}
+  .dstrip button.on{background:var(--sel);border-color:var(--sel);color:var(--sel-ink)}
+  .dstrip button.on small{color:var(--sel-ink)}
+  .dother{font-size:12px;color:var(--muted);margin:4px 0 6px}
+  /* 設定：一覧から選んで、右から次の画面が入ってくる（戻るは左上の ‹ ） */
+  .slist{background:var(--card);border-radius:22px;overflow:hidden;margin-bottom:14px}
+  :root[data-theme=white] .slist,:root[data-theme=beige] .slist,:root[data-theme=yellow] .slist{border:1px solid var(--line)}
+  .slist button{width:100%;display:flex;align-items:center;gap:14px;padding:15px 16px;text-align:left;color:var(--ink);font-size:15px;font-weight:600;border-bottom:1px solid var(--line);border-radius:0}
+  .slist button:last-child{border-bottom:0}
+  .slist button:active{transform:none;background:var(--soft)}
+  .slist svg{width:22px;height:22px;flex:0 0 22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;color:var(--muted)}
+  .slist .chev{margin-left:auto;color:var(--muted);font-size:18px;font-weight:400}
+  .slist .val{margin-left:auto;color:var(--muted);font-size:13px;font-weight:500}
+  .slist .val+.chev{margin-left:6px}
+  .sback{display:flex;align-items:center;gap:6px;margin:0 0 12px;padding:8px 12px 8px 6px;border-radius:999px;color:var(--ink);font-size:15px;font-weight:700}
+  .sback b{font-size:24px;font-weight:400;line-height:1}
+  /* 読み込み中：真ん中に丸い四角とくるくる */
+  #busy{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;pointer-events:none}
+  #busy.on{display:flex}
+  #busy div{width:64px;height:64px;border-radius:16px;background:rgba(40,40,44,.88);display:flex;align-items:center;justify-content:center;animation:pop .3s}
+  #busy i{width:26px;height:26px;border-radius:50%;border:3px solid rgba(255,255,255,.25);border-top-color:#fff;animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
   @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -440,7 +494,8 @@
   <div class="card start">
     <h2 style="font-size:20px">今日の日報をはじめる</h2>
     <div class="hint" style="margin:-6px 0 14px">最初に1回だけ入れます。あとから上の「① 開始」で直せます。</div>
-    <label class="t">日付</label><div class="datebox"><input type="date" id="date"></div>
+    <label class="t">日付</label><div class="dstrip" id="dstrip"></div>
+    <div class="dother">ほかの日は、ここから選べます</div><div class="datebox"><input type="date" id="date"></div>
     <input type="hidden" id="who">
     <div class="q-label" style="margin-top:18px">記入者<span class="req">必須</span>（複数選べます）<button class="link" id="nameDel">名前を整理</button></div>
     <div class="chips" id="nameChips"></div>
@@ -554,10 +609,11 @@
   <button data-tab="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/></svg>設定</button>
 </nav>
 <div id="toast"></div>
+<div id="busy"><div><i></i></div></div>
 
 <script>
 // 色の組み合わせ：ページを描く前に当てる（端末ごと。同期しない）
-(()=>{let t='black';try{t=JSON.parse(localStorage.getItem('nippov2_theme'))||'black'}catch(e){}document.documentElement.dataset.theme=t;const m=document.querySelector('meta[name=theme-color]');if(m)m.content={black:'#000000',white:'#f4f4f6',beige:'#f6f1ea',navy:'#0b1220'}[t]||'#000000'})();
+(()=>{let t='black';try{t=JSON.parse(localStorage.getItem('nippov2_theme'))||'black'}catch(e){}document.documentElement.dataset.theme=t;const m=document.querySelector('meta[name=theme-color]');if(m)m.content={black:'#000000',white:'#f4f4f6',beige:'#f6f1ea',navy:'#0b1220',yellow:'#ffffff'}[t]||'#000000'})();
 </script>
 <script>
 const API='https://task-app-nine-liard.vercel.app/api/nippo_usen_sales'; // USENレジの伝票明細から取る
@@ -986,14 +1042,14 @@ function renderNow(){const e=$('nowStats');if(!e)return;
   const all=agg(()=>true);
   if(!u)all.y=+R.sales||0; // 記録した分のときは、売上は入力した本日売上
   if(u&&!regN)all.n=guestTotal(); // レジに人数が無いときは、記録した組の人数
-  const h=u?(today?`${esc(SQ.at)}時点`:'1日分'):'記録分';
-  const f=(k,a)=>`${k?k+' ':''}<b>${a.g}組${a.n}人${a.y==null?'':' '+yen(a.y)}</b>${a.y!=null&&a.n?` 単価<b>${yen(Math.round(a.y/a.n))}</b>`:''}`;
-  let body;
-  if(SLOTS&&(!u||regN)){const slotOf=t=>{const b=bizT(t);let k=SLOTS.length-1;if(b)for(let i=SLOTS.length-1;i>=0;i--)if(b>=SLOTS[i][1]){k=i;break}return k};
-    body=SLOTS.map(([nm],i)=>f(nm,agg(x=>slotOf(x.t)===i))).join('｜')+`｜${f('計',all)}`}
-  else body=f('',all);
+  const h=u?(today?`${esc(SQ.at)}時点`:'1日分'):'記録した分';
   const cash=SHOW_CASH?(u&&SQ.cash!=null?+SQ.cash:(R.cash!==''&&R.cash!=null?+R.cash:null)):null;
-  e.innerHTML=`${h}　${body}${cash!=null?`｜現金 <b>${yen(cash)}</b>`:''}${u&&today?'<button class="link" id="nowUpd">更新</button>':''}`;
+  const tile=(k,v)=>`<span><small>${k}</small><b>${v}</b></span>`;
+  let slots='';
+  if(SLOTS&&(!u||regN)){const slotOf=t=>{const b=bizT(t);let k=SLOTS.length-1;if(b)for(let i=SLOTS.length-1;i>=0;i--)if(b>=SLOTS[i][1]){k=i;break}return k};
+    slots='<div class="kpi-slots">'+SLOTS.map(([nm],i)=>{const a=agg(x=>slotOf(x.t)===i);return `<span>${nm} <b>${a.g}組${a.n}人${a.y==null?'':' '+yen(a.y)}</b></span>`}).join('')+'</div>'}
+  e.innerHTML=`<div class="kpi-top"><div><small>本日売上（${h}）</small><div class="yen">${all.y==null?'―':yen(all.y)}</div></div>${u&&today?'<button class="link" id="nowUpd">↻ 更新</button>':''}</div>
+    <div class="kpi">${tile('組数',all.g+'組')}${tile('人数',all.n+'人')}${tile('客単価',all.y!=null&&all.n?yen(Math.round(all.y/all.n)):'―')}${cash!=null?tile('現金',yen(cash)):''}</div>${slots}`;
   const b=$('nowUpd');if(b)b.onclick=()=>fetchSquare(true)}
 function renderSqBox(){
   renderNow();
@@ -1952,7 +2008,7 @@ function renderHist(){
       renderHist();toast('日報を削除しました')};
     r.appendChild(b);r.appendChild(dl);$('histList').appendChild(r)});
 }
-const THEMES=[['black','ブラック','#000','#f2f2f4'],['white','ホワイト','#f4f4f6','#111114'],['beige','ベージュ','#f6f1ea','#e8552d'],['navy','ネイビー','#0b1220','#5eb4ff']];
+const THEMES=[['black','ブラック','#000','#f2f2f4'],['white','ホワイト','#f4f4f6','#111114'],['beige','ベージュ','#f6f1ea','#e8552d'],['yellow','イエロー','#fff','#ffe14d'],['navy','ネイビー','#0b1220','#5eb4ff']];
 function renderThemes(){
   const cur=document.documentElement.dataset.theme||'black',box=$('themes');box.innerHTML='';
   THEMES.forEach(([k,name,bg,ac])=>{const b=document.createElement('button');b.className=k===cur?'on':'';
@@ -2152,6 +2208,55 @@ let prevPage=page,slideDir='';
 // 記録した組：一番新しい組を、すっと入れる
 {let lastN=(R.customers||[]).length;const _rc=renderCustomers;renderCustomers=function(){_rc.apply(this,arguments);
   const n=(R.customers||[]).length;if(n>lastN){const f=document.querySelector('#custList .cust');if(f){f.classList.add('new')}}lastN=n}}
+
+/* ===== タイミーを参考に ===== */
+// 日付を横に並べて選ぶ（今日・昨日・…1週間分）。選んだ日は黄色
+function renderDstrip(){const box=$('dstrip');if(!box)return;box.innerHTML='';
+  const t=new Date(todayStr()+'T00:00');
+  for(let i=0;i<7;i++){const d=new Date(t);d.setDate(t.getDate()-i);
+    const k=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,w=d.getDay();
+    const b=document.createElement('button');b.className=k===R.date?'on':'';
+    b.innerHTML=`${i===0?'今日':i===1?'昨日':d.getDate()}<small class="${w===0?'sun':w===6?'sat':''}">${i<2?(d.getMonth()+1)+'/'+d.getDate():'日月火水木金土'[w]}</small>`;
+    b.onclick=()=>{if(k===R.date)return;$('date').value=k;$('date').dispatchEvent(new Event('change'))};box.appendChild(b)}}
+{const _rs=renderStart;renderStart=function(){_rs.apply(this,arguments);renderDstrip()}}
+$('date').addEventListener('change',()=>setTimeout(renderDstrip,0));
+renderDstrip();
+// 設定：一覧（アイコン・名前・›）から選ぶと、その設定だけが右から入ってくる。左上の「‹ 設定」で戻る
+const SET_ICONS=['<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 0 0 17z" fill="currentColor"/>',
+ '<path d="M9 15l6-6M10.5 6.5l1.8-1.8a4 4 0 0 1 5.7 5.7l-1.8 1.8M13.5 17.5l-1.8 1.8a4 4 0 0 1-5.7-5.7l1.8-1.8"/>',
+ '<path d="M4 19V9M10 19V5M16 19v-7M21 19H3"/>','<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
+ '<path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.6"/><circle cx="17" cy="17.5" r="1.6"/>',
+ '<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+ '<path d="M3.5 7.5L12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5L12 12l8.5-4.5M12 12v9"/>'];
+let setSub=null;
+const setCards=[...document.querySelectorAll('#p-set > .card')];
+const setGrps=[...document.querySelectorAll('#p-set > .grp')];
+const setList=document.createElement('div');
+(()=>{const p=$('p-set'),head=p.querySelector('.pagehead');let cur=null;
+  // 見出し（見た目・つなぐ・日報・在庫）ごとに、一覧の箱を作る
+  [...p.children].forEach(el=>{if(el.classList.contains('grp')){const g=document.createElement('div');g.className='grp';g.textContent=el.textContent;setList.appendChild(g);cur=document.createElement('div');cur.className='slist';setList.appendChild(cur)}
+    else if(el.classList.contains('card')&&cur){const i=setCards.indexOf(el);const h=el.querySelector('h2');const title=[...h.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim();
+      const b=document.createElement('button');b.innerHTML=`<svg viewBox="0 0 24 24">${SET_ICONS[i]||SET_ICONS[3]}</svg>${esc(title.replace(/^在庫：/,''))}<span class="val" data-val="${i}"></span><span class="chev">›</span>`;
+      b.onclick=()=>openSetSub(i);cur.appendChild(b)}});
+  head.after(setList);
+  const back=document.createElement('button');back.className='sback';back.id='setBack';back.innerHTML='<b>‹</b>設定';back.style.display='none';back.onclick=()=>closeSetSub();head.after(back);
+  setGrps.forEach(g=>g.style.display='none');setCards.forEach(c=>c.style.display='none');
+})();
+function setVals(){const th=THEMES.find(t=>t[0]===(document.documentElement.dataset.theme||'black'));const v=document.querySelector('[data-val="0"]');if(v&&th)v.textContent=th[1];
+  const k=document.querySelector('[data-val="1"]');if(k)k.textContent=ls.get('nippov2_sqkey','')?'設定済み':'未設定'}
+function openSetSub(i){setSub=i;const p=$('p-set');setList.style.display='none';p.querySelector('.pagehead').style.display='none';$('setBack').style.display='flex';
+  setCards.forEach((c,j)=>c.style.display=j===i?'block':'none');p.classList.remove('enter','enter-l','enter-r');void p.offsetWidth;p.classList.add('enter-l');scrollTo(0,0)}
+function closeSetSub(){if(setSub==null)return;setSub=null;const p=$('p-set');setList.style.display='';p.querySelector('.pagehead').style.display='';$('setBack').style.display='none';
+  setCards.forEach(c=>c.style.display='none');setVals();p.classList.remove('enter','enter-l','enter-r');void p.offsetWidth;p.classList.add('enter-r');scrollTo(0,0)}
+{const _go=go;go=function(p){if(p==='set'||page==='set'){setSub=null;setList.style.display='';$('p-set').querySelector('.pagehead').style.display='';$('setBack').style.display='none';setCards.forEach(c=>c.style.display='none')}_go.apply(this,arguments);if(p==='set')setVals()}}
+{const _rt=renderThemes;renderThemes=function(){_rt.apply(this,arguments);setVals()}}
+// 設定の中の画面では、右にスワイプすると一覧へ戻る（タブは移らない）
+addEventListener('touchstart',e=>{if(page==='set'&&setSub!=null){window._sx=e.touches[0].clientX;window._sy=e.touches[0].clientY}else window._sx=null},{passive:true,capture:true});
+addEventListener('touchend',e=>{if(window._sx==null)return;const t=e.changedTouches[0],dx=t.clientX-window._sx,dy=t.clientY-window._sy;window._sx=null;
+  if(dx>70&&Math.abs(dy)<Math.abs(dx)*.6){e.stopImmediatePropagation();closeSetSub()}},{capture:true});
+// USENレジを手で読み込むときは、真ん中にくるくるを出す
+{const _fs=fetchSquare;fetchSquare=async function(manual){const busy=manual&&!sqBusy;if(busy)$('busy').classList.add('on');
+  try{return await _fs.apply(this,arguments)}finally{if(busy)$('busy').classList.remove('on')}}}
 </script>
 </body>
 </html>
