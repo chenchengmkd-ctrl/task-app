@@ -6,7 +6,11 @@
 const REL=[['接待',['取引先','社内','会食・打合せ','お礼']],['同伴',['キャバクラ','クラブ','ラウンジ']],['デート',['初デート','カップル','ご夫婦']],
   ['仕事仲間',['上司と部下','同僚','出張']],['友人',['飲み会','お祝い','女子会']],['家族',['お祝い','集まり','普段']],['おひとり',[]],['その他',[]]];
 const ROLE={'接待':['招く側','招かれる側'],'同伴':['お客さん','キャスト'],'仕事仲間':['上司','部下','同僚'],'家族':['親','子ども','祖父母'],'デート':['男性','女性']};
-let editId=null,dRel='',dSub='',dDohan={g:1,c:1},dMem=[];
+let editId=null,dRel='',dSub='',dDohan={g:1,c:1},dMem=[],dRsv='',dRsvName='';
+// 予約（どこから予約したか）。「来店経緯」（お店をどこで知ったか）とは別に残す。あとで予約を自動で取り込むときも、この欄に入れる
+const RSV_BASE=['公式LINE','食べログ','TableCheck','一休','電話','Google'];
+const rsvList=()=>RSV_BASE.concat(ls.get('nippov2_rsv_custom',[]).filter(x=>x&&!RSV_BASE.includes(x)));
+const rsvText=c=>c.rsv?c.rsv+'予約'+(c.rsvName?'・'+c.rsvName:''):'';
 const relText=c=>{if(!c.rel)return'';let t=c.rel+(c.relSub?'（'+c.relSub+'）':'');
   if(c.rel==='同伴'&&c.dohan)t+=`お客さん${c.dohan.g}・キャスト${c.dohan.c}`;return t};
 const memText=c=>(c.members||[]).filter(m=>m.sex||m.age||m.role||(m.ate||[]).length)
@@ -15,7 +19,7 @@ const memText=c=>(c.members||[]).filter(m=>m.sex||m.age||m.role||(m.ate||[]).len
 // （一覧のカードでは札で出すので、文に入れるのは日報の文を作るときだけ）
 let inReport=false;
 {const _ct=custTitle;custTitle=function(c){let t=_ct.apply(this,arguments);if(!inReport)return t;const r=relText(c),m=memText(c);
-  if(r)t+='・'+r;if(m)t+='｜内訳：'+m;return t}}
+  const v=rsvText(c);if(v)t+='・'+v;if(r)t+='・'+r;if(m)t+='｜内訳：'+m;return t}}
 {const _rt=reportText;reportText=function(){inReport=true;try{return _rt.apply(this,arguments)}finally{inReport=false}}}
 
 // 画面の組み替え：「1組ずつ記録」のカードは下から出るシートの中へ。ページには伝票の一覧を出す
@@ -35,6 +39,9 @@ let inReport=false;
   reg.appendChild(fix);B.appendChild(reg);
   // ② 来店経緯（必須。リピーターを選ぶと常連さんと結びつく）
   B.appendChild(box('dp-sec',el('srcLabel'),el('srcBtns'),el('srcNote')));
+  const rv=box('dp-sec');rv.innerHTML=`<div class="sec"><span class="no">2</span>予約<small class="opt-t">任意（どこから予約したか）</small></div>
+    <div class="scroll-row" id="dpRsv"></div><div id="dpRsvNameBox" style="display:none"><input type="text" id="dpRsvName" class="free" list="dpRsvList" placeholder="予約名（分かるときだけ。例：山田様）" autocomplete="off"><datalist id="dpRsvList"></datalist><div class="hint" id="dpRsvHint"></div></div>`;
+  B.appendChild(rv);
   // ③ ここからが日報アプリで入れること
   const deep=box('dp-sec');deep.innerHTML=`<div class="sec"><span class="no">★</span>どんな組？<small class="opt-t">任意</small></div>
     <div class="scroll-row" id="dpRel"></div><div class="scroll-row" id="dpSubRow" style="margin-top:6px"></div><div id="dpDohan"></div>
@@ -53,8 +60,8 @@ let inReport=false;
   sheet.querySelector('.dp-bg').onclick=closeDeep;$('dpX').onclick=closeDeep;
     $('dpDel').onclick=()=>{const c=R.customers.find(x=>x.id===editId);if(!c||!confirm('この組の記録を消しますか？'))return;
     pushUndo((c.time||'')+'の組を消す');R.customers=R.customers.filter(x=>x!==c);save();closeDeep();renderCustomers();renderSales();renderQuick();toast('消しました（「取り消す」で戻せます）')};
-  // 番号：① 来店経緯（必須）② どんな組
-  const no=$('srcLabel').querySelector('.no');if(no)no.textContent='1';deep.querySelector('.no').textContent='2';
+  // 番号：① 来店経緯（必須）② 予約 ③ どんな組
+  const no=$('srcLabel').querySelector('.no');if(no)no.textContent='1';deep.querySelector(".no").textContent="3";
   // 「＋手で追加」も同じシートで
   $('addCust').onclick=()=>openDeep(null,null);$('addCust').textContent='＋伝票なしで追加';
   // 今日の記録の見出し
@@ -104,10 +111,24 @@ function drawMembers(){const box=$('dpMem');if(!box)return;box.innerHTML='';cons
     box.appendChild(r)});
   if(!ate.length&&dMem.length){const h=document.createElement('div');h.className='hint';h.textContent='レジの注文があると、ここで「誰が何を食べたか」を選べます';box.appendChild(h)}}
 
+// 予約の欄：「なし」か予約元を1つ選ぶ。予約元を選んだら予約名も入れられる（常連さんの名前が候補に出る）
+function drawRsv(){const el=$('dpRsv');if(!el)return;el.innerHTML='';
+  ['なし'].concat(rsvList()).forEach(k=>{const v=k==='なし'?'':k,b=document.createElement('button');b.className='chip'+(dRsv===v?' on':'');b.textContent=k;
+    b.onclick=()=>{dRsv=v;drawRsv();if(v&&!dRsvName)setTimeout(()=>$('dpRsvName').focus({preventScroll:true}),50)};el.appendChild(b)});
+  const ad=document.createElement('button');ad.className='chip add';ad.textContent='＋追加';
+  ad.onclick=()=>{const w=(prompt('予約元を追加（例：ホットペッパー、ホテルのコンシェルジュ）')||'').trim();if(!w)return;
+    if(!rsvList().includes(w))ls.set('nippov2_rsv_custom',ls.get('nippov2_rsv_custom',[]).concat(w));dRsv=w;drawRsv()};el.appendChild(ad);
+  $('dpRsvNameBox').style.display=dRsv?'':'none';$('dpRsvName').value=dRsvName;
+  $('dpRsvList').innerHTML=regs().map(r=>`<option value="${esc(san(r.name))}">`).join('');rsvHint()}
+// 予約名が常連さんと同じなら、来店経緯を「リピーター」にすると結びつくことを知らせる
+function rsvHint(){const h=$('dpRsvHint');if(!h)return;const n=dRsvName.trim(),r=n&&regs().find(x=>san(x.name)===n);
+  h.textContent=r&&!(qReg===r.id)?`常連の「${n}」さんです。来店経緯で「リピーター」→「${n}」を選ぶと、来店回数がたまります`:''}
+$('dpRsvName').oninput=e=>{dRsvName=e.target.value;rsvHint()};
+
 // 開く：新しく記録（orderId＝伝票。null＝伝票なし）／記録した組を直す（custId）
 function openDeep(orderId,custId){
   const c=custId!=null?R.customers.find(x=>x.id===custId):null;
-  resetPanel();qAuto=false;editId=c?c.id:null;dRel='';dSub='';dMem=[];
+  resetPanel();qAuto=false;editId=c?c.id:null;dRel='';dSub='';dMem=[];dRsv=c?c.rsv||'':'';dRsvName=c?c.rsvName||'':'';
   if(c){qN=+c.n||1;qTake=!!c.takeout;qSqs=(c.sqIds||[]).slice();qNone=!qSqs.length;qOrd=Object.assign({},c.ord);qOther=c.other||'';
     qSex.push(...(c.sex||[]));qAge.push(...(c.age||[]));qSrcs=c.srcs?Object.assign({},c.srcs):(c.src?{[c.src]:qN}:{});qReg=c.regId||null;qCountry=c.country||'';
     if(c.q){qWho.push(...(c.q.qWho||[]));qReact.push(...(c.q.qReact||[]));qWhoText=c.q.qWhoText||'';qReactText=c.q.qReactText||''}
@@ -116,7 +137,7 @@ function openDeep(orderId,custId){
   else if(orderId){qSqs=[orderId];applySq()}
   else{qNone=true}
   if(dRel==='同伴'&&!c)fitDohan();
-  renderQuick();drawDeep();drawRegTx();
+  renderQuick();drawDeep();drawRegTx();drawRsv();
   const s=selOrders();
   $('dpTitle').textContent=c?(c.time||'')+' の組を直す':s.length?s[0].time+(s[0].table?' '+s[0].table:'')+' の組':'伝票なしで記録';
   $('dpSub').textContent=c?'変えたら下の「直す」を押します':'来店経緯だけ選べば記録できます。ほかは分かるときだけ';
@@ -138,9 +159,9 @@ new MutationObserver(()=>{if(editId&&!$('btnCommit').classList.contains('off')&&
 {const _dr=doRecord;doRecord=function(map,regId){
   const old=editId!=null?R.customers.find(x=>x.id===editId):null,idx=old?R.customers.indexOf(old):-1;
   const raw={qWho:qWho.slice(),qReact:qReact.slice(),qWhoText,qReactText},mem=dMem.map(m=>({sex:m.sex||'',age:m.age||'',role:m.role||'',ate:(m.ate||[]).slice()}));
-  const rel=dRel,sub=dSub,doh=dRel==='同伴'?Object.assign({},dDohan):null;
+  const rsv=dRsv,rsvName=dRsv?dRsvName.trim():'',rel=dRel,sub=dSub,doh=dRel==='同伴'?Object.assign({},dDohan):null;
   _dr.apply(this,arguments);
-  const c=R.customers[0];Object.assign(c,{q:raw,rel,relSub:sub,dohan:doh,members:mem.some(m=>m.role||m.age||m.ate.length)?mem:[]});
+  const c=R.customers[0];Object.assign(c,{q:raw,rsv,rsvName,rel,relSub:sub,dohan:doh,members:mem.some(m=>m.role||m.age||m.ate.length)?mem:[]});
   if(old){R.customers.shift();c.id=old.id;if(!(c.sqIds||[]).length)c.time=old.time;R.customers.splice(idx,1,c);toast('直しました')}
   save();editId=null;renderCustomers();renderSales();closeDeep()}}
 
@@ -159,7 +180,7 @@ function renderSlips(){const L=$('slipList');if(!L)return;L.innerHTML='';
 {const _rc=renderCustomers;renderCustomers=function(){openId=null;_rc.apply(this,arguments);
   const cards=[...document.querySelectorAll('#custList .cust')];
   cards.forEach((d,i)=>{const c=R.customers[i];if(!c)return;d.querySelectorAll('.small-btn').forEach(b=>b.remove());
-    const tags=[];if(c.rel)tags.push(['rel',relText(c)]);if((c.members||[]).length)tags.push(['','内訳あり']);if(!c.rel&&!(c.members||[]).length&&!c.comment)tags.push(['todo','深掘りまだ']);
+    const tags=[];if(c.rsv)tags.push(['rsv',rsvText(c)]);if(c.rel)tags.push(['rel',relText(c)]);if((c.members||[]).length)tags.push(['','内訳あり']);if(!c.rel&&!c.rsv&&!(c.members||[]).length&&!c.comment)tags.push(['todo','深掘りまだ']);
     if(tags.length){const t=document.createElement('div');t.className='ctags';t.innerHTML=tags.map(([k,v])=>`<span class="${k}">${esc(v)}</span>`).join('');d.querySelector('.tx').appendChild(t)}
     const go2=document.createElement('span');go2.className='chev';go2.textContent='›';d.querySelector('.sum').appendChild(go2);
     d.onclick=()=>openDeep(null,c.id)})}}

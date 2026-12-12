@@ -310,3 +310,5 @@
   .mem .scroll-row+.scroll-row{margin-top:6px}.mem-l{font-size:11px;color:var(--muted);font-weight:700;margin:8px 0 4px}
   .chip.ate.on{background:var(--accent);border-color:var(--accent)}
   body.dp-open{overflow:hidden}
+  .ctags span.rsv{background:var(--accent);color:#fff}
+  #dpRsvName{margin-top:8px}
