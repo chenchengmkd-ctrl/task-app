@@ -21,7 +21,7 @@ let prevPage=page,slideDir='';
 // 横にスワイプ：下のタブを左右に移る（横に流れる言葉ボタンの列や、入力欄の上では動かさない）
 (()=>{let x0=null,y0=0,t0=0;
   addEventListener('touchstart',e=>{if(document.querySelector('.sheet-bg')){x0=null;return}
-    const el=e.target.closest('.scroll-row,#sqBox,input,textarea,select,.flow,.tabbar,.bar');x0=el?null:e.touches[0].clientX;y0=e.touches[0].clientY;t0=Date.now()},{passive:true});
+    const el=e.target.closest('#deep,.scroll-row,#sqBox,input,textarea,select,.flow,.tabbar,.bar');x0=el?null:e.touches[0].clientX;y0=e.touches[0].clientY;t0=Date.now()},{passive:true});
   addEventListener('touchend',e=>{if(x0==null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;
     if(Math.abs(dx)<70||Math.abs(dy)>Math.abs(dx)*.6||Date.now()-t0>600)return;
     const i=TAB_ORDER.indexOf(tabOf(page)),j=i+(dx<0?1:-1);if(j<0||j>=TAB_ORDER.length)return;

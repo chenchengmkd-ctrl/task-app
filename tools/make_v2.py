@@ -210,7 +210,7 @@ def ui(d):
     # 開始の画面：はじめてのガイド、日付は横に並べて選ぶ
     d.rep('<div class="page" id="p-start">\n', """<div class="page" id="p-start">
   <div class="guide" id="guide" style="display:none"><button class="x" id="guideX" aria-label="閉じる">×</button><b>はじめての日報（3ステップ）</b>
-    <ol><li>① 開始：記入者と天気を選ぶ</li><li>② 会計を記録：お客さんが帰ったら、1組ずつ人数・来店経緯を選んで記録</li><li>③ 締め・送信：営業が終わったら、売上を確認して送る</li></ol></div>
+    <ol><li>① 開始：記入者と天気を選ぶ</li><li>② 会計を記録：レジの伝票を押して、来店経緯と「どんな組か」を入れる（人数・注文はレジから自動）</li><li>③ 締め・送信：営業が終わったら、売上を確認して送る</li></ol></div>
 """)
     d.rep("""    <h2 style="font-size:20px">今日の日報</h2>
     <div class="hint" style="margin:-6px 0 14px">最初に1回だけ入れます。入れたあとは、この画面は出ません。</div>""",
@@ -261,7 +261,7 @@ def ui(d):
     d.rep("function renderSettings(){", part('themes.js') + "function renderSettings(){renderThemes();")
     # 最後に、動き・タイミー風・UX
     i = d.s.rindex("</script>")
-    d.s = d.s[:i] + part('tail.js') + d.s[i:]
+    d.s = d.s[:i] + part('tail.js') + part('deep.js') + d.s[i:]
 
 
 def main():
