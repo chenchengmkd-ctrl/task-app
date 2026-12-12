@@ -147,6 +147,7 @@
     .st-side .visit{font-size:12px}
     .st-side .visit small{display:block}
   }
+  select.cnt.eel{width:100%;text-align:left;padding:12px}
   select.cnt{flex:none;width:96px;border:1px solid var(--line);border-radius:10px;padding:10px 8px;background:#fff;font-size:17px;text-align:center;color:inherit}
   .stock-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
   .stock-grid .cust{margin-top:0;min-width:0}
@@ -292,16 +293,16 @@
   <div class="card" id="eelCard">
     <h2>鰻・米<span class="sub">閉店時に数えて入れます。日報と一緒に保存・同期され、「鰻・米を確定」で今までの在庫日報と同じ形で送ります</span></h2>
     <div class="row">
-      <div><label class="t">鰻ストッカー（尾）</label><input type="number" inputmode="decimal" step="0.5" data-eel="stocker"></div>
+      <div><label class="t">鰻ストッカー（尾）</label><select class="cnt eel" data-eel="stocker" data-max="150" data-step="0.5"></select></div>
     </div>
     <div class="row" style="margin-top:10px">
-      <div><label class="t">スタート（尾）</label><input type="number" inputmode="decimal" step="0.5" data-eel="start"><div class="hint" id="eelStartHint"></div></div>
-      <div><label class="t">残り鰻（尾）</label><input type="number" inputmode="decimal" step="0.5" data-eel="remain"><div class="hint" id="eelUsedHint"></div></div>
+      <div><label class="t">スタート（尾）</label><select class="cnt eel" data-eel="start" data-max="60" data-step="0.5"></select><div class="hint" id="eelStartHint"></div></div>
+      <div><label class="t">残り鰻（尾）</label><select class="cnt eel" data-eel="remain" data-max="60" data-step="0.5"></select><div class="hint" id="eelUsedHint"></div></div>
     </div>
     <div class="row" style="margin-top:10px">
-      <div><label class="t">米袋（kg）</label><input type="number" inputmode="decimal" step="0.1" data-eel="riceBag"></div>
-      <div><label class="t">米冷蔵（kg）</label><input type="number" inputmode="decimal" step="0.1" data-eel="riceFridge"></div>
-      <div><label class="t">米冷凍庫（kg）</label><input type="number" inputmode="decimal" step="0.1" data-eel="riceFreezer"></div>
+      <div><label class="t">米袋（kg）</label><select class="cnt eel" data-eel="riceBag" data-max="30" data-step="0.1"></select></div>
+      <div><label class="t">米冷蔵（kg）</label><select class="cnt eel" data-eel="riceFridge" data-max="30" data-step="0.1"></select></div>
+      <div><label class="t">米冷凍庫（kg）</label><select class="cnt eel" data-eel="riceFreezer" data-max="30" data-step="0.1"></select></div>
     </div>
     <div class="q-label" style="margin-top:14px">今日あったこと（あった時だけ押す）</div>
     <div class="chips" id="eelEvChips"></div>
@@ -1352,7 +1353,23 @@ const eelUsed=()=>eelNum('start')==null||eelNum('remain')==null?null:Math.round(
 // 前の日の残りを、今日のスタートの目安に出す
 function prevEel(){const a=allReports();const k=Object.keys(a).filter(x=>x<R.date&&a[x].eel&&a[x].eel.remain!=null&&a[x].eel.remain!=='').sort().pop();return k?Object.assign({date:k},a[k].eel):null}
 function setEel(k,v){R.eel=Object.assign({},R.eel);if(v==null||(typeof v!=='object'&&String(v).trim()===''))delete R.eel[k];else R.eel[k]=v;save();renderEel()}
-function bindEel(el){el.oninput=()=>setEel(el.dataset.eel,el.tagName==='TEXTAREA'||el.type==='text'?el.value:(el.value.trim()===''?'':+el.value))}
+// 数はスクロールで選ぶ（棚卸と同じ。iPad・iPhoneではくるくる回す選び方になる。2026-12-12 オーナーの要望）。範囲に無い数は「直接入力」
+const EEL_LABEL={stocker:'鰻ストッカー（尾）',start:'スタート（尾）',remain:'残り鰻（尾）',riceBag:'米袋（kg）',riceFridge:'米冷蔵（kg）',riceFreezer:'米冷凍庫（kg）',fridge:'冷蔵庫に入れた鰻（尾）',burned:'焦がした鰻（尾）',added:'追加で仕込んだ鰻（尾）'};
+const fmtEel=(v,st)=>String(+v.toFixed(st<1?1:0));
+function fillEelSelect(el,v){
+  const st=+el.dataset.step||1,mx=+el.dataset.max||30,mn=+el.dataset.min||0,cur=v==null||v===''?'':String(+v);
+  if(!el.dataset.filled){const o=['<option value="">—</option>'];for(let i=Math.round(mn/st);i*st<=mx+1e-9;i++){const x=fmtEel(i*st,st);o.push(`<option value="${x}">${x}</option>`)}
+    o.push('<option value="__other">直接入力</option>');el.innerHTML=o.join('');el.dataset.filled='1'}
+  if(cur!==''&&![...el.options].some(o=>o.value===cur)){const op=document.createElement('option');op.value=op.textContent=cur;el.insertBefore(op,el.lastChild)}
+  el.value=cur}
+// 選んだ値。「—」は null、直接入力をやめた時は undefined
+function pickEel(el,label){
+  if(el.value==='')return null;
+  if(el.value!=='__other')return +el.value;
+  const w=prompt(label,'');if(w==null||w.trim()===''||isNaN(+w))return undefined;return +w}
+function bindEel(el){
+  if(el.tagName==='SELECT'){el.onchange=()=>{const k=el.dataset.eel,v=pickEel(el,EEL_LABEL[k]||k);if(v===undefined){fillEelSelect(el,eelVal(k));return}setEel(k,v)};return}
+  el.oninput=()=>setEel(el.dataset.eel,el.value)}
 function renderEel(){
   // 今日あったこと：押したものだけ入力欄を出す
   // 入力中に作り直すと入力欄から外れるので、押したものが変わった時だけ作り直す
@@ -1365,12 +1382,13 @@ function renderEel(){
     if(!on)return;
     const d=document.createElement('div');d.style.marginTop='10px';
     if(type==='yoshi'){
-      d.innerHTML=`<label class="t">吉野家で買った数（個）</label><div class="row">`+YOSHI_SIZES.map(z=>`<div><label class="t">${z}</label><input type="number" inputmode="numeric" step="1" min="0" data-yoshi="${z}"></div>`).join('')+'</div>';
-      d.querySelectorAll('[data-yoshi]').forEach(el=>{el.value=yoshiOf()[el.dataset.yoshi]||'';
-        el.oninput=()=>{const y=Object.assign({},yoshiOf());if(el.value.trim()===''||+el.value<=0)delete y[el.dataset.yoshi];else y[el.dataset.yoshi]=+el.value;setEel('yoshi',Object.keys(y).length?y:null)}});
-    }else d.innerHTML=`<label class="t">${esc(title)}</label><input type="number" inputmode="decimal" step="0.5" data-eel="${k}">`;
+      d.innerHTML=`<div class="row">`+YOSHI_SIZES.map(z=>`<div><label class="t">吉野家 ${z}（個）</label><select class="cnt eel" data-yoshi="${z}" data-max="20" data-step="1" data-min="1"></select></div>`).join('')+'</div>';
+      d.querySelectorAll('[data-yoshi]').forEach(el=>{fillEelSelect(el,yoshiOf()[el.dataset.yoshi]);
+        el.onchange=()=>{const v=pickEel(el,'吉野家 '+el.dataset.yoshi+'（個）');if(v===undefined){fillEelSelect(el,yoshiOf()[el.dataset.yoshi]);return}
+          const y=Object.assign({},yoshiOf());if(v==null||v<=0)delete y[el.dataset.yoshi];else y[el.dataset.yoshi]=v;setEel('yoshi',Object.keys(y).length?y:null)}});
+    }else d.innerHTML=`<label class="t">${esc(title)}</label><select class="cnt eel" data-eel="${k}" data-max="30" data-step="0.5"></select>`;
     box.appendChild(d)})}
-  document.querySelectorAll('[data-eel]').forEach(el=>{bindEel(el);if(document.activeElement!==el)el.value=eelVal(el.dataset.eel)});
+  document.querySelectorAll('[data-eel]').forEach(el=>{bindEel(el);if(el.tagName==='SELECT')fillEelSelect(el,eelVal(el.dataset.eel));else if(document.activeElement!==el)el.value=eelVal(el.dataset.eel)});
   const p=prevEel();
   $('eelStartHint').textContent=p?`${md(p.date)}の残り ${p.remain}尾`:'';
   const u=eelUsed();$('eelUsedHint').textContent=u==null?'':`使用 ${u}尾（スタート${eelEv().includes('added')&&eelNum('added')?'＋追加':''}−残り）`;
