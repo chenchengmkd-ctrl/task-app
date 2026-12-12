@@ -349,7 +349,8 @@ async function importCsv(file){
 
 def make_usen(src):
     d = Doc(src)
-    common(d, 'nippousen', 'usen', '六本木', 'USENレジ')
+    common(d, 'nippousen', 'usen', '六本木', 'USENレジ', bot_url='https://unaichi-bot.vercel.app')
+    d.s = d.s.replace('勤怠Bot', 'たまりさん')  # この店のBot(unaichi-bot)の呼び名
     # 会計と売上は、「USEN更新」を押すと、サーバー（/api/nippo_usen_sales）がUSENレジの「伝票明細」から取ってくる。
     # つながらないときの予備として、伝票明細のPDF・汎用検索のCSVも読み込める
     d.rep("const API='https://task-app-nine-liard.vercel.app/api/nippo_sales';",
