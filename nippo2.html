@@ -368,14 +368,14 @@
   /* 一番上の数字（タイミーのウォレット残高のように、売上を大きく） */
   .now{margin:0 0 14px;padding:16px 18px;border-radius:22px;background:var(--card);white-space:normal;overflow:visible;font-size:13px}
   :root[data-theme=white] .now,:root[data-theme=beige] .now,:root[data-theme=yellow] .now{border:1px solid var(--line)}
-  .kpi-top{display:flex;align-items:flex-end;gap:10px}
+  .kpi-top{display:flex;align-items:center;gap:10px}
   .kpi-top small{display:block;color:var(--muted);font-size:12px;font-weight:600}
   .kpi-top .yen{font-size:32px;font-weight:800;letter-spacing:.01em;line-height:1.15;color:var(--ink)}
   .kpi-top .link{margin-left:auto;padding:7px 14px;border-radius:999px;border:1px solid var(--line);font-size:13px;color:var(--ink)}
-  .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:8px;margin-top:12px}
+  .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:8px;margin-top:8px}
   .kpi span{padding:8px 10px;border-radius:14px;background:var(--soft)}
   .kpi small{display:block;color:var(--muted);font-size:11px;font-weight:600}
-  .kpi b{font-size:17px;color:var(--ink)}
+  .kpi b{font-size:15px;color:var(--ink);white-space:nowrap}
   .kpi-slots{display:flex;gap:6px;margin-top:10px;overflow-x:auto;scrollbar-width:none}
   .kpi-slots span{flex:0 0 auto;padding:5px 10px;border-radius:999px;border:1px solid var(--line);font-size:12px;color:var(--muted);white-space:nowrap}
   .kpi-slots b{color:var(--ink)}
@@ -544,8 +544,7 @@
   <div class="card start">
     <h2 style="font-size:20px">今日の日報をはじめる</h2>
     <div class="hint" style="margin:-6px 0 14px">最初に1回だけ入れます。あとから上の「① 開始」で直せます。</div>
-    <label class="t">日付</label><div class="dstrip" id="dstrip"></div>
-    <div class="dother">ほかの日は、ここから選べます</div><div class="datebox"><input type="date" id="date"></div>
+    <label class="t">日付</label><div class="dstrip" id="dstrip"></div><input type="date" id="date" style="display:none">
     <input type="hidden" id="who">
     <div class="q-label" style="margin-top:18px">記入者<span class="req">必須</span>（複数選べます）<button class="link" id="nameDel">名前を整理</button></div>
     <div class="chips" id="nameChips"></div>
@@ -1147,8 +1146,8 @@ function renderNow(){const e=$('nowStats');if(!e)return;
   let slots='';
   if(SLOTS&&(!u||regN)){const slotOf=t=>{const b=bizT(t);let k=SLOTS.length-1;if(b)for(let i=SLOTS.length-1;i>=0;i--)if(b>=SLOTS[i][1]){k=i;break}return k};
     slots='<div class="kpi-slots">'+SLOTS.map(([nm],i)=>{const a=agg(x=>slotOf(x.t)===i);return `<span>${nm} <b>${a.g}組${a.n}人${a.y==null?'':' '+yen(a.y)}</b></span>`}).join('')+'</div>'}
-  e.innerHTML=`<div class="kpi-top"><div><small>本日売上（${h}）</small><div class="yen">${all.y==null?'―':yen(all.y)}</div></div>${u&&today?'<button class="link" id="nowUpd">↻ 更新</button>':''}</div>
-    <div class="kpi">${tile('組数',all.g+'組')}${tile('人数',all.n+'人')}${tile('客単価',all.y!=null&&all.n?yen(Math.round(all.y/all.n)):'―')}${cash!=null?tile('現金',yen(cash)):''}</div>${slots}`;
+  e.innerHTML=`<div class="kpi-top"><small>${h}</small>${u&&today?'<button class="link" id="nowUpd">↻ 更新</button>':''}</div>
+    <div class="kpi">${tile('売上',all.y==null?'―':yen(all.y))}${tile('組数',all.g+'組')}${tile('人数',all.n+'人')}${tile('客単価',all.y!=null&&all.n?yen(Math.round(all.y/all.n)):'―')}${cash!=null?tile('現金',yen(cash)):''}</div>${slots}`;
   const b=$('nowUpd');if(b)b.onclick=()=>fetchSquare(true)}
 function renderSqBox(){
   renderNow();
@@ -2499,14 +2498,18 @@ let prevPage=page,slideDir='';
   const n=(R.customers||[]).length;if(n>lastN){const f=document.querySelector('#custList .cust');if(f){f.classList.add('new')}}lastN=n}}
 
 /* ===== タイミーを参考に ===== */
-// 日付を横に並べて選ぶ（今日・昨日・…1週間分）。選んだ日は黄色
+// 日付は「今日」「昨日」の2つから選ぶ（深夜0時すぎに前の日の分を書くとき用）
 function renderDstrip(){const box=$('dstrip');if(!box)return;box.innerHTML='';
   const t=new Date(todayStr()+'T00:00');
-  for(let i=0;i<7;i++){const d=new Date(t);d.setDate(t.getDate()-i);
+  for(let i=0;i<2;i++){const d=new Date(t);d.setDate(t.getDate()-i);
     const k=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,w=d.getDay();
     const b=document.createElement('button');b.className=k===R.date?'on':'';
     b.innerHTML=`${i===0?'今日':i===1?'昨日':d.getDate()}<small class="${w===0?'sun':w===6?'sat':''}">${i<2?(d.getMonth()+1)+'/'+d.getDate():'日月火水木金土'[w]}</small>`;
-    b.onclick=()=>{if(k===R.date)return;$('date').value=k;$('date').dispatchEvent(new Event('change'))};box.appendChild(b)}}
+    b.onclick=()=>{if(k===R.date)return;$('date').value=k;$('date').dispatchEvent(new Event('change'))};box.appendChild(b)}
+  // 履歴から前の日を開いたときだけ、その日も表示
+  const y=new Date(t);y.setDate(t.getDate()-1);
+  if(R.date&&R.date<`${y.getFullYear()}-${String(y.getMonth()+1).padStart(2,'0')}-${String(y.getDate()).padStart(2,'0')}`){const [,m,dd]=R.date.split('-').map(Number);
+    const b=document.createElement('button');b.className='on';b.innerHTML=`${dd}<small>${m}/${dd}</small>`;box.appendChild(b)}}
 {const _rs=renderStart;renderStart=function(){_rs.apply(this,arguments);renderDstrip()}}
 $('date').addEventListener('change',()=>setTimeout(renderDstrip,0));
 renderDstrip();

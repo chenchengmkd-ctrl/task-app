@@ -191,14 +191,14 @@
   /* 一番上の数字（タイミーのウォレット残高のように、売上を大きく） */
   .now{margin:0 0 14px;padding:16px 18px;border-radius:22px;background:var(--card);white-space:normal;overflow:visible;font-size:13px}
   :root[data-theme=white] .now,:root[data-theme=beige] .now,:root[data-theme=yellow] .now{border:1px solid var(--line)}
-  .kpi-top{display:flex;align-items:flex-end;gap:10px}
+  .kpi-top{display:flex;align-items:center;gap:10px}
   .kpi-top small{display:block;color:var(--muted);font-size:12px;font-weight:600}
   .kpi-top .yen{font-size:32px;font-weight:800;letter-spacing:.01em;line-height:1.15;color:var(--ink)}
   .kpi-top .link{margin-left:auto;padding:7px 14px;border-radius:999px;border:1px solid var(--line);font-size:13px;color:var(--ink)}
-  .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:8px;margin-top:12px}
+  .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:8px;margin-top:8px}
   .kpi span{padding:8px 10px;border-radius:14px;background:var(--soft)}
   .kpi small{display:block;color:var(--muted);font-size:11px;font-weight:600}
-  .kpi b{font-size:17px;color:var(--ink)}
+  .kpi b{font-size:15px;color:var(--ink);white-space:nowrap}
   .kpi-slots{display:flex;gap:6px;margin-top:10px;overflow-x:auto;scrollbar-width:none}
   .kpi-slots span{flex:0 0 auto;padding:5px 10px;border-radius:999px;border:1px solid var(--line);font-size:12px;color:var(--muted);white-space:nowrap}
   .kpi-slots b{color:var(--ink)}

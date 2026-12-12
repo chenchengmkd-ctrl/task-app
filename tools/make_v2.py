@@ -217,7 +217,7 @@ def ui(d):
           """    <h2 style="font-size:20px">今日の日報をはじめる</h2>
     <div class="hint" style="margin:-6px 0 14px">最初に1回だけ入れます。あとから上の「① 開始」で直せます。</div>""")
     d.rep('    <label class="t">日付</label><div class="datebox"><input type="date" id="date"></div>',
-          '    <label class="t">日付</label><div class="dstrip" id="dstrip"></div>\n    <div class="dother">ほかの日は、ここから選べます</div><div class="datebox"><input type="date" id="date"></div>')
+          '    <label class="t">日付</label><div class="dstrip" id="dstrip"></div><input type="date" id="date" style="display:none">')
     # 各ページの大きな見出し
     d.rep('<div class="page" id="p-hist"><div class="card"><h2>過去の日報</h2>',
           '<div class="page" id="p-hist"><div class="pagehead">履歴<small>前の日の日報を開いて、見直し・送り直しができます</small></div><div class="card"><h2>過去の日報</h2>')

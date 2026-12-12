@@ -12,6 +12,6 @@ function renderNow(){const e=$('nowStats');if(!e)return;
   let slots='';
   if(SLOTS&&(!u||regN)){const slotOf=t=>{const b=bizT(t);let k=SLOTS.length-1;if(b)for(let i=SLOTS.length-1;i>=0;i--)if(b>=SLOTS[i][1]){k=i;break}return k};
     slots='<div class="kpi-slots">'+SLOTS.map(([nm],i)=>{const a=agg(x=>slotOf(x.t)===i);return `<span>${nm} <b>${a.g}組${a.n}人${a.y==null?'':' '+yen(a.y)}</b></span>`}).join('')+'</div>'}
-  e.innerHTML=`<div class="kpi-top"><div><small>本日売上（${h}）</small><div class="yen">${all.y==null?'―':yen(all.y)}</div></div>${u&&today?'<button class="link" id="nowUpd">↻ 更新</button>':''}</div>
-    <div class="kpi">${tile('組数',all.g+'組')}${tile('人数',all.n+'人')}${tile('客単価',all.y!=null&&all.n?yen(Math.round(all.y/all.n)):'―')}${cash!=null?tile('現金',yen(cash)):''}</div>${slots}`;
+  e.innerHTML=`<div class="kpi-top"><small>${h}</small>${u&&today?'<button class="link" id="nowUpd">↻ 更新</button>':''}</div>
+    <div class="kpi">${tile('売上',all.y==null?'―':yen(all.y))}${tile('組数',all.g+'組')}${tile('人数',all.n+'人')}${tile('客単価',all.y!=null&&all.n?yen(Math.round(all.y/all.n)):'―')}${cash!=null?tile('現金',yen(cash)):''}</div>${slots}`;
   const b=$('nowUpd');if(b)b.onclick=()=>fetchSquare(true)}
