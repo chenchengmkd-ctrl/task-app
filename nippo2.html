@@ -205,76 +205,100 @@
   .pagehead small{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-top:2px}
   .next{width:100%;margin:6px 0 4px;padding:16px;border-radius:14px;background:#fff;border:1.5px solid #ff7a45;color:var(--accent);font-size:16px;font-weight:800}
 
-  /* ===== Muse風の見た目（黒の背景・白と青の2色だけ・大きな見出し・丸く浮いた下のタブ） ===== */
-  :root{--bg:#000;--card:#161618;--ink:#f2f2f4;--muted:#8e8e93;--line:#2c2c2e;--soft:#1f1f22;--rep:#34d399;--warn:#fbbf24;
-    --g:#f2f2f4;--g-soft:#232326;--accent:#4c8dff;--blue:#2f6df6;color-scheme:dark}
-  body{background:#000!important;color:var(--ink);font-size:16px;letter-spacing:.01em}
-  header{background:#000;box-shadow:none;padding:14px 20px 6px;color:var(--ink)}
+  /* ===== 見た目（Muse風：余白多め・色は少なく・大きな見出し・丸く浮いた下のタブ）。色の組み合わせは「設定 → 見た目」で選ぶ ===== */
+  /* ブラック（はじめの見た目） */
+  :root,:root[data-theme=black]{--bg:#000;--card:#161618;--ink:#f2f2f4;--muted:#8e8e93;--line:#2c2c2e;--soft:#1f1f22;--field:#0e0e10;--btn:#1c1c1f;
+    --sel:#f2f2f4;--sel-ink:#000;--dash:#3a3a3e;--accent:#4c8dff;--send:#2f6df6;--send-ink:#fff;--tab:rgba(36,36,40,.92);--tab-line:#333338;--tab-on:#0b0b0d;--tab-on-ink:#fff;
+    --ok-bg:#14532d;--ok-ink:#6ee7b7;--req:#f87171;--req-line:#7f1d1d;--warn-bg:#2a2110;--warn:#fbbf24;--shadow:0 10px 30px rgba(0,0,0,.6);--rep:#34d399;color-scheme:dark}
+  /* ホワイト（白い背景・黒と青） */
+  :root[data-theme=white]{--bg:#f4f4f6;--card:#fff;--ink:#111114;--muted:#7b7b82;--line:#e4e4e9;--soft:#f0f0f3;--field:#fafafb;--btn:#fff;
+    --sel:#111114;--sel-ink:#fff;--dash:#c9c9d0;--accent:#2563eb;--send:#2563eb;--send-ink:#fff;--tab:rgba(255,255,255,.94);--tab-line:#e4e4e9;--tab-on:#111114;--tab-on-ink:#fff;
+    --ok-bg:#dcfce7;--ok-ink:#15803d;--req:#dc2626;--req-line:#fecaca;--warn-bg:#fef3c7;--warn:#b45309;--shadow:0 10px 30px rgba(0,0,0,.10);--rep:#15803d;color-scheme:light}
+  /* ベージュ（あたたかい白・茶とオレンジ。お店らしい落ち着いた色） */
+  :root[data-theme=beige]{--bg:#f6f1ea;--card:#fffdf9;--ink:#2b2118;--muted:#8b7d6f;--line:#ebe2d6;--soft:#f3ece2;--field:#fffdf9;--btn:#fffdf9;
+    --sel:#3a2a1c;--sel-ink:#fff8ef;--dash:#d6c7b4;--accent:#c2410c;--send:#e8552d;--send-ink:#fff;--tab:rgba(255,253,249,.95);--tab-line:#ebe2d6;--tab-on:#3a2a1c;--tab-on-ink:#fff8ef;
+    --ok-bg:#e3f0dc;--ok-ink:#3f6b2a;--req:#c2410c;--req-line:#f5cbb5;--warn-bg:#fbefd9;--warn:#a16207;--shadow:0 10px 30px rgba(90,60,30,.12);--rep:#3f6b2a;color-scheme:light}
+  /* ネイビー（紺の背景・白と水色。夜の店内でまぶしくない） */
+  :root[data-theme=navy]{--bg:#0b1220;--card:#121c2e;--ink:#e8eef8;--muted:#8796ad;--line:#22304a;--soft:#18243a;--field:#0d1626;--btn:#16223a;
+    --sel:#e8eef8;--sel-ink:#0b1220;--dash:#33446a;--accent:#5eb4ff;--send:#3b82f6;--send-ink:#fff;--tab:rgba(20,30,50,.94);--tab-line:#273656;--tab-on:#0b1220;--tab-on-ink:#fff;
+    --ok-bg:#123a2c;--ok-ink:#6ee7b7;--req:#fb7185;--req-line:#5b1f2e;--warn-bg:#2b2412;--warn:#fbbf24;--shadow:0 10px 30px rgba(0,0,0,.5);--rep:#34d399;color-scheme:dark}
+  :root{--g:var(--sel);--g-soft:var(--soft)}
+  body{background:var(--bg)!important;color:var(--ink);font-size:16px;letter-spacing:.01em}
+  header{background:var(--bg);box-shadow:none;padding:14px 20px 6px;color:var(--ink)}
   header h1{font-size:15px;font-weight:600;color:var(--muted)}
   header h1 small{color:var(--muted);font-weight:500}
   main{padding:8px 16px}
   .card{background:var(--card);border:0;border-radius:26px;padding:20px;box-shadow:none;margin-bottom:14px}
+  :root[data-theme=white] .card,:root[data-theme=beige] .card{box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 20px rgba(0,0,0,.04)}
   h2{color:var(--ink)}
-  input[type=text],input[type=number],input[type=date],input[type=password],textarea,select.cnt,.datebox{background:#0e0e10;border:1px solid var(--line);color:var(--ink);border-radius:14px}
-  input::placeholder,textarea::placeholder{color:#5c5c62}
-  .chip,.ord,.n-row button,.o-row button,.ke-btn,.reg,.mic-btn{background:#1c1c1f;border:1px solid var(--line);color:var(--ink)}
-  .chip.on,.n-row button.on,.o-row button.on{background:#f2f2f4;color:#000;border-color:#f2f2f4;font-weight:700}
-  .chip.add,.src-btns button.add{background:transparent!important;border:1.5px dashed #3a3a3e;color:var(--muted)}
-  .ord.on{background:#232326;border-color:#f2f2f4;box-shadow:none}
-  .ord .to{background:var(--blue)}
-  .src-btns button{background:transparent;border:1.5px dashed #3a3a3e;color:var(--ink);font-weight:600;border-radius:16px}
-  .src-btns button.sel{background:transparent;border:1.5px solid #f2f2f4;color:#fff;font-weight:800;box-shadow:none;position:relative}
-  .src-btns button.sel::after{content:"✓";position:absolute;top:-7px;right:-5px;width:18px;height:18px;border-radius:50%;background:#f2f2f4;color:#000;font-size:11px;line-height:18px;font-weight:900}
+  input[type=text],input[type=number],input[type=date],input[type=password],textarea,select.cnt,.datebox{background:var(--field);border:1px solid var(--line);color:var(--ink);border-radius:14px}
+  input::placeholder,textarea::placeholder{color:var(--muted);opacity:.7}
+  .chip,.ord,.n-row button,.o-row button,.ke-btn,.reg,.mic-btn{background:var(--btn);border:1px solid var(--line);color:var(--ink)}
+  .chip.on,.n-row button.on,.o-row button.on{background:var(--sel);color:var(--sel-ink);border-color:var(--sel);font-weight:700}
+  .chip.add,.src-btns button.add{background:transparent!important;border:1.5px dashed var(--dash);color:var(--muted)}
+  .ord.on{background:var(--soft);border-color:var(--sel);box-shadow:none}
+  .ord .to{background:var(--send)}
+  .src-btns button{background:transparent;border:1.5px dashed var(--dash);color:var(--ink);font-weight:600;border-radius:16px}
+  .src-btns button.sel{background:transparent;border:1.5px solid var(--sel);color:var(--ink);font-weight:800;box-shadow:none;position:relative}
+  .src-btns button.sel::after{content:"✓";position:absolute;top:-7px;right:-5px;width:18px;height:18px;border-radius:50%;background:var(--sel);color:var(--sel-ink);font-size:11px;line-height:18px;font-weight:900}
   .src-btns button.oth{color:var(--muted)}
-  .commit{background:#f2f2f4;color:#000;border-radius:999px;box-shadow:none}
-  .commit.off{background:#1f1f22;color:#6b6b70}
-  .done-btn{background:#f2f2f4;color:#000;border-radius:999px}
-  .del-btn{background:#2a1515;color:#f87171}
-  .small-btn{background:#232326;color:var(--ink);border-radius:999px}
+  .commit{background:var(--sel);color:var(--sel-ink);border-radius:999px;box-shadow:none}
+  .commit.off{background:var(--soft);color:var(--muted)}
+  .done-btn{background:var(--sel);color:var(--sel-ink);border-radius:999px}
+  .del-btn{background:var(--soft);color:var(--req)}
+  .small-btn{background:var(--soft);color:var(--ink);border-radius:999px}
   .link{color:var(--accent);text-decoration:none}
   .hint{color:var(--muted)}
+  .hint.warn{color:var(--warn)}
   .q-label{color:var(--muted)!important}
-  .req{background:transparent;color:#f87171;border:1px solid #7f1d1d}
-  .tag{background:#232326;color:#cfcfd4}
-  .tag.rep,.reg-tag{background:#0f3d2b;color:#6ee7b7}
-  .reg.new{background:#f2f2f4;color:#000;border-radius:999px}
-  .reg.addb{background:transparent;border:1.5px dashed #3a3a3e;color:var(--ink);border-radius:16px}
+  .req{background:transparent;color:var(--req);border:1px solid var(--req-line)}
+  .tag{background:var(--soft);color:var(--ink)}
+  .tag.rep,.reg-tag{background:var(--ok-bg);color:var(--ok-ink)}
+  .reg.new{background:var(--sel);color:var(--sel-ink);border-radius:999px}
+  .reg.addb{background:transparent;border:1.5px dashed var(--dash);color:var(--ink);border-radius:16px}
   .cust{border-color:var(--line);border-radius:18px}
-  .cust.open{background:#1c1c1f;border-color:#f2f2f4}
-  .gap{background:#2a2110;color:#fbbf24}
+  .cust.open{background:var(--soft);border-color:var(--sel)}
+  .gap{background:var(--warn-bg);color:var(--warn)}
   .regchk{border-color:var(--line);border-radius:18px}
-  .mic-btn.on{background:#3b1111;border-color:#ef4444}
-  .mic-live{background:#1f1212;color:#fca5a5}
-  .sheet{background:#161618;color:var(--ink)}
+  .mic-btn.on{background:#fee2e2;border-color:#ef4444}
+  .mic-live{background:var(--warn-bg);color:var(--ink)}
+  .sheet{background:var(--card);color:var(--ink)}
   .sumline{background:var(--card);border:0;box-shadow:none}
-  #toast{background:#f2f2f4;color:#000}#toast button{color:#000}
+  #toast{background:var(--sel);color:var(--sel-ink)}#toast button{color:var(--sel-ink)}
   /* 下の操作（プレビュー・コピー・LINEで送る） */
   .bar{background:transparent;border:0;-webkit-backdrop-filter:none;backdrop-filter:none;bottom:calc(84px + env(safe-area-inset-bottom,0px));padding:0 16px 8px}
   .bar button{border-radius:999px}
-  .b1,.b2{background:#232326;color:var(--ink)}.b3{background:var(--blue);color:#fff;box-shadow:none}
+  .b1,.b2{background:var(--card);color:var(--ink);border:1px solid var(--line)}.b3{background:var(--send);color:var(--send-ink);box-shadow:none}
   body.has-bar{padding-bottom:calc(170px + env(safe-area-inset-bottom,0px))}
   body{padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))}
   /* 丸く浮いた下のタブ（アイコン＋小さな文字。今いるタブは濃い丸で囲む） */
-  .tabbar{left:16px;right:16px;bottom:calc(12px + env(safe-area-inset-bottom,0px));max-width:560px;margin:0 auto;padding:6px;border-radius:999px;background:rgba(36,36,40,.92);border:1px solid #333338;box-shadow:0 10px 30px rgba(0,0,0,.6)}
-  .tabbar button{border-radius:999px;color:#9a9aa0;padding:8px 2px 6px;font-size:10.5px;font-weight:600}
+  .tabbar{left:16px;right:16px;bottom:calc(12px + env(safe-area-inset-bottom,0px));max-width:560px;margin:0 auto;padding:6px;border-radius:999px;background:var(--tab);border:1px solid var(--tab-line);box-shadow:var(--shadow)}
+  .tabbar button{border-radius:999px;color:var(--muted);padding:8px 2px 6px;font-size:10.5px;font-weight:600}
   .tabbar button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-  .tabbar button.on{background:#0b0b0d;color:#fff}
+  .tabbar button.on{background:var(--tab-on);color:var(--tab-on-ink)}
   /* 今日の流れ */
   .flow button{background:var(--card);border:1.5px solid transparent;border-radius:20px;padding:10px 12px}
-  .flow button i{background:#2a2a2e;color:var(--muted)}
+  :root[data-theme=white] .flow button,:root[data-theme=beige] .flow button{border-color:var(--line)}
+  .flow button i{background:var(--soft);color:var(--muted)}
   .flow button b{color:var(--ink)}
-  .flow button.cur{background:var(--card);border-color:#f2f2f4;box-shadow:none}
-  .flow button.cur i{background:#f2f2f4;color:#000}
-  .flow button.done i{background:#14532d;color:#6ee7b7}
-  .pastbar{background:#1e1b3a;color:#c4b5fd}.pastbar button{background:#6d5df6}
+  .flow button.cur{background:var(--card);border-color:var(--sel)!important;box-shadow:none}
+  .flow button.cur i{background:var(--sel);color:var(--sel-ink)}
+  .flow button.done i{background:var(--ok-bg);color:var(--ok-ink)}
+  .pastbar{background:#ede9fe;color:#5b21b6}.pastbar button{background:#6d5df6}
   .sec{color:var(--ink);font-size:15px}
-  .sec .no{background:#f2f2f4;color:#000}
+  .sec .no{background:var(--sel);color:var(--sel-ink)}
   .opt{background:transparent;border:1px solid var(--line);border-radius:20px}
-  .next{background:transparent;border:1.5px solid #3a3a3e;color:var(--ink);border-radius:999px}
+  .next{background:transparent;border:1.5px solid var(--dash);color:var(--ink);border-radius:999px}
   .pagehead{font-size:34px;font-weight:600;margin:6px 4px 16px;letter-spacing:.02em}
   .pagehead small{font-size:13px;font-weight:500}
   .grp{color:var(--muted)}
   .now{color:var(--muted)}.now b{color:var(--ink)}
+  /* 設定 → 見た目（色の組み合わせ） */
+  .themes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+  .themes button{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 4px;border-radius:18px;border:1.5px solid var(--line);background:transparent;color:var(--ink);font-size:13px;font-weight:700}
+  .themes button.on{border-color:var(--sel);box-shadow:0 0 0 1px var(--sel) inset}
+  .themes .sw{width:52px;height:52px;border-radius:50%;position:relative;overflow:hidden;border:1px solid rgba(128,128,128,.35)}
+  .themes .sw span{position:absolute;right:0;bottom:0;width:50%;height:50%}
 </style>
 </head>
 <body>
@@ -432,6 +456,11 @@
 <!-- ===== 設定 ===== -->
 <div class="page" id="p-set">
   <div class="pagehead">設定</div>
+  <div class="grp">見た目</div>
+  <div class="card">
+    <h2>色の組み合わせ<span class="sub">この端末だけに保存されます（iPadとスマホで別々に選べます）</span></h2>
+    <div class="themes" id="themes"></div>
+  </div>
   <div class="grp">つなぐ</div>
   <div class="card">
     <h2>USENレジ連携・スマホ同期</h2>
@@ -483,6 +512,10 @@
 </nav>
 <div id="toast"></div>
 
+<script>
+// 色の組み合わせ：ページを描く前に当てる（端末ごと。同期しない）
+(()=>{let t='black';try{t=JSON.parse(localStorage.getItem('nippov2_theme'))||'black'}catch(e){}document.documentElement.dataset.theme=t;const m=document.querySelector('meta[name=theme-color]');if(m)m.content={black:'#000000',white:'#f4f4f6',beige:'#f6f1ea',navy:'#0b1220'}[t]||'#000000'})();
+</script>
 <script>
 const API='https://task-app-nine-liard.vercel.app/api/nippo_usen_sales'; // USENレジの伝票明細から取る
 const $=id=>document.getElementById(id);
@@ -1876,7 +1909,15 @@ function renderHist(){
       renderHist();toast('日報を削除しました')};
     r.appendChild(b);r.appendChild(dl);$('histList').appendChild(r)});
 }
-function renderSettings(){
+const THEMES=[['black','ブラック','#000','#f2f2f4'],['white','ホワイト','#f4f4f6','#111114'],['beige','ベージュ','#f6f1ea','#e8552d'],['navy','ネイビー','#0b1220','#5eb4ff']];
+function renderThemes(){
+  const cur=document.documentElement.dataset.theme||'black',box=$('themes');box.innerHTML='';
+  THEMES.forEach(([k,name,bg,ac])=>{const b=document.createElement('button');b.className=k===cur?'on':'';
+    b.innerHTML=`<span class="sw" style="background:${bg}"><span style="background:${ac}"></span></span>${name}`;
+    b.onclick=()=>{ls.set('nippov2_theme',k);document.documentElement.dataset.theme=k;const m=document.querySelector('meta[name=theme-color]');if(m)m.content=bg;renderThemes()};
+    box.appendChild(b)});
+}
+function renderSettings(){renderThemes();
   $('sqKey').value=ls.get('nippov2_sqkey','');$('syncState').textContent=ls.get('nippov2_sqkey','')?(syncMsg||'同期中…'):'合言葉が未入力のため、この端末だけに保存しています';
   const mode=ls.get('nippov2_cummode','month');$('cumMode').innerHTML='';
   [['month','月ごと'],['all','ずっと足し続ける']].forEach(([v,t])=>{const b=document.createElement('button');b.className='chip'+(mode===v?' on':'');b.textContent=t;
