@@ -122,6 +122,11 @@
   .bar{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.95);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;z-index:6}
   .bar button{flex:1;padding:13px 4px;border-radius:12px;font-weight:700;font-size:15px;white-space:nowrap}
   .b1,.b2{background:var(--g-soft);color:#c2410c}.b3{background:var(--g);color:#fff;flex:1.4!important;box-shadow:0 4px 12px rgba(255,94,98,.35)}
+  /* 確定したボタンはグレーにする（押し直しはできる。2026-12-12 オーナーの要望） */
+  .bar .b3.done,.reg.new.done{background:#e5e7eb;color:#6b7280;border-color:#e5e7eb;box-shadow:none}
+  .done-tag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:#e5e7eb;color:#4b5563;font-size:11px;font-weight:700}
+  label.t .prv{margin-left:6px;font-weight:500;font-size:11px;color:#a8a29e}
+  .copy-link{display:block;margin:10px auto 0;color:var(--muted);font-size:12px;text-decoration:underline;text-underline-offset:3px}
   .page{display:none}
   .h-item{display:flex;align-items:center;gap:8px;padding:12px 2px;border-bottom:1px solid var(--line)}
   .h-item:last-child{border:none}
@@ -267,7 +272,7 @@
 </div>
 
 <!-- ===== プレビュー ===== -->
-<div class="page" id="p-prev"><div class="hint" style="margin:0 4px 8px">話した・書いた文は、日報に出すときだけAIで読みやすく整えています（入力欄の文はそのまま残ります）</div><div class="card"><pre class="prev" id="prevText"></pre></div></div>
+<div class="page" id="p-prev"><div class="hint" style="margin:0 4px 8px">話した・書いた文は、日報に出すときだけAIで読みやすく整えています（入力欄の文はそのまま残ります）</div><div class="card"><pre class="prev" id="prevText"></pre></div><button class="copy-link" id="btnCopy">文をコピーする</button></div>
 
 <!-- ===== 履歴 ===== -->
 <div class="page" id="p-hist"><div class="card"><h2>過去の日報</h2><div id="histList"></div></div>
@@ -293,14 +298,14 @@
   <div class="card" id="eelCard">
     <h2>鰻・米<span class="sub">閉店時に数えて入れます。日報と一緒に保存・同期され、「鰻・米を確定」で今までの在庫日報と同じ形で送ります</span></h2>
     <div class="row">
-      <div><label class="t">鰻ストッカー（尾）</label><select class="cnt eel" data-eel="stocker" data-max="100" data-step="1"></select></div>
+      <div><label class="t">鰻ストッカー（尾）<span class="prv" id="eelPrev_stocker"></span></label><select class="cnt eel" data-eel="stocker" data-max="100" data-step="1"></select></div>
     </div>
     <div class="row" style="margin-top:10px">
-      <div><label class="t">スタート（尾）</label><select class="cnt eel" data-eel="start" data-max="60" data-step="0.5"></select><div class="hint" id="eelStartHint"></div></div>
+      <div><label class="t">スタート（尾）<span class="prv" id="eelPrev_start"></span></label><select class="cnt eel" data-eel="start" data-max="60" data-step="0.5"></select><div class="hint" id="eelStartHint"></div></div>
       <div><label class="t">残り鰻（尾）</label><select class="cnt eel" data-eel="remain" data-max="60" data-step="0.5"></select><div class="hint" id="eelUsedHint"></div></div>
     </div>
     <div class="row" style="margin-top:10px">
-      <div><label class="t">米袋（kg）</label><select class="cnt eel" data-eel="riceBag" data-max="10" data-step="0.05" data-unit="kg"></select></div>
+      <div><label class="t">米袋（kg）<span class="prv" id="eelPrev_riceBag"></span></label><select class="cnt eel" data-eel="riceBag" data-max="10" data-step="0.05" data-unit="kg"></select></div>
       <div><label class="t">米冷蔵（kg）</label><select class="cnt eel" data-eel="riceFridge" data-max="10" data-step="0.05" data-unit="kg"></select></div>
       <div><label class="t">米冷凍庫（kg）</label><select class="cnt eel" data-eel="riceFreezer" data-max="10" data-step="0.05" data-unit="kg"></select></div>
     </div>
@@ -324,7 +329,7 @@
     <button class="reg new" id="rejiSend" style="margin-top:16px">レジ金を確定</button>
     <div class="hint">「レジ金を確定」を押すと白洲が預かり、最後の人の「退勤」への返信で、日報と一緒にスタッフのLINEグループに投稿します（返信なのでLINEの送信数を使いません）。全部の枚数（0枚も）と2・3が入るまでは押せません</div>
   </div>
-  <div class="card">
+  <div class="card" id="stockCard">
     <h2><span id="stockDate"></span><span class="sub">数を入れると、この日の日報と一緒に保存・同期されます（鰻と米は上の「鰻・米」へ）</span></h2>
     <div class="chips" id="stockTabs"></div>
     <div id="stockCount"></div>
@@ -383,7 +388,6 @@
 
 <div class="bar" id="bar">
   <button class="b1" id="btnPrev">プレビュー</button>
-  <button class="b2" id="btnCopy">コピー</button>
   <button class="b3" id="btnShare">日報を確定</button>
 </div>
 <div id="toast"></div>
@@ -1110,7 +1114,8 @@ function renderStock(){
   $('stockDate').textContent=md(R.date)+' の棚卸';
   renderEel();renderReji();
   $('stockSend').style.display=$('stockSendHint').style.display=STOCK_BOT&&items.length?'':'none';
-  {const n=stockLeft().length;$('stockSend').textContent=n?`在庫を確定（あと${n}品目）`:'在庫を確定';$('stockSend').style.opacity=n?'.55':''}
+  {const n=stockLeft().length;$('stockSend').textContent=n?`在庫を確定（あと${n}品目）`:'在庫を確定';$('stockSend').style.opacity=n?'.55':'';
+    doneBtn('stockSend','stockCard',R.stockSent,n?null:JSON.stringify(stockSnap()),'在庫')}
   const tabs=$('stockTabs');tabs.innerHTML='';
   const l1=document.createElement('span');l1.className='tabl';l1.textContent='表示';tabs.appendChild(l1);
   [['due','今日数えるもの'],['all','全部']].forEach(([k,l])=>{const b=document.createElement('button');b.className='chip'+(stockTab===k?' on':'');b.textContent=l;
@@ -1338,6 +1343,7 @@ async function sendStock(){
     const res=await fetch(STOCK_API,{method:'POST',headers:{'Content-Type':'application/json','X-App-Token':key},body:JSON.stringify(snap)});
     const j=await res.json().catch(()=>({}));
     if(!res.ok||!j.ok)throw new Error(j.error||res.status);
+    R.stockSent=sentNow(JSON.stringify(snap));save();
     toast(j.duplicate?'同じ内容はもう送ってあります':j.stashed?(j.message||'白洲が在庫を預かりました。最後の人の「退勤」で投稿します'):'LINEグループに送りました');
   }catch(e){toast('送れませんでした：'+(e.message||'通信エラー'))}
   b.disabled=false;renderStock();
@@ -1377,6 +1383,7 @@ function renderReji(){
   $('rejiCashHint').textContent=rejiOf().cash!=null?'手で直した金額です（消すとSquareの金額に戻ります）':R.cash!=null&&R.cash!==''?'Squareの現金売上':'Squareを読むと自動で入ります';
   $('rejiTotalHint').textContent=rejiOf().total!=null?'手で直した金額です（消すと自動の計算に戻ります）':p?`${md(p.date)}の合計 ${yenN(p.sum3)}円＋本日の現金売上`:'最初の1回は手で入れます';
   const left=rejiLeft();$('rejiSend').textContent=left.length?`レジ金を確定（あと${left.length}つ）`:'レジ金を確定';$('rejiSend').style.opacity=left.length?'.55':'';
+  doneBtn('rejiSend','rejiCard',R.rejiSent,left.length?null:rejiText(),'レジ金');
 }
 const rejiLeft=()=>REJI_DENOMS.filter(d=>rejiCnt(d)==null).map(d=>yenN(d)+'円の枚数').concat(rejiCash()==null?['本日の現金売上']:[],rejiTotal()==null?['3の合計']:[]);
 function rejiText(){
@@ -1400,6 +1407,7 @@ $('rejiSend').onclick=async()=>{
     const res=await fetch(SEND_API,{method:'POST',headers:{'Content-Type':'application/json','X-App-Token':key},body:JSON.stringify({kind:'reji',text:t,date:R.date,writers:whosOf()})});
     const j=await res.json().catch(()=>({}));
     if(!res.ok||!j.ok)throw new Error(j.error||res.status);
+    R.rejiSent=sentNow(t);
     setReji(r=>{r.sum3=rejiTotal()}); // 次の日の3の合計の計算に使う
     toast(j.duplicate?'同じ内容はもう送ってあります':j.stashed?(j.message||'白洲がレジ金の報告を預かりました。最後の人の「退勤」で投稿します'):'LINEグループに送りました');
   }catch(e){toast('送れませんでした：'+(e.message||'通信エラー'))}
@@ -1426,6 +1434,7 @@ const eelNum=k=>eelVal(k).trim()===''?null:+eelVal(k);
 const eelEv=()=>Array.isArray((R.eel||{}).ev)?R.eel.ev:[];
 const eelUsed=()=>eelNum('start')==null||eelNum('remain')==null?null:Math.round((eelNum('start')+(eelEv().includes('added')?eelNum('added')||0:0)-eelNum('remain'))*100)/100;
 // 前の日の残りを、今日のスタートの目安に出す
+function prevDay(d){const x=new Date(d+'T00:00');x.setDate(x.getDate()-1);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}
 function prevEel(){const a=allReports();const k=Object.keys(a).filter(x=>x<R.date&&a[x].eel&&a[x].eel.remain!=null&&a[x].eel.remain!=='').sort().pop();return k?Object.assign({date:k},a[k].eel):null}
 function setEel(k,v){R.eel=Object.assign({},R.eel);if(v==null||(typeof v!=='object'&&String(v).trim()===''))delete R.eel[k];else R.eel[k]=v;save();renderEel()}
 // 数はスクロールで選ぶ（棚卸と同じ。iPad・iPhoneではくるくる回す選び方になる。2026-12-12 オーナーの要望）。範囲に無い数は「直接入力」
@@ -1467,11 +1476,30 @@ function renderEel(){
     box.appendChild(d)})}
   document.querySelectorAll('[data-eel]').forEach(el=>{bindEel(el);if(el.tagName==='SELECT')fillEelSelect(el,eelVal(el.dataset.eel));else if(document.activeElement!==el)el.value=eelVal(el.dataset.eel)});
   const p=prevEel();
-  $('eelStartHint').textContent=p?`${md(p.date)}の残り ${p.remain}尾`:'';
+  // 前日の数を見出しの横に小さく出す（鰻ストッカー・米袋は前日の数、スタートは前日の残り鰻。2026-12-12 オーナーの要望）
+  const pl=p?(p.date===prevDay(R.date)?'前日':md(p.date))+' ':'',pv=k=>p&&p[k]!=null&&p[k]!==''?+p[k]:null;
+  $('eelPrev_stocker').textContent=pv('stocker')==null?'':pl+pv('stocker')+'尾';
+  $('eelPrev_start').textContent=pv('remain')==null?'':pl+'残り '+pv('remain')+'尾';
+  $('eelPrev_riceBag').textContent=pv('riceBag')==null?'':pl+kgText(pv('riceBag'));
+  $('eelStartHint').textContent='';
   const u=eelUsed();$('eelUsedHint').textContent=u==null?'':`使用 ${u}尾（スタート${eelEv().includes('added')&&eelNum('added')?'＋追加':''}−残り）`;
   const left=eelLeft();
   $('eelSend').textContent=left.length?`鰻・米を確定（あと${left.length}つ）`:'鰻・米を確定';$('eelSend').style.opacity=left.length?'.55':'';
+  if(!left.length)doneBtn('eelSend','eelCard',R.eelSent,eelText(),'鰻・米');
+  else doneBtn('eelSend','eelCard',null);
 }
+// 確定したボタンはグレーにして「✓ 確定済み」と出す。確定したあとに中身を直したら、元の色に戻して押し直せるようにする
+function doneBtn(id,cardId,sent,cur,name){
+  const b=$(id),h=cardId&&document.querySelector('#'+cardId+' h2');
+  let tag=h&&h.querySelector('.done-tag');
+  const done=!!(sent&&sent.sig===cur),changed=!!(sent&&sent.sig!==cur);
+  b.classList.toggle('done',done);
+  if(done)b.textContent=`✓ ${name}は確定済み（${sent.at}）`;
+  else if(changed&&cur!=null)b.textContent=`直した${name}を確定し直す`;
+  if(h){if(sent&&!tag){tag=document.createElement('span');tag.className='done-tag';h.firstChild.after(tag)}
+    if(tag){tag.style.display=sent?'':'none';tag.textContent=done?'✓ 確定済み':'確定後に変更あり'}}
+}
+const sentNow=sig=>({sig,at:new Date().toTimeString().slice(0,5)});
 // まだ入っていない欄（押した「今日あったこと」の尾数・吉野家の個数も入れる）
 const eelLeft=()=>EEL_REQ.filter(([k])=>eelNum(k)==null).concat(EEL_EV.filter(([k,,,t])=>eelEv().includes(k)&&(t==='yoshi'?!yoshiText():eelNum(k)==null)).map(([k,l])=>[k,l]));
 const kgText=v=>v>0&&v<1?Math.round(v*1000)+'g':String(Math.round(v*1000)/1000)+'kg'; // 1kg未満は「750g」
@@ -1501,6 +1529,7 @@ $('eelSend').onclick=async()=>{
     const res=await fetch(SEND_API,{method:'POST',headers:{'Content-Type':'application/json','X-App-Token':key},body:JSON.stringify({kind:'eel',text:t,date:R.date,writers:whosOf()})});
     const j=await res.json().catch(()=>({}));
     if(!res.ok||!j.ok)throw new Error(j.error||res.status);
+    R.eelSent=sentNow(t);save();
     toast(j.duplicate?'同じ内容はもう送ってあります':j.stashed?(j.message||'白洲が鰻・米を預かりました。最後の人の「退勤」で投稿します'):'LINEグループに送りました');
   }catch(e){toast('送れませんでした：'+(e.message||'通信エラー'))}
   eelSending=false;b.disabled=false;renderEel();
@@ -1783,6 +1812,7 @@ function go(p){
   document.body.classList.toggle('on-stock',p==='stock'); // 在庫タブだけ横に広く使う（右に家から・発注の小さな欄）
   $('bar').style.display=(p==='form'||p==='end'||p==='prev')?'flex':'none';
   $('btnPrev').textContent=p==='prev'?'入力に戻る':'プレビュー';
+  renderShareBtn();
   document.querySelectorAll('[data-go]').forEach(b=>b.textContent=b.dataset.go===p?'戻る':({hist:'履歴',reg:'常連',stock:'在庫',set:'設定'}[b.dataset.go]));
   if(p==='prev')$('prevText').textContent=reportText();
   if(p==='hist')renderHist();
@@ -1878,9 +1908,13 @@ async function shareSend(t){
   }else{afterSent();location.href='https://line.me/R/share?text='+encodeURIComponent(t)}
 }
 const BTN_SHARE='日報を確定';
+// 確定済みの日報（履歴から開いた時など）は、ボタンをグレーにする。押し直しはできる
+function renderShareBtn(){const b=$('btnShare');if(sending)return;b.classList.toggle('done',!!R.sent);b.textContent=R.sent?'✓ 日報は確定済み':BTN_SHARE}
 let sending=false;
 $('btnShare').onclick=async()=>{
-  if(sending||!check())return;await tidyAll();const t=reportText();
+  if(sending||!check())return;
+  if(R.sent&&!confirm('この日報は確定済みです。もう一度確定して送りますか？'))return;
+  await tidyAll();const t=reportText();
   const key=ls.get('nippo_sqkey','');
   if(!key){shareSend(t);return}
   if(!confirm('白洲にこの日報を預けます。\n最後の人の「退勤」への返信で、スタッフのLINEグループに投稿されます（グループで「日報」と送っても投稿されます）。よろしいですか？'))return;
@@ -1892,7 +1926,7 @@ $('btnShare').onclick=async()=>{
     if(!res.ok||!j.ok)err=j.error||('エラー '+res.status);
     else if(j.stashed)stashMsg=j.message||'白洲が日報を預かりました。グループで「日報」と送ると投稿されます'; // LINEの送信数の上限対策：Botが預かり、グループの「日報」への返信で投稿する
   }catch(e){err='通信エラー（電波を確認してください）'}
-  sending=false;btn.textContent=BTN_SHARE;btn.disabled=false;
+  sending=false;btn.disabled=false;renderShareBtn();
   if(!err){if(stashMsg)alert(stashMsg);afterSent();return}
   if(confirm('白洲で送れませんでした：'+err+'\n\n共有メニュー（メール・コピーなど）で送りますか？'))shareSend(t);
 };
@@ -1904,7 +1938,7 @@ function load(o){R=JSON.parse(JSON.stringify(o));R.customers=R.customers||[];if(
   // 累計を手で直した日報は、そのまま残す（以前の日報は印が無いので、「ずっと足し続ける」のときだけ計算と違うかで判断する）
   if(R.cumManual!=null)cumTouched=!!R.cumManual;
   else if(ls.get('nippo_cummode','month')!=='month'){const pc=prevCum();if(R.cum!==''&&R.cum!=null&&pc!=null&&+R.cum!==pc+(+R.sales||0))cumTouched=true}
-  renderAll();save()}
+  renderAll();save();renderShareBtn()}
 
 // アプリを開き直したとき・1分ごとにSquareを読み直す（会計直後に開けば最新の会計が出る）
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(page==='form'||page==='end')){
