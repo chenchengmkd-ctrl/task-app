@@ -316,7 +316,7 @@
     <button class="reg new" id="eelSend" style="margin-top:16px">鰻・米を確定</button>
     <div class="hint" id="eelSendHint">「鰻・米を確定」を押すと白洲が預かり、最後の人の「退勤」への返信で、日報と一緒にスタッフのLINEグループに投稿します（返信なのでLINEの送信数を使いません）。鰻ストッカー・スタート・残り鰻・米の3つが入るまでは押せません</div>
   </div>
-  <!-- レジ金（今まで工藤さんがLINEに手で書いていた報告。2026-12-12 オーナーの要望でアプリから送る） -->
+  <!-- レジ金（2026-12-12 追加。2026-12-14 オーナー：金種報告は出さないので、欄は残してLINEには送らない） -->
   <div class="card" id="rejiCard">
     <h2>レジ金<span class="sub">お札・硬貨の枚数を選ぶと金額と合計を自動で出します。本日の現金売上はSquareから自動で入ります</span></h2>
     <div class="q-label">1. レジ金</div>
@@ -326,8 +326,7 @@
       <div><label class="t">2. 本日の現金売上（円）</label><input type="number" inputmode="numeric" id="rejiCash"><div class="hint" id="rejiCashHint"></div></div>
       <div><label class="t">3. 合計（たまっている現金売上・円）</label><input type="number" inputmode="numeric" id="rejiTotal"><div class="hint" id="rejiTotalHint"></div></div>
     </div>
-    <button class="reg new" id="rejiSend" style="margin-top:16px">レジ金を確定</button>
-    <div class="hint">「レジ金を確定」を押すと白洲が預かり、最後の人の「退勤」への返信で、日報と一緒にスタッフのLINEグループに投稿します（返信なのでLINEの送信数を使いません）。全部の枚数（0枚も）と2・3が入るまでは押せません</div>
+    <div class="hint">数えて計算するための欄です。LINEには送りません</div>
   </div>
   <div class="card" id="stockCard">
     <h2><span id="stockDate"></span><span class="sub">数を入れると、この日の日報と一緒に保存・同期されます（鰻と米は上の「鰻・米」へ）</span></h2>
@@ -1351,9 +1350,9 @@ async function sendStock(){
 $('stockSend').onclick=sendStock;
 
 /* ---------- レジ金 ---------- */
-// その日の日報の R.reji = {c:{額面:枚数}, cash:本日の現金売上を手で直した時, total:3の合計を手で直した時, sum3:送った時の3の合計} に入れる（日報と一緒に同期）。
+// その日の日報の R.reji = {c:{額面:枚数}, cash:本日の現金売上を手で直した時, total:3の合計を手で直した時, sum3:3の合計（次の日の計算用）} に入れる（日報と一緒に同期）。
 // 2の本日の現金売上は、手で直していなければSquareの現金売上（R.cash）。3の合計は「毎日たまっていく現金売上の合計」で、
-// 手で直していなければ、前に送った日の3の合計＋本日の現金売上（銀行に入れた日などは手で直す）。「レジ金を確定」で /api/nippo_post の kind:'reji'
+// 手で直していなければ、前の日の3の合計＋本日の現金売上（銀行に入れた日などは手で直す）。LINEには送らない（2026-12-14 オーナー）
 const REJI_DENOMS=[10000,5000,1000,500,100];
 const yenN=v=>(+v).toLocaleString('ja-JP');
 const rejiOf=()=>R.reji&&typeof R.reji==='object'?R.reji:{};
@@ -1382,37 +1381,9 @@ function renderReji(){
   if(document.activeElement!==$('rejiTotal'))$('rejiTotal').value=t==null?'':t;
   $('rejiCashHint').textContent=rejiOf().cash!=null?'手で直した金額です（消すとSquareの金額に戻ります）':R.cash!=null&&R.cash!==''?'Squareの現金売上':'Squareを読むと自動で入ります';
   $('rejiTotalHint').textContent=rejiOf().total!=null?'手で直した金額です（消すと自動の計算に戻ります）':p?`${md(p.date)}の合計 ${yenN(p.sum3)}円＋本日の現金売上`:'最初の1回は手で入れます';
-  const left=rejiLeft();$('rejiSend').textContent=left.length?`レジ金を確定（あと${left.length}つ）`:'レジ金を確定';$('rejiSend').style.opacity=left.length?'.55':'';
-  doneBtn('rejiSend','rejiCard',R.rejiSent,left.length?null:rejiText(),'レジ金');
+  // 3の合計はこの日の日報に残し、次の日の3の合計の計算に使う（送らなくなったので、入るたびに残す）
+  if(t!=null&&rejiOf().sum3!==t&&(REJI_DENOMS.some(d=>rejiCnt(d)!=null)||rejiOf().total!=null)){R.reji=Object.assign({},rejiOf(),{sum3:t});save()}
 }
-const rejiLeft=()=>REJI_DENOMS.filter(d=>rejiCnt(d)==null).map(d=>yenN(d)+'円の枚数').concat(rejiCash()==null?['本日の現金売上']:[],rejiTotal()==null?['3の合計']:[]);
-function rejiText(){
-  const d=new Date(R.date+'T00:00'),wd='日月火水木金土'[d.getDay()];
-  const L=['【レジ金】',`日付：${d.getMonth()+1}月${d.getDate()}日（${wd}）`,`記入者：${R.who||''}`,'','1.レジ金'];
-  REJI_DENOMS.forEach(x=>L.push(`${yenN(x)}円　${rejiCnt(x)}枚　${yenN(rejiCnt(x)*x)}円`));
-  L.push(`合計　${yenN(rejiSum())}円`,'','2.本日の現金売上',`¥${yenN(rejiCash())}`,'',`3.合計　¥${yenN(rejiTotal())}`);
-  return L.join('\n');
-}
-let rejiSending=false;
-$('rejiSend').onclick=async()=>{
-  if(rejiSending)return;
-  const left=rejiLeft();
-  if(left.length){alert(`まだ入っていない欄があるため、送れません\n\n${left.map(l=>'・'+l).join('\n')}\n\n0枚の時は 0 を選んでください。`);return}
-  const key=ls.get('nippo_sqkey','');
-  if(!key){toast('設定で合言葉を入れると、LINEに送れます');return}
-  const t=rejiText();
-  if(!confirm(`白洲にレジ金の報告を預けます（最後の人の「退勤」への返信で、日報と一緒にスタッフのLINEグループに投稿されます）。\n\n${t}\n\nよろしいですか？`))return;
-  rejiSending=true;const b=$('rejiSend');b.disabled=true;b.textContent='送っています…';
-  try{
-    const res=await fetch(SEND_API,{method:'POST',headers:{'Content-Type':'application/json','X-App-Token':key},body:JSON.stringify({kind:'reji',text:t,date:R.date,writers:whosOf()})});
-    const j=await res.json().catch(()=>({}));
-    if(!res.ok||!j.ok)throw new Error(j.error||res.status);
-    R.rejiSent=sentNow(t);
-    setReji(r=>{r.sum3=rejiTotal()}); // 次の日の3の合計の計算に使う
-    toast(j.duplicate?'同じ内容はもう送ってあります':j.stashed?(j.message||'白洲がレジ金の報告を預かりました。最後の人の「退勤」で投稿します'):'LINEグループに送りました');
-  }catch(e){toast('送れませんでした：'+(e.message||'通信エラー'))}
-  rejiSending=false;b.disabled=false;renderReji();
-};
 
 /* ---------- 鰻・米（在庫日報） ---------- */
 // その日の日報の R.eel = {stocker,start,remain,riceBag,riceFridge,riceFreezer(kg),ev:[開いた「今日あったこと」],fridge,burned,added,yoshi:{盛り:個数},note} に入れる（日報と一緒に同期）。
