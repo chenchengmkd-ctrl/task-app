@@ -322,6 +322,7 @@
     <div class="q-label">1. レジ金</div>
     <div id="rejiRows"></div>
     <div class="stat"><span>合計</span><span class="big" id="rejiSum">—</span></div>
+    <div class="hint" id="rejiNote"></div>
     <div class="row" style="margin-top:10px">
       <div><label class="t">2. 本日の現金売上（円）</label><input type="number" inputmode="numeric" id="rejiCash"><div class="hint" id="rejiCashHint"></div></div>
       <div><label class="t">3. 合計（たまっている現金売上・円）</label><input type="number" inputmode="numeric" id="rejiTotal"><div class="hint" id="rejiTotalHint"></div></div>
@@ -1359,6 +1360,11 @@ const yenN=v=>(+v).toLocaleString('ja-JP');
 const rejiOf=()=>R.reji&&typeof R.reji==='object'?R.reji:{};
 const rejiCnt=d=>{const c=(rejiOf().c||{})[d];return c==null||c===''?null:+c};
 const rejiSum=()=>REJI_DENOMS.reduce((a,d)=>a+(rejiCnt(d)||0)*d,0);
+// LINEには枚数を書かず、誤差と、足りなくなりそうなお札・硬貨だけを書く（2026-12-14 オーナー）。枚数は日報のデータに残る
+const REJI_BASE=30000; // いつも残すレジ金
+const REJI_LOW=[[1000,10,'千円札'],[500,4,'500円玉'],[100,10,'100円玉']]; // [額面, この枚数より少なければ「少ない」, 呼び名]
+const rejiDiff=()=>{const g=rejiSum()-REJI_BASE;return g===0?'誤差なし':g<0?`${yenN(-g)}円足りません`:`${yenN(g)}円多いです`};
+const rejiLow=()=>REJI_LOW.filter(([d,n])=>rejiCnt(d)!=null&&rejiCnt(d)<n).map(([d,n,w])=>`${w}が少ないです（${rejiCnt(d)}枚）`);
 const rejiCash=()=>rejiOf().cash!=null&&rejiOf().cash!==''?+rejiOf().cash:(R.cash!=null&&R.cash!==''?+R.cash:null);
 function prevReji(){const a=allReports();const k=Object.keys(a).filter(x=>x<R.date&&a[x].reji&&a[x].reji.sum3!=null).sort().pop();return k?{date:k,sum3:+a[k].reji.sum3}:null}
 const rejiAutoTotal=()=>{const p=prevReji(),c=rejiCash();return p&&c!=null?p.sum3+c:null};
@@ -1376,7 +1382,9 @@ function renderReji(){
     $('rejiTotal').oninput=()=>setReji(r=>{const v=$('rejiTotal').value.trim();if(v==='')delete r.total;else r.total=+v});
   }
   REJI_DENOMS.forEach(d=>{fillEelSelect(box.querySelector(`[data-reji="${d}"]`),rejiCnt(d));$('rejiAmt'+d).textContent=rejiCnt(d)==null?'':yenN(rejiCnt(d)*d)+'円'});
-  $('rejiSum').textContent=REJI_DENOMS.some(d=>rejiCnt(d)!=null)?yenN(rejiSum())+'円':'—';
+  const any=REJI_DENOMS.some(d=>rejiCnt(d)!=null),all=REJI_DENOMS.every(d=>rejiCnt(d)!=null);
+  $('rejiSum').textContent=any?yenN(rejiSum())+'円'+(all?'　'+rejiDiff():''):'—';
+  $('rejiNote').textContent=all?rejiLow().join('　'):'';
   const c=rejiCash(),t=rejiTotal(),p=prevReji();
   if(document.activeElement!==$('rejiCash'))$('rejiCash').value=c==null?'':c;
   if(document.activeElement!==$('rejiTotal'))$('rejiTotal').value=t==null?'':t;
@@ -1389,8 +1397,8 @@ const rejiLeft=()=>REJI_DENOMS.filter(d=>rejiCnt(d)==null).map(d=>yenN(d)+'円�
 function rejiText(){
   const d=new Date(R.date+'T00:00'),wd='日月火水木金土'[d.getDay()];
   const L=['【レジ金】',`日付：${d.getMonth()+1}月${d.getDate()}日（${wd}）`,`記入者：${R.who||''}`,'','1.レジ金'];
-  REJI_DENOMS.forEach(x=>L.push(`${yenN(x)}円　${rejiCnt(x)}枚　${yenN(rejiCnt(x)*x)}円`));
-  L.push(`合計　${yenN(rejiSum())}円`,'','2.本日の現金売上',`¥${yenN(rejiCash())}`,'',`3.合計　¥${yenN(rejiTotal())}`);
+  L.push(`${yenN(rejiSum())}円　${rejiDiff()}`,...rejiLow());
+  L.push('','2.本日の現金売上',`¥${yenN(rejiCash())}`,'',`3.合計　¥${yenN(rejiTotal())}`);
   return L.join('\n');
 }
 let rejiSending=false;
