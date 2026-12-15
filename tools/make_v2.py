@@ -235,7 +235,7 @@ def ui(d):
           '<div class="page" id="p-set">\n  <div class="pagehead">設定</div>\n  <div class="grp">見た目</div>\n  <div class="card">\n'
           '    <h2>色の組み合わせ<span class="sub">この端末だけに保存されます（iPadとスマホで別々に選べます）</span></h2>\n    <div class="themes" id="themes"></div>\n  </div>\n'
           '  <div class="grp">つなぐ</div>\n  <div class="card">\n    <h2>USENレジ連携・スマホ同期</h2>')
-    d.rep('  <div class="card">\n    <h2>累計売上</h2>', '  <div class="grp">日報</div>\n  <div class="card">\n    <h2>累計売上</h2>')
+    d.rep('  <div class="card">\n    <h2>累計売上</h2>', '  <div class="grp">日報</div>\n  <div class="card">\n    <h2>記録の画面の並び<span class="sub">うまくいかなければ、ここで「前の並び」に戻せます（この端末だけ）</span></h2>\n    <div class="layout-sel" id="layoutSel"></div>\n  </div>\n  <div class="card">\n    <h2>累計売上</h2>')
     d.rep('  <div class="card">\n    <h2>在庫：発注先', '  <div class="grp">在庫</div>\n  <div class="card">\n    <h2>在庫：発注先')
     # 下のタブ・浮かぶ記録ボタン・読み込み中
     d.rep('<div id="toast"></div>', """<nav class="tabbar" id="tabbar">

@@ -316,3 +316,16 @@
   .demo small{display:block;color:var(--muted);font-size:11px;margin-top:4px}
   .demo.on{padding:12px;border-radius:16px;background:#f5f3ff;color:#5b21b6;text-align:left}.demo.on b{font-size:14px}.demo.on span{font-size:12px;margin-left:8px}
   .demo.on div{display:flex;gap:8px;margin-top:8px}.demo.on div button{flex:1;padding:10px;border-radius:12px;border:1px solid #c4b5fd;background:#fff;color:#5b21b6;font-weight:700;font-size:13px}
+  /* 新しい並び */
+  .first2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .first2 button{padding:14px 12px;border-radius:18px;border:1.5px solid var(--line);background:var(--btn);color:var(--ink);text-align:left}
+  .first2 button b{display:block;font-size:17px}.first2 button small{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+  .first2 button.on{background:var(--sel);border-color:var(--sel);color:var(--sel-ink)}.first2 button.on small{color:var(--sel-ink);opacity:.8}
+  .first2.flash,#nvSrc.flash{animation:srcFlash .9s 2}
+  .nv-mix{text-align:right;margin-top:6px}.nv-mix .link{font-size:12px}
+  #nvB{margin-top:14px}
+  .lockline{font-size:12px;color:var(--muted);padding:8px 12px;border-radius:12px;background:var(--soft);margin-bottom:12px}
+  #nvWith .chip small{font-size:11px;opacity:.7;margin-left:2px}
+  .layout-sel{display:grid;gap:8px}.layout-sel button{text-align:left;padding:12px 14px;border-radius:16px;border:1.5px solid var(--line);background:var(--btn);color:var(--ink)}
+  .layout-sel button b{display:block;font-size:15px}.layout-sel button small{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+  .layout-sel button.on{border-color:var(--sel);box-shadow:0 0 0 1.5px var(--sel) inset}
