@@ -348,3 +348,21 @@
   #slipList.hs .slip .y i{margin:0}
   .slip-more{font-size:11px;color:var(--muted);text-align:right;margin-top:2px}
   @media(max-width:480px){.kpi-line{gap:9px}.kpi-line b{font-size:14px}.kpi-line small,.kpi-line em{font-size:10px}}
+  /* インバウンド・口コミ・使う機能 */
+  .inb-toggle{width:100%;padding:11px;border-radius:14px;border:1.5px dashed var(--dash);background:transparent;color:var(--muted);font-weight:700;font-size:14px}
+  #inbBody .q-label{margin-top:12px}#nvSrc button.inb{border-style:solid;border-color:#93c5fd;color:#1d4ed8}#nvSrc button.inb.sel{color:var(--sel-ink)}
+  .rev2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .rev2 button{padding:12px;border-radius:16px;border:1.5px solid var(--line);background:var(--btn);color:var(--ink);text-align:left}
+  .rev2 button b{display:block;font-size:15px}.rev2 button small{display:block;font-size:11px;color:var(--muted)}
+  .rev2 button.on{background:#f59e0b;border-color:#f59e0b;color:#fff}.rev2 button.on small{color:#fff}
+  #revGot .chip.on{background:#f59e0b;border-color:#f59e0b}
+  .ctags span.inb{background:#dbeafe;color:#1e40af}.ctags span.got{background:#f59e0b;color:#fff}.ctags span.ask{background:#fef3c7;color:#92400e}
+  .rev-sum{display:grid;gap:6px;margin:-4px 0 12px;padding:10px 12px;border-radius:14px;background:var(--soft)}
+  .rev-sum>div{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}.rev-sum small{font-size:11px;color:var(--muted);min-width:28px}.rev-sum b{font-size:14px}
+  .rev-sum .hint{margin:2px 0 0;font-size:11px}
+  .feat-sel{display:grid;gap:2px}
+  .feat{display:flex;align-items:center;gap:12px;padding:10px 2px;border-bottom:1px solid var(--line);cursor:pointer}.feat:last-child{border-bottom:0}
+  .feat>span{flex:1}.feat b{display:block;font-size:15px}.feat small{display:block;font-size:12px;color:var(--muted)}
+  .feat input{display:none}.feat i{position:relative;width:46px;height:28px;border-radius:999px;background:var(--dash);transition:background .2s}
+  .feat i::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
+  .feat input:checked+i{background:#34c759}.feat input:checked+i::after{transform:translateX(18px)}
