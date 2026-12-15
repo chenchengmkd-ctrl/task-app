@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#e8552d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="売上（六本木）">
+<title>売上（六本木）</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%92%B4%3C/text%3E%3C/svg%3E">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,"Hiragino Sans","Hiragino Kaku Gothic ProN","Meiryo",sans-serif;background:#f6f5f3;color:#1a1a1a;font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}
+  header{background:#e8552d;color:#fff;padding:12px 16px;font-size:18px;font-weight:700}
+  main{max-width:520px;margin:0 auto;padding:12px 14px 40px}
+  .nav{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+  .nav button{border:1px solid #ddd;background:#fff;border-radius:10px;padding:10px 14px;font-size:16px}
+  .nav input{flex:1;min-width:0;border:1px solid #ddd;border-radius:10px;padding:9px 10px;font-size:16px;background:#fff}
+  .card{background:#fff;border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:0 2px 8px rgba(0,0,0,.05)}
+  .card h2{font-size:15px;color:#8a8680;font-weight:700;margin-bottom:4px}
+  .big{font-size:32px;font-weight:800;letter-spacing:.01em}
+  .big small{font-size:16px;font-weight:600;margin-left:2px}
+  .ppl{color:#555;margin:2px 0 10px}
+  table{width:100%;border-collapse:collapse;font-size:16px}
+  td{padding:7px 0;border-top:1px solid #eee}
+  td.v{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+  td.n{text-align:right;color:#8a8680;width:64px;font-size:14px}
+  .total{border:2px solid #e8552d}
+  .msg{text-align:center;color:#8a8680;padding:30px 0}
+  .err{color:#b42318}
+  .note{font-size:12px;color:#8a8680;line-height:1.6;margin-top:8px}
+  .key{display:none}
+  .key input{width:100%;border:1px solid #ddd;border-radius:10px;padding:10px;font-size:16px;margin:8px 0}
+  .key button,.reload{width:100%;background:#e8552d;color:#fff;border:none;border-radius:10px;padding:12px;font-size:16px;font-weight:700}
+  .reload{background:#fff;color:#e8552d;border:1px solid #e8552d;margin-top:4px}
+</style>
+</head>
+<body>
+<header>売上（六本木）</header>
+<main>
+  <div class="card key" id="keyBox">
+    <h2>合言葉</h2>
+    <div>日報（六本木）と同じ合言葉を入れてください。この端末に保存されます。</div>
+    <input type="password" id="keyIn" autocomplete="off">
+    <button id="keySave">保存して表示</button>
+  </div>
+  <div class="nav">
+    <button id="prev">◀</button>
+    <input type="date" id="day">
+    <button id="next">▶</button>
+  </div>
+  <div id="out"></div>
+  <button class="reload" id="reload">読み直す</button>
+  <div class="note">
+    昼＝16時より前に入店、夜＝16時以降に入店（深夜も含む）。<br>
+    USENレジの会計済みの伝票から計算しています。読み込みに数十秒かかることがあります。<br>
+    <a href="#" id="keyEdit" style="color:#8a8680">合言葉を変える</a>
+  </div>
+</main>
+<script>
+const API='https://task-app-nine-liard.vercel.app/api/nippo_usen_sales';
+const KEY='nippousen_sqkey'; // 日報（六本木）と同じ合言葉を使う
+const PAYS=[['cash','現金'],['credit','カード'],['qr','QR'],['point','ポイント'],['other','その他（掛売・商品券など）']]; // QR＝USENの「電子マネー」（レジの「電子マネー › その他（QR）」）
+const $=id=>document.getElementById(id);
+const yen=n=>n.toLocaleString('ja-JP');
+const getKey=()=>localStorage.getItem(KEY)||'';
+function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function today(){const d=new Date();if(d.getHours()<5)d.setDate(d.getDate()-1);return iso(d)} // 朝5時までは前の日の営業日
+function shift(n){const d=new Date($('day').value+'T12:00:00');d.setDate(d.getDate()+n);$('day').value=iso(d);load()}
+
+function sum(orders){
+  const s={total:0,count:orders.length,guests:0,pay:{}};
+  PAYS.forEach(([k])=>s.pay[k]=0);
+  for(const o of orders){
+    s.total+=o.total||0;s.guests+=o.guests||0;
+    const p=o.pay||{};s.pay.cash+=p.cash||0;s.pay.credit+=p.credit||0;s.pay.qr+=p.emoney||0;s.pay.point+=p.point||0;s.pay.other+=p.other||0;
+  }
+  return s;
+}
+function card(title,s,cls){
+  const rows=PAYS.filter(([k])=>!['point','other'].includes(k)||s.pay[k]).map(([k,l])=>{
+    const v=s.pay[k],p=s.total?Math.round(v/s.total*100):0;
+    return `<tr><td>${l}</td><td class="v">${yen(v)}円</td><td class="n">${p}%</td></tr>`}).join('');
+  return `<div class="card ${cls||''}"><h2>${title}</h2>
+    <div class="big">${yen(s.total)}<small>円</small></div>
+    <div class="ppl">${s.count}組・${s.guests}名${s.guests?`（客単価 ${yen(Math.round(s.total/s.guests))}円）`:''}</div>
+    <table>${rows}</table></div>`;
+}
+let busy=0;
+async function load(){
+  const key=getKey();
+  if(!key){$('keyBox').style.display='block';$('out').innerHTML='';return}
+  $('keyBox').style.display='none';
+  const date=$('day').value,my=++busy;
+  $('out').innerHTML='<div class="msg">読み込み中…</div>';
+  try{
+    const res=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','X-App-Token':key},body:JSON.stringify({date})});
+    const r=await res.json();
+    if(my!==busy)return;
+    if(res.status===401){localStorage.removeItem(KEY);$('keyBox').style.display='block';throw new Error('合言葉が違います')}
+    if(!r.ok)throw new Error(r.error||'読み込めませんでした');
+    const os=r.orders||[];
+    if(os.length&&!os.some(o=>o.pay))throw new Error('サーバーが古いため、支払い方法が出せません');
+    const t=o=>o.in||o.time||'';
+    const lunch=os.filter(o=>t(o)>='05:00'&&t(o)<'16:00'),dinner=os.filter(o=>!(t(o)>='05:00'&&t(o)<'16:00'));
+    $('out').innerHTML=card('昼',sum(lunch))+card('夜',sum(dinner))+card('合計',sum(os),'total');
+  }catch(e){
+    if(my===busy)$('out').innerHTML=`<div class="msg err">${e.message}</div>`;
+  }
+}
+$('prev').onclick=()=>shift(-1);
+$('next').onclick=()=>shift(1);
+$('day').onchange=load;
+$('reload').onclick=load;
+$('keySave').onclick=()=>{const v=$('keyIn').value.trim();if(v){localStorage.setItem(KEY,v);$('keyIn').value='';load()}};
+$('keyEdit').onclick=e=>{e.preventDefault();localStorage.removeItem(KEY);load()};
+$('day').value=today();
+load();
+</script>
+</body>
+</html>

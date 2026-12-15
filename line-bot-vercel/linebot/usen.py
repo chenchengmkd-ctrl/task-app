@@ -207,6 +207,18 @@ def _yen(text):
     return int(m.group(1).replace(',', '')) if m else 0
 
 
+# 一覧の「現金:￥1,200 クレジット:￥0 電子マネー:￥0 ポイント:￥0 その他:￥0」の欄。六本木のQRコード決済はレジの「電子マネー › その他（QR）」なので「電子マネー」に入る。「その他」は掛売・商品券など
+_PAY_KEYS = (('cash', '現金'), ('credit', 'クレジット'), ('emoney', '電子マネー'), ('point', 'ポイント'), ('other', 'その他'))
+
+
+def _pays(text):
+    out = {}
+    for key, label in _PAY_KEYS:
+        m = re.search(label + r'\s*:?\s*[￥¥]?\s*(-?[\d,]+)', text)
+        out[key] = int(m.group(1).replace(',', '')) if m else 0
+    return out
+
+
 def parse_slips(html):
     """検索結果の表から、会計済みの伝票を [{id,time,total,table,guests,takeout,date,items}] にする。"""
     t = re.search(r'<table[^>]*id="slip-list"[^>]*>(.*?)</table>', html, re.S) or re.search(r'<table[^>]*>(.*?)</table>', html, re.S)
@@ -243,6 +255,7 @@ def parse_slips(html):
             'table': table,
             'guests': int(ppl.group(1)) if ppl else 0,
             'takeout': bool(re.search(r'テイクアウト|持ち帰り', cells[2])),
+            'pay': _pays(joined),  # 支払い方法ごとの金額（現金・クレジット・電子マネー・ポイント・その他）
             'date': f'{day.group(1)}-{int(day.group(2)):02d}-{int(day.group(3)):02d}' if day else '',
             'items': [],
             'args': list(args.groups()) if args else None,  # 詳細を開くための値（返す前に外す）
