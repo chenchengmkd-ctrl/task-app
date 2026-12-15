@@ -275,6 +275,14 @@ def main():
     usen_register(d)
     test_mode(d)
     ui(d)
+    # 開発者用の「版」：部品の中身から作った短い番号と、いちばん新しい保存の日付
+    import hashlib, subprocess
+    h = hashlib.sha1(d.s.encode('utf-8')).hexdigest()[:7]
+    try:
+        day = subprocess.run(['git', 'log', '-1', '--format=%cd', '--date=format:%Y-%m-%d'], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    except OSError:
+        day = ''
+    d.rep("const V2_BUILD='__V2_BUILD__';", f"const V2_BUILD='{h}（{day}の版をもとに）';")
     with open(os.path.join(ROOT, 'nippo2.html'), 'w', encoding='utf-8') as f:
         f.write(d.s)
     print('wrote nippo2.html')

@@ -429,3 +429,8 @@
 #adminBody .card h2{font-size:15px}
 .adm-lock{display:grid;gap:10px}.adm-lock .reg{margin:0}
 .adm-bar{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--soft);font-size:13px}.adm-bar span{flex:1}
+#devBody .card,#adminBody .card{box-shadow:none;border:0;background:none;padding:0;margin:22px 0 0}
+#devBody .card h2{font-size:15px}
+.dev-kv{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:13px}.dev-kv span{color:var(--muted)}.dev-kv b{font-weight:600;word-break:break-all}
+.dev-err{padding:8px 0;border-top:1px solid var(--line);font-size:12px;word-break:break-all}.dev-err small{display:block;color:var(--muted)}
+.dev-btns{display:grid;gap:10px}.dev-btns .reg{margin:0}.reg.danger{color:#d92d20;border-color:#f3b4ae}
