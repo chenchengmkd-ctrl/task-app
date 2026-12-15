@@ -1,0 +1,44 @@
+/* ===== 国を複数えらべるように（人数つき）=====
+   例：4名で 中国2・香港1・アメリカ1。1つだけ選んだときは、その組の全員（人数を減らせば、残りは日本の方）
+   保存：c.countries = {国:人数}。前からある c.country には一番多い国を入れておく（今までの表示・集計がそのまま動くように）
+   レジの伝票に国が複数入っていれば、全部選んだ状態にする（人数は分からないので、1人ずつ割り振って残りを最初の国へ） */
+let qCtys={};
+function ctyOf(c){return c.countries&&Object.keys(c.countries).length?c.countries:(c.country?{[c.country]:+c.n||1}:{})}
+const ctyText=m=>Object.entries(m).map(([k,n])=>k+n).join('・');
+function ctyFix(){const ks=Object.keys(qCtys);ks.forEach(k=>{qCtys[k]=Math.max(1,+qCtys[k]||1)});
+  let sum=ks.reduce((a,k)=>a+qCtys[k],0);for(let i=ks.length-1;sum>qN&&i>=0;i--){const cut=Math.min(qCtys[ks[i]]-1,sum-qN);qCtys[ks[i]]-=cut;sum-=cut}
+  qCountry=ks.slice().sort((a,b)=>qCtys[b]-qCtys[a])[0]||''}
+function ctyFromOrders(){const os=selOrders(),list=[...new Set(os.flatMap(o=>o.countries||[]))];if(!list.length)return;
+  qCtys={};list.forEach(k=>qCtys[k]=1);qCtys[list[0]]+=Math.max(0,qN-list.length);ctyFix()}
+drawCountry=function(){const box=$('ctyBox');box.style.display='';const l=box.querySelector('.q-label');if(l)l.textContent='国（レジに入っていれば自動・いくつでも選べます）';
+  const row=$('ctyRow');row.innerHTML='';
+  kwList(COUNTRIES,'nippov2_countries').map(d=>d[0]).concat(Object.keys(qCtys).filter(k=>!kwList(COUNTRIES,'nippov2_countries').some(d=>d[0]===k))).forEach(t=>{
+    const b=document.createElement('button');b.className='chip'+(t in qCtys?' on':'');b.textContent=t;
+    b.onclick=()=>{if(t in qCtys)delete qCtys[t];else{const ks=Object.keys(qCtys);qCtys[t]=ks.length?1:qN}ctyFix();ctyChanged()};row.appendChild(b)});
+  const before=kwList(COUNTRIES,'nippov2_countries').map(d=>d[0]);
+  kwTail(row,COUNTRIES,'nippov2_countries','国',()=>{const add=kwList(COUNTRIES,'nippov2_countries').map(d=>d[0]).filter(k=>!before.includes(k));
+    if(add.length===1&&!(add[0] in qCtys)){qCtys[add[0]]=Object.keys(qCtys).length?1:qN;ctyFix();ctyChanged()}else drawCountry()});
+  // 2か国以上、または人数を減らしたいときの人数
+  let st=$('ctyNums');if(!st){st=document.createElement('div');st.id='ctyNums';st.className='cty-nums';row.after(st)}
+  const ks=Object.keys(qCtys);st.innerHTML='';st.style.display=ks.length?'':'none';
+  ks.forEach(k=>{const r=document.createElement('div');r.className='cty-n';r.innerHTML=`<span>${esc(k)}</span>`;const s=document.createElement('div');s.className='step';
+    stepper(s,()=>qCtys[k],v=>{qCtys[k]=v;ctyFix();ctyChanged()},1);r.appendChild(s);st.appendChild(r)});
+  const sum=ks.reduce((a,k)=>a+qCtys[k],0);
+  if(ks.length){const h=document.createElement('div');h.className='hint';h.textContent=sum<qN?`残り${qN-sum}名は日本の方として数えます`:`${qN}名すべて海外の方`;st.appendChild(h)}};
+function ctyChanged(){drawCountry();drawRegTx();drawInb();drawNew()}
+{const _rp=resetPanel;resetPanel=function(){_rp.apply(this,arguments);qCtys={}}}
+{const _as=applySq;applySq=function(){_as.apply(this,arguments);if(qSqs.length)ctyFromOrders()}}
+{const _od4=openDeep;openDeep=function(orderId,custId){_od4.apply(this,arguments);const c=custId!=null?R.customers.find(x=>x.id===custId):null;
+  if(c)qCtys=Object.assign({},ctyOf(c));ctyFix();drawCountry();drawInb();drawNew()}}
+{const _dr6=doRecord;doRecord=function(){const m=Object.assign({},qCtys),ids=qSqs.slice(),eid=editId;_dr6.apply(this,arguments);
+  const c=(eid!=null&&R.customers.find(x=>x.id===eid))||R.customers.find(x=>ids.length&&(x.sqIds||[]).length===ids.length&&ids.every(i=>(x.sqIds||[]).includes(i)))||R.customers[0];if(!c)return;
+  const ks=Object.keys(m);c.countries=ks.length?m:null;c.country=ks.sort((a,b)=>m[b]-m[a])[0]||'';save();renderCustomers()}}
+// 日報の文の「ご来店：」を、国ごとの人数で数え直す
+{const _rt3=reportText;reportText=function(){const t=_rt3.apply(this,arguments),ib={};
+  R.customers.forEach(c=>{const m=ctyOf(c);if(Object.keys(m).length)Object.entries(m).forEach(([k,n])=>ib[k]=(ib[k]||0)+n);else if(isInbound([c.label]))ib['国不明']=(ib['国不明']||0)+(+c.n||1)});
+  const ks=Object.keys(ib).sort((a,b)=>(a==='国不明')-(b==='国不明')||ib[b]-ib[a]);
+  return t.replace(/^ご来店：.*$/m,ks.length?'ご来店：'+ks.map(k=>k+' '+ib[k]+'名').join('・'):'')}}
+// 記録の札：🌏 中国2・香港1
+{const _rc2=renderCustomers;renderCustomers=function(){_rc2.apply(this,arguments);
+  [...document.querySelectorAll('#custList .cust')].forEach((d,i)=>{const c=R.customers[i];if(!c||!c.countries||Object.keys(c.countries).length<2)return;
+    const t=d.querySelector('.ctags .inb');if(t)t.textContent='🌏 '+ctyText(c.countries)})}}

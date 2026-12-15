@@ -32,7 +32,7 @@ function drawPay(){const box=$('payBox');if(!box)return;const os=SQ&&SQ.date===R
 syncRev=function(){if(!feat('rev'))return;const s=revStats();R.talked=s.talk;R.review=s.ask};
 // 集計に「海外のお客さん（国ごとの人数）」も出す
 {const _drs=drawRevSum;drawRevSum=function(){_drs.apply(this,arguments);const e=$('revSum');if(!e)return;if(!feat('rev'))e.innerHTML='';if(!feat('inb')&&!feat('rev')){e.style.display='none';return}e.style.display='';
-  const c={};R.customers.forEach(x=>{if(x.country)c[x.country]=(c[x.country]||0)+(+x.n||0)});const k=Object.keys(c);
+  const c={};R.customers.forEach(x=>Object.entries(ctyOf(x)).forEach(([k,n])=>c[k]=(c[k]||0)+n));const k=Object.keys(c);
   const line=document.createElement('div');line.innerHTML=`<small>海外</small><b>${k.length?k.map(x=>x+' '+c[x]+'名').join('・'):'今日はまだいません'}</b>`;
   e.prepend(line);const h=e.querySelector('.hint');if(h)h.textContent='組ごとの記録（国・口コミ）から自動で数えます。投稿してもらえたのが分かったら、その組を開いて押してください'}}
 // 日報の文：「話せた方」の行はもう使わない
