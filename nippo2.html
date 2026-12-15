@@ -626,7 +626,7 @@
 <!-- ===== 在庫・棚卸 ===== -->
 <div class="page" id="p-stock">
   <div class="pagehead">在庫<small>閉店時に数えて、それぞれ「確定」を押します。品目・発注先は「設定」で変えられます</small></div>
-  <div class="seg" id="stSeg"><button data-st="eel">鰻・米</button><button data-st="reji">レジ金</button><button data-st="stock">棚卸・発注</button></div>
+  <div class="seg" id="stSeg"><button data-st="eel">鰻・米</button><button data-st="stock">棚卸・発注</button></div>
   <!-- 在庫タブは数える欄が一番上。発注先・数える日・品目リストは「設定」ページ（2026-12-01 オーナーの要望） -->
   <div class="st-wrap"><div class="st-main">
   <!-- 鰻・米（今までLINEに手で書いていた在庫日報。2026-12-11 オーナーの要望でアプリから送る） -->
@@ -657,6 +657,7 @@
     <div class="q-label">1. レジ金</div>
     <div id="rejiRows"></div>
     <div class="stat"><span>合計</span><span class="big" id="rejiSum">—</span></div>
+    <div class="hint" id="rejiNote"></div>
     <div class="row" style="margin-top:10px">
       <div><label class="t">2. 本日の現金売上（円）</label><input type="number" inputmode="numeric" id="rejiCash"><div class="hint" id="rejiCashHint"></div></div>
       <div><label class="t">3. 合計（たまっている現金売上・円）</label><input type="number" inputmode="numeric" id="rejiTotal"><div class="hint" id="rejiTotalHint"></div></div>
@@ -864,7 +865,7 @@ const KW_REACT=[
   ['やっぱり美味しい','「やっぱり美味しいね」とのお言葉。'],['友達を連れてくる','「今度は友達を連れてきます」とのこと。'],
   ['口コミを書いてくれた','口コミを書いていただきました。'],['お吸い物が欲しい','ご意見：お吸い物が欲しい。'],
 ];
-const KW_WHO=['出張の方','観光の方','近隣の会社','近所にお住まい','仕事で神田に来られる方','サラリーマン','カップル','ご夫婦','家族連れ','鰻好きの方','インバウンド','海外の方','久しぶりのご来店','以前から気になっていた'];
+const KW_WHO=['出張の方','観光の方','近隣の会社','近所にお住まい','仕事でこの辺りに来られる方','サラリーマン','鰻好きの方','以前から気になっていた'];
 const SEXES=['男性','女性'];
 const AGES=['10代','20代','30代','40代','50代','60代','70代以上'];
 // インバウンド（海外の方）の国。「どんなお客さん」で「インバウンド」か「海外の方」を選ぶと出てくる。「＋追加」で足した国（nippo_countries）は後ろに並ぶ
@@ -945,7 +946,7 @@ function openKwEditor(title,defs,key,onDone){
   sh.querySelector('#keClose').onclick=close;
   draw();
 }
-const KW_TITLE={'nippov2_kw_who':'どんなお客さん','nippov2_kw_react':'反応','nippov2_kw_hand':'よく使う言葉'};
+const KW_TITLE={'nippov2_kw_who':'どこから・どんな方','nippov2_kw_react':'反応','nippov2_kw_hand':'よく使う言葉'};
 function kwChips(defs,onTap,customKey){
   const box=document.createElement('div');box.className='chips kw';
   kwList(defs,customKey).forEach(([lab,t])=>{const b=document.createElement('button');b.className='chip';b.textContent=lab;b.onclick=()=>onTap(t,b);box.appendChild(b)});
@@ -1759,7 +1760,9 @@ function renderReji(){
     $('rejiTotal').oninput=()=>setReji(r=>{const v=$('rejiTotal').value.trim();if(v==='')delete r.total;else r.total=+v});
   }
   REJI_DENOMS.forEach(d=>{fillEelSelect(box.querySelector(`[data-reji="${d}"]`),rejiCnt(d));$('rejiAmt'+d).textContent=rejiCnt(d)==null?'':yenN(rejiCnt(d)*d)+'円'});
-  $('rejiSum').textContent=REJI_DENOMS.some(d=>rejiCnt(d)!=null)?yenN(rejiSum())+'円':'—';
+  const any=REJI_DENOMS.some(d=>rejiCnt(d)!=null),all=REJI_DENOMS.every(d=>rejiCnt(d)!=null);
+  $('rejiSum').textContent=any?yenN(rejiSum())+'円'+(all?'　'+rejiDiff():''):'—';
+  $('rejiNote').textContent=all?rejiLow().join('　'):'';
   const c=rejiCash(),t=rejiTotal(),p=prevReji();
   if(document.activeElement!==$('rejiCash'))$('rejiCash').value=c==null?'':c;
   if(document.activeElement!==$('rejiTotal'))$('rejiTotal').value=t==null?'':t;
@@ -2624,6 +2627,7 @@ function renderChk(){const L=$('chkList');if(!L)return;
     [!left,left?`レジの会計で、まだ記録していないもの ${left}件`:'レジの会計は、全部記録済み','記録へ',()=>go('form')],
     [!miss,miss?`来店経緯を選んでいない記録 ${miss}件`:'来店経緯は全部選んである','記録へ',()=>go('form')],
     [R.sales!==''&&R.sales!=null,'本日売上が入っている','入力へ',()=>{$('sales').focus();$('sales').scrollIntoView({behavior:'smooth',block:'center'})}],
+    [/確定済み/.test($('rejiSend').textContent),'レジ金を確定した','確定へ',()=>{const g=$('rejiCard');g.scrollIntoView({behavior:'smooth',block:'start'})}],
     [!!R.regChecked,'精算画面と見比べた（必須）','確認へ',()=>{const g=$('regChkBox');g.scrollIntoView({behavior:'smooth',block:'center'});g.classList.remove('flash');void g.offsetWidth;g.classList.add('flash')}]];
   const done=items.filter(x=>x[0]).length;
   $('chkCnt').textContent=done===items.length?'送信できます 🎉':`あと${items.length-done}つ`;$('chkBar').style.width=(done/items.length*100)+'%';
@@ -2637,25 +2641,29 @@ $('p-end').addEventListener('input',()=>setTimeout(renderChk,0));$('p-end').addE
 // 記録したら、上の ② の「○組 記録済み」を弾ませる
 {let n0=(R.customers||[]).length;const _rf=renderFlow;renderFlow=function(){_rf.apply(this,arguments);const n=(R.customers||[]).length;
   if(n>n0){const b=document.querySelector('#flow [data-step=form]');if(b){b.classList.remove('bump');void b.offsetWidth;b.classList.add('bump')}}n0=n}}
-// 在庫：上の切り替え（鰻・米／レジ金／棚卸・発注）で1つずつ出す。まだ確定していないものには赤い点
+// 在庫：上の切り替え（鰻・米／棚卸・発注）。レジ金は「③ 締め・送信」へ移したで1つずつ出す。まだ確定していないものには赤い点
 (()=>{const seg=$('stSeg');if(!seg)return;const knob=document.createElement('span');knob.className='knob';seg.prepend(knob);
-  const parts={eel:['eelCard'],reji:['rejiCard'],stock:['stockCard','stockBringCard',null]};
+  const parts={eel:['eelCard'],stock:['stockCard','stockBringCard',null]};
   const side=document.querySelector('#p-stock .st-side');
-  let cur=ls.get('nippov2_stseg','eel');
+  let cur=ls.get('nippov2_stseg','eel');if(!parts[cur])cur='eel';
   function show(k){cur=k;ls.set('nippov2_stseg',k);
-    ['eelCard','rejiCard','stockCard'].forEach(id=>{const e=$(id);if(e)e.style.display=parts[k].includes(id)?'':'none'});
+    ['eelCard','stockCard'].forEach(id=>{const e=$(id);if(e)e.style.display=parts[k].includes(id)?'':'none'});
     if(side)side.style.display=k==='stock'?'':'none';
     seg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.st===k));
     const on=seg.querySelector('button.on');if(on){knob.style.width=on.offsetWidth+'px';knob.style.transform=`translateX(${on.offsetLeft-4}px)`}
     const pg=$('p-stock');pg.classList.remove('enter');void pg.offsetWidth;pg.classList.add('enter')}
-  function marks(){const sent={eel:'eelSend',reji:'rejiSend',stock:'stockSend'};
+  function marks(){const sent={eel:'eelSend',stock:'stockSend'};
     seg.querySelectorAll('button').forEach(b=>{const btn=$(sent[b.dataset.st]);const done=btn&&/確定済み/.test(btn.textContent);
       b.querySelectorAll('.dot,.ok').forEach(x=>x.remove());const m=document.createElement('span');m.className=done?'ok':'dot';m.textContent=done?'✓':'';b.appendChild(m)})}
   seg.querySelectorAll('button').forEach(b=>b.onclick=()=>show(b.dataset.st));
   {const _go=go;go=function(p){_go.apply(this,arguments);if(p==='stock'){show(cur);marks()}}}
-  const mo=new MutationObserver(marks);['eelSend','rejiSend','stockSend'].forEach(id=>{const e=$(id);if(e)mo.observe(e,{subtree:true,childList:true,characterData:true})});
+  const mo=new MutationObserver(marks);['eelSend','stockSend'].forEach(id=>{const e=$(id);if(e)mo.observe(e,{subtree:true,childList:true,characterData:true})});
   addEventListener('resize',()=>{if(page==='stock')show(cur)});
 })();
+
+// レジ金は「③ 締め・送信」の売上の確認の下へ（閉店の作業の流れでまとめて入れられるように）
+(()=>{const rc=$('rejiCard'),sc=$('regChkBox')&&$('regChkBox').closest('.card');if(!rc||!sc)return;rc.style.display='';sc.after(rc);
+  new MutationObserver(()=>renderChk()).observe($('rejiSend'),{subtree:true,childList:true,characterData:true})})();
 
 /* ===== 伝票ごとの深掘り =====
    レジ（USEN）で入れられること（時間・テーブル・人数・男女・国・注文）はレジから自動で入る。
@@ -2706,7 +2714,7 @@ let inReport=false;
     <details class="opt" id="dpMemBox"><summary>メンバーの内訳<small>だれが・何を食べたか（任意）</small></summary><div id="dpMem"></div></details>`;
   B.appendChild(deep);
   const opt=box('dp-sec');opt.innerHTML='<details class="opt" id="dpOpt"><summary>お客さんの様子・反応<small>任意</small></summary></details>';
-  opt.firstChild.append(lab('どんなお客さん'),el('whoRow'),el('whoText'),lab('反応'),el('reactRow'),el('reactText'));
+  opt.firstChild.append(lab('どこから・どんな方'),el('whoRow'),el('whoText'),lab('反応'),el('reactRow'),el('reactText'));
   B.appendChild(opt);
   sheet.querySelector('.dp-foot').appendChild(el('btnCommit'));
   // 元のカードの見出しにあったレジのボタンは、伝票一覧の見出しへ
@@ -2795,7 +2803,7 @@ function openDeep(orderId,custId){
   else if(orderId){qSqs=[orderId];applySq()}
   else{qNone=true}
   if(dRel==='同伴'&&!c)fitDohan();
-  renderQuick();drawDeep();drawRegTx();drawRsv();
+  stripInbound();renderQuick();drawDeep();drawRegTx();drawRsv();
   const s=selOrders();
   $('dpTitle').textContent=c?(c.time||'')+' の組を直す':s.length?s[0].time+(s[0].table?' '+s[0].table:'')+' の組':'伝票なしで記録';
   $('dpSub').textContent=c?'変えたら下の「直す」を押します':'来店経緯だけ選べば記録できます。ほかは分かるときだけ';
@@ -2844,7 +2852,7 @@ function renderSlips(){const L=$('slipList');if(!L)return;L.innerHTML='';
     d.onclick=()=>openDeep(null,c.id)})}}
 // シートの中で人数・伝票を変えたら、内訳と表示も合わせる
 {const _rq=renderQuick;renderQuick=function(){_rq.apply(this,arguments);if($('deep').classList.contains('on')){drawRegTx();fitMembers();drawMembers()}}}
-{const _as=applySq;applySq=function(){_as.apply(this,arguments);if($('deep')&&$('deep').classList.contains('on')){dMem.forEach(m=>{if(!m._t)m.sex=''});drawDeep()}}}
+{const _as=applySq;applySq=function(){_as.apply(this,arguments);stripInbound();if($('deep')&&$('deep').classList.contains('on')){dMem.forEach(m=>{if(!m._t)m.sex=''});drawDeep()}}}
 // 「記録する」の後や、ほかの画面へ移るときは閉じる
 {const _go=go;go=function(){if($('deep').classList.contains('on')){$('deep').classList.remove('on');document.body.classList.remove('dp-open');editId=null}_go.apply(this,arguments)}}
 // 下にスワイプで閉じる（見出しのところをつまんで）
@@ -2853,6 +2861,13 @@ function renderSlips(){const L=$('slipList');if(!L)return;L.innerHTML='';
   h.addEventListener('touchmove',e=>{if(y0==null)return;dy=Math.max(0,e.touches[0].clientY-y0);p.style.transform=`translateY(${dy}px)`},{passive:true});
   h.addEventListener('touchend',()=>{p.style.transition='';p.style.transform='';if(dy>90)closeDeep();y0=null})})();
 renderQuick();renderCustomers();renderSlips();
+
+// 国は「どんなお客さん」で「インバウンド」を選ばなくても、いつでも選べる（レジに国があれば自動で入る）
+const stripInbound=()=>{for(let i=qWho.length-1;i>=0;i--)if(INBOUND_WORDS.includes(qWho[i]))qWho.splice(i,1)};
+drawCountry=function(){$('ctyBox').style.display='';const l=$('ctyBox').querySelector('.q-label');if(l)l.textContent='国（海外の方のとき）';
+  countryChips($('ctyRow'),()=>qCountry,v=>{qCountry=v;drawRegTx()})};
+{const _dr=doRecord;doRecord=function(){const cty=qCountry,eid=editId;stripInbound();_dr.apply(this,arguments);
+  const c=eid!=null?R.customers.find(x=>x.id===eid):R.customers[0];if(c&&(c.country||'')!==(cty||'')){c.country=cty||'';save();renderCustomers()}}}
 
 /* ===== テスト伝票（試作版だけ）=====
    本物のUSENレジの代わりに、作りものの伝票を返す。「USEN更新」を押すと、その日のテスト伝票を読み込んだのと同じ動きになる。

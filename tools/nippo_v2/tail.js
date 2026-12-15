@@ -118,6 +118,7 @@ function renderChk(){const L=$('chkList');if(!L)return;
     [!left,left?`レジの会計で、まだ記録していないもの ${left}件`:'レジの会計は、全部記録済み','記録へ',()=>go('form')],
     [!miss,miss?`来店経緯を選んでいない記録 ${miss}件`:'来店経緯は全部選んである','記録へ',()=>go('form')],
     [R.sales!==''&&R.sales!=null,'本日売上が入っている','入力へ',()=>{$('sales').focus();$('sales').scrollIntoView({behavior:'smooth',block:'center'})}],
+    [/確定済み/.test($('rejiSend').textContent),'レジ金を確定した','確定へ',()=>{const g=$('rejiCard');g.scrollIntoView({behavior:'smooth',block:'start'})}],
     [!!R.regChecked,'精算画面と見比べた（必須）','確認へ',()=>{const g=$('regChkBox');g.scrollIntoView({behavior:'smooth',block:'center'});g.classList.remove('flash');void g.offsetWidth;g.classList.add('flash')}]];
   const done=items.filter(x=>x[0]).length;
   $('chkCnt').textContent=done===items.length?'送信できます 🎉':`あと${items.length-done}つ`;$('chkBar').style.width=(done/items.length*100)+'%';
@@ -131,22 +132,26 @@ $('p-end').addEventListener('input',()=>setTimeout(renderChk,0));$('p-end').addE
 // 記録したら、上の ② の「○組 記録済み」を弾ませる
 {let n0=(R.customers||[]).length;const _rf=renderFlow;renderFlow=function(){_rf.apply(this,arguments);const n=(R.customers||[]).length;
   if(n>n0){const b=document.querySelector('#flow [data-step=form]');if(b){b.classList.remove('bump');void b.offsetWidth;b.classList.add('bump')}}n0=n}}
-// 在庫：上の切り替え（鰻・米／レジ金／棚卸・発注）で1つずつ出す。まだ確定していないものには赤い点
+// 在庫：上の切り替え（鰻・米／棚卸・発注）。レジ金は「③ 締め・送信」へ移したで1つずつ出す。まだ確定していないものには赤い点
 (()=>{const seg=$('stSeg');if(!seg)return;const knob=document.createElement('span');knob.className='knob';seg.prepend(knob);
-  const parts={eel:['eelCard'],reji:['rejiCard'],stock:['stockCard','stockBringCard',null]};
+  const parts={eel:['eelCard'],stock:['stockCard','stockBringCard',null]};
   const side=document.querySelector('#p-stock .st-side');
-  let cur=ls.get('nippov2_stseg','eel');
+  let cur=ls.get('nippov2_stseg','eel');if(!parts[cur])cur='eel';
   function show(k){cur=k;ls.set('nippov2_stseg',k);
-    ['eelCard','rejiCard','stockCard'].forEach(id=>{const e=$(id);if(e)e.style.display=parts[k].includes(id)?'':'none'});
+    ['eelCard','stockCard'].forEach(id=>{const e=$(id);if(e)e.style.display=parts[k].includes(id)?'':'none'});
     if(side)side.style.display=k==='stock'?'':'none';
     seg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.st===k));
     const on=seg.querySelector('button.on');if(on){knob.style.width=on.offsetWidth+'px';knob.style.transform=`translateX(${on.offsetLeft-4}px)`}
     const pg=$('p-stock');pg.classList.remove('enter');void pg.offsetWidth;pg.classList.add('enter')}
-  function marks(){const sent={eel:'eelSend',reji:'rejiSend',stock:'stockSend'};
+  function marks(){const sent={eel:'eelSend',stock:'stockSend'};
     seg.querySelectorAll('button').forEach(b=>{const btn=$(sent[b.dataset.st]);const done=btn&&/確定済み/.test(btn.textContent);
       b.querySelectorAll('.dot,.ok').forEach(x=>x.remove());const m=document.createElement('span');m.className=done?'ok':'dot';m.textContent=done?'✓':'';b.appendChild(m)})}
   seg.querySelectorAll('button').forEach(b=>b.onclick=()=>show(b.dataset.st));
   {const _go=go;go=function(p){_go.apply(this,arguments);if(p==='stock'){show(cur);marks()}}}
-  const mo=new MutationObserver(marks);['eelSend','rejiSend','stockSend'].forEach(id=>{const e=$(id);if(e)mo.observe(e,{subtree:true,childList:true,characterData:true})});
+  const mo=new MutationObserver(marks);['eelSend','stockSend'].forEach(id=>{const e=$(id);if(e)mo.observe(e,{subtree:true,childList:true,characterData:true})});
   addEventListener('resize',()=>{if(page==='stock')show(cur)});
 })();
+
+// レジ金は「③ 締め・送信」の売上の確認の下へ（閉店の作業の流れでまとめて入れられるように）
+(()=>{const rc=$('rejiCard'),sc=$('regChkBox')&&$('regChkBox').closest('.card');if(!rc||!sc)return;rc.style.display='';sc.after(rc);
+  new MutationObserver(()=>renderChk()).observe($('rejiSend'),{subtree:true,childList:true,characterData:true})})();

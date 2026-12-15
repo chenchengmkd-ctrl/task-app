@@ -225,7 +225,11 @@ def ui(d):
           '<div class="page" id="p-reg">\n  <div class="pagehead">常連さん<small>記録で「リピーター」を選ぶと、ここに回数・注文がたまります</small></div>\n  <div class="card">')
     d.rep('<div class="page" id="p-stock">',
           '<div class="page" id="p-stock">\n  <div class="pagehead">在庫<small>閉店時に数えて、それぞれ「確定」を押します。品目・発注先は「設定」で変えられます</small></div>\n'
-          '  <div class="seg" id="stSeg"><button data-st="eel">鰻・米</button><button data-st="reji">レジ金</button><button data-st="stock">棚卸・発注</button></div>')
+          '  <div class="seg" id="stSeg"><button data-st="eel">鰻・米</button><button data-st="stock">棚卸・発注</button></div>')
+    # 「どんなお客さん」は、ほかの欄と重なる言葉を外す（カップル・ご夫婦・家族連れ→どんな組、インバウンド・海外の方→国、久しぶり→常連の来店履歴）
+    d.rep("const KW_WHO=['出張の方','観光の方','近隣の会社','近所にお住まい','仕事で神田に来られる方','サラリーマン','カップル','ご夫婦','家族連れ','鰻好きの方','インバウンド','海外の方','久しぶりのご来店','以前から気になっていた'];",
+          "const KW_WHO=['出張の方','観光の方','近隣の会社','近所にお住まい','仕事でこの辺りに来られる方','サラリーマン','鰻好きの方','以前から気になっていた'];")
+    d.rep("const KW_TITLE={'nippov2_kw_who':'どんなお客さん',", "const KW_TITLE={'nippov2_kw_who':'どこから・どんな方',")
     # 設定：見た目を一番上に。見出しで分ける（一覧の形は tail.js で作る）
     d.rep('<div class="page" id="p-set">\n  <div class="card">\n    <h2>USENレジ連携・スマホ同期</h2>',
           '<div class="page" id="p-set">\n  <div class="pagehead">設定</div>\n  <div class="grp">見た目</div>\n  <div class="card">\n'

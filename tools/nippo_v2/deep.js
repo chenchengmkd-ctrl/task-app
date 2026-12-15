@@ -48,7 +48,7 @@ let inReport=false;
     <details class="opt" id="dpMemBox"><summary>メンバーの内訳<small>だれが・何を食べたか（任意）</small></summary><div id="dpMem"></div></details>`;
   B.appendChild(deep);
   const opt=box('dp-sec');opt.innerHTML='<details class="opt" id="dpOpt"><summary>お客さんの様子・反応<small>任意</small></summary></details>';
-  opt.firstChild.append(lab('どんなお客さん'),el('whoRow'),el('whoText'),lab('反応'),el('reactRow'),el('reactText'));
+  opt.firstChild.append(lab('どこから・どんな方'),el('whoRow'),el('whoText'),lab('反応'),el('reactRow'),el('reactText'));
   B.appendChild(opt);
   sheet.querySelector('.dp-foot').appendChild(el('btnCommit'));
   // 元のカードの見出しにあったレジのボタンは、伝票一覧の見出しへ
@@ -137,7 +137,7 @@ function openDeep(orderId,custId){
   else if(orderId){qSqs=[orderId];applySq()}
   else{qNone=true}
   if(dRel==='同伴'&&!c)fitDohan();
-  renderQuick();drawDeep();drawRegTx();drawRsv();
+  stripInbound();renderQuick();drawDeep();drawRegTx();drawRsv();
   const s=selOrders();
   $('dpTitle').textContent=c?(c.time||'')+' の組を直す':s.length?s[0].time+(s[0].table?' '+s[0].table:'')+' の組':'伝票なしで記録';
   $('dpSub').textContent=c?'変えたら下の「直す」を押します':'来店経緯だけ選べば記録できます。ほかは分かるときだけ';
@@ -186,7 +186,7 @@ function renderSlips(){const L=$('slipList');if(!L)return;L.innerHTML='';
     d.onclick=()=>openDeep(null,c.id)})}}
 // シートの中で人数・伝票を変えたら、内訳と表示も合わせる
 {const _rq=renderQuick;renderQuick=function(){_rq.apply(this,arguments);if($('deep').classList.contains('on')){drawRegTx();fitMembers();drawMembers()}}}
-{const _as=applySq;applySq=function(){_as.apply(this,arguments);if($('deep')&&$('deep').classList.contains('on')){dMem.forEach(m=>{if(!m._t)m.sex=''});drawDeep()}}}
+{const _as=applySq;applySq=function(){_as.apply(this,arguments);stripInbound();if($('deep')&&$('deep').classList.contains('on')){dMem.forEach(m=>{if(!m._t)m.sex=''});drawDeep()}}}
 // 「記録する」の後や、ほかの画面へ移るときは閉じる
 {const _go=go;go=function(){if($('deep').classList.contains('on')){$('deep').classList.remove('on');document.body.classList.remove('dp-open');editId=null}_go.apply(this,arguments)}}
 // 下にスワイプで閉じる（見出しのところをつまんで）
@@ -195,3 +195,10 @@ function renderSlips(){const L=$('slipList');if(!L)return;L.innerHTML='';
   h.addEventListener('touchmove',e=>{if(y0==null)return;dy=Math.max(0,e.touches[0].clientY-y0);p.style.transform=`translateY(${dy}px)`},{passive:true});
   h.addEventListener('touchend',()=>{p.style.transition='';p.style.transform='';if(dy>90)closeDeep();y0=null})})();
 renderQuick();renderCustomers();renderSlips();
+
+// 国は「どんなお客さん」で「インバウンド」を選ばなくても、いつでも選べる（レジに国があれば自動で入る）
+const stripInbound=()=>{for(let i=qWho.length-1;i>=0;i--)if(INBOUND_WORDS.includes(qWho[i]))qWho.splice(i,1)};
+drawCountry=function(){$('ctyBox').style.display='';const l=$('ctyBox').querySelector('.q-label');if(l)l.textContent='国（海外の方のとき）';
+  countryChips($('ctyRow'),()=>qCountry,v=>{qCountry=v;drawRegTx()})};
+{const _dr=doRecord;doRecord=function(){const cty=qCountry,eid=editId;stripInbound();_dr.apply(this,arguments);
+  const c=eid!=null?R.customers.find(x=>x.id===eid):R.customers[0];if(c&&(c.country||'')!==(cty||'')){c.country=cty||'';save();renderCustomers()}}}
