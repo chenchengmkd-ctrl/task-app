@@ -81,7 +81,7 @@ function drawRevSum(){const e=$('revSum');if(!e)return;e.style.display=feat('rev
 // 使う機能のオン・オフを画面に反映
 function applyFeats(){const sh=(el,on)=>{if(el)el.style.display=on?'':'none'};
   const rv=$('dpRsv')&&$('dpRsv').closest('.dp-sec');sh(rv,feat('rsv'));
-  if(!feat('ctx')){sh($('nvRel'),false);sh($('oldRel'),false);sh($('dpDohan'),false)}else{sh($('dpDohan'),true)}
+  if(!feat('ctx')){sh($('nvRel'),false);sh($('nvPurBox'),false);sh($('oldRel'),false);sh($('dpDohan'),false)}else{sh($('dpDohan'),true)}
   sh($('memSec'),feat('mem'));sh($('inbSec'),feat('inb'));sh($('revSec'),feat('rev'));
   const rc=$('rejiCard');sh(rc,feat('reji'));sh($('demoBox'),feat('demo')||demoOn());
   const seg=$('stSeg');if(seg){const eb=seg.querySelector('[data-st=eel]'),sb=seg.querySelector('[data-st=stock]');sh(eb,feat('eel'));sh(sb,feat('stock'));

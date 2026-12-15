@@ -2788,7 +2788,8 @@ const PUR_BY={'上司・先輩・取引先':['接待','飲み会・歓送迎会'
 // 「＋追加」で足した相手には、よく使う集まりを出す
 const PUR_DEF=['普段使い','お祝い・誕生日','飲み会・歓送迎会','接待'];
 const withList=()=>kwList(WITH.map(x=>x[0]),'nippov2_with').map(d=>[d[0],d[0]==='同伴'?'（キャストと）':'']);
-const purChoices=()=>dWith?PUR_BY[dWith]||(['おひとり','同伴'].includes(dWith)?[]:PUR_DEF):dPurpose&&dPurpose!=='同伴'?PURPOSE.map(x=>x[0]).filter(k=>k!=='同伴'):[];
+// 「どんな集まり？」は④どんなお客さんの下にいつも出す（誰と来たかに関係なく選べる）。観光・出張は④のボタンにあるので出さない
+const purChoices=()=>dWith==='同伴'?[]:PURPOSE.map(x=>x[0]).filter(k=>k!=='同伴'&&(k!=='観光・出張'||dPurpose===k));
 const PURPOSE=[['普段使い',[]],['接待',['取引先','社内','会食・打合せ','お礼']],['飲み会・歓送迎会',['歓迎会','送別会','忘年会・新年会']],
   ['お祝い・誕生日',['誕生日','記念日','昇進・合格']],['デート',[]],['同伴',['キャバクラ','クラブ','ラウンジ']],['観光・出張',['観光','出張']]];
 // お店の中だけの情報（DMの提案には使わない）。あとでAIに渡すときは、これ以外だけを渡す
@@ -3032,7 +3033,7 @@ function applyLayout(){const nv=LAYOUT()==='new';
     const w=e.closest('.mic-wrap')||e,l=w.nextElementSibling&&w.nextElementSibling.classList.contains('mic-live')?w.nextElementSibling:null;return l?[w,l]:[w]};
   if(nv){$('nvWhoSlot').append($('whoRow'),...mw('whoText'));$('nvReactSlot').append($('reactRow'),...mw('reactText'))}
   else{$('optWhoL').after($('whoRow'),...mw('whoText'));$('optReactL').after($('reactRow'),...mw('reactText'))}
-  $('nvWR').style.display=nv?'':'none';$('nvWho').style.display=nv?'':'none';$('nvLock').style.display=nv?'':'none';$('dpOpt').closest('.dp-sec').style.display=nv?'none':'';
+  if(!nv)$('nvPurBox').style.display='none';$('nvWR').style.display=nv?'':'none';$('nvWho').style.display=nv?'':'none';$('nvLock').style.display=nv?'':'none';$('dpOpt').closest('.dp-sec').style.display=nv?'none':'';
   $('memNo').innerHTML=nv?'<span class="no">7</span>':'';
   const rn=document.querySelector('#dpRsv')&&document.querySelector('#dpRsv').previousElementSibling;
   if(rn)rn.innerHTML=nv?'<span class="no">3</span>ご予約<small class="opt-t">任意・どこから予約されたか</small>':'<span class="no">2</span>予約<small class="opt-t">任意（どこから予約したか）</small>'}
@@ -3056,11 +3057,13 @@ function drawNew(){if(LAYOUT()!=='new'||!$('nvFirst'))return;applyLayout();
   const chip=(row,list,cur,set)=>{row.innerHTML='';list.forEach(([k,sub])=>{const b=document.createElement('button');b.className='chip'+(cur===k?' on':'');b.innerHTML=esc(k)+(sub?`<small>${esc(sub)}</small>`:'');
     b.onclick=()=>{set(cur===k?'':k);const rs=roleList();dMem.forEach(m=>{if(m.role&&!rs.includes(m.role))m.role=''});drawDeep()};row.appendChild(b)})};
   chip($('nvWith'),withList(),dWith,v=>{dWith=v;if(v==='同伴'){if(dPurpose!=='同伴'){dPurpose='同伴';dPSub='';fitDohan()}}
-    else{if(dPurpose==='同伴'||(v&&dPurpose&&!(PUR_BY[v]||[]).includes(dPurpose))){dPurpose='';dPSub=''}}});
+    else{if(dPurpose==='同伴'){dPurpose='';dPSub=''}}});
   kwTail($('nvWith'),WITH.map(x=>x[0]),'nippov2_with','どなたと一緒',drawNew);
   const pc=purChoices();chip($('nvPur'),pc.map(k=>[k,'']),dPurpose,v=>{dPurpose=v;dPSub=''});
   $('nvPur').style.display=pc.length?'':'none';$('nvPurL').textContent=dWith==='同伴'?'お店の種類（分かれば）':'どんな集まり？（分かれば）';
   const subs=(PURPOSE.find(x=>x[0]===dPurpose)||[,[]])[1],ps=$('nvPSub');ps.innerHTML='';ps.style.display=subs.length?'':'none';$('nvPurBox').style.display=pc.length||subs.length?'':'none';
+  // 同伴のときは「お店の種類」を⑤の下に、それ以外は④の下に置く
+  const pb=$('nvPurBox');if(dWith==='同伴'){if(pb.parentNode!==$('nvRel'))$('nvRel').appendChild(pb)}else if(pb.nextElementSibling!==$('nvRel'))$('nvRel').before(pb);
   subs.forEach(k=>{const b=document.createElement('button');b.className='chip sm'+(dPSub===k?' on':'');b.textContent=k;b.onclick=()=>{dPSub=dPSub===k?'':k;drawDeep()};ps.appendChild(b)});
   if(subs.length){const b=document.createElement('button');b.className='chip sm add';b.textContent=dPSub&&!subs.includes(dPSub)?dPSub:'＋書く';
     b.onclick=()=>{const w=(prompt('くわしく（例：IT企業の役員を接待）',dPSub)||'').trim();dPSub=w;drawDeep()};ps.appendChild(b)}}
@@ -3232,7 +3235,7 @@ function drawRevSum(){const e=$('revSum');if(!e)return;e.style.display=feat('rev
 // 使う機能のオン・オフを画面に反映
 function applyFeats(){const sh=(el,on)=>{if(el)el.style.display=on?'':'none'};
   const rv=$('dpRsv')&&$('dpRsv').closest('.dp-sec');sh(rv,feat('rsv'));
-  if(!feat('ctx')){sh($('nvRel'),false);sh($('oldRel'),false);sh($('dpDohan'),false)}else{sh($('dpDohan'),true)}
+  if(!feat('ctx')){sh($('nvRel'),false);sh($('nvPurBox'),false);sh($('oldRel'),false);sh($('dpDohan'),false)}else{sh($('dpDohan'),true)}
   sh($('memSec'),feat('mem'));sh($('inbSec'),feat('inb'));sh($('revSec'),feat('rev'));
   const rc=$('rejiCard');sh(rc,feat('reji'));sh($('demoBox'),feat('demo')||demoOn());
   const seg=$('stSeg');if(seg){const eb=seg.querySelector('[data-st=eel]'),sb=seg.querySelector('[data-st=stock]');sh(eb,feat('eel'));sh(sb,feat('stock'));
