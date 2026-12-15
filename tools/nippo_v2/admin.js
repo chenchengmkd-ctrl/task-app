@@ -11,7 +11,7 @@ addEventListener('error',e=>pushErr((e.message||'エラー')+(e.lineno?' （'+e.
 addEventListener('unhandledrejection',e=>pushErr('Promise: '+((e.reason&&e.reason.message)||e.reason)));
 if(typeof SHARED_KEYS!=='undefined'&&!SHARED_KEYS.includes('nippov2_admin_pin'))SHARED_KEYS.push('nippov2_admin_pin');
 const LOCKS={
-  admin:{key:'nippov2_admin_pin',title:'店長用の設定',sub:'お店の全部の端末で同じになる設定です。合言葉を知っている人だけが変えられます',who:'店長',
+  admin:{key:'nippov2_admin_pin',title:'店長用の設定',sub:'お店の全部の端末で同じになる設定です',who:'店長',
     icon:'<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/>',cards:['featSel','ruleSel','repMode','repSortSel']},
   dev:{key:'nippov2_dev_pin',title:'開発者用の設定',sub:'試作の切り替えや、うまく動かないときに調べるための画面です',who:'開発者',
     icon:'<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/>',cards:['layoutSel']}};
@@ -42,8 +42,12 @@ const lockOpen={admin:false,dev:false};
     if(!confirm('本当に消しますか？（元に戻せません）'))return;
     Object.keys(localStorage).filter(x=>x.startsWith('nippov2_')).forEach(x=>localStorage.removeItem(x));location.reload()};
 })();
+// 今は合言葉なしで開く（true にすると、また合言葉で開くようになる）
+const USE_LOCK=false;
 const lockPin=k=>ls.get(LOCKS[k].key,'');
-function drawLock(k){const L=LOCKS[k],Lk=$(k+'Lock'),B=$(k+'Body');if(!Lk)return;const pin=lockPin(k),open=lockOpen[k];
+function drawLock(k){const L=LOCKS[k],Lk=$(k+'Lock'),B=$(k+'Body');if(!Lk)return;
+  if(!USE_LOCK){$(k+'Val').textContent='';B.style.display='';Lk.innerHTML='';if(k==='dev')drawDev();return}
+  const pin=lockPin(k),open=lockOpen[k];
   $(k+'Val').textContent=open?'開いています':pin?'🔒':'合言葉 未設定';
   B.style.display=open?'':'none';Lk.innerHTML='';
   if(open){Lk.innerHTML=`<div class="adm-bar"><span>🔓 開いています（設定の画面を出ると閉じます）</span><button class="link" data-chg>合言葉を変える</button></div>`;
