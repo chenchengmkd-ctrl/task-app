@@ -202,15 +202,19 @@ new MutationObserver(()=>{if(editId&&!$('btnCommit').classList.contains('off')&&
   save();editId=null;renderCustomers();renderSales();closeDeep()}}
 
 // ページの「記録まだの伝票」
-function renderSlips(){const L=$('slipList');if(!L)return;L.innerHTML='';
+function renderSlips(){const L=$('slipList');if(!L)return;L.innerHTML='';L.classList.remove('hs');if($('slipMore'))$('slipMore').textContent='';
   const has=ls.get('nippov2_sqkey',''),list=SQ&&!editId?unassigned():[];
   $('slipCnt').textContent=SQ?`${list.length}件（USENレジ ${SQ.orders.length}件・${SQ.at}更新）`:'';
   if(!has){L.innerHTML='<div class="hint">設定で合言葉を入れると、USENレジの伝票がここに並びます</div>';return}
   if(!SQ){L.innerHTML=`<div class="hint">${sqErr?'⚠️ USENレジを読めませんでした（'+esc(sqErr)+'）。右上の「読込」で伝票明細を読み込むこともできます':'右上の「USEN更新」を押すと、USENレジの伝票がここに並びます'}</div>`;return}
   if(!list.length){L.innerHTML='<div class="empty sm"><b>全部記録しました 🎉</b>新しい会計があると、ここに出ます</div>';return}
+  L.classList.add('hs');
   list.forEach(o=>{const l=slipLine(o),b=document.createElement('button');b.className='slip';
     b.innerHTML=`<span class="t">${esc(o.time||'')}</span><span class="m"><b>${esc(l.head.replace(o.time||'','').trim()||'―')}</b><small>${esc(l.items)}</small></span><span class="y">${l.yen}<i>記録 ›</i></span>`;
-    b.onclick=()=>openDeep(o.id,null);L.appendChild(b)})}
+    b.onclick=()=>openDeep(o.id,null);L.appendChild(b)});
+  // 横に入りきらないときだけ「横にスクロールできます」と出す
+  requestAnimationFrame(()=>{let m=$('slipMore');if(!m){m=document.createElement('div');m.id='slipMore';m.className='slip-more';L.after(m)}
+    m.textContent=L.scrollWidth>L.clientWidth+4?'← 横にスクロールで続き（新しい順）':''})}
 {const _rq=renderSqBox;renderSqBox=function(){_rq.apply(this,arguments);if(!$('deep').classList.contains('on'))renderSlips();drawRegTx()}}
 // 記録した組：カードを押すとシートで直せる。関係性などは小さな札で出す
 {const _rc=renderCustomers;renderCustomers=function(){openId=null;_rc.apply(this,arguments);

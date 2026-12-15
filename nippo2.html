@@ -506,6 +506,25 @@
   .layout-sel{display:grid;gap:8px}.layout-sel button{text-align:left;padding:12px 14px;border-radius:16px;border:1.5px solid var(--line);background:var(--btn);color:var(--ink)}
   .layout-sel button b{display:block;font-size:15px}.layout-sel button small{display:block;font-size:12px;color:var(--muted);margin-top:2px}
   .layout-sel button.on{border-color:var(--sel);box-shadow:0 0 0 1.5px var(--sel) inset}
+  /* 売上の状況は小さく1行に */
+  .now{padding:10px 14px;margin-bottom:10px;border-radius:18px}
+  .kpi-line{display:flex;align-items:baseline;gap:14px;overflow-x:auto;scrollbar-width:none;white-space:nowrap}
+  .kpi-line::-webkit-scrollbar{display:none}
+  .kpi-line em{font-style:normal;font-size:11px;color:var(--muted)}
+  .kpi-line span{display:inline-flex;align-items:baseline;gap:4px}
+  .kpi-line small{font-size:11px;color:var(--muted);font-weight:600}.kpi-line b{font-size:15px;color:var(--ink)}
+  .kpi-line .link{margin-left:auto;padding:2px 10px;border-radius:999px;border:1px solid var(--line);font-size:14px;color:var(--ink)}
+  .now .kpi-slots{margin-top:6px;gap:6px}.now .kpi-slots span{padding:2px 8px;font-size:11px}
+  /* 記録まだの伝票は横に並べてスクロール（新しい伝票が左） */
+  #slipList.hs{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -18px;padding:2px 18px 6px;scroll-padding:0 18px}
+  #slipList.hs::-webkit-scrollbar{display:none}
+  #slipList.hs .slip{flex:0 0 min(240px,74vw);flex-direction:column;align-items:stretch;gap:6px;margin-top:4px;scroll-snap-align:start;padding:14px}
+  #slipList.hs .slip .t{font-size:20px}
+  #slipList.hs .slip .m small{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  #slipList.hs .slip .y{display:flex;justify-content:space-between;align-items:baseline;text-align:left;margin-top:auto;padding-top:6px;border-top:1px solid var(--line)}
+  #slipList.hs .slip .y i{margin:0}
+  .slip-more{font-size:11px;color:var(--muted);text-align:right;margin-top:2px}
+  @media(max-width:480px){.kpi-line{gap:9px}.kpi-line b{font-size:14px}.kpi-line small,.kpi-line em{font-size:10px}}
 </style>
 </head>
 <body>
@@ -1213,8 +1232,9 @@ function renderNow(){const e=$('nowStats');if(!e)return;
   let slots='';
   if(SLOTS&&(!u||regN)){const slotOf=t=>{const b=bizT(t);let k=SLOTS.length-1;if(b)for(let i=SLOTS.length-1;i>=0;i--)if(b>=SLOTS[i][1]){k=i;break}return k};
     slots='<div class="kpi-slots">'+SLOTS.map(([nm],i)=>{const a=agg(x=>slotOf(x.t)===i);return `<span>${nm} <b>${a.g}組${a.n}人${a.y==null?'':' '+yen(a.y)}</b></span>`}).join('')+'</div>'}
-  e.innerHTML=`<div class="kpi-top"><small>${h}</small>${u&&today?'<button class="link" id="nowUpd">↻ 更新</button>':''}</div>
-    <div class="kpi">${tile('売上',all.y==null?'―':yen(all.y))}${tile('組数',all.g+'組')}${tile('人数',all.n+'人')}${tile('客単価',all.y!=null&&all.n?yen(Math.round(all.y/all.n)):'―')}${cash!=null?tile('現金',yen(cash)):''}</div>${slots}`;
+  // 小さく1行で（売上・組数・人数・客単価）。時間帯ごとは、その下に小さく
+  const it=(k,v)=>`<span><small>${k}</small><b>${v}</b></span>`;
+  e.innerHTML=`<div class="kpi-line"><em>${h}</em>${it('売上',all.y==null?'―':yen(all.y))}${it('組',all.g)}${it('人',all.n)}${it('客単価',all.y!=null&&all.n?yen(Math.round(all.y/all.n)):'―')}${cash!=null?it('現金',yen(cash)):''}${u&&today?'<button class="link" id="nowUpd">↻</button>':''}</div>${slots}`;
   const b=$('nowUpd');if(b)b.onclick=()=>fetchSquare(true)}
 function renderSqBox(){
   renderNow();
@@ -2885,15 +2905,19 @@ new MutationObserver(()=>{if(editId&&!$('btnCommit').classList.contains('off')&&
   save();editId=null;renderCustomers();renderSales();closeDeep()}}
 
 // ページの「記録まだの伝票」
-function renderSlips(){const L=$('slipList');if(!L)return;L.innerHTML='';
+function renderSlips(){const L=$('slipList');if(!L)return;L.innerHTML='';L.classList.remove('hs');if($('slipMore'))$('slipMore').textContent='';
   const has=ls.get('nippov2_sqkey',''),list=SQ&&!editId?unassigned():[];
   $('slipCnt').textContent=SQ?`${list.length}件（USENレジ ${SQ.orders.length}件・${SQ.at}更新）`:'';
   if(!has){L.innerHTML='<div class="hint">設定で合言葉を入れると、USENレジの伝票がここに並びます</div>';return}
   if(!SQ){L.innerHTML=`<div class="hint">${sqErr?'⚠️ USENレジを読めませんでした（'+esc(sqErr)+'）。右上の「読込」で伝票明細を読み込むこともできます':'右上の「USEN更新」を押すと、USENレジの伝票がここに並びます'}</div>`;return}
   if(!list.length){L.innerHTML='<div class="empty sm"><b>全部記録しました 🎉</b>新しい会計があると、ここに出ます</div>';return}
+  L.classList.add('hs');
   list.forEach(o=>{const l=slipLine(o),b=document.createElement('button');b.className='slip';
     b.innerHTML=`<span class="t">${esc(o.time||'')}</span><span class="m"><b>${esc(l.head.replace(o.time||'','').trim()||'―')}</b><small>${esc(l.items)}</small></span><span class="y">${l.yen}<i>記録 ›</i></span>`;
-    b.onclick=()=>openDeep(o.id,null);L.appendChild(b)})}
+    b.onclick=()=>openDeep(o.id,null);L.appendChild(b)});
+  // 横に入りきらないときだけ「横にスクロールできます」と出す
+  requestAnimationFrame(()=>{let m=$('slipMore');if(!m){m=document.createElement('div');m.id='slipMore';m.className='slip-more';L.after(m)}
+    m.textContent=L.scrollWidth>L.clientWidth+4?'← 横にスクロールで続き（新しい順）':''})}
 {const _rq=renderSqBox;renderSqBox=function(){_rq.apply(this,arguments);if(!$('deep').classList.contains('on'))renderSlips();drawRegTx()}}
 // 記録した組：カードを押すとシートで直せる。関係性などは小さな札で出す
 {const _rc=renderCustomers;renderCustomers=function(){openId=null;_rc.apply(this,arguments);
