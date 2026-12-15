@@ -5,11 +5,12 @@
    ・設定 › 使う機能 の下の「自動で隠す」で、ルールごとにオン・オフ（お店の全部の端末で同じ） */
 const WALKIN=['通りがかり','看板','声かけ'];
 const RULES=[
-  ['inbRev','海外のお客さん','口コミ（お願い・投稿）を隠す'],
+  ['jpRev','日本のお客さん（国が入っていない）','⭐ 口コミを隠す（海外のお客さんのときだけ出す）'],
   ['walkRsv','通りがかり・看板・声かけ','③ ご予約を隠す'],
-  ['repWho','リピーター','⑤ どんなお客さん？を隠す（常連さんのページで分かるので）'],
-  ['soloMem','おひとり（1名）','⑦ おひとりずつの内訳を隠す'],
-  ['delAll','出前','④〜⑦・海外のお客さん・会話・口コミを隠す']];
+  ['repWho','リピーター','④ どんなお客さん？を隠す（常連さんのページで分かるので）'],
+  ['soloMem','おひとり（1名）','⑤ どなたと一緒？・⑦ おひとりずつの内訳を隠す'],
+  ['delAll','出前','④〜⑦・海外のお客さん・口コミを隠す']];
+if(typeof SHARED_KEYS!=='undefined')['nippov2_rsv_custom','nippov2_rsv_custom_list','nippov2_with','nippov2_with_list','nippov2_countries_list'].forEach(k=>{if(!SHARED_KEYS.includes(k))SHARED_KEYS.push(k)});
 const ruleAll=()=>ls.get('nippov2_rules',{});
 const rule=k=>ruleAll()[k]!==false;
 if(typeof SHARED_KEYS!=='undefined'&&!SHARED_KEYS.includes('nippov2_rules'))SHARED_KEYS.push('nippov2_rules');
@@ -20,31 +21,31 @@ function ruleState(){const ks=Object.keys(qSrcs);
     walk:dFirst==='new'&&ks.length===1&&WALKIN.includes(ks[0]),solo:qN===1,src:ks[0]||''}}
 // 隠す欄の一覧：[名前, 要素, 何か入っているか]
 function ruleTargets(){const rv=$('dpRsv')&&$('dpRsv').closest('.dp-sec'),got=$('revGot');
-  const whoSec=$('nvWhoSlot')&&$('nvWhoSlot').previousElementSibling;
   return {
     rsv:['③ ご予約',[rv],!!dRsv],
-    ctx:['④ どなたと一緒？',[$('nvRel'),$('dpDohan')],!!(dWith||dPurpose)],
-    who:['⑤ どんなお客さん？',[whoSec,$('nvWhoSlot')],!!(qWho.length||qWhoText)],
+    ctx:['⑤ どなたと一緒？',[$('nvRel'),$('dpDohan')],!!(dWith||dPurpose)],
+    who:['④ どんなお客さん？',[$('nvWho')],!!(qWho.length||qWhoText)],
     react:['⑥ お客さんの反応',[$('nvReactSlot')&&$('nvReactSlot').previousElementSibling,$('nvReactSlot')],!!(qReact.length||qReactText)],
     mem:['⑦ おひとりずつの内訳',[$('memSec')],dMem.some(m=>m._t&&(m.role||m.age||(m.ate||[]).length))],
     inb:['🌏 海外のお客さん',[$('inbSec')],dLang.length>0],
-    rev:['⭐ 会話・口コミ',[$('revSec')],dTalk||dAsk||dGot.length>0],
+    rev:['⭐ 口コミ',[$('revSec')],dAsk||dGot.length>0],
     revAsk:['口コミ（お願い・投稿）',[$('revAsk'),got&&got.previousElementSibling,got],dAsk||dGot.length>0]}}
 function applyRules(){if(!$('deep')||LAYOUT()!=='new')return clearRules();
   const s=ruleState(),T=ruleTargets(),hide={};
   const want=(keys,why)=>keys.forEach(k=>{if(!hide[k])hide[k]=why});
   if(rule('delAll')&&s.del)want(['ctx','who','react','mem','inb','rev'],'出前なので');
-  if(rule('inbRev')&&s.foreign)want(['revAsk'],'海外のお客さんなので');
   if(rule('walkRsv')&&s.walk)want(['rsv'],s.src+'なので');
   if(rule('repWho')&&s.rep)want(['who'],'リピーターなので');
-  if(rule('soloMem')&&s.solo)want(['mem'],'おひとりなので');
+  if(rule('soloMem')&&(s.solo||dWith==='おひとり'))want(s.solo?['ctx','mem']:['mem'],'おひとりなので');
   document.querySelectorAll('#dpBody .rule-hide').forEach(e=>e.classList.remove('rule-hide'));
   document.querySelectorAll('#dpBody .rule-note').forEach(e=>e.remove());
+  // 日本のお客さんの口コミ欄は、細い行も出さずに隠す（国を選べば出てくる）
+  if(rule('jpRev')&&!s.foreign&&!T.rev[2]&&$('revSec'))$('revSec').classList.add('rule-hide');
   const groups={};Object.entries(hide).forEach(([k,why])=>{const [,els,has]=T[k];if(has||dShow[k])return;
     const list=els.filter(Boolean);if(!list.length||list.every(e=>e.style.display==='none'))return;(groups[why]=groups[why]||[]).push([k,list])});
   // 同じ理由で隠した欄は、細い行1本にまとめる（出前なら「④〜⑦ など」）
   Object.entries(groups).forEach(([why,items])=>{const all=items.flatMap(x=>x[1]);all.forEach(e=>e.classList.add('rule-hide'));
-    const names=items.map(([k])=>T[k][0]),label=names.length>2?'お店の中のこと（④〜⑦・会話・口コミ など）':names.join('・');
+    const names=items.map(([k])=>T[k][0]),label=names.length>2?'お店の中のこと（④〜⑦・口コミ など）':names.join('・');
     const first=all.slice().sort((x,y)=>x.compareDocumentPosition(y)&Node.DOCUMENT_POSITION_FOLLOWING?-1:1)[0];
     const n=document.createElement('button');n.className='rule-note';n.innerHTML=`<span>${esc(label)}は省略（${esc(why)}）</span><b>出す</b>`;
     n.onclick=()=>{items.forEach(([k])=>dShow[k]=true);applyRules()};const g=first.closest('.rev2');if(g)g.after(n);else first.before(n)})}
@@ -68,3 +69,8 @@ function drawRuleSel(){const el=$('ruleSel');if(!el)return;el.innerHTML='';
     b.innerHTML=`<span><b>${t}のとき</b><small>${d}</small></span><input type="checkbox" ${rule(k)?'checked':''}><i></i>`;
     b.querySelector('input').onchange=e=>{const a=ruleAll();if(e.target.checked)delete a[k];else a[k]=false;ls.set('nippov2_rules',a);applyRules()};el.appendChild(b)})}
 drawRuleSel();
+// 国のボタンも「✏️編集」で並べ替え・削除できるように
+countryChips=function(el,get,set){el.innerHTML='';
+  kwList(COUNTRIES,'nippov2_countries').map(d=>d[0]).forEach(t=>{const b=document.createElement('button');b.className='chip'+(get()===t?' on':'');b.textContent=t;
+    b.onclick=()=>{set(get()===t?'':t);countryChips(el,get,set)};el.appendChild(b)});
+  kwTail(el,COUNTRIES,'nippov2_countries','国',()=>countryChips(el,get,set))};

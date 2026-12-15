@@ -19,7 +19,10 @@ const normW=w=>WN[w]||w||'';
 // 「誰と」を選ぶと、その相手に合う「どんな集まり？」だけ出す（おひとり・同伴は出さない）
 const PUR_BY={'上司・先輩・取引先':['接待','飲み会・歓送迎会','普段使い'],'同期・同僚':['飲み会・歓送迎会','接待','普段使い'],'部下・後輩':['飲み会・歓送迎会','普段使い'],
   '友人':['飲み会・歓送迎会','お祝い・誕生日','普段使い'],'恋人・夫婦':['デート','お祝い・誕生日','普段使い'],'家族':['お祝い・誕生日','普段使い']};
-const purChoices=()=>dWith?PUR_BY[dWith]||[]:dPurpose&&dPurpose!=='同伴'?PURPOSE.map(x=>x[0]).filter(k=>k!=='同伴'):[];
+// 「＋追加」で足した相手には、よく使う集まりを出す
+const PUR_DEF=['普段使い','お祝い・誕生日','飲み会・歓送迎会','接待'];
+const withList=()=>kwList(WITH.map(x=>x[0]),'nippov2_with').map(d=>[d[0],d[0]==='同伴'?'（キャストと）':'']);
+const purChoices=()=>dWith?PUR_BY[dWith]||(['おひとり','同伴'].includes(dWith)?[]:PUR_DEF):dPurpose&&dPurpose!=='同伴'?PURPOSE.map(x=>x[0]).filter(k=>k!=='同伴'):[];
 const PURPOSE=[['普段使い',[]],['接待',['取引先','社内','会食・打合せ','お礼']],['飲み会・歓送迎会',['歓迎会','送別会','忘年会・新年会']],
   ['お祝い・誕生日',['誕生日','記念日','昇進・合格']],['デート',[]],['同伴',['キャバクラ','クラブ','ラウンジ']],['観光・出張',['観光','出張']]];
 // お店の中だけの情報（DMの提案には使わない）。あとでAIに渡すときは、これ以外だけを渡す
@@ -34,7 +37,7 @@ function roleList(){if(LAYOUT()==='old')return ROLE[dRel]||[];
 const REL2={'接待':['','接待'],'同伴':['','同伴'],'デート':['恋人・夫婦','デート'],'仕事仲間':['同期・同僚',''],'友人':['友人',''],'家族':['家族',''],'おひとり':['おひとり','']};
 // 予約（どこから予約したか）。「来店経緯」（お店をどこで知ったか）とは別に残す。あとで予約を自動で取り込むときも、この欄に入れる
 const RSV_BASE=['公式LINE','食べログ','TableCheck','一休','電話','Google'];
-const rsvList=()=>RSV_BASE.concat(ls.get('nippov2_rsv_custom',[]).filter(x=>x&&!RSV_BASE.includes(x)));
+const rsvList=()=>kwList(RSV_BASE,'nippov2_rsv_custom').map(d=>d[0]); // 「✏️編集」で並べ替え・削除できる
 const rsvText=c=>c.rsv&&c.rsv!=='出前'?c.rsv+'予約'+(c.rsvName?'・'+c.rsvName:''):'';
 const relText=c=>{if(!c.rel)return'';let t=c.rel+(c.relSub?'（'+c.relSub+'）':'');
   if(c.rel==='同伴'&&c.dohan)t+=`お客さん${c.dohan.g}・キャスト${c.dohan.c}`;return t};
@@ -75,13 +78,13 @@ let inReport=false;
   // ③ ここからが日報アプリで入れること
   const deep=box('dp-sec');deep.innerHTML=`<div id="oldRel"><div class="sec"><span class="no">★</span>どんな組？<small class="opt-t">任意</small></div>
     <div class="scroll-row" id="dpRel"></div><div class="scroll-row" id="dpSubRow" style="margin-top:6px"></div></div>
-    <div id="nvRel"><div class="lockline">🔒 ここから下は、お店の中だけの情報です（お客さんへのDMには使いません）</div>
-      <div class="sec"><span class="no">4</span>どなたと一緒？<small class="opt-t">任意・代表の方から見て</small></div><div class="scroll-row" id="nvWith"></div>
+    <div class="lockline" id="nvLock">🔒 ここから下は、お店の中だけの情報です（お客さんへのDMには使いません）</div>
+    <div id="nvWho"><div class="sec"><span class="no">4</span>どんなお客さん？<small class="opt-t">任意・お住まいやお仕事など</small></div><div id="nvWhoSlot"></div></div>
+    <div id="nvRel"><div class="sec" style="margin-top:16px"><span class="no">5</span>どなたと一緒？<small class="opt-t">任意・代表の方から見て</small></div><div class="scroll-row" id="nvWith"></div>
       <div id="nvPurBox" style="margin-top:12px"><div class="q-label" id="nvPurL">どんな集まり？（分かれば）</div><div class="scroll-row" id="nvPur"></div><div class="scroll-row" id="nvPSub" style="margin-top:6px"></div></div></div>
     <div id="dpDohan"></div>`;
   B.appendChild(deep);
-  const wr=box('dp-sec');wr.id='nvWR';wr.innerHTML=`<div class="sec"><span class="no">5</span>どんなお客さん？<small class="opt-t">任意・お住まいやお仕事など</small></div><div id="nvWhoSlot"></div>
-    <div class="sec" style="margin-top:16px"><span class="no">6</span>お客さんの反応<small class="opt-t">任意・料理やお店の感想</small></div><div id="nvReactSlot"></div>`;
+  const wr=box('dp-sec');wr.id='nvWR';wr.innerHTML=`<div class="sec"><span class="no">6</span>お客さんの反応<small class="opt-t">任意・料理やお店の感想</small></div><div id="nvReactSlot"></div>`;
   B.appendChild(wr);
   const opt=box('dp-sec');opt.innerHTML='<details class="opt" id="dpOpt"><summary>お客さんの様子・反応<small>任意</small></summary></details>';
   const lw=lab('どこから・どんな方'),lr=lab('反応');lw.id='optWhoL';lr.id='optReactL';
@@ -158,9 +161,7 @@ function drawRsv(){const el=$('dpRsv');if(!el)return;el.innerHTML='';
     b.onclick=()=>{const was=dRsv;dRsv=v;
       if(nv&&v==='出前'){qSrcs={'出前':qN};qReg=null;dFirst=''}else if(nv&&was==='出前'&&Object.keys(qSrcs).join()==='出前')qSrcs={};
       if(nv){renderSrc();drawNew()}drawRsv();if(v&&v!=='出前'&&!dRsvName)setTimeout(()=>$('dpRsvName').focus({preventScroll:true}),50)};el.appendChild(b)});
-  const ad=document.createElement('button');ad.className='chip add';ad.textContent='＋追加';
-  ad.onclick=()=>{const w=(prompt('予約元を追加（例：ホットペッパー、ホテルのコンシェルジュ）')||'').trim();if(!w)return;
-    if(!rsvList().includes(w))ls.set('nippov2_rsv_custom',ls.get('nippov2_rsv_custom',[]).concat(w));dRsv=w;drawRsv()};el.appendChild(ad);
+  kwTail(el,RSV_BASE,'nippov2_rsv_custom','ご予約',drawRsv);
   $('dpRsvNameBox').style.display=dRsv&&dRsv!=='出前'?'':'none';$('dpRsvName').value=dRsvName;
   $('dpRsvList').innerHTML=regs().map(r=>`<option value="${esc(san(r.name))}">`).join('');rsvHint()}
 // 予約名が常連さんと同じなら、来店経緯を「リピーター」にすると結びつくことを知らせる
@@ -260,9 +261,12 @@ function applyLayout(){const nv=LAYOUT()==='new';
   $('nvA').style.display=nv?'':'none';$('nvRel').style.display=nv?'':'none';$('oldRel').style.display=nv?'none':'';
   $('oldSrc').style.display=!nv?'':'none';
   // ⑤どんな方・⑥反応：新しい並びでは表に出す（前の並びでは「お客さんの様子・反応」の中）
-  if(nv){$('nvWhoSlot').append($('whoRow'),$('whoText'));$('nvReactSlot').append($('reactRow'),$('reactText'))}
-  else{$('optWhoL').after($('whoRow'),$('whoText'));$('optReactL').after($('reactRow'),$('reactText'))}
-  $('nvWR').style.display=nv?'':'none';$('dpOpt').closest('.dp-sec').style.display=nv?'none':'';
+  // 文の欄はマイク🎤ごと動かす
+  const mw=id=>{const e=$(id);if(!e.closest('.mic-wrap')){delete e.dataset.mic;addMic(e);document.querySelectorAll('.mic-wrap').forEach(x=>{if(!x.querySelector('textarea,input')){const l=x.nextElementSibling;if(l&&l.classList.contains('mic-live'))l.remove();x.remove()}})}
+    const w=e.closest('.mic-wrap')||e,l=w.nextElementSibling&&w.nextElementSibling.classList.contains('mic-live')?w.nextElementSibling:null;return l?[w,l]:[w]};
+  if(nv){$('nvWhoSlot').append($('whoRow'),...mw('whoText'));$('nvReactSlot').append($('reactRow'),...mw('reactText'))}
+  else{$('optWhoL').after($('whoRow'),...mw('whoText'));$('optReactL').after($('reactRow'),...mw('reactText'))}
+  $('nvWR').style.display=nv?'':'none';$('nvWho').style.display=nv?'':'none';$('nvLock').style.display=nv?'':'none';$('dpOpt').closest('.dp-sec').style.display=nv?'none':'';
   $('memNo').innerHTML=nv?'<span class="no">7</span>':'';
   const rn=document.querySelector('#dpRsv')&&document.querySelector('#dpRsv').previousElementSibling;
   if(rn)rn.innerHTML=nv?'<span class="no">3</span>ご予約<small class="opt-t">任意・どこから予約されたか</small>':'<span class="no">2</span>予約<small class="opt-t">任意（どこから予約したか）</small>'}
@@ -285,8 +289,9 @@ function drawNew(){if(LAYOUT()!=='new'||!$('nvFirst'))return;applyLayout();
   ad.onclick=()=>{const w=addSourcePrompt();if(w){qSrcs={[w]:qN};renderSrc()}drawNew()};S.appendChild(ad);
   const chip=(row,list,cur,set)=>{row.innerHTML='';list.forEach(([k,sub])=>{const b=document.createElement('button');b.className='chip'+(cur===k?' on':'');b.innerHTML=esc(k)+(sub?`<small>${esc(sub)}</small>`:'');
     b.onclick=()=>{set(cur===k?'':k);const rs=roleList();dMem.forEach(m=>{if(m.role&&!rs.includes(m.role))m.role=''});drawDeep()};row.appendChild(b)})};
-  chip($('nvWith'),WITH,dWith,v=>{dWith=v;if(v==='同伴'){if(dPurpose!=='同伴'){dPurpose='同伴';dPSub='';fitDohan()}}
+  chip($('nvWith'),withList(),dWith,v=>{dWith=v;if(v==='同伴'){if(dPurpose!=='同伴'){dPurpose='同伴';dPSub='';fitDohan()}}
     else{if(dPurpose==='同伴'||(v&&dPurpose&&!(PUR_BY[v]||[]).includes(dPurpose))){dPurpose='';dPSub=''}}});
+  kwTail($('nvWith'),WITH.map(x=>x[0]),'nippov2_with','どなたと一緒',drawNew);
   const pc=purChoices();chip($('nvPur'),pc.map(k=>[k,'']),dPurpose,v=>{dPurpose=v;dPSub=''});
   $('nvPur').style.display=pc.length?'':'none';$('nvPurL').textContent=dWith==='同伴'?'お店の種類（分かれば）':'どんな集まり？（分かれば）';
   const subs=(PURPOSE.find(x=>x[0]===dPurpose)||[,[]])[1],ps=$('nvPSub');ps.innerHTML='';ps.style.display=subs.length?'':'none';$('nvPurBox').style.display=pc.length||subs.length?'':'none';
@@ -302,7 +307,7 @@ $('btnCommit').addEventListener('click',()=>{if(LAYOUT()!=='new'||Object.keys(qS
   setTimeout(()=>{g.scrollIntoView({behavior:'smooth',block:'center'});g.classList.remove('flash');void g.offsetWidth;g.classList.add('flash')},50)},true);
 // 設定：記録の画面の並び（新しい並び／前の並び）。押すとすぐ切り替わる
 function drawLayoutSel(){const el=$('layoutSel');if(!el)return;el.innerHTML='';
-  [['new','新しい並び','① 新規かリピーター ② 知ったきっかけ ③ ご予約 ④ どなたと ⑤ どんなお客さん ⑥ 反応 ⑦ 内訳'],['old','前の並び','来店経緯 ・ 予約 ・ どんな組？']].forEach(([k,t,d])=>{
+  [['new','新しい並び','① 新規かリピーター ② 知ったきっかけ ③ ご予約 ④ どんなお客さん ⑤ どなたと ⑥ 反応 ⑦ 内訳'],['old','前の並び','来店経緯 ・ 予約 ・ どんな組？']].forEach(([k,t,d])=>{
     const b=document.createElement('button');b.className=LAYOUT()===k?'on':'';b.innerHTML=`<b>${t}</b><small>${d}</small>`;
     b.onclick=()=>{ls.set('nippov2_layout',k);drawLayoutSel();setVals();toast(k==='new'?'新しい並びにしました':'前の並びに戻しました')};el.appendChild(b)})}
 {const _sv=setVals;setVals=function(){_sv.apply(this,arguments);const v=document.querySelector('[data-val="2"]');if(v)v.textContent=LAYOUT()==='new'?'新しい並び':'前の並び'}}

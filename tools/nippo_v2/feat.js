@@ -4,25 +4,25 @@
    口コミ：組ごとに「話せた」「口コミを頼んだ」「書いてもらえた（どこに）」。日報の「話せた方」「口コミ依頼できた人数」は、ここから自動で数える
    使う機能：お店ごとに、いらない欄を消せる（設定 › 使う機能）。消しても、入れたデータは消えない */
 const FEATS=[['rsv','ご予約','記録の画面の③'],['ctx','どなたと一緒・どんな集まり','記録の画面の④（お店の中だけの情報）'],['dohan','同伴','「どなたと一緒？」に同伴を出す（バー・ラウンジ向け）'],
-  ['mem','おひとりずつの内訳','性別・年代・食べたもの'],['inb','インバウンド','海外のお客さんの欄（国・会話に使った言語）'],['rev','会話・口コミ','話せたか・口コミのお願いと投稿'],
+  ['mem','おひとりずつの内訳','性別・年代・食べたもの'],['inb','インバウンド','海外のお客さんの欄（国）'],['rev','口コミ','海外のお客さんに口コミをお願いしたか・投稿'] ,
   ['reji','レジ金','締め・送信のレジ金'],['eel','鰻・米の在庫','在庫タブの「鰻・米」'],['stock','棚卸・発注','在庫タブの「棚卸・発注」'],['demo','テスト伝票','記録の画面の「テスト伝票で試す」']];
 const featAll=()=>ls.get('nippov2_features',{});
 const feat=k=>featAll()[k]!==false;
 if(typeof SHARED_KEYS!=='undefined'&&!SHARED_KEYS.includes('nippov2_features'))SHARED_KEYS.push('nippov2_features'); // お店の全部の端末で同じにする
 const LANGS=['英語','中国語','韓国語','日本語','翻訳アプリ','身ぶり'];
 const INB_SRC=['Googleマップ','TripAdvisor','ホテルの紹介','小紅書'];
-const REV_SITES=['Google','食べログ','TripAdvisor','インスタ投稿','その他'];
+const REV_SITES=['Google','食べログ','インスタ投稿','その他'];
 let dLang=[],dTalk=false,dAsk=false,dGot=[],dInbOpen=false;
 
 // シートに「海外のお客さん」と「口コミ・会話」の欄を足す
 (()=>{const B=$('dpBody'),rv=$('dpRsv').closest('.dp-sec'),opt=$('dpOpt').closest('.dp-sec');
   const inb=document.createElement('div');inb.className='dp-sec';inb.id='inbSec';
   inb.innerHTML=`<button class="inb-toggle" id="inbTgl">🌏 海外のお客さん</button><div id="inbBody"><div class="sec">🌏 海外のお客さん<small class="opt-t">任意</small></div>
-    <div id="inbCtyWrap"></div><div class="q-label">会話に使った言語</div><div class="scroll-row" id="inbLang"></div></div>`;
+    <div id="inbCtyWrap"></div><div class="scroll-row" id="inbLang" style="display:none"></div></div>`;
   rv.after(inb);$('inbCtyWrap').appendChild($('ctyBox'));
   const rev=document.createElement('div');rev.className='dp-sec';rev.id='revSec';
-  rev.innerHTML=`<div class="sec">⭐ 会話・口コミ<small class="opt-t">任意</small></div>
-    <div class="rev2"><button id="revTalk"><b>話せた</b><small>会話ができた</small></button><button id="revAsk"><b>口コミをお願いした</b><small>声をかけられた</small></button></div>
+  rev.innerHTML=`<div class="sec">⭐ 口コミ<small class="opt-t">任意・海外のお客さんのときだけ出ます</small></div>
+    <div class="rev2"><button id="revTalk" style="display:none"></button><button id="revAsk"><b>口コミをお願いした</b><small>声をかけられた</small></button></div>
     <div class="q-label">投稿してもらえた（あとからでも押せます）</div><div class="scroll-row" id="revGot"></div>`;
   opt.before(rev);
   $('inbTgl').onclick=()=>{dInbOpen=true;drawInb()};
@@ -44,9 +44,6 @@ function drawRev(){const on=feat('rev');$('revSec').style.display=on?'':'none';i
     b.onclick=()=>{const i=dGot.indexOf(t);if(i>=0)dGot.splice(i,1);else{dGot.push(t);dAsk=true}drawRev()};G.appendChild(b)})}
 // 海外のお客さんのときは、知ったきっかけに海外向けの項目も出す（Googleマップ・TripAdvisor など）
 {const _dn=drawNew;drawNew=function(){_dn.apply(this,arguments);if(!$('nvSrc'))return;
-  if(feat('inb')&&(qCountry||dInbOpen)){const S=$('nvSrc'),ad=S.querySelector('.add');
-    INB_SRC.filter(k=>!sources().includes(k)).forEach(k=>{const b=document.createElement('button');const on=k in qSrcs;b.className='inb'+(on?' sel':'');b.textContent='🌏 '+k;
-      b.onclick=()=>{qSrcs=on?{}:{[k]:qN};renderSrc();drawNew()};S.insertBefore(b,ad)})}
   if(!feat('dohan'))[...document.querySelectorAll('#nvWith .chip')].forEach(b=>{if(b.textContent.startsWith('同伴')){b.style.display='none';if(dWith==='同伴'){dWith='';dPurpose='';dPSub=''}}});
   applyFeats()}}
 {const _dd=drawDeep;drawDeep=function(){_dd.apply(this,arguments);if(!feat('dohan'))[...document.querySelectorAll('#dpRel .chip')].forEach(b=>{if(b.textContent==='同伴')b.style.display='none'})}}
@@ -70,9 +67,9 @@ function syncRev(){if(!feat('rev'))return;const s=revStats();R.talked=s.talk+(+R
 function drawRevSum(){const e=$('revSum');if(!e)return;e.style.display=feat('rev')?'':'none';if(!feat('rev'))return;syncRev();
   const s=revStats(),m=R.date.slice(0,7),all=allReports();all[R.date]=R;let mA=0,mG=0;
   Object.values(all).forEach(r=>{if(r&&r.date&&r.date.slice(0,7)===m){const x=revStats(r);mA+=x.askG;mG+=x.got}});
-  e.innerHTML=`<div><small>今日</small><b>話せた ${R.talked}人</b><b>依頼 ${s.askG}組（${R.review}人）</b><b>獲得 ${s.got}件</b></div>
+  e.innerHTML=`<div><small>今日</small><b>依頼 ${s.askG}組（${R.review}人）</b><b>獲得 ${s.got}件</b></div>
     <div><small>今月</small><b>依頼 ${mA}組</b><b>獲得 ${mG}件</b><b>${mA?Math.round(mG/mA*100)+'%':'―'}</b></div>
-    <div class="hint">組ごとの「会話・口コミ」から自動で数えます。投稿してもらえたのが分かったら、その組を開いて押してください</div>`}
+    <div class="hint">組ごとの「口コミ」から自動で数えます。投稿してもらえたのが分かったら、その組を開いて押してください</div>`}
 // 記録した組の札：🌏国・言語、⭐口コミ
 {const _rc=renderCustomers;renderCustomers=function(){_rc.apply(this,arguments);
   [...document.querySelectorAll('#custList .cust')].forEach((d,i)=>{const c=R.customers[i];if(!c)return;const tags=[];

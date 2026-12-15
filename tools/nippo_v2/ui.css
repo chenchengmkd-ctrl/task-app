@@ -387,3 +387,4 @@
   .rule-note{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;margin:6px 0;padding:9px 14px;border-radius:14px;border:1.5px dashed var(--line);background:transparent;color:var(--muted);font-size:13px;text-align:left}
   .rule-note b{color:var(--acc,#2563eb);font-size:13px;flex:0 0 auto}
   .rev2:has(.rule-hide){grid-template-columns:1fr}
+  #revSec .rev2{grid-template-columns:1fr}

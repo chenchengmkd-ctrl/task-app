@@ -49,13 +49,13 @@ let prevPage=page,slideDir='';
 // 日付は「今日」「昨日」の2つから選ぶ（深夜0時すぎに前の日の分を書くとき用）
 function renderDstrip(){const box=$('dstrip');if(!box)return;box.innerHTML='';
   const t=new Date(todayStr()+'T00:00');
-  for(let i=0;i<2;i++){const d=new Date(t);d.setDate(t.getDate()-i);
+  for(let i=0;i<1;i++){const d=new Date(t);d.setDate(t.getDate()-i);
     const k=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,w=d.getDay();
     const b=document.createElement('button');b.className=k===R.date?'on':'';
     b.innerHTML=`${i===0?'今日':i===1?'昨日':d.getDate()}<small class="${w===0?'sun':w===6?'sat':''}">${i<2?(d.getMonth()+1)+'/'+d.getDate():'日月火水木金土'[w]}</small>`;
     b.onclick=()=>{if(k===R.date)return;$('date').value=k;$('date').dispatchEvent(new Event('change'))};box.appendChild(b)}
   // 履歴から前の日を開いたときだけ、その日も表示
-  const y=new Date(t);y.setDate(t.getDate()-1);
+  const y=new Date(t);
   if(R.date&&R.date<`${y.getFullYear()}-${String(y.getMonth()+1).padStart(2,'0')}-${String(y.getDate()).padStart(2,'0')}`){const [,m,dd]=R.date.split('-').map(Number);
     const b=document.createElement('button');b.className='on';b.innerHTML=`${dd}<small>${m}/${dd}</small>`;box.appendChild(b)}}
 {const _rs=renderStart;renderStart=function(){_rs.apply(this,arguments);renderDstrip()}}
