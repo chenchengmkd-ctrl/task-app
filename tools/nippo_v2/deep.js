@@ -79,7 +79,7 @@ let inReport=false;
   // ③ ここからが日報アプリで入れること
   const deep=box('dp-sec');deep.innerHTML=`<div id="oldRel"><div class="sec"><span class="no">★</span>どんな組？<small class="opt-t">任意</small></div>
     <div class="scroll-row" id="dpRel"></div><div class="scroll-row" id="dpSubRow" style="margin-top:6px"></div></div>
-    <div class="lockline" id="nvLock">🔒 ここから下は、お店の中だけの情報です（お客さんへのDMには使いません）</div>
+    <div class="lockline" id="nvLock">🔒 ここから下は、お店の中だけの情報です</div>
     <div id="nvWho"><div class="sec"><span class="no">4</span>どんなお客さん？<small class="opt-t">任意・お住まいやお仕事など</small></div><div id="nvWhoSlot"></div></div>
     <div id="nvRel"><div class="sec" style="margin-top:16px"><span class="no">5</span>どなたと一緒？<small class="opt-t">任意・代表の方から見て</small></div><div class="scroll-row" id="nvWith"></div>
       <div id="nvPurBox" style="margin-top:12px"><div class="q-label" id="nvPurL">どんな集まり？（分かれば）</div><div class="scroll-row" id="nvPur"></div><div class="scroll-row" id="nvPSub" style="margin-top:6px"></div></div></div>
@@ -188,7 +188,7 @@ function openDeep(orderId,custId){
   stripInbound();renderQuick();drawDeep();drawRegTx();drawRsv();
   const s=selOrders();
   $('dpTitle').textContent=c?(c.time||'')+' の組を直す':s.length?s[0].time+(s[0].table?' '+s[0].table:'')+' の組':'伝票なしで記録';
-  $('dpSub').textContent=c?'変えたら下の「直す」を押します':LAYOUT()==='new'?'①②を選べば記録できます（リピーターは①だけ）。ほかは分かる範囲で':'来店経緯だけ選べば記録できます。ほかは分かるときだけ';
+  $('dpSub').textContent=c?'変えたら下の「直す」を押します':LAYOUT()==='new'?'①②を選べば記録できます。ほかは分かる範囲で':'来店経緯だけ選べば記録できます。ほかは分かるときだけ';
   $('dpDel').style.display=c?'':'none';
   const fx=document.querySelector('.dp-fix');fx.classList.toggle('on',!s.length);$('dpFixBtn').textContent=fx.classList.contains('on')?'閉じる':'直す・まとめる';
   $('dpOpt').open=!!(qWho.length||qReact.length||qWhoText||qReactText);$('dpMemBox').open=dMem.some(m=>m._t&&(m.role||(m.ate||[]).length));

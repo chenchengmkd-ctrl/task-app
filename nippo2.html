@@ -213,11 +213,11 @@
 
   /* ===== 見た目（Muse風：余白多め・色は少なく・大きな見出し・丸く浮いた下のタブ）。色の組み合わせは「設定 → 見た目」で選ぶ ===== */
   /* ホワイト（はじめの見た目。白い背景・黒と青） */
-  :root,:root[data-theme=white]{--bg:#f4f4f6;--card:#fff;--ink:#111114;--muted:#7b7b82;--line:#e4e4e9;--soft:#f0f0f3;--field:#fafafb;--btn:#fff;
+  :root,:root[data-theme=white]{--bg:#f4f4f6;--card:#fff;--ink:#111114;--muted:#68686e;--line:#e4e4e9;--soft:#f0f0f3;--field:#fafafb;--btn:#fff;
     --sel:#111114;--sel-ink:#fff;--dash:#c9c9d0;--accent:#2563eb;--send:#2563eb;--send-ink:#fff;--tab:rgba(255,255,255,.94);--tab-line:#e4e4e9;--tab-on:#111114;--tab-on-ink:#fff;
     --ok-bg:#dcfce7;--ok-ink:#15803d;--req:#dc2626;--req-line:#fecaca;--warn-bg:#fef3c7;--warn:#b45309;--shadow:0 10px 30px rgba(0,0,0,.10);--rep:#15803d;color-scheme:light}
   /* ベージュ（あたたかい白・茶とオレンジ。お店らしい落ち着いた色） */
-  :root[data-theme=beige]{--bg:#f6f1ea;--card:#fffdf9;--ink:#2b2118;--muted:#8b7d6f;--line:#ebe2d6;--soft:#f3ece2;--field:#fffdf9;--btn:#fffdf9;
+  :root[data-theme=beige]{--bg:#f6f1ea;--card:#fffdf9;--ink:#2b2118;--muted:#6d6257;--line:#ebe2d6;--soft:#f3ece2;--field:#fffdf9;--btn:#fffdf9;
     --sel:#3a2a1c;--sel-ink:#fff8ef;--dash:#d6c7b4;--accent:#c2410c;--send:#e8552d;--send-ink:#fff;--tab:rgba(255,253,249,.95);--tab-line:#ebe2d6;--tab-on:#3a2a1c;--tab-on-ink:#fff8ef;
     --ok-bg:#e3f0dc;--ok-ink:#3f6b2a;--req:#c2410c;--req-line:#f5cbb5;--warn-bg:#fbefd9;--warn:#a16207;--shadow:0 10px 30px rgba(90,60,30,.12);--rep:#3f6b2a;color-scheme:light}
   :root{--g:var(--sel);--g-soft:var(--soft)}
@@ -341,7 +341,7 @@
 
   /* ===== タイミーを参考に ===== */
   /* イエロー（白い背景・選んだものは黄色・大事なボタンは青） */
-  :root[data-theme=yellow]{--bg:#fff;--card:#fff;--ink:#1a1a1a;--muted:#8a8a8a;--line:#ececec;--soft:#f4f4f4;--field:#fff;--btn:#fff;
+  :root[data-theme=yellow]{--bg:#fff;--card:#fff;--ink:#1a1a1a;--muted:#6d6d6d;--line:#ececec;--soft:#f4f4f4;--field:#fff;--btn:#fff;
     --sel:#ffe14d;--sel-ink:#1a1a1a;--dash:#d4d4d4;--accent:#1a6cf0;--send:#1a6cf0;--send-ink:#fff;--tab:rgba(255,255,255,.96);--tab-line:#e6e6e6;--tab-on:#ececec;--tab-on-ink:#1a1a1a;
     --ok-bg:#e7f6ec;--ok-ink:#16803c;--req:#e5484d;--req-line:#fbd0d1;--warn-bg:#fff7d6;--warn:#a16207;--shadow:0 6px 24px rgba(0,0,0,.10);--rep:#16803c;color-scheme:light}
   :root[data-theme=yellow] .card{border:1px solid var(--line);box-shadow:none}
@@ -353,17 +353,17 @@
   :root[data-theme=yellow] .flow button.cur{background:#fffbe6}
 
   /* ===== 色の組み合わせ（白い背景の仲間）：ミント・スカイ・さくら・ラベンダー・オレンジ・グレー ===== */
-  :root[data-theme=mint]{--bg:#eef7f2;--card:#ffffff;--ink:#14261d;--muted:#6f8a7c;--line:#d8ebe0;--soft:#e6f2eb;--field:#fff;--btn:#fff;--sel:#1f8a5b;--sel-ink:#ffffff;--dash:#b5d6c3;--accent:#13795b;--send:#1f8a5b;--send-ink:#fff;--tab:rgba(255,255,255,.95);--tab-line:#d8ebe0;--tab-on:#1f8a5b;--tab-on-ink:#fff;--ok-bg:#dcfce7;--ok-ink:#15803d;--req:#dc2626;--req-line:#fecaca;--warn-bg:#fef3c7;--warn:#b45309;--shadow:0 10px 30px rgba(0,0,0,.08);--rep:#15803d;color-scheme:light}
+  :root[data-theme=mint]{--bg:#eef7f2;--card:#ffffff;--ink:#14261d;--muted:#576d61;--line:#d8ebe0;--soft:#e6f2eb;--field:#fff;--btn:#fff;--sel:#1f8a5b;--sel-ink:#ffffff;--dash:#b5d6c3;--accent:#13795b;--send:#1f8a5b;--send-ink:#fff;--tab:rgba(255,255,255,.95);--tab-line:#d8ebe0;--tab-on:#1f8a5b;--tab-on-ink:#fff;--ok-bg:#dcfce7;--ok-ink:#15803d;--req:#dc2626;--req-line:#fecaca;--warn-bg:#fef3c7;--warn:#b45309;--shadow:0 10px 30px rgba(0,0,0,.08);--rep:#15803d;color-scheme:light}
   :root[data-theme=mint] .src-btns button.sel{background:#e6f2eb}
-  :root[data-theme=sky]{--bg:#eef5fc;--card:#ffffff;--ink:#132233;--muted:#6c8299;--line:#d6e5f4;--soft:#e4eef9;--field:#fff;--btn:#fff;--sel:#2563eb;--sel-ink:#ffffff;--dash:#b6cde8;--accent:#1d5fd8;--send:#2563eb;--send-ink:#fff;--tab:rgba(255,255,255,.95);--tab-line:#d6e5f4;--tab-on:#2563eb;--tab-on-ink:#fff;--ok-bg:#dcfce7;--ok-ink:#15803d;--req:#dc2626;--req-line:#fecaca;--warn-bg:#fef3c7;--warn:#b45309;--shadow:0 10px 30px rgba(0,0,0,.08);--rep:#15803d;color-scheme:light}
+  :root[data-theme=sky]{--bg:#eef5fc;--card:#ffffff;--ink:#132233;--muted:#586a7d;--line:#d6e5f4;--soft:#e4eef9;--field:#fff;--btn:#fff;--sel:#2563eb;--sel-ink:#ffffff;--dash:#b6cde8;--accent:#1d5fd8;--send:#2563eb;--send-ink:#fff;--tab:rgba(255,255,255,.95);--tab-line:#d6e5f4;--tab-on:#2563eb;--tab-on-ink:#fff;--ok-bg:#dcfce7;--ok-ink:#15803d;--req:#dc2626;--req-line:#fecaca;--warn-bg:#fef3c7;--warn:#b45309;--shadow:0 10px 30px rgba(0,0,0,.08);--rep:#15803d;color-scheme:light}
   :root[data-theme=sky] .src-btns button.sel{background:#e4eef9}
-  :root[data-theme=sakura]{--bg:#fdf1f4;--card:#ffffff;--ink:#2e1820;--muted:#957480;--line:#f3dbe2;--soft:#fae6ec;--field:#fff;--btn:#fff;--sel:#e0567a;--sel-ink:#ffffff;--dash:#ebbfcc;--accent:#c73f63;--send:#e0567a;--send-ink:#fff;--tab:rgba(255,255,255,.95);--tab-line:#f3dbe2;--tab-on:#e0567a;--tab-on-ink:#fff;--ok-bg:#dcfce7;--ok-ink:#15803d;--req:#dc2626;--req-line:#fecaca;--warn-bg:#fef3c7;--warn:#b45309;--shadow:0 10px 30px rgba(0,0,0,.08);--rep:#15803d;color-scheme:light}
+  :root[data-theme=sakura]{--bg:#fdf1f4;--card:#ffffff;--ink:#2e1820;--muted:#7a5f68;--line:#f3dbe2;--soft:#fae6ec;--field:#fff;--btn:#fff;--sel:#e0567a;--sel-ink:#ffffff;--dash:#ebbfcc;--accent:#c73f63;--send:#e0567a;--send-ink:#fff;--tab:rgba(255,255,255,.95);--tab-line:#f3dbe2;--tab-on:#e0567a;--tab-on-ink:#fff;--ok-bg:#dcfce7;--ok-ink:#15803d;--req:#dc2626;--req-line:#fecaca;--warn-bg:#fef3c7;--warn:#b45309;--shadow:0 10px 30px rgba(0,0,0,.08);--rep:#15803d;color-scheme:light}
   :root[data-theme=sakura] .src-btns button.sel{background:#fae6ec}
-  :root[data-theme=lavender]{--bg:#f4f1fb;--card:#ffffff;--ink:#1f1a33;--muted:#7d7596;--line:#e2dcf3;--soft:#ece7f8;--field:#fff;--btn:#fff;--sel:#6d5bd0;--sel-ink:#ffffff;--dash:#cbc1ea;--accent:#5b49c4;--send:#6d5bd0;--send-ink:#fff;--tab:rgba(255,255,255,.95);--tab-line:#e2dcf3;--tab-on:#6d5bd0;--tab-on-ink:#fff;--ok-bg:#dcfce7;--ok-ink:#15803d;--req:#dc2626;--req-line:#fecaca;--warn-bg:#fef3c7;--warn:#b45309;--shadow:0 10px 30px rgba(0,0,0,.08);--rep:#15803d;color-scheme:light}
+  :root[data-theme=lavender]{--bg:#f4f1fb;--card:#ffffff;--ink:#1f1a33;--muted:#6a637f;--line:#e2dcf3;--soft:#ece7f8;--field:#fff;--btn:#fff;--sel:#6d5bd0;--sel-ink:#ffffff;--dash:#cbc1ea;--accent:#5b49c4;--send:#6d5bd0;--send-ink:#fff;--tab:rgba(255,255,255,.95);--tab-line:#e2dcf3;--tab-on:#6d5bd0;--tab-on-ink:#fff;--ok-bg:#dcfce7;--ok-ink:#15803d;--req:#dc2626;--req-line:#fecaca;--warn-bg:#fef3c7;--warn:#b45309;--shadow:0 10px 30px rgba(0,0,0,.08);--rep:#15803d;color-scheme:light}
   :root[data-theme=lavender] .src-btns button.sel{background:#ece7f8}
-  :root[data-theme=orange]{--bg:#fff5ec;--card:#ffffff;--ink:#2b1a0e;--muted:#93785f;--line:#f6e0cc;--soft:#fdeadb;--field:#fff;--btn:#fff;--sel:#f07a2a;--sel-ink:#ffffff;--dash:#f0c8a6;--accent:#d4611a;--send:#f07a2a;--send-ink:#fff;--tab:rgba(255,255,255,.95);--tab-line:#f6e0cc;--tab-on:#f07a2a;--tab-on-ink:#fff;--ok-bg:#dcfce7;--ok-ink:#15803d;--req:#dc2626;--req-line:#fecaca;--warn-bg:#fef3c7;--warn:#b45309;--shadow:0 10px 30px rgba(0,0,0,.08);--rep:#15803d;color-scheme:light}
+  :root[data-theme=orange]{--bg:#fff5ec;--card:#ffffff;--ink:#2b1a0e;--muted:#7c6550;--line:#f6e0cc;--soft:#fdeadb;--field:#fff;--btn:#fff;--sel:#f07a2a;--sel-ink:#ffffff;--dash:#f0c8a6;--accent:#d4611a;--send:#f07a2a;--send-ink:#fff;--tab:rgba(255,255,255,.95);--tab-line:#f6e0cc;--tab-on:#f07a2a;--tab-on-ink:#fff;--ok-bg:#dcfce7;--ok-ink:#15803d;--req:#dc2626;--req-line:#fecaca;--warn-bg:#fef3c7;--warn:#b45309;--shadow:0 10px 30px rgba(0,0,0,.08);--rep:#15803d;color-scheme:light}
   :root[data-theme=orange] .src-btns button.sel{background:#fdeadb}
-  :root[data-theme=gray]{--bg:#f2f2f2;--card:#ffffff;--ink:#1c1c1c;--muted:#7a7a7a;--line:#e0e0e0;--soft:#ebebeb;--field:#fff;--btn:#fff;--sel:#4a4a4a;--sel-ink:#ffffff;--dash:#c8c8c8;--accent:#3a3a3a;--send:#333333;--send-ink:#fff;--tab:rgba(255,255,255,.95);--tab-line:#e0e0e0;--tab-on:#4a4a4a;--tab-on-ink:#fff;--ok-bg:#dcfce7;--ok-ink:#15803d;--req:#dc2626;--req-line:#fecaca;--warn-bg:#fef3c7;--warn:#b45309;--shadow:0 10px 30px rgba(0,0,0,.08);--rep:#15803d;color-scheme:light}
+  :root[data-theme=gray]{--bg:#f2f2f2;--card:#ffffff;--ink:#1c1c1c;--muted:#676767;--line:#e0e0e0;--soft:#ebebeb;--field:#fff;--btn:#fff;--sel:#4a4a4a;--sel-ink:#ffffff;--dash:#c8c8c8;--accent:#3a3a3a;--send:#333333;--send-ink:#fff;--tab:rgba(255,255,255,.95);--tab-line:#e0e0e0;--tab-on:#4a4a4a;--tab-on-ink:#fff;--ok-bg:#dcfce7;--ok-ink:#15803d;--req:#dc2626;--req-line:#fecaca;--warn-bg:#fef3c7;--warn:#b45309;--shadow:0 10px 30px rgba(0,0,0,.08);--rep:#15803d;color-scheme:light}
   :root[data-theme=gray] .src-btns button.sel{background:#ebebeb}
   /* 一番上の数字（タイミーのウォレット残高のように、売上を大きく） */
   .now{margin:0 0 14px;padding:16px 18px;border-radius:22px;background:var(--card);white-space:normal;overflow:visible;font-size:13px}
@@ -611,6 +611,12 @@
 .dev-kv{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:13px}.dev-kv span{color:var(--muted)}.dev-kv b{font-weight:600;word-break:break-all}
 .dev-err{padding:8px 0;border-top:1px solid var(--line);font-size:12px;word-break:break-all}.dev-err small{display:block;color:var(--muted)}
 .dev-btns{display:grid;gap:10px}.dev-btns .reg{margin:0}.reg.danger{color:#d92d20;border-color:#f3b4ae}
+/* 仕上げ：「記録しました」などの表示は画面の上に（下のボタンに重ならないように） */
+#toast{top:calc(12px + env(safe-area-inset-top,0px));bottom:auto;transform:translate(-50%,-16px);box-shadow:0 8px 24px rgba(0,0,0,.18)}
+#toast.show{transform:translate(-50%,0)}
+/* 仕上げ：選んだときの色は、どこも同じ（口コミ・食べたものも） */
+.rev2 button.on,#revGot .chip.on,.chip.ate.on{background:var(--sel);border-color:var(--sel);color:var(--sel-ink)}
+.rev2 button.on small{color:var(--sel-ink)}
 </style>
 </head>
 <body>
@@ -2872,7 +2878,7 @@ let inReport=false;
   // ③ ここからが日報アプリで入れること
   const deep=box('dp-sec');deep.innerHTML=`<div id="oldRel"><div class="sec"><span class="no">★</span>どんな組？<small class="opt-t">任意</small></div>
     <div class="scroll-row" id="dpRel"></div><div class="scroll-row" id="dpSubRow" style="margin-top:6px"></div></div>
-    <div class="lockline" id="nvLock">🔒 ここから下は、お店の中だけの情報です（お客さんへのDMには使いません）</div>
+    <div class="lockline" id="nvLock">🔒 ここから下は、お店の中だけの情報です</div>
     <div id="nvWho"><div class="sec"><span class="no">4</span>どんなお客さん？<small class="opt-t">任意・お住まいやお仕事など</small></div><div id="nvWhoSlot"></div></div>
     <div id="nvRel"><div class="sec" style="margin-top:16px"><span class="no">5</span>どなたと一緒？<small class="opt-t">任意・代表の方から見て</small></div><div class="scroll-row" id="nvWith"></div>
       <div id="nvPurBox" style="margin-top:12px"><div class="q-label" id="nvPurL">どんな集まり？（分かれば）</div><div class="scroll-row" id="nvPur"></div><div class="scroll-row" id="nvPSub" style="margin-top:6px"></div></div></div>
@@ -2981,7 +2987,7 @@ function openDeep(orderId,custId){
   stripInbound();renderQuick();drawDeep();drawRegTx();drawRsv();
   const s=selOrders();
   $('dpTitle').textContent=c?(c.time||'')+' の組を直す':s.length?s[0].time+(s[0].table?' '+s[0].table:'')+' の組':'伝票なしで記録';
-  $('dpSub').textContent=c?'変えたら下の「直す」を押します':LAYOUT()==='new'?'①②を選べば記録できます（リピーターは①だけ）。ほかは分かる範囲で':'来店経緯だけ選べば記録できます。ほかは分かるときだけ';
+  $('dpSub').textContent=c?'変えたら下の「直す」を押します':LAYOUT()==='new'?'①②を選べば記録できます。ほかは分かる範囲で':'来店経緯だけ選べば記録できます。ほかは分かるときだけ';
   $('dpDel').style.display=c?'':'none';
   const fx=document.querySelector('.dp-fix');fx.classList.toggle('on',!s.length);$('dpFixBtn').textContent=fx.classList.contains('on')?'閉じる':'直す・まとめる';
   $('dpOpt').open=!!(qWho.length||qReact.length||qWhoText||qReactText);$('dpMemBox').open=dMem.some(m=>m._t&&(m.role||(m.ate||[]).length));
@@ -3404,7 +3410,7 @@ syncRev=function(){if(!feat('rev'))return;const s=revStats();R.talked=s.talk;R.r
 {const _drs=drawRevSum;drawRevSum=function(){_drs.apply(this,arguments);const e=$('revSum');if(!e)return;if(!feat('rev'))e.innerHTML='';if(!feat('inb')&&!feat('rev')){e.style.display='none';return}e.style.display='';
   const c={};R.customers.forEach(x=>Object.entries(ctyOf(x)).forEach(([k,n])=>c[k]=(c[k]||0)+n));const k=Object.keys(c);
   const line=document.createElement('div');line.innerHTML=`<small>海外</small><b>${k.length?k.map(x=>x+' '+c[x]+'名').join('・'):'今日はまだいません'}</b>`;
-  e.prepend(line);const h=e.querySelector('.hint');if(h)h.textContent='組ごとの記録（国・口コミ）から自動で数えます。間違いや、あとで投稿が分かったときは、その組の「直す」から'}}
+  e.prepend(line);const h=e.querySelector('.hint');if(h)h.textContent='組ごとの記録から数えます。直すときは、その組の「直す」から'}}
 // 日報の文：「話せた方」の行はもう使わない
 {const _rt2=reportText;reportText=function(){return _rt2.apply(this,arguments).replace(/話せた方：\d+人\n?/,'')}}
 updYen();
@@ -3649,7 +3655,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='5f2a6d7（2026-12-15の版をもとに）';
+const V2_BUILD='0fd8c9e（2026-12-15の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippov2_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippov2_errlog',l.slice(0,20))};
@@ -3725,6 +3731,17 @@ function devImport(f){const r=new FileReader();r.onload=()=>{let j;try{j=JSON.pa
 {const f=go;go=function(p){if(page==='set'&&p!=='set')lockOpen.admin=lockOpen.dev=false;f.apply(this,arguments);if(p==='set')drawLocks()}}
 $('setBack').onclick=()=>closeSetSub();
 drawLocks();
+/* ===== 見た目の仕上げ =====
+   ・説明の文を短くする（慣れた人の邪魔にならないように。くわしい仕組みは書かない） */
+(()=>{const SHORT=[
+  ['お札・硬貨の枚数を選ぶと','枚数を選ぶと、金額と合計が出ます'],
+  ['「鰻・米を確定」を押すと','確定すると、最後の人の「退勤」のときに日報と一緒にLINEグループへ送られます'],
+  ['「レジ金を確定」を押すと','確定すると、最後の人の「退勤」のときに日報と一緒にLINEグループへ送られます'],
+  ['「在庫を確定」を押すと','確定すると、最後の人の「退勤」のときにLINEグループへ送られます'],
+  ['入力できたら下の「日報を確定」','下の「日報を確定」を押すと、最後の人の「退勤」のときにLINEグループへ送られます'],
+  ['閉店時に数えて入れます。日報と','閉店時に数えて入れます']];
+  document.querySelectorAll('.sub,.hint').forEach(e=>{const t=e.textContent.trim(),m=SHORT.find(([a])=>t.startsWith(a));if(m)e.textContent=m[1]});
+  const rh=document.querySelector('#p-reg .pagehead small');if(rh)rh.remove()})();
 </script>
 </body>
 </html>
