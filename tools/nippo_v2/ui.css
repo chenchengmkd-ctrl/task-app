@@ -366,3 +366,6 @@
   .feat input{display:none}.feat i{position:relative;width:46px;height:28px;border-radius:999px;background:var(--dash);transition:background .2s}
   .feat i::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
   .feat input:checked+i{background:#34c759}.feat input:checked+i::after{transform:translateX(18px)}
+  /* ⑦メンバーの内訳の番号も、ほかの番号と同じ丸に */
+  #memNo .no{width:24px;height:24px;border-radius:50%;background:var(--sel);color:var(--sel-ink);font-size:13px;display:inline-flex;align-items:center;justify-content:center;margin-right:8px;vertical-align:middle}
+  :root[data-theme=yellow] #memNo .no{background:#1a1a1a;color:#ffe14d}

@@ -3,7 +3,7 @@
    インバウンド：国（レジから自動）・話せた言語・海外向けの知ったきっかけを組ごとに入れる
    口コミ：組ごとに「話せた」「口コミを頼んだ」「書いてもらえた（どこに）」。日報の「話せた方」「口コミ依頼できた人数」は、ここから自動で数える
    使う機能：お店ごとに、いらない欄を消せる（設定 › 使う機能）。消しても、入れたデータは消えない */
-const FEATS=[['rsv','予約・来かた','記録の画面の③'],['ctx','誰と・何のために','記録の画面の④⑤（お店の中だけの情報）'],['dohan','同伴','「何のために」に同伴を出す（バー・ラウンジ向け）'],
+const FEATS=[['rsv','予約・来かた','記録の画面の③'],['ctx','誰と・どんな集まり','記録の画面の④（お店の中だけの情報）'],['dohan','同伴','「誰と」に同伴を出す（バー・ラウンジ向け）'],
   ['mem','メンバーの内訳','誰が何を食べたか'],['inb','インバウンド','海外のお客さんの欄（国・話せた言語）'],['rev','口コミ・会話','話せたか・口コミの依頼と獲得'],
   ['reji','レジ金','締め・送信のレジ金'],['eel','鰻・米の在庫','在庫タブの「鰻・米」'],['stock','棚卸・発注','在庫タブの「棚卸・発注」'],['demo','テスト伝票','記録の画面の「テスト伝票で試す」']];
 const featAll=()=>ls.get('nippov2_features',{});
@@ -47,7 +47,7 @@ function drawRev(){const on=feat('rev');$('revSec').style.display=on?'':'none';i
   if(feat('inb')&&(qCountry||dInbOpen)){const S=$('nvSrc'),ad=S.querySelector('.add');
     INB_SRC.filter(k=>!sources().includes(k)).forEach(k=>{const b=document.createElement('button');const on=k in qSrcs;b.className='inb'+(on?' sel':'');b.textContent='🌏 '+k;
       b.onclick=()=>{qSrcs=on?{}:{[k]:qN};renderSrc();drawNew()};S.insertBefore(b,ad)})}
-  if(!feat('dohan'))[...document.querySelectorAll('#nvPur .chip')].forEach(b=>{if(b.textContent==='同伴'){b.style.display='none';if(dPurpose==='同伴'){dPurpose='';dPSub=''}}});
+  if(!feat('dohan'))[...document.querySelectorAll('#nvWith .chip')].forEach(b=>{if(b.textContent.startsWith('同伴')){b.style.display='none';if(dWith==='同伴で'){dWith='';dPurpose='';dPSub=''}}});
   applyFeats()}}
 {const _dd=drawDeep;drawDeep=function(){_dd.apply(this,arguments);if(!feat('dohan'))[...document.querySelectorAll('#dpRel .chip')].forEach(b=>{if(b.textContent==='同伴')b.style.display='none'})}}
 // 国を選んだら、海外の欄を開いて知ったきっかけも出し直す
@@ -85,7 +85,7 @@ function drawRevSum(){const e=$('revSum');if(!e)return;e.style.display=feat('rev
 function applyFeats(){const sh=(el,on)=>{if(el)el.style.display=on?'':'none'};
   const rv=$('dpRsv')&&$('dpRsv').closest('.dp-sec');sh(rv,feat('rsv'));
   if(!feat('ctx')){sh($('nvRel'),false);sh($('oldRel'),false);sh($('dpDohan'),false)}else{sh($('dpDohan'),true)}
-  sh($('dpMemBox'),feat('mem'));sh($('inbSec'),feat('inb'));sh($('revSec'),feat('rev'));
+  sh($('memSec'),feat('mem'));sh($('inbSec'),feat('inb'));sh($('revSec'),feat('rev'));
   const rc=$('rejiCard');sh(rc,feat('reji'));sh($('demoBox'),feat('demo')||demoOn());
   const seg=$('stSeg');if(seg){const eb=seg.querySelector('[data-st=eel]'),sb=seg.querySelector('[data-st=stock]');sh(eb,feat('eel'));sh(sb,feat('stock'));
     sh(seg,feat('eel')&&feat('stock'));if(page==='stock'){const k=feat('eel')?(feat('stock')?null:'eel'):'stock';if(k)(k==='eel'?eb:sb).click()}}
