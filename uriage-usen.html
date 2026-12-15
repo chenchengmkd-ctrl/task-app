@@ -60,7 +60,7 @@
 <script>
 const API='https://task-app-nine-liard.vercel.app/api/nippo_usen_sales';
 const KEY='nippousen_sqkey'; // 日報（六本木）と同じ合言葉を使う
-const PAYS=[['cash','現金'],['credit','カード'],['emoney','電子マネー'],['other','QR・その他'],['point','ポイント']];
+const PAYS=[['cash','現金'],['credit','カード'],['qr','QR'],['point','ポイント']]; // QR＝USENの「電子マネー」＋「その他」
 const $=id=>document.getElementById(id);
 const yen=n=>n.toLocaleString('ja-JP');
 const getKey=()=>localStorage.getItem(KEY)||'';
@@ -73,7 +73,7 @@ function sum(orders){
   PAYS.forEach(([k])=>s.pay[k]=0);
   for(const o of orders){
     s.total+=o.total||0;s.guests+=o.guests||0;
-    for(const [k] of PAYS)s.pay[k]+=(o.pay&&o.pay[k])||0;
+    const p=o.pay||{};s.pay.cash+=p.cash||0;s.pay.credit+=p.credit||0;s.pay.qr+=(p.emoney||0)+(p.other||0);s.pay.point+=p.point||0;
   }
   return s;
 }
