@@ -407,3 +407,9 @@
   .cty-nums{margin-top:10px;display:flex;flex-direction:column;gap:6px}
   .cty-n{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 10px;border-radius:12px;background:var(--soft)}
   .cty-n span{font-weight:700}
+  /* 口コミ：人数 */
+  .rev-n{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
+  .rev-n>span{flex:1;font-weight:700;font-size:15px}.rev-n>span small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
+  .rev-n .link{font-size:13px;white-space:nowrap}
+  .rev-g{display:flex;width:100%;flex-wrap:wrap;gap:4px 10px;align-items:center;justify-content:space-between;margin-top:8px;padding:9px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:13px;text-align:left}
+  .rev-g b{color:var(--acc,#2563eb);font-size:13px;margin-left:auto}

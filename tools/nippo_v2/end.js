@@ -34,7 +34,7 @@ syncRev=function(){if(!feat('rev'))return;const s=revStats();R.talked=s.talk;R.r
 {const _drs=drawRevSum;drawRevSum=function(){_drs.apply(this,arguments);const e=$('revSum');if(!e)return;if(!feat('rev'))e.innerHTML='';if(!feat('inb')&&!feat('rev')){e.style.display='none';return}e.style.display='';
   const c={};R.customers.forEach(x=>Object.entries(ctyOf(x)).forEach(([k,n])=>c[k]=(c[k]||0)+n));const k=Object.keys(c);
   const line=document.createElement('div');line.innerHTML=`<small>海外</small><b>${k.length?k.map(x=>x+' '+c[x]+'名').join('・'):'今日はまだいません'}</b>`;
-  e.prepend(line);const h=e.querySelector('.hint');if(h)h.textContent='組ごとの記録（国・口コミ）から自動で数えます。投稿してもらえたのが分かったら、その組を開いて押してください'}}
+  e.prepend(line);const h=e.querySelector('.hint');if(h)h.textContent='組ごとの記録（国・口コミ）から自動で数えます。間違いや、あとで投稿が分かったときは、その組の「直す」から'}}
 // 日報の文：「話せた方」の行はもう使わない
 {const _rt2=reportText;reportText=function(){return _rt2.apply(this,arguments).replace(/話せた方：\d+人\n?/,'')}}
 updYen();
