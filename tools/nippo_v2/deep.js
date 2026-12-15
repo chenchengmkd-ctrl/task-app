@@ -12,23 +12,26 @@ let editId=null,dRel='',dSub='',dDohan={g:1,c:1},dMem=[],dRsv='',dRsvName='';
    保存する来店経緯（src/srcs）は、どちらの並びでも同じ形（日報の「▼来店経緯」はそのまま） */
 const LAYOUT=()=>ls.get('nippov2_layout','new')==='old'?'old':'new';
 let dFirst='',dWith='',dPurpose='',dPSub=''; // dFirst: ''／'new'（はじめて）／'rep'（また来た）／'mix'（人によって違う）
-const WITH=[['目上と','（上司・先輩・取引先）'],['同期・同僚と',''],['目下と','（部下・後輩）'],['友人と',''],['パートナーと',''],['家族と',''],['おひとり',''],['同伴で','（キャストと）']];
+const WITH=[['上司・先輩・取引先',''],['同期・同僚',''],['部下・後輩',''],['友人',''],['恋人・夫婦',''],['家族',''],['おひとり',''],['同伴','（キャストと）']];
+// 前の言い方で入れた記録も、今の言い方で読む
+const WN={'目上と':'上司・先輩・取引先','同期・同僚と':'同期・同僚','目下と':'部下・後輩','友人と':'友人','パートナーと':'恋人・夫婦','家族と':'家族','同伴で':'同伴'};
+const normW=w=>WN[w]||w||'';
 // 「誰と」を選ぶと、その相手に合う「どんな集まり？」だけ出す（おひとり・同伴は出さない）
-const PUR_BY={'目上と':['接待','飲み会・歓送迎会','普段使い'],'同期・同僚と':['飲み会・歓送迎会','接待','普段使い'],'目下と':['飲み会・歓送迎会','普段使い'],
-  '友人と':['飲み会・歓送迎会','お祝い・誕生日','普段使い'],'パートナーと':['デート','お祝い・誕生日','普段使い'],'家族と':['お祝い・誕生日','普段使い']};
+const PUR_BY={'上司・先輩・取引先':['接待','飲み会・歓送迎会','普段使い'],'同期・同僚':['飲み会・歓送迎会','接待','普段使い'],'部下・後輩':['飲み会・歓送迎会','普段使い'],
+  '友人':['飲み会・歓送迎会','お祝い・誕生日','普段使い'],'恋人・夫婦':['デート','お祝い・誕生日','普段使い'],'家族':['お祝い・誕生日','普段使い']};
 const purChoices=()=>dWith?PUR_BY[dWith]||[]:dPurpose&&dPurpose!=='同伴'?PURPOSE.map(x=>x[0]).filter(k=>k!=='同伴'):[];
 const PURPOSE=[['普段使い',[]],['接待',['取引先','社内','会食・打合せ','お礼']],['飲み会・歓送迎会',['歓迎会','送別会','忘年会・新年会']],
   ['お祝い・誕生日',['誕生日','記念日','昇進・合格']],['デート',[]],['同伴',['キャバクラ','クラブ','ラウンジ']],['観光・出張',['観光','出張']]];
 // お店の中だけの情報（DMの提案には使わない）。あとでAIに渡すときは、これ以外だけを渡す
 const PRIVATE_KEYS=['with','purpose','purposeSub','dohan','members','rel','relSub','comment','label'];
-const ctxText=c=>{const a=[];if(c.with&&c.with!=='同伴で')a.push(c.with);if(c.purpose)a.push(c.purpose+(c.purposeSub?'（'+c.purposeSub+'）':''));
-  if(c.purpose==='同伴'&&c.dohan)a.push(`お客さん${c.dohan.g}・キャスト${c.dohan.c}`);return a.length?a.join('・'):relText(c)};
+const ctxText=c=>{const a=[];const w=normW(c.with),WS={'上司・先輩・取引先':'目上の方','恋人・夫婦':'パートナー','同期・同僚':'同僚','部下・後輩':'部下・後輩'};if(w&&w!=='同伴')a.push(w==='おひとり'?w:(WS[w]||w)+'と');if(c.purpose)a.push(c.purpose+(c.purposeSub?'（'+c.purposeSub+'）':''));
+  if(c.purpose==='同伴'&&c.dohan)a.push(`お客さん${c.dohan.g}・キャスト${c.dohan.c}`);return a.length?a.join('、'):relText(c)};
 const isDohan=()=>LAYOUT()==='new'?dPurpose==='同伴':dRel==='同伴';
 function roleList(){if(LAYOUT()==='old')return ROLE[dRel]||[];
   if(dPurpose==='同伴')return['お客さん','キャスト'];if(dPurpose==='接待')return['招く側','招かれる側'];
-  if(dWith==='目上と')return['本人','目上の方'];if(dWith==='目下と')return['本人','部下・後輩'];if(dWith==='家族と')return['親','子ども','祖父母'];return[]}
+  if(dWith==='上司・先輩・取引先')return['本人','上司・先輩・取引先'];if(dWith==='部下・後輩')return['本人','部下・後輩'];if(dWith==='家族')return['親','子ども','祖父母'];return[]}
 // 前の並びで入れた「どんな組」を、新しい並びの「誰と・何のために」に読みかえる（直すときだけ）
-const REL2={'接待':['','接待'],'同伴':['','同伴'],'デート':['パートナーと','デート'],'仕事仲間':['同期・同僚と',''],'友人':['友人と',''],'家族':['家族と',''],'おひとり':['おひとり','']};
+const REL2={'接待':['','接待'],'同伴':['','同伴'],'デート':['恋人・夫婦','デート'],'仕事仲間':['同期・同僚',''],'友人':['友人',''],'家族':['家族',''],'おひとり':['おひとり','']};
 // 予約（どこから予約したか）。「来店経緯」（お店をどこで知ったか）とは別に残す。あとで予約を自動で取り込むときも、この欄に入れる
 const RSV_BASE=['公式LINE','食べログ','TableCheck','一休','電話','Google'];
 const rsvList=()=>RSV_BASE.concat(ls.get('nippov2_rsv_custom',[]).filter(x=>x&&!RSV_BASE.includes(x)));
@@ -60,10 +63,10 @@ let inReport=false;
   fix.querySelector('#ordRow').insertAdjacentElement('beforebegin',(()=>{const r=document.createElement('div');r.style.textAlign='right';r.appendChild(el('ordClear'));return r})());
   reg.appendChild(fix);B.appendChild(reg);
   // ② 来店経緯（必須。リピーターを選ぶと常連さんと結びつく）
-  const nvA=box('dp-sec nv');nvA.id='nvA';nvA.innerHTML=`<div class="sec"><span class="no">1</span>はじめて？<span class="req">必須</span></div>
-    <div class="first2" id="nvFirst"></div><div class="nv-mix"><button class="link" id="nvMix"></button></div>
-    <div id="nvB"><div class="sec"><span class="no">2</span>知ったきっかけ<span class="req">必須</span></div><div class="src-btns" id="nvSrc"></div></div>
-    <div class="hint" id="nvDel" style="display:none">出前はお店に来ていないので、①②はいりません</div>`;
+  const nvA=box('dp-sec nv');nvA.id='nvA';nvA.innerHTML=`<div class="sec"><span class="no">1</span>新規？リピーター？<span class="req">必須</span></div>
+    <div class="first2" id="nvFirst"></div><div id="nvMixRows"></div><div class="nv-mix"><button class="link" id="nvMix"></button></div>
+    <div id="nvB"><div class="sec"><span class="no">2</span>お店を知ったきっかけ<span class="req">必須</span></div><div class="src-btns" id="nvSrc"></div></div>
+    <div class="hint" id="nvDel" style="display:none">出前はご来店ではないので、①②は入れなくて大丈夫です</div>`;
   B.appendChild(nvA);
   const oldSrc=box('dp-sec',el('srcLabel'),el('srcBtns'),el('srcNote'));oldSrc.id='oldSrc';B.appendChild(oldSrc);
   const rv=box('dp-sec');rv.innerHTML=`<div class="sec"><span class="no">2</span>予約<small class="opt-t">任意（どこから予約したか）</small></div>
@@ -73,23 +76,23 @@ let inReport=false;
   const deep=box('dp-sec');deep.innerHTML=`<div id="oldRel"><div class="sec"><span class="no">★</span>どんな組？<small class="opt-t">任意</small></div>
     <div class="scroll-row" id="dpRel"></div><div class="scroll-row" id="dpSubRow" style="margin-top:6px"></div></div>
     <div id="nvRel"><div class="lockline">🔒 ここから下は、お店の中だけの情報です（お客さんへのDMには使いません）</div>
-      <div class="sec"><span class="no">4</span>誰と？<small class="opt-t">任意・記録する人から見て</small></div><div class="scroll-row" id="nvWith"></div>
+      <div class="sec"><span class="no">4</span>どなたと一緒？<small class="opt-t">任意・代表の方から見て</small></div><div class="scroll-row" id="nvWith"></div>
       <div id="nvPurBox" style="margin-top:12px"><div class="q-label" id="nvPurL">どんな集まり？（分かれば）</div><div class="scroll-row" id="nvPur"></div><div class="scroll-row" id="nvPSub" style="margin-top:6px"></div></div></div>
     <div id="dpDohan"></div>`;
   B.appendChild(deep);
-  const wr=box('dp-sec');wr.id='nvWR';wr.innerHTML=`<div class="sec"><span class="no">5</span>どんな方？<small class="opt-t">任意・どこから来た方か</small></div><div id="nvWhoSlot"></div>
-    <div class="sec" style="margin-top:16px"><span class="no">6</span>お客さんの反応<small class="opt-t">任意・どうだったか</small></div><div id="nvReactSlot"></div>`;
+  const wr=box('dp-sec');wr.id='nvWR';wr.innerHTML=`<div class="sec"><span class="no">5</span>どんなお客さん？<small class="opt-t">任意・お住まいやお仕事など</small></div><div id="nvWhoSlot"></div>
+    <div class="sec" style="margin-top:16px"><span class="no">6</span>お客さんの反応<small class="opt-t">任意・料理やお店の感想</small></div><div id="nvReactSlot"></div>`;
   B.appendChild(wr);
   const opt=box('dp-sec');opt.innerHTML='<details class="opt" id="dpOpt"><summary>お客さんの様子・反応<small>任意</small></summary></details>';
   const lw=lab('どこから・どんな方'),lr=lab('反応');lw.id='optWhoL';lr.id='optReactL';
   opt.firstChild.append(lw,el('whoRow'),el('whoText'),lr,el('reactRow'),el('reactText'));
   B.appendChild(opt);
-  const mem=box('dp-sec');mem.id='memSec';mem.innerHTML='<details class="opt" id="dpMemBox"><summary><span id="memNo"></span>メンバーの内訳<small>だれが・何を食べたか（任意）</small></summary><div id="dpMem"></div></details>';
+  const mem=box('dp-sec');mem.id='memSec';mem.innerHTML='<details class="opt" id="dpMemBox"><summary><span id="memNo"></span>おひとりずつの内訳<small>性別・年代・食べたもの（任意）</small></summary><div id="dpMem"></div></details>';
   B.appendChild(mem);
   sheet.querySelector('.dp-foot').appendChild(el('btnCommit'));
   // 元のカードの見出しにあったレジのボタンは、伝票一覧の見出しへ
   const list=document.createElement('div');list.className='card';list.id='slipCard';
-  list.innerHTML='<h2>記録まだの伝票 <span class="sub" id="slipCnt"></span><span class="r" id="slipBtns"></span></h2><div id="slipList"></div>';
+  list.innerHTML='<h2>まだ記録していない伝票 <span class="sub" id="slipCnt"></span><span class="r" id="slipBtns"></span></h2><div id="slipList"></div>';
   list.querySelector('#slipBtns').append(el('btnSq'),el('btnCsv'),el('csvFile'));
   q.replaceWith(list);
   $('dpFixBtn').onclick=()=>{fix.classList.toggle('on');$('dpFixBtn').textContent=fix.classList.contains('on')?'閉じる':'直す・まとめる'};
@@ -98,11 +101,11 @@ let inReport=false;
     pushUndo((c.time||'')+'の組を消す');R.customers=R.customers.filter(x=>x!==c);save();closeDeep();renderCustomers();renderSales();renderQuick();toast('消しました（「取り消す」で戻せます）')};
   // 番号：① 来店経緯（必須）② 予約 ③ どんな組
   const no=$('srcLabel').querySelector('.no');if(no)no.textContent='1';$('oldRel').querySelector(".no").textContent="3";
-  $('nvMix').onclick=()=>{if(dFirst==='mix'){dFirst='';qSrcs={};qReg=null}else{dFirst='mix'}renderSrc();drawNew()};
+  $('nvMix').onclick=()=>{if(dFirst==='mix'){dFirst='';qSrcs={};qReg=null;dMix=[]}else{dFirst='mix';mixFromSrcs()}renderSrc();drawNew()};
   // 「＋手で追加」も同じシートで
   $('addCust').onclick=()=>openDeep(null,null);$('addCust').textContent='＋伝票なしで追加';
   // 今日の記録の見出し
-  const h=document.querySelector('#custList').previousElementSibling;if(h&&h.tagName==='H2'){const s=h.querySelectorAll('.sub')[1];if(s)s.textContent='押すと直せます・深掘りできます'}
+  const h=document.querySelector('#custList').previousElementSibling;if(h&&h.tagName==='H2'){const s=h.querySelectorAll('.sub')[1];if(s)s.textContent='押すと直せます'}
 })();
 
 const selOrders=()=>qSqs.map(id=>SQ&&SQ.orders.find(x=>x.id===id)).filter(Boolean);
@@ -162,7 +165,7 @@ function drawRsv(){const el=$('dpRsv');if(!el)return;el.innerHTML='';
   $('dpRsvList').innerHTML=regs().map(r=>`<option value="${esc(san(r.name))}">`).join('');rsvHint()}
 // 予約名が常連さんと同じなら、来店経緯を「リピーター」にすると結びつくことを知らせる
 function rsvHint(){const h=$('dpRsvHint');if(!h)return;const n=dRsvName.trim(),r=n&&regs().find(x=>san(x.name)===n);
-  h.textContent=r&&!(qReg===r.id)?(LAYOUT()==='new'?`常連の「${n}」さんです。①で「また来た」→「${n}」を選ぶと、来店回数がたまります`:`常連の「${n}」さんです。来店経緯で「リピーター」→「${n}」を選ぶと、来店回数がたまります`):''}
+  h.textContent=r&&!(qReg===r.id)?(LAYOUT()==='new'?`常連の「${n}」さんです。①で「リピーター」→「${n}」を選ぶと、来店回数がたまります`:`常連の「${n}」さんです。来店経緯で「リピーター」→「${n}」を選ぶと、来店回数がたまります`):''}
 $('dpRsvName').oninput=e=>{dRsvName=e.target.value;rsvHint()};
 
 // 開く：新しく記録（orderId＝伝票。null＝伝票なし）／記録した組を直す（custId）
@@ -174,7 +177,7 @@ function openDeep(orderId,custId){
     if(c.q){qWho.push(...(c.q.qWho||[]));qReact.push(...(c.q.qReact||[]));qWhoText=c.q.qWhoText||'';qReactText=c.q.qReactText||''}
     else{qWhoText=c.label||'';qReactText=c.comment||''}
     dRel=c.rel||'';dSub=c.relSub||'';dDohan=Object.assign({g:1,c:1},c.dohan);
-    dWith=c.with||'';dPurpose=c.purpose||'';dPSub=c.purposeSub||'';if(dPurpose==='同伴'&&!dWith)dWith='同伴で';
+    dWith=normW(c.with);dPurpose=c.purpose||'';dPSub=c.purposeSub||'';if(dPurpose==='同伴'&&!dWith)dWith='同伴';
     if(!dWith&&!dPurpose&&c.rel&&REL2[c.rel]){[dWith,dPurpose]=REL2[c.rel];if(dPurpose&&c.relSub&&(PURPOSE.find(x=>x[0]===dPurpose)||[,[]])[1].includes(c.relSub))dPSub=c.relSub}
     const ks=Object.keys(qSrcs);dFirst=c.first||(ks.length>1?'mix':ks[0]==='リピーター'?'rep':ks[0]==='出前'?'':ks.length?'new':'');if(ks.join()==='出前'&&!dRsv)dRsv='出前';dMem=JSON.parse(JSON.stringify(c.members||[])).map(m=>Object.assign({_t:1},m))}
   else if(orderId){qSqs=[orderId];applySq()}
@@ -183,7 +186,7 @@ function openDeep(orderId,custId){
   stripInbound();renderQuick();drawDeep();drawRegTx();drawRsv();
   const s=selOrders();
   $('dpTitle').textContent=c?(c.time||'')+' の組を直す':s.length?s[0].time+(s[0].table?' '+s[0].table:'')+' の組':'伝票なしで記録';
-  $('dpSub').textContent=c?'変えたら下の「直す」を押します':LAYOUT()==='new'?'①（はじめてなら②も）を選べば記録できます。ほかは分かるときだけ':'来店経緯だけ選べば記録できます。ほかは分かるときだけ';
+  $('dpSub').textContent=c?'変えたら下の「直す」を押します':LAYOUT()==='new'?'①②を選べば記録できます（リピーターは①だけ）。ほかは分かる範囲で':'来店経緯だけ選べば記録できます。ほかは分かるときだけ';
   $('dpDel').style.display=c?'':'none';
   const fx=document.querySelector('.dp-fix');fx.classList.toggle('on',!s.length);$('dpFixBtn').textContent=fx.classList.contains('on')?'閉じる':'直す・まとめる';
   $('dpOpt').open=!!(qWho.length||qReact.length||qWhoText||qReactText);$('dpMemBox').open=dMem.some(m=>m._t&&(m.role||(m.ate||[]).length));
@@ -255,23 +258,23 @@ drawCountry=function(){$('ctyBox').style.display='';const l=$('ctyBox').querySel
 // ===== 新しい並び（① はじめて？ ② 知ったきっかけ ④ 誰と？ ⑤ 何のために？）=====
 function applyLayout(){const nv=LAYOUT()==='new';
   $('nvA').style.display=nv?'':'none';$('nvRel').style.display=nv?'':'none';$('oldRel').style.display=nv?'none':'';
-  $('oldSrc').style.display=!nv||dFirst==='mix'?'':'none';
+  $('oldSrc').style.display=!nv?'':'none';
   // ⑤どんな方・⑥反応：新しい並びでは表に出す（前の並びでは「お客さんの様子・反応」の中）
   if(nv){$('nvWhoSlot').append($('whoRow'),$('whoText'));$('nvReactSlot').append($('reactRow'),$('reactText'))}
   else{$('optWhoL').after($('whoRow'),$('whoText'));$('optReactL').after($('reactRow'),$('reactText'))}
   $('nvWR').style.display=nv?'':'none';$('dpOpt').closest('.dp-sec').style.display=nv?'none':'';
   $('memNo').innerHTML=nv?'<span class="no">7</span>':'';
   const rn=document.querySelector('#dpRsv')&&document.querySelector('#dpRsv').previousElementSibling;
-  if(rn)rn.innerHTML=nv?'<span class="no">3</span>予約・来かた<small class="opt-t">任意（どこから予約したか）</small>':'<span class="no">2</span>予約<small class="opt-t">任意（どこから予約したか）</small>'}
+  if(rn)rn.innerHTML=nv?'<span class="no">3</span>ご予約<small class="opt-t">任意・どこから予約されたか</small>':'<span class="no">2</span>予約<small class="opt-t">任意（どこから予約したか）</small>'}
 function drawNew(){if(LAYOUT()!=='new'||!$('nvFirst'))return;applyLayout();
   const del=Object.keys(qSrcs).join()==='出前'&&dRsv==='出前';
   const F=$('nvFirst');F.innerHTML='';F.style.display=del||dFirst==='mix'?'none':'';
   const rg=dFirst==='rep'&&qReg?regById(qReg):null;
-  [['new','はじめて','初めてのご来店'],['rep','また来た',rg?san(rg.name)+(/(さん|様|さま)$/.test(san(rg.name))?'':'さん')+'（押すと変えられます）':'常連さんを選びます']].forEach(([k,t,sub])=>{
+  [['new','新規','初めてのご来店'],['rep','リピーター',rg?san(rg.name)+(/(さん|様|さま)$/.test(san(rg.name))?'':'さん')+'（押すと変えられます）':'2回目以上・常連さんを選びます']].forEach(([k,t,sub])=>{
     const b=document.createElement('button');b.className=dFirst===k?'on':'';b.innerHTML=`<b>${t}</b><small>${esc(sub)}</small>`;
     b.onclick=()=>{if(k==='new'){if(dFirst==='new'){dFirst='';qSrcs={}}else{dFirst='new';const ks=Object.keys(qSrcs);if(ks.includes('リピーター')||ks.includes('出前')||ks.length>1)qSrcs={};qReg=null}if(dRsv==='出前')dRsv='';renderSrc();drawNew();drawRsv();return}
       openRegPicker(id=>{dFirst='rep';qSrcs={'リピーター':qN};qReg=id;if(dRsv==='出前')dRsv='';renderSrc();drawNew();drawRsv()})};F.appendChild(b)});
-  $('nvMix').parentNode.style.display=del?'none':'';$('nvMix').textContent=dFirst==='mix'?'‹ まとめて選ぶ形に戻す':'人によって違うとき（例：3名のうち1人だけ常連）';
+  $('nvMix').parentNode.style.display=del?'none':'';$('nvMix').textContent=dFirst==='mix'?'‹ 全員同じに戻す':'新規とリピーターが混ざっているとき（例：3名のうち1名が常連さん）';drawMix();
   $('nvDel').style.display=del?'':'none';
   $('nvB').style.display=dFirst==='new'&&!del?'':'none';
   const S=$('nvSrc');S.innerHTML='';
@@ -282,10 +285,10 @@ function drawNew(){if(LAYOUT()!=='new'||!$('nvFirst'))return;applyLayout();
   ad.onclick=()=>{const w=addSourcePrompt();if(w){qSrcs={[w]:qN};renderSrc()}drawNew()};S.appendChild(ad);
   const chip=(row,list,cur,set)=>{row.innerHTML='';list.forEach(([k,sub])=>{const b=document.createElement('button');b.className='chip'+(cur===k?' on':'');b.innerHTML=esc(k)+(sub?`<small>${esc(sub)}</small>`:'');
     b.onclick=()=>{set(cur===k?'':k);const rs=roleList();dMem.forEach(m=>{if(m.role&&!rs.includes(m.role))m.role=''});drawDeep()};row.appendChild(b)})};
-  chip($('nvWith'),WITH,dWith,v=>{dWith=v;if(v==='同伴で'){if(dPurpose!=='同伴'){dPurpose='同伴';dPSub='';fitDohan()}}
+  chip($('nvWith'),WITH,dWith,v=>{dWith=v;if(v==='同伴'){if(dPurpose!=='同伴'){dPurpose='同伴';dPSub='';fitDohan()}}
     else{if(dPurpose==='同伴'||(v&&dPurpose&&!(PUR_BY[v]||[]).includes(dPurpose))){dPurpose='';dPSub=''}}});
   const pc=purChoices();chip($('nvPur'),pc.map(k=>[k,'']),dPurpose,v=>{dPurpose=v;dPSub=''});
-  $('nvPur').style.display=pc.length?'':'none';$('nvPurL').textContent=dWith==='同伴で'?'どこのお店？（分かれば）':'どんな集まり？（分かれば）';
+  $('nvPur').style.display=pc.length?'':'none';$('nvPurL').textContent=dWith==='同伴'?'お店の種類（分かれば）':'どんな集まり？（分かれば）';
   const subs=(PURPOSE.find(x=>x[0]===dPurpose)||[,[]])[1],ps=$('nvPSub');ps.innerHTML='';ps.style.display=subs.length?'':'none';$('nvPurBox').style.display=pc.length||subs.length?'':'none';
   subs.forEach(k=>{const b=document.createElement('button');b.className='chip sm'+(dPSub===k?' on':'');b.textContent=k;b.onclick=()=>{dPSub=dPSub===k?'':k;drawDeep()};ps.appendChild(b)});
   if(subs.length){const b=document.createElement('button');b.className='chip sm add';b.textContent=dPSub&&!subs.includes(dPSub)?dPSub:'＋書く';
@@ -293,15 +296,44 @@ function drawNew(){if(LAYOUT()!=='new'||!$('nvFirst'))return;applyLayout();
 // 記録ボタンの文：新しい並びでは、まだ選んでいない所を言う
 {const _rs=renderSrc;renderSrc=function(){_rs.apply(this,arguments);if(LAYOUT()!=='new'||!$('deep')||!$('deep').classList.contains('on'))return;
   const b=$('btnCommit');if(Object.keys(qSrcs).length)return;
-  b.textContent=dFirst==='new'?'② 知ったきっかけを選ぶと記録できます':dFirst==='mix'?'人数分の来店経緯を選んでください':'① はじめて？を選ぶと記録できます'}}
+  b.textContent=dFirst==='new'?'②を選ぶと記録できます':dFirst==='mix'?'全員分を選ぶと記録できます':'①を選ぶと記録できます'}}
 // 足りないときに光らせる場所も、新しい並びに合わせる
 $('btnCommit').addEventListener('click',()=>{if(LAYOUT()!=='new'||Object.keys(qSrcs).length)return;const g=dFirst==='new'?$('nvSrc'):$('nvFirst');
   setTimeout(()=>{g.scrollIntoView({behavior:'smooth',block:'center'});g.classList.remove('flash');void g.offsetWidth;g.classList.add('flash')},50)},true);
 // 設定：記録の画面の並び（新しい並び／前の並び）。押すとすぐ切り替わる
 function drawLayoutSel(){const el=$('layoutSel');if(!el)return;el.innerHTML='';
-  [['new','新しい並び','① はじめて？ ② 知ったきっかけ ③ 予約・来かた ④ 誰と？ ⑤ どんな方？ ⑥ 反応 ⑦ 内訳'],['old','前の並び','来店経緯 ・ 予約 ・ どんな組？']].forEach(([k,t,d])=>{
+  [['new','新しい並び','① 新規かリピーター ② 知ったきっかけ ③ ご予約 ④ どなたと ⑤ どんなお客さん ⑥ 反応 ⑦ 内訳'],['old','前の並び','来店経緯 ・ 予約 ・ どんな組？']].forEach(([k,t,d])=>{
     const b=document.createElement('button');b.className=LAYOUT()===k?'on':'';b.innerHTML=`<b>${t}</b><small>${d}</small>`;
     b.onclick=()=>{ls.set('nippov2_layout',k);drawLayoutSel();setVals();toast(k==='new'?'新しい並びにしました':'前の並びに戻しました')};el.appendChild(b)})}
 {const _sv=setVals;setVals=function(){_sv.apply(this,arguments);const v=document.querySelector('[data-val="2"]');if(v)v.textContent=LAYOUT()==='new'?'新しい並び':'前の並び'}}
 drawLayoutSel();setVals();
 {const _rq=renderQuick;renderQuick=function(){_rq.apply(this,arguments);if($('deep')&&$('deep').classList.contains('on'))drawNew()}}
+
+// ===== 新規とリピーターが混ざっているとき：一人ずつ選ぶ =====
+// 例：3名で1名が常連さん → 1人目「リピーター」（名前を選ぶ）、2・3人目「新規」＋知ったきっかけ
+let dMix=[];
+function mixFromSrcs(){dMix=[];const s=Object.assign({},qSrcs);
+  for(let i=0;i<(s['リピーター']||0);i++)dMix.push({t:'rep',src:''});delete s['リピーター'];delete s['出前'];
+  Object.entries(s).forEach(([k,n])=>{for(let i=0;i<n;i++)dMix.push({t:'new',src:k})});
+  while(dMix.length<qN)dMix.push({t:'',src:''});dMix.length=Math.min(dMix.length,qN)}
+function mixToSrcs(){const m={};dMix.forEach(x=>{const k=x.t==='rep'?'リピーター':x.t==='new'&&x.src?x.src:'';if(k)m[k]=(m[k]||0)+1});
+  qSrcs=m;if(!m['リピーター'])qReg=null}
+function drawMix(){const box=$('nvMixRows');if(!box)return;box.innerHTML='';box.style.display=dFirst==='mix'?'':'none';if(dFirst!=='mix')return;
+  if(dMix.length!==qN){while(dMix.length<qN)dMix.push({t:'',src:''});dMix.length=qN;mixToSrcs();setTimeout(renderSrc)}
+  const srcs=sources().filter(x=>x!=='リピーター'&&x!=='出前');let firstRep=true;
+  dMix.forEach((x,i)=>{const row=document.createElement('div');row.className='mixrow';
+    row.innerHTML=`<b>${i+1}人目</b><div class="seg2"><button data-t="new" class="${x.t==='new'?'on':''}">新規</button><button data-t="rep" class="${x.t==='rep'?'on':''}">リピーター</button></div><div class="mixr"></div>`;
+    row.querySelectorAll('.seg2 button').forEach(b=>b.onclick=()=>{x.t=x.t===b.dataset.t?'':b.dataset.t;if(x.t!=='new')x.src='';mixToSrcs();renderSrc();drawMix()});
+    const R2=row.querySelector('.mixr');
+    if(x.t==='new'){const sel=document.createElement('select');sel.innerHTML='<option value="">知ったきっかけ ▾</option>'+srcs.map(k=>`<option${x.src===k?' selected':''}>${esc(k)}</option>`).join('');
+      sel.className=x.src?'':'empty';sel.onchange=()=>{x.src=sel.value;mixToSrcs();renderSrc();drawMix()};R2.appendChild(sel)}
+    else if(x.t==='rep'){const b=document.createElement('button');b.className='link';
+      if(firstRep){const rg=qReg?regById(qReg):null;b.textContent=rg?san(rg.name)+' ›':'名前を選ぶ ›';
+        b.onclick=()=>openRegPicker(id=>{qReg=id;drawMix()});firstRep=false}else{b.textContent='常連さん';b.disabled=true}
+      R2.appendChild(b)}
+    box.appendChild(row)});
+  const left=dMix.filter(x=>!(x.t==='rep'||(x.t==='new'&&x.src))).length;
+  const h=document.createElement('div');h.className='hint'+(left?' warn':'');h.textContent=left?`あと${left}人分です`:'内訳：'+Object.entries(qSrcs).map(([k,v])=>k+v+'名').join('・');box.appendChild(h)}
+// 新規とリピーターが混ざった組は、日報の頭を「新規＋リピーター」に
+{const _ct2=custTitle;custTitle=function(c){const t=_ct2.apply(this,arguments),k=Object.keys(c.srcs||{});
+  return k.includes('リピーター')&&k.some(x=>x!=='リピーター')?t.replace(/^新規｜/,'新規＋リピーター｜'):t}}

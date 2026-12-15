@@ -369,3 +369,16 @@
   /* ⑦メンバーの内訳の番号も、ほかの番号と同じ丸に */
   #memNo .no{width:24px;height:24px;border-radius:50%;background:var(--sel);color:var(--sel-ink);font-size:13px;display:inline-flex;align-items:center;justify-content:center;margin-right:8px;vertical-align:middle}
   :root[data-theme=yellow] #memNo .no{background:#1a1a1a;color:#ffe14d}
+  /* 新規とリピーターが混ざっているとき：一人ずつの行 */
+  #nvMixRows{display:flex;flex-direction:column;gap:8px}
+  .mixrow{display:grid;grid-template-columns:52px auto 1fr;align-items:center;gap:8px;padding:8px 10px;border:1.5px solid var(--line);border-radius:16px;background:var(--btn)}
+  .mixrow>b{font-size:14px}
+  .seg2{display:flex;border-radius:12px;overflow:hidden;border:1.5px solid var(--line)}
+  .seg2 button{padding:8px 10px;font-size:14px;background:transparent;color:var(--ink);border:0}
+  .seg2 button+button{border-left:1.5px solid var(--line)}
+  .seg2 button.on{background:var(--sel);color:var(--sel-ink);font-weight:700}
+  .mixr{min-width:0;text-align:right}
+  .mixr select{width:100%;max-width:100%;padding:9px 8px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-size:14px}
+  .mixr select.empty{color:var(--muted);border-style:dashed}
+  .mixr .link{font-size:13px;text-align:right}
+  .mixr .link:disabled{color:var(--muted)}
