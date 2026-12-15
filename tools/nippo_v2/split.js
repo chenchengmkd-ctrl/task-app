@@ -1,19 +1,15 @@
 /* ===== 営業中と締めで、入れることを分ける =====
-   ・営業中（伝票から記録）：① 新規？リピーター？ ② きっかけ ③ ご予約・国・常連さんの名前だけ。
-     下の「くわしく入れる ›」を押せば、その場で④〜⑦・口コミも入れられる
+   ・営業中（伝票から記録）：①〜⑦・口コミまで全部その場で入れられる
    ・締め：「くわしく入っていない組」の一覧から、④〜⑦・口コミを1組ずつ入れる（保存すると次の組へ）
    ・記録した組を直すときは、全部を出す */
-let dMode='quick',laterSeen=new Set();
+let dMode='full',laterSeen=new Set();
 (()=>{const B=$('dpBody'),start=$('nvLock').closest('.dp-sec'),end=$('memSec');if(!start||!end)return;
   const more=document.createElement('div');more.id='dpMore';start.before(more);
   let n=start;while(n){const nx=n.nextElementSibling;more.appendChild(n);if(n===end)break;n=nx}
-  const btn=document.createElement('button');btn.id='dpMoreBtn';btn.className='more-btn';
-  btn.innerHTML='<span><b>くわしく入れる</b><small>どんなお客さん・どなたと一緒・反応・内訳・口コミ。<br>締めのときにまとめて入れても大丈夫です</small></span><i>›</i>';
-  more.before(btn);btn.onclick=()=>{setMode('full');setTimeout(()=>more.scrollIntoView({behavior:'smooth',block:'start'}),30)};
   const rv=$('dpRsv').closest('.dp-sec');rv.classList.add('rsv-sec');
   const sum=document.createElement('div');sum.id='dpLaterSum';sum.className='later-sum';$('nvA').before(sum);
 })();
-function setMode(m){dMode=m;const d=$('deep');d.classList.toggle('m-quick',m==='quick');d.classList.toggle('m-later',m==='later');
+function setMode(m){dMode=m;const d=$('deep');d.classList.toggle('m-later',m==='later');
   if(m==='later'){const c=R.customers.find(x=>x.id===editId);
     $('dpLaterSum').innerHTML=c?`<span><small>記録した内容</small><b>${esc(custTitle(c).replace(/^(新規＋リピーター|新規|リピーター)｜/,'$1・'))}</b></span><button class="link" id="dpLaterFix">直す</button>`:'';
     const f=$('dpLaterFix');if(f)f.onclick=()=>setMode('full')}
@@ -23,7 +19,7 @@ const isDelivery=c=>Object.keys(c.srcs||(c.src?{[c.src]:1}:{})).join()==='出前
 function hasDetail(c){const q=c.q||{};return !!(c.with||c.purpose||c.rel||c.label||c.comment||(q.qWho||[]).length||(q.qWhoText||'').trim()||(q.qReact||[]).length||(q.qReactText||'').trim()||(c.members||[]).length)}
 const laterList=()=>R.customers.filter(c=>!isDelivery(c)&&!hasDetail(c)).sort((a,b)=>bizT(a.time||'').localeCompare(bizT(b.time||'')));
 const laterNext=()=>{const l=laterList().filter(c=>c.id!==editId&&!laterSeen.has(c.id));return l.length?l[0].id:null};
-{const f=openDeep;openDeep=function(orderId,custId,mode){dMode=mode||(custId!=null?'full':'quick');f.apply(this,arguments);setMode(dMode);
+{const f=openDeep;openDeep=function(orderId,custId,mode){dMode=mode||'full';f.apply(this,arguments);setMode(dMode);
   if(dMode==='later'){laterSeen.add(custId);const all=laterSeen.size+laterList().filter(c=>!laterSeen.has(c.id)).length;
     $('dpTitle').textContent=$('dpTitle').textContent.replace(' の組を直す',' の組')+`（${laterSeen.size}/${all}）`;
     $('dpSub').textContent='分かるところだけで大丈夫です。思い出せない組は「次の組」で飛ばせます';$('dpDel').style.display='none'}}}
