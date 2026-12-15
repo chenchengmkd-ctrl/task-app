@@ -565,6 +565,19 @@
   .rule-note b{color:var(--acc,#2563eb);font-size:13px;flex:0 0 auto}
   .rev2:has(.rule-hide){grid-template-columns:1fr}
   #revSec .rev2{grid-template-columns:1fr}
+  /* 締め：売上はカンマ付きで大きく。押すと直せる */
+  .yenv{display:flex;width:100%;align-items:baseline;justify-content:space-between;gap:8px;padding:10px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--btn);color:var(--ink);text-align:left}
+  .yenv b{font-size:24px;font-variant-numeric:tabular-nums;letter-spacing:.01em}.yenv small{color:var(--muted);font-size:12px}.yenv .ph{color:var(--muted);font-size:14px}
+  .yen-in{display:none}
+  .pay-box{margin:12px 0 4px;padding:10px 12px;border-radius:14px;background:var(--soft)}
+  .pay-cap{font-size:12px;color:var(--muted);margin-bottom:6px}
+  .pay-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}
+  .pay-row div{display:flex;flex-direction:column}.pay-row small{font-size:12px;color:var(--muted)}.pay-row b{font-size:17px;font-variant-numeric:tabular-nums}
+  /* 常連さんを選んだときのメモ */
+  .reg-info{margin-top:10px;padding:10px 12px;border-radius:14px;background:var(--soft);font-size:14px;line-height:1.5}
+  .reg-info>b{display:block;margin-bottom:4px}.reg-info div{display:grid;grid-template-columns:48px 1fr;gap:6px}.reg-info small{color:var(--muted);font-size:12px;padding-top:2px}
+  .reg-how{display:block;color:var(--ink)!important;margin-top:2px}
+  .yenv small{white-space:nowrap;flex:0 0 auto}.yenv b{min-width:0}
 </style>
 </head>
 <body>
@@ -3107,7 +3120,7 @@ const DEMO_POOL=[
 const demoOn=()=>!!ls.get('nippov2_demo',false);
 const demoAll=()=>ls.get('nippov2_demo_orders',{});
 const demoMk=(x,i)=>({id:'demo-'+i,time:x.time,table:x.table,guests:(x.male||0)+(x.female||0),male:x.male,female:x.female,countries:x.countries||[],
-  total:x.total,items:x.items.map(([name,qty])=>({name,qty}))});
+  total:x.total,items:x.items.map(([name,qty])=>({name,qty})),pay:{[['cash','credit','emoney'][Math.round(x.total/200)%3]]:x.total}});
 function demoDay(d){const a=demoAll();if(!a[d]){a[d]=DEMO_SEED.map(demoMk);ls.set('nippov2_demo_orders',a)}return a[d]}
 // 本物のレジの代わりに答える（USENレジ以外の通信は今までどおり）
 {const _f=window.fetch;window.fetch=function(u,o){
@@ -3307,6 +3320,106 @@ countryChips=function(el,get,set){el.innerHTML='';
   kwList(COUNTRIES,'nippov2_countries').map(d=>d[0]).forEach(t=>{const b=document.createElement('button');b.className='chip'+(get()===t?' on':'');b.textContent=t;
     b.onclick=()=>{set(get()===t?'':t);countryChips(el,get,set)};el.appendChild(b)});
   kwTail(el,COUNTRIES,'nippov2_countries','国',()=>countryChips(el,get,set))};
+/* ===== ③ 締め・送信の見直し =====
+   ・申し送り事項をいちばん上に
+   ・売上はカンマ付きで大きく見せる（押すと直せる）。USENの支払い方法ごとの金額（現金・クレジット・電子マネーなど）も出す
+   ・インバウンド・口コミは、組ごとの記録から集計して見せる。手で書くのは補足だけ */
+(()=>{const P=$('p-end'),hc=$('handover').closest('.card');P.insertBefore(hc,$('chkCard'));
+  hc.querySelector('h2').innerHTML='申し送り事項<span class="sub">任意・次の人や明日に伝えること</span>';
+  // 売上：数字の欄はそのまま使い、見せるときだけカンマ付きにする
+  ['sales','cum'].forEach(id=>{const i=$(id),v=document.createElement('button');v.type='button';v.className='yenv';v.id=id+'View';i.before(v);i.classList.add('yen-in');
+    v.onclick=()=>{v.style.display='none';i.style.display='block';i.focus();i.select&&i.select()};
+    i.addEventListener('blur',()=>{i.style.display='none';v.style.display='';updYen()});i.addEventListener('input',updYen)});
+  const pay=document.createElement('div');pay.id='payBox';pay.className='pay-box';$('sales').closest('.row').after(pay);
+  // インバウンド・口コミ：手で数える欄はしまって、補足の欄だけ
+  const st=document.querySelector('[data-num="talkedExtra"]');if(st)st.closest('.row').style.display='none';
+  const ib=$('inbound');ib.placeholder='補足があれば（例：台湾のお客さんがインスタを見て来られた。次はメニューの写真を見せると早い）';
+  const lab=document.createElement('label');lab.className='t';lab.textContent='補足';ib.closest('.mic-wrap')?ib.closest('.mic-wrap').before(lab):ib.before(lab);
+  const rs=$('revSum');if(rs&&rs.parentNode!==lab.parentNode)lab.before(rs);
+})();
+function updYen(){['sales','cum'].forEach(id=>{const i=$(id),v=$(id+'View');if(!v)return;const n=i.value.trim();
+  v.innerHTML=n!==''&&!isNaN(+n)?`<b>¥${(+n).toLocaleString('ja-JP')}</b><small>直す</small>`:'<span class="ph">まだ入っていません（押して入れる）</span>';
+  if(document.activeElement!==i){i.style.display='none';v.style.display=''}});drawPay()}
+// 支払い方法ごとの金額（USENの伝票の「現金・クレジット・電子マネー…」を足したもの）
+const PAY_LABEL=[['cash','現金'],['credit','クレジット'],['emoney','電子マネー・QR'],['point','ポイント'],['other','その他']];
+function drawPay(){const box=$('payBox');if(!box)return;const os=SQ&&SQ.date===R.date?SQ.orders||[]:[];const sum={};let has=false;
+  os.forEach(o=>{if(!o.pay)return;has=true;PAY_LABEL.forEach(([k])=>{if(+o.pay[k])sum[k]=(sum[k]||0)+(+o.pay[k])})});
+  if(!has&&SQ&&SQ.date===R.date&&SQ.cash!=null){sum.cash=+SQ.cash;has=true}
+  if(!has){box.style.display='none';return}box.style.display='';
+  box.innerHTML='<div class="pay-cap">支払いの内訳（USENレジから）</div><div class="pay-row">'+PAY_LABEL.filter(([k])=>sum[k]||k==='cash'||k==='credit')
+    .map(([k,t])=>`<div><small>${t}</small><b>¥${(sum[k]||0).toLocaleString('ja-JP')}</b></div>`).join('')+'</div>'}
+{const _rs2=renderSales;renderSales=function(){_rs2.apply(this,arguments);updYen()}}
+{const _go2=go;go=function(p){_go2.apply(this,arguments);if(p==='end')updYen()}}
+// 口コミの数は、組ごとの記録だけから数える（手で足す欄はしまったので）
+syncRev=function(){if(!feat('rev'))return;const s=revStats();R.talked=s.talk;R.review=s.ask};
+// 集計に「海外のお客さん（国ごとの人数）」も出す
+{const _drs=drawRevSum;drawRevSum=function(){_drs.apply(this,arguments);const e=$('revSum');if(!e)return;if(!feat('rev'))e.innerHTML='';if(!feat('inb')&&!feat('rev')){e.style.display='none';return}e.style.display='';
+  const c={};R.customers.forEach(x=>{if(x.country)c[x.country]=(c[x.country]||0)+(+x.n||0)});const k=Object.keys(c);
+  const line=document.createElement('div');line.innerHTML=`<small>海外</small><b>${k.length?k.map(x=>x+' '+c[x]+'名').join('・'):'今日はまだいません'}</b>`;
+  e.prepend(line);const h=e.querySelector('.hint');if(h)h.textContent='組ごとの記録（国・口コミ）から自動で数えます。投稿してもらえたのが分かったら、その組を開いて押してください'}}
+// 日報の文：「話せた方」の行はもう使わない
+{const _rt2=reportText;reportText=function(){return _rt2.apply(this,arguments).replace(/話せた方：\d+人\n?/,'')}}
+updYen();
+/* ===== 常連さんの情報を増やす =====
+   {id, name:呼び方（あだ名）, real:正式なお名前, feature:見た目の特徴, likes:よく頼む・よく言われること, howto:こう対応する, memo:その他, created}
+   ・前からある name / feature / memo はそのまま使う（入れた内容は消えない）
+   ・会計の記録で「リピーター」→常連さんを選ぶと、シートに「よく頼む・対応」を出す（その場で思い出せるように） */
+const REG_FIELDS=[['name','呼び方（あだ名）','input','例：メガネの部長さん'],['real','正式なお名前','input','例：山田 太郎 様（分かれば）'],
+  ['feature','見た目の特徴','area','例：50代・スーツ・メガネ・いつも窓側'],['likes','よく頼む・よく言われること','area','例：うな重上を山椒多め。「タレ少なめで」とよく言われる'],
+  ['howto','こう対応する','area','例：来られたら窓側の席へ。おしぼりは2本。会計は領収書（会社名）'],['memo','その他メモ','area','例：お子さんが受験。話したこと・家族のこと など']];
+const regText=r=>REG_FIELDS.map(([k])=>r[k]||'').join(' ');
+// 一覧・選ぶときの2行目
+regLine=function(r){const s=regStats(r.id);
+  return [r.real?esc(r.real):'',r.feature?esc(r.feature):''].filter(Boolean).join('・')+(r.real||r.feature?'<br>':'')+`来店${s.count}回${s.last?'・前回 '+md(s.last):''}${s.fav?'・よく'+s.fav:''}`};
+// 新しく登録するとき：呼び方・正式なお名前・見た目の特徴（ほかは常連のページであとから）
+newRegForm=function(box,onDone){
+  box.innerHTML=REG_FIELDS.slice(0,3).map(([k,t,ty,ph],i)=>`<label class="t"${i?' style="margin-top:10px"':''}>${t}${k==='name'?'<span class="req">必須</span>':''}</label>`+
+    (ty==='input'?`<input type="text" id="nr_${k}" placeholder="${ph}">`:`<textarea id="nr_${k}" style="min-height:64px" placeholder="${ph}"></textarea>`)).join('')+
+    '<div class="hint">よく頼むこと・対応のしかたは、あとから「常連」のページで書けます</div><div class="row" style="margin-top:10px"><button class="del-btn" id="nrCancel">やめる</button><button class="done-btn" id="nrOk">登録</button></div>';
+  box.querySelector('#nr_name').focus();box.querySelector('#nrCancel').onclick=()=>onDone(null);
+  box.querySelector('#nrOk').onclick=()=>{const g=k=>box.querySelector('#nr_'+k).value.trim(),name=g('name');if(!name){alert('呼び方を入れてください');return}
+    const r={id:'r'+Date.now(),name,real:g('real'),feature:g('feature'),likes:'',howto:'',memo:'',created:todayStr()};const a=regs();a.push(r);saveRegs(a);onDone(r.id)}};
+// 常連さんを選ぶシート（探すときは全部の欄から）
+openRegPicker=function(onPick){
+  const bg=document.createElement('div');bg.className='sheet-bg';const sh=document.createElement('div');sh.className='sheet';bg.appendChild(sh);
+  const close=()=>bg.remove();bg.onclick=e=>{if(e.target===bg)close()};
+  sh.innerHTML=`<h2>どの常連さん？<button class="small-btn r" id="rpClose">閉じる</button></h2><input type="text" id="rpQ" placeholder="呼び方・お名前・特徴で探す"><div id="rpBody"></div>`;
+  document.body.appendChild(bg);sh.querySelector('#rpClose').onclick=close;const body=sh.querySelector('#rpBody');
+  function list(){const q=sh.querySelector('#rpQ').value.trim();body.innerHTML='';
+    const sk=document.createElement('button');sk.className='reg skip';sk.textContent='登録しない（リピーターとだけ記録）';sk.onclick=()=>{close();onPick(null)};body.appendChild(sk);
+    const nb=document.createElement('button');nb.className='reg addb';nb.textContent='＋ 新しい常連さんとして登録';nb.onclick=()=>newRegForm(body,id=>{if(id){close();onPick(id)}else list()});body.appendChild(nb);
+    regs().filter(r=>!q||regText(r).includes(q)).map(r=>({r,last:regStats(r.id).last})).sort((a,b)=>b.last.localeCompare(a.last))
+      .forEach(({r})=>{const b=document.createElement('button');b.className='reg';b.innerHTML=`<b>${esc(r.name)}</b><small>${regLine(r)}</small>`;b.onclick=()=>{close();onPick(r.id)};body.appendChild(b)})}
+  sh.querySelector('#rpQ').oninput=list;list()};
+// 常連のページ
+renderRegs=function(){
+  const q=$('regSearch').value.trim(),box=$('regList');box.innerHTML='';
+  const all=regs().filter(r=>!q||regText(r).includes(q)).map(r=>({r,s:regStats(r.id)})).sort((a,b)=>b.s.last.localeCompare(a.s.last));
+  if(!all.length)box.innerHTML='<div class="hint" style="margin-top:10px">まだ登録がありません。会計のとき「リピーター」を押すと登録できます</div>';
+  all.forEach(({r,s})=>{const d=document.createElement('div');d.className='cust'+(regOpen===r.id?' open':'');
+    const sub=[r.real,r.feature].filter(Boolean).join('・')||'特徴未入力';
+    d.innerHTML=`<div class="sum"><div class="tx"><b>${esc(r.name)}</b><span class="reg-tag">${s.count}回</span><small>${esc(sub)}</small>${r.howto?`<small class="reg-how">対応：${esc(r.howto)}</small>`:''}</div></div>`;
+    if(regOpen!==r.id){const b=document.createElement('button');b.className='small-btn';b.textContent='詳しく';b.onclick=()=>{regOpen=r.id;renderRegs()};d.querySelector('.sum').appendChild(b);box.appendChild(d);return}
+    const e=document.createElement('div');e.className='ed';const upd=(k,v)=>{const a=regs(),x=a.find(y=>y.id===r.id);x[k]=v;saveRegs(a)};
+    e.innerHTML=REG_FIELDS.map(([k,t,ty,ph])=>`<div><label class="t">${t}</label>${ty==='input'?`<input type="text" data-k="${k}" placeholder="${ph}">`:`<textarea data-k="${k}" style="min-height:64px" placeholder="${ph}"></textarea>`}</div>`).join('')
+      +`<div class="hint">来店${s.count}回${s.last?'・前回 '+md(s.last):''}${s.fav?'・よく頼む（記録から）：'+s.fav:''}</div>`;
+    e.querySelectorAll('[data-k]').forEach(i=>{i.value=r[i.dataset.k]||'';i.oninput=()=>upd(i.dataset.k,i.value.trim());if(i.tagName==='TEXTAREA')addMic(i)});
+    const h=document.createElement('div');
+    h.innerHTML='<label class="t">来店履歴</label>'+(s.visits.length?s.visits.map(v=>`<div class="visit"><b>${md(v.date)}</b> ${esc(v.time)}　${esc(ordText(v.c)||'')}${v.c.comment?'<br>💬'+esc(v.c.comment):''}</div>`).join(''):'<div class="hint">まだ来店記録がありません</div>');
+    e.appendChild(h);const btns=document.createElement('div');btns.className='row';
+    const del=document.createElement('button');del.className='del-btn';del.textContent='削除';
+    del.onclick=()=>{if(confirm(`${r.name}を常連リストから削除しますか？（日報の記録は残ります）`)){saveRegs(regs().filter(x=>x.id!==r.id));regOpen=null;renderRegs();toast('削除しました')}};
+    const ok=document.createElement('button');ok.className='done-btn';ok.textContent='閉じる';ok.onclick=()=>{regOpen=null;renderRegs()};
+    btns.append(del,ok);e.appendChild(btns);d.appendChild(e);box.appendChild(d)})};
+$('regSearch').placeholder='呼び方・お名前・特徴で探す';
+// 会計の記録：常連さんを選んだら「よく頼む・対応」を出す
+(()=>{const f=$('nvFirst');if(!f)return;const d=document.createElement('div');d.id='nvRegInfo';d.className='reg-info';f.after(d)})();
+function drawRegInfo(){const d=$('nvRegInfo');if(!d)return;const r=qReg&&(dFirst==='rep'||dFirst==='mix')?regById(qReg):null;
+  const rows=r?[['お名前',r.real],['特徴',r.feature],['よく',r.likes],['対応',r.howto],['メモ',r.memo]].filter(x=>x[1]):[];
+  d.style.display=rows.length?'':'none';d.innerHTML=r?`<b>📝 ${esc(san(r.name))}</b>`+rows.map(([k,v])=>`<div><small>${k}</small><span>${esc(v)}</span></div>`).join(''):''}
+{const _dn3=drawNew;drawNew=function(){_dn3.apply(this,arguments);drawRegInfo()}}
+{const _dm3=drawMix;drawMix=function(){_dm3.apply(this,arguments);drawRegInfo()}}
+$('regSearch').oninput=()=>renderRegs();renderRegs();
 </script>
 </body>
 </html>

@@ -16,7 +16,7 @@ const DEMO_POOL=[
 const demoOn=()=>!!ls.get('nippov2_demo',false);
 const demoAll=()=>ls.get('nippov2_demo_orders',{});
 const demoMk=(x,i)=>({id:'demo-'+i,time:x.time,table:x.table,guests:(x.male||0)+(x.female||0),male:x.male,female:x.female,countries:x.countries||[],
-  total:x.total,items:x.items.map(([name,qty])=>({name,qty}))});
+  total:x.total,items:x.items.map(([name,qty])=>({name,qty})),pay:{[['cash','credit','emoney'][Math.round(x.total/200)%3]]:x.total}});
 function demoDay(d){const a=demoAll();if(!a[d]){a[d]=DEMO_SEED.map(demoMk);ls.set('nippov2_demo_orders',a)}return a[d]}
 // 本物のレジの代わりに答える（USENレジ以外の通信は今までどおり）
 {const _f=window.fetch;window.fetch=function(u,o){

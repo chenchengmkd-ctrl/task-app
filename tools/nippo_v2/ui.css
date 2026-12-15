@@ -388,3 +388,16 @@
   .rule-note b{color:var(--acc,#2563eb);font-size:13px;flex:0 0 auto}
   .rev2:has(.rule-hide){grid-template-columns:1fr}
   #revSec .rev2{grid-template-columns:1fr}
+  /* 締め：売上はカンマ付きで大きく。押すと直せる */
+  .yenv{display:flex;width:100%;align-items:baseline;justify-content:space-between;gap:8px;padding:10px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--btn);color:var(--ink);text-align:left}
+  .yenv b{font-size:24px;font-variant-numeric:tabular-nums;letter-spacing:.01em}.yenv small{color:var(--muted);font-size:12px}.yenv .ph{color:var(--muted);font-size:14px}
+  .yen-in{display:none}
+  .pay-box{margin:12px 0 4px;padding:10px 12px;border-radius:14px;background:var(--soft)}
+  .pay-cap{font-size:12px;color:var(--muted);margin-bottom:6px}
+  .pay-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}
+  .pay-row div{display:flex;flex-direction:column}.pay-row small{font-size:12px;color:var(--muted)}.pay-row b{font-size:17px;font-variant-numeric:tabular-nums}
+  /* 常連さんを選んだときのメモ */
+  .reg-info{margin-top:10px;padding:10px 12px;border-radius:14px;background:var(--soft);font-size:14px;line-height:1.5}
+  .reg-info>b{display:block;margin-bottom:4px}.reg-info div{display:grid;grid-template-columns:48px 1fr;gap:6px}.reg-info small{color:var(--muted);font-size:12px;padding-top:2px}
+  .reg-how{display:block;color:var(--ink)!important;margin-top:2px}
+  .yenv small{white-space:nowrap;flex:0 0 auto}.yenv b{min-width:0}
