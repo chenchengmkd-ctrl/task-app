@@ -70,7 +70,7 @@ let inReport=false;
   const nvA=box('dp-sec nv');nvA.id='nvA';nvA.innerHTML=`<div class="sec"><span class="no">1</span>新規？リピーター？<span class="req">必須</span></div>
     <div class="first2" id="nvFirst"></div><div id="nvMixRows"></div><div class="nv-mix"><button class="link" id="nvMix"></button></div>
     <div id="nvB"><div class="sec"><span class="no">2</span>お店を知ったきっかけ<span class="req">必須</span></div><div class="src-btns" id="nvSrc"></div></div>
-    <div class="hint" id="nvDel" style="display:none">出前はご来店ではないので、①②は入れなくて大丈夫です</div>`;
+    <div class="hint" id="nvDel" style="display:none">出前はご来店ではないので、新規・リピーターやきっかけは入れなくて大丈夫です</div>`;
   B.appendChild(nvA);
   const oldSrc=box('dp-sec',el('srcLabel'),el('srcBtns'),el('srcNote'));oldSrc.id='oldSrc';B.appendChild(oldSrc);
   const rv=box('dp-sec');rv.innerHTML=`<div class="sec"><span class="no">2</span>予約<small class="opt-t">任意（どこから予約したか）</small></div>
@@ -167,7 +167,7 @@ function drawRsv(){const el=$('dpRsv');if(!el)return;el.innerHTML='';
   $('dpRsvList').innerHTML=regs().map(r=>`<option value="${esc(san(r.name))}">`).join('');rsvHint()}
 // 予約名が常連さんと同じなら、来店経緯を「リピーター」にすると結びつくことを知らせる
 function rsvHint(){const h=$('dpRsvHint');if(!h)return;const n=dRsvName.trim(),r=n&&regs().find(x=>san(x.name)===n);
-  h.textContent=r&&!(qReg===r.id)?(LAYOUT()==='new'?`常連の「${n}」さんです。①で「リピーター」→「${n}」を選ぶと、来店回数がたまります`:`常連の「${n}」さんです。来店経緯で「リピーター」→「${n}」を選ぶと、来店回数がたまります`):''}
+  h.textContent=r&&!(qReg===r.id)?(LAYOUT()==='new'?`常連の「${n}」さんです。「リピーター」→「${n}」を選ぶと、来店回数がたまります`:`常連の「${n}」さんです。来店経緯で「リピーター」→「${n}」を選ぶと、来店回数がたまります`):''}
 $('dpRsvName').oninput=e=>{dRsvName=e.target.value;rsvHint()};
 
 // 開く：新しく記録（orderId＝伝票。null＝伝票なし）／記録した組を直す（custId）
@@ -310,7 +310,7 @@ $('btnCommit').addEventListener('click',()=>{if(LAYOUT()!=='new'||Object.keys(qS
   setTimeout(()=>{g.scrollIntoView({behavior:'smooth',block:'center'});g.classList.remove('flash');void g.offsetWidth;g.classList.add('flash')},50)},true);
 // 設定：記録の画面の並び（新しい並び／前の並び）。押すとすぐ切り替わる
 function drawLayoutSel(){const el=$('layoutSel');if(!el)return;el.innerHTML='';
-  [['new','新しい並び','① 新規かリピーター ② 知ったきっかけ ③ ご予約 ④ どんなお客さん ⑤ どなたと ⑥ 反応 ⑦ 内訳'],['old','前の並び','来店経緯 ・ 予約 ・ どんな組？']].forEach(([k,t,d])=>{
+  [['new','新しい並び','新規かリピーター → 知ったきっかけ → ご予約 → どんなお客さん → どなたと → 反応 → 内訳'],['old','前の並び','来店経緯 ・ 予約 ・ どんな組？']].forEach(([k,t,d])=>{
     const b=document.createElement('button');b.className=LAYOUT()===k?'on':'';b.innerHTML=`<b>${t}</b><small>${d}</small>`;
     b.onclick=()=>{ls.set('nippov2_layout',k);drawLayoutSel();setVals();toast(k==='new'?'新しい並びにしました':'前の並びに戻しました')};el.appendChild(b)})}
 {const _sv=setVals;setVals=function(){_sv.apply(this,arguments);const v=document.querySelector('[data-val="2"]');if(v)v.textContent=LAYOUT()==='new'?'新しい並び':'前の並び'}}

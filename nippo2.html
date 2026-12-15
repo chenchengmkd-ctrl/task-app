@@ -599,6 +599,8 @@
 .later-all{display:block;width:100%;margin:4px 0 10px;padding:14px;border:0;border-radius:14px;background:var(--btn);color:var(--card);font:inherit;font-weight:700;font-size:15px}
 .later-row{display:flex;align-items:center;gap:10px;width:100%;padding:12px 4px;border:0;border-top:1px solid var(--line);background:transparent;color:inherit;font:inherit;text-align:left}
 .later-row .t{font-weight:700;width:46px;flex:0 0 auto}.later-row .m{flex:1;min-width:0;font-size:14px}.later-row i{font-style:normal;color:var(--muted);font-size:18px}
+/* ボタンが少ない列は折り返して全部見せる */
+#dpBody .scroll-row.wrap{flex-wrap:wrap;overflow:visible}
 </style>
 </head>
 <body>
@@ -2851,7 +2853,7 @@ let inReport=false;
   const nvA=box('dp-sec nv');nvA.id='nvA';nvA.innerHTML=`<div class="sec"><span class="no">1</span>新規？リピーター？<span class="req">必須</span></div>
     <div class="first2" id="nvFirst"></div><div id="nvMixRows"></div><div class="nv-mix"><button class="link" id="nvMix"></button></div>
     <div id="nvB"><div class="sec"><span class="no">2</span>お店を知ったきっかけ<span class="req">必須</span></div><div class="src-btns" id="nvSrc"></div></div>
-    <div class="hint" id="nvDel" style="display:none">出前はご来店ではないので、①②は入れなくて大丈夫です</div>`;
+    <div class="hint" id="nvDel" style="display:none">出前はご来店ではないので、新規・リピーターやきっかけは入れなくて大丈夫です</div>`;
   B.appendChild(nvA);
   const oldSrc=box('dp-sec',el('srcLabel'),el('srcBtns'),el('srcNote'));oldSrc.id='oldSrc';B.appendChild(oldSrc);
   const rv=box('dp-sec');rv.innerHTML=`<div class="sec"><span class="no">2</span>予約<small class="opt-t">任意（どこから予約したか）</small></div>
@@ -2948,7 +2950,7 @@ function drawRsv(){const el=$('dpRsv');if(!el)return;el.innerHTML='';
   $('dpRsvList').innerHTML=regs().map(r=>`<option value="${esc(san(r.name))}">`).join('');rsvHint()}
 // 予約名が常連さんと同じなら、来店経緯を「リピーター」にすると結びつくことを知らせる
 function rsvHint(){const h=$('dpRsvHint');if(!h)return;const n=dRsvName.trim(),r=n&&regs().find(x=>san(x.name)===n);
-  h.textContent=r&&!(qReg===r.id)?(LAYOUT()==='new'?`常連の「${n}」さんです。①で「リピーター」→「${n}」を選ぶと、来店回数がたまります`:`常連の「${n}」さんです。来店経緯で「リピーター」→「${n}」を選ぶと、来店回数がたまります`):''}
+  h.textContent=r&&!(qReg===r.id)?(LAYOUT()==='new'?`常連の「${n}」さんです。「リピーター」→「${n}」を選ぶと、来店回数がたまります`:`常連の「${n}」さんです。来店経緯で「リピーター」→「${n}」を選ぶと、来店回数がたまります`):''}
 $('dpRsvName').oninput=e=>{dRsvName=e.target.value;rsvHint()};
 
 // 開く：新しく記録（orderId＝伝票。null＝伝票なし）／記録した組を直す（custId）
@@ -3091,7 +3093,7 @@ $('btnCommit').addEventListener('click',()=>{if(LAYOUT()!=='new'||Object.keys(qS
   setTimeout(()=>{g.scrollIntoView({behavior:'smooth',block:'center'});g.classList.remove('flash');void g.offsetWidth;g.classList.add('flash')},50)},true);
 // 設定：記録の画面の並び（新しい並び／前の並び）。押すとすぐ切り替わる
 function drawLayoutSel(){const el=$('layoutSel');if(!el)return;el.innerHTML='';
-  [['new','新しい並び','① 新規かリピーター ② 知ったきっかけ ③ ご予約 ④ どんなお客さん ⑤ どなたと ⑥ 反応 ⑦ 内訳'],['old','前の並び','来店経緯 ・ 予約 ・ どんな組？']].forEach(([k,t,d])=>{
+  [['new','新しい並び','新規かリピーター → 知ったきっかけ → ご予約 → どんなお客さん → どなたと → 反応 → 内訳'],['old','前の並び','来店経緯 ・ 予約 ・ どんな組？']].forEach(([k,t,d])=>{
     const b=document.createElement('button');b.className=LAYOUT()===k?'on':'';b.innerHTML=`<b>${t}</b><small>${d}</small>`;
     b.onclick=()=>{ls.set('nippov2_layout',k);drawLayoutSel();setVals();toast(k==='new'?'新しい並びにしました':'前の並びに戻しました')};el.appendChild(b)})}
 {const _sv=setVals;setVals=function(){_sv.apply(this,arguments);const v=document.querySelector('[data-val="2"]');if(v)v.textContent=LAYOUT()==='new'?'新しい並び':'前の並び'}}
@@ -3172,7 +3174,7 @@ drawDemo();
    インバウンド：国（レジから自動）・話せた言語・海外向けの知ったきっかけを組ごとに入れる
    口コミ：組ごとに「話せた」「口コミを頼んだ」「書いてもらえた（どこに）」。日報の「話せた方」「口コミ依頼できた人数」は、ここから自動で数える
    使う機能：お店ごとに、いらない欄を消せる（設定 › 使う機能）。消しても、入れたデータは消えない */
-const FEATS=[['rsv','ご予約','記録の画面の③'],['ctx','どなたと一緒・どんな集まり','記録の画面の④（お店の中だけの情報）'],['dohan','同伴','「どなたと一緒？」に同伴を出す（バー・ラウンジ向け）'],
+const FEATS=[['rsv','ご予約','記録の画面の「ご予約」'],['ctx','どなたと一緒・どんな集まり','記録の画面の「どなたと一緒？」（お店の中だけの情報）'],['dohan','同伴','「どなたと一緒？」に同伴を出す（バー・ラウンジ向け）'],
   ['mem','おひとりずつの内訳','性別・年代・食べたもの'],['inb','インバウンド','海外のお客さんの欄（国）'],['rev','口コミ','海外のお客さんに口コミをお願いしたか・投稿'] ,
   ['reji','レジ金','締め・送信のレジ金'],['eel','鰻・米の在庫','在庫タブの「鰻・米」'],['stock','棚卸・発注','在庫タブの「棚卸・発注」'],['demo','テスト伝票','記録の画面の「テスト伝票で試す」']];
 const featAll=()=>ls.get('nippov2_features',{});
@@ -3288,10 +3290,10 @@ drawFeatSel();setVals();applyFeats();renderCustomers();drawRevSum();
 const WALKIN=['通りがかり','看板','声かけ'];
 const RULES=[
   ['jpRev','日本のお客さん（国が入っていない）','⭐ 口コミを隠す（海外のお客さんのときだけ出す）'],
-  ['walkRsv','通りがかり・看板・声かけ','③ ご予約を隠す'],
-  ['repWho','リピーター','④ どんなお客さん？を隠す（常連さんのページで分かるので）'],
-  ['soloMem','おひとり（1名）','⑤ どなたと一緒？・⑦ おひとりずつの内訳を隠す'],
-  ['delAll','出前','④〜⑦・海外のお客さん・口コミを隠す']];
+  ['walkRsv','通りがかり・看板・声かけ','「ご予約」を隠す'],
+  ['repWho','リピーター','「どんなお客さん？」を隠す（常連さんのページで分かるので）'],
+  ['soloMem','おひとり（1名）','「どなたと一緒？」「おひとりずつの内訳」を隠す'],
+  ['delAll','出前','お店の中のこと（どんなお客さん〜内訳）・海外のお客さん・口コミを隠す']];
 if(typeof SHARED_KEYS!=='undefined')['nippov2_rsv_custom','nippov2_rsv_custom_list','nippov2_with','nippov2_with_list','nippov2_countries_list'].forEach(k=>{if(!SHARED_KEYS.includes(k))SHARED_KEYS.push(k)});
 const ruleAll=()=>ls.get('nippov2_rules',{});
 const rule=k=>ruleAll()[k]!==false;
@@ -3304,11 +3306,11 @@ function ruleState(){const ks=Object.keys(qSrcs);
 // 隠す欄の一覧：[名前, 要素, 何か入っているか]
 function ruleTargets(){const rv=$('dpRsv')&&$('dpRsv').closest('.dp-sec'),got=$('revGot');
   return {
-    rsv:['③ ご予約',[rv],!!dRsv],
-    ctx:['⑤ どなたと一緒？',[$('nvRel'),$('dpDohan')],!!(dWith||dPurpose)],
-    who:['④ どんなお客さん？',[$('nvWho')],!!(qWho.length||qWhoText)],
-    react:['⑥ お客さんの反応',[$('nvReactSlot')&&$('nvReactSlot').previousElementSibling,$('nvReactSlot')],!!(qReact.length||qReactText)],
-    mem:['⑦ おひとりずつの内訳',[$('memSec')],dMem.some(m=>m._t&&(m.role||m.age||(m.ate||[]).length))],
+    rsv:['ご予約',[rv],!!dRsv],
+    ctx:['どなたと一緒？',[$('nvRel'),$('dpDohan')],!!(dWith||dPurpose)],
+    who:['どんなお客さん？',[$('nvWho')],!!(qWho.length||qWhoText)],
+    react:['お客さんの反応',[$('nvReactSlot')&&$('nvReactSlot').previousElementSibling,$('nvReactSlot')],!!(qReact.length||qReactText)],
+    mem:['おひとりずつの内訳',[$('memSec')],dMem.some(m=>m._t&&(m.role||m.age||(m.ate||[]).length))],
     inb:['🌏 海外のお客さん',[$('inbSec')],dLang.length>0],
     rev:['⭐ 口コミ',[$('revSec')],dAskN>0||dGotN>0||dGot.length>0],
     revAsk:['口コミ（お願い・投稿）',[$('revAsk'),got&&got.previousElementSibling,got],dAsk||dGot.length>0]}}
@@ -3327,7 +3329,7 @@ function applyRules(){if(!$('deep')||LAYOUT()!=='new')return clearRules();
     const list=els.filter(Boolean);if(!list.length||list.every(e=>e.style.display==='none'))return;(groups[why]=groups[why]||[]).push([k,list])});
   // 同じ理由で隠した欄は、細い行1本にまとめる（出前なら「④〜⑦ など」）
   Object.entries(groups).forEach(([why,items])=>{const all=items.flatMap(x=>x[1]);all.forEach(e=>e.classList.add('rule-hide'));
-    const names=items.map(([k])=>T[k][0]),label=names.length>2?'お店の中のこと（④〜⑦・口コミ など）':names.join('・');
+    const names=items.map(([k])=>T[k][0]),label=names.length>2?'お店の中のこと（どんなお客さん〜内訳・口コミ など）':names.join('・');
     const first=all.slice().sort((x,y)=>x.compareDocumentPosition(y)&Node.DOCUMENT_POSITION_FOLLOWING?-1:1)[0];
     const n=document.createElement('button');n.className='rule-note';n.innerHTML=`<span>${esc(label)}は省略（${esc(why)}）</span><b>出す</b>`;
     n.onclick=()=>{items.forEach(([k])=>dShow[k]=true);applyRules()};const g=first.closest('.rev2');if(g)g.after(n);else first.before(n)})}
@@ -3622,6 +3624,16 @@ function drawLater(){const box=$('laterList');if(!box)return;const card=$('later
 {const f=renderCustomers;renderCustomers=function(){f.apply(this,arguments);drawLater()}}
 $('dpX').onclick=()=>closeDeep();document.querySelector('#deep .dp-bg').onclick=()=>closeDeep();
 drawLater();
+/* ===== 見出しの番号と、ボタン列の見せ方 =====
+   ・番号は、いま見えている欄だけで 1, 2, 3… と振り直す（リピーター・出前・おひとりなどで欄が隠れても飛ばない）
+   ・ボタンが少ない列（10個まで）は折り返して全部見せる。国のように多い列だけ横スクロール */
+function renumber(){const d=$('deep');if(!d||!d.classList.contains('on'))return;let i=0;
+  document.querySelectorAll('#dpBody .sec .no, #dpBody #memNo .no').forEach(n=>{
+    if(n.getClientRects().length&&!n.closest('.rule-hide'))n.textContent=++i})}
+function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>{
+  const k=[...r.children].filter(x=>x.style.display!=='none').length;r.classList.toggle('wrap',k<=10)})}
+{const f=applyRules;applyRules=function(){const r=f.apply(this,arguments);wrapRows();renumber();return r}}
+{const f=setMode;setMode=function(){f.apply(this,arguments);wrapRows();renumber()}}
 </script>
 </body>
 </html>

@@ -6,10 +6,10 @@
 const WALKIN=['通りがかり','看板','声かけ'];
 const RULES=[
   ['jpRev','日本のお客さん（国が入っていない）','⭐ 口コミを隠す（海外のお客さんのときだけ出す）'],
-  ['walkRsv','通りがかり・看板・声かけ','③ ご予約を隠す'],
-  ['repWho','リピーター','④ どんなお客さん？を隠す（常連さんのページで分かるので）'],
-  ['soloMem','おひとり（1名）','⑤ どなたと一緒？・⑦ おひとりずつの内訳を隠す'],
-  ['delAll','出前','④〜⑦・海外のお客さん・口コミを隠す']];
+  ['walkRsv','通りがかり・看板・声かけ','「ご予約」を隠す'],
+  ['repWho','リピーター','「どんなお客さん？」を隠す（常連さんのページで分かるので）'],
+  ['soloMem','おひとり（1名）','「どなたと一緒？」「おひとりずつの内訳」を隠す'],
+  ['delAll','出前','お店の中のこと（どんなお客さん〜内訳）・海外のお客さん・口コミを隠す']];
 if(typeof SHARED_KEYS!=='undefined')['nippov2_rsv_custom','nippov2_rsv_custom_list','nippov2_with','nippov2_with_list','nippov2_countries_list'].forEach(k=>{if(!SHARED_KEYS.includes(k))SHARED_KEYS.push(k)});
 const ruleAll=()=>ls.get('nippov2_rules',{});
 const rule=k=>ruleAll()[k]!==false;
@@ -22,11 +22,11 @@ function ruleState(){const ks=Object.keys(qSrcs);
 // 隠す欄の一覧：[名前, 要素, 何か入っているか]
 function ruleTargets(){const rv=$('dpRsv')&&$('dpRsv').closest('.dp-sec'),got=$('revGot');
   return {
-    rsv:['③ ご予約',[rv],!!dRsv],
-    ctx:['⑤ どなたと一緒？',[$('nvRel'),$('dpDohan')],!!(dWith||dPurpose)],
-    who:['④ どんなお客さん？',[$('nvWho')],!!(qWho.length||qWhoText)],
-    react:['⑥ お客さんの反応',[$('nvReactSlot')&&$('nvReactSlot').previousElementSibling,$('nvReactSlot')],!!(qReact.length||qReactText)],
-    mem:['⑦ おひとりずつの内訳',[$('memSec')],dMem.some(m=>m._t&&(m.role||m.age||(m.ate||[]).length))],
+    rsv:['ご予約',[rv],!!dRsv],
+    ctx:['どなたと一緒？',[$('nvRel'),$('dpDohan')],!!(dWith||dPurpose)],
+    who:['どんなお客さん？',[$('nvWho')],!!(qWho.length||qWhoText)],
+    react:['お客さんの反応',[$('nvReactSlot')&&$('nvReactSlot').previousElementSibling,$('nvReactSlot')],!!(qReact.length||qReactText)],
+    mem:['おひとりずつの内訳',[$('memSec')],dMem.some(m=>m._t&&(m.role||m.age||(m.ate||[]).length))],
     inb:['🌏 海外のお客さん',[$('inbSec')],dLang.length>0],
     rev:['⭐ 口コミ',[$('revSec')],dAskN>0||dGotN>0||dGot.length>0],
     revAsk:['口コミ（お願い・投稿）',[$('revAsk'),got&&got.previousElementSibling,got],dAsk||dGot.length>0]}}
@@ -45,7 +45,7 @@ function applyRules(){if(!$('deep')||LAYOUT()!=='new')return clearRules();
     const list=els.filter(Boolean);if(!list.length||list.every(e=>e.style.display==='none'))return;(groups[why]=groups[why]||[]).push([k,list])});
   // 同じ理由で隠した欄は、細い行1本にまとめる（出前なら「④〜⑦ など」）
   Object.entries(groups).forEach(([why,items])=>{const all=items.flatMap(x=>x[1]);all.forEach(e=>e.classList.add('rule-hide'));
-    const names=items.map(([k])=>T[k][0]),label=names.length>2?'お店の中のこと（④〜⑦・口コミ など）':names.join('・');
+    const names=items.map(([k])=>T[k][0]),label=names.length>2?'お店の中のこと（どんなお客さん〜内訳・口コミ など）':names.join('・');
     const first=all.slice().sort((x,y)=>x.compareDocumentPosition(y)&Node.DOCUMENT_POSITION_FOLLOWING?-1:1)[0];
     const n=document.createElement('button');n.className='rule-note';n.innerHTML=`<span>${esc(label)}は省略（${esc(why)}）</span><b>出す</b>`;
     n.onclick=()=>{items.forEach(([k])=>dShow[k]=true);applyRules()};const g=first.closest('.rev2');if(g)g.after(n);else first.before(n)})}

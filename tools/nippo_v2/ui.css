@@ -422,3 +422,5 @@
 .later-all{display:block;width:100%;margin:4px 0 10px;padding:14px;border:0;border-radius:14px;background:var(--btn);color:var(--card);font:inherit;font-weight:700;font-size:15px}
 .later-row{display:flex;align-items:center;gap:10px;width:100%;padding:12px 4px;border:0;border-top:1px solid var(--line);background:transparent;color:inherit;font:inherit;text-align:left}
 .later-row .t{font-weight:700;width:46px;flex:0 0 auto}.later-row .m{flex:1;min-width:0;font-size:14px}.later-row i{font-style:normal;color:var(--muted);font-size:18px}
+/* ボタンが少ない列は折り返して全部見せる */
+#dpBody .scroll-row.wrap{flex-wrap:wrap;overflow:visible}
