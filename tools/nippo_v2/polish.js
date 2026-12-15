@@ -9,3 +9,7 @@
   ['閉店時に数えて入れます。日報と','閉店時に数えて入れます']];
   document.querySelectorAll('.sub,.hint').forEach(e=>{const t=e.textContent.trim(),m=SHORT.find(([a])=>t.startsWith(a));if(m)e.textContent=m[1]});
   const rh=document.querySelector('#p-reg .pagehead small');if(rh)rh.remove()})();
+// 締めの画面の並び：くわしく入っていない組 → 申し送り → インバウンド・口コミ → 売上 → レジ金 → 送信前のチェック（いちばん最後）
+(()=>{const P=$('p-end'),hc=$('handover')&&$('handover').closest('.card'),rv=$('revSum')&&$('revSum').closest('.card'),ck=$('chkCard');if(!P||!hc||!ck)return;
+  if(rv)hc.after(rv);
+  const last=[...P.children].filter(e=>e.classList.contains('card')&&e!==ck).pop();if(last)last.after(ck)})();
