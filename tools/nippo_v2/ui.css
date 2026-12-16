@@ -452,3 +452,6 @@
 .pe-head{display:flex;align-items:center;gap:8px;padding-top:env(safe-area-inset-top)}.pe-head b{flex:1;text-align:center;font-size:15px}
 .pe-sheet textarea.pe-ta{flex:1;min-height:0;width:100%;max-width:900px;margin:0 auto;resize:none;font-size:16px;line-height:1.7;padding:14px;border-radius:14px;border:1.5px solid var(--sel);background:var(--card)}
 body.pe-open{overflow:hidden}body.pe-open #bar{display:none!important}
+.sub-lab{display:block;margin-top:14px}.sub-ta{min-height:84px}
+.sub-row{padding:10px 0;border-bottom:1px solid var(--line)}.sub-row:last-of-type{border-bottom:0}.sub-top{display:flex;align-items:center;gap:8px;margin-bottom:8px}.sub-top b{flex:1}.sub-top .r{display:flex;gap:12px}.sub-top .danger{color:var(--req)}
+#subNoteSel .chip.add{margin-top:10px}
