@@ -19,9 +19,11 @@ let prevPage=page,slideDir='';
     el.classList.add(a!==b?(b>a?'enter-l':'enter-r'):(sa>=0&&sb>=0)?(sb>sa?'enter-l':'enter-r'):'enter')}
   moveTabPill()}}
 // 横にスワイプ：下のタブを左右に移る（横に流れる言葉ボタンの列や、入力欄の上では動かさない）
+// 指の下に横スクロールできる所（伝票の一覧など）があれば、そちらを優先する
+function hScroller(el){for(;el&&el!==document.body;el=el.parentElement){const o=getComputedStyle(el).overflowX;if((o==='auto'||o==='scroll')&&el.scrollWidth>el.clientWidth+2)return el}return null}
 (()=>{let x0=null,y0=0,t0=0;
   addEventListener('touchstart',e=>{if(document.querySelector('.sheet-bg')){x0=null;return}
-    const el=e.target.closest('#deep,.scroll-row,#sqBox,input,textarea,select,.flow,.tabbar,.bar');x0=el?null:e.touches[0].clientX;y0=e.touches[0].clientY;t0=Date.now()},{passive:true});
+    const el=e.target.closest('#deep,.scroll-row,#sqBox,#slipList,input,textarea,select,.flow,.tabbar,.bar')||hScroller(e.target);x0=el?null:e.touches[0].clientX;y0=e.touches[0].clientY;t0=Date.now()},{passive:true});
   addEventListener('touchend',e=>{if(x0==null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;
     if(Math.abs(dx)<70||Math.abs(dy)>Math.abs(dx)*.6||Date.now()-t0>600)return;
     const i=TAB_ORDER.indexOf(tabOf(page)),j=i+(dx<0?1:-1);if(j<0||j>=TAB_ORDER.length)return;
