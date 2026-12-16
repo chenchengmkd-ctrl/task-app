@@ -333,6 +333,18 @@ def roppongi(d):
     d.rep('placeholder="例：50代男性・スーツ・いつも11時台・山椒多め"', 'placeholder="例：50代男性・スーツ・いつもカウンター・山椒多め"')
     # 屋台うなぎのスタッフの名前が入った説明（画面には出ないメモ）も外す
     d.s = re.sub(r'\s*<!-- レジ金（今まで工藤さんが[^>]*-->', '', d.s)
+    # 店のアイコン（うないち黒船）：ホーム画面のアイコンと、開いた瞬間の画面のロゴ（2026-12-16）
+    d.rep("<link rel=\"icon\" href=\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%9D%3C/text%3E%3C/svg%3E\">",
+          '<link rel="icon" type="image/png" href="line-assets/unaichi-icon-192.png">\n<link rel="apple-touch-icon" href="line-assets/unaichi-icon-180.png">')
+    import base64
+    logo = base64.b64encode(open(os.path.join(ROOT, 'line-assets', 'unaichi-logo.png'), 'rb').read()).decode()
+    d.rep('<div id="splash"><b>日報</b></div>', '<div id="splash"><i class="logo" role="img" aria-label="鰻いち黒船"></i></div>')
+    # 画像の形（透明な部分）だけを使い、色は文字の色に合わせる。読み込みを待たないようページに埋め込む
+    d.rep('  #splash.hide{opacity:0;pointer-events:none}',
+          '  #splash.hide{opacity:0;pointer-events:none}\n'
+          '  #splash .logo{display:block;height:min(52vh,340px);aspect-ratio:3990/5654;background:var(--ink);'
+          f'-webkit-mask:url(data:image/png;base64,{logo}) center/contain no-repeat;mask:url(data:image/png;base64,{logo}) center/contain no-repeat;'
+          'animation:pop .5s cubic-bezier(.3,.7,.4,1.4)}')
 
 
 def preview(d, prefix):
