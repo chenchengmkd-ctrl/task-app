@@ -295,8 +295,7 @@ def _kv_set(key, value):
     res = requests.post(
         url,
         headers={
-            'apikey': config.SUPABASE_ANON_KEY,
-            'Authorization': f'Bearer {config.SUPABASE_ANON_KEY}',
+            **config.supabase_headers(),
             'Content-Type': 'application/json',
             'Prefer': 'resolution=merge-duplicates,return=minimal',
         },

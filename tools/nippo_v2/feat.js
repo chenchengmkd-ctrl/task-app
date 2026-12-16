@@ -71,7 +71,8 @@ function revStats(rep){const cs=(rep||R).customers||[];const n=c=>+c.n||1;
 function syncRev(){if(!feat('rev'))return;const s=revStats();R.talked=s.talk+(+R.talkedExtra||0);R.review=s.ask+(+R.reviewExtra||0)}
 {const _ss=renderSteppers;renderSteppers=function(){_ss.apply(this,arguments);drawRevSum()}}
 {const _rt=reportText;reportText=function(){syncRev();let t=_rt.apply(this,arguments);
-  if(feat('rev')){const s=revStats();if(s.got)t=t.replace(/(口コミ依頼できた人数：\d+人)/,`$1\n口コミ投稿してもらえた人数：${s.got}人${Object.keys(s.site).length?'（'+Object.entries(s.site).map(([k,v])=>k+' '+v).join('・')+'）':''}`)}return t}}
+  const g=feat('rev')?revStats().got:0;
+  return t.replace(/口コミ依頼できた人数：(\d+)人/,(m,n)=>`依頼できた方：${n}人\n獲得できた方：${g}人`)}}
 function drawRevSum(){const e=$('revSum');if(!e)return;e.style.display=feat('rev')?'':'none';if(!feat('rev'))return;syncRev();
   const s=revStats(),m=R.date.slice(0,7),all=allReports();all[R.date]=R;let mA=0,mG=0;
   Object.values(all).forEach(r=>{if(r&&r.date&&r.date.slice(0,7)===m){const x=revStats(r);mA+=x.ask;mG+=x.got}});

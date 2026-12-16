@@ -23,6 +23,17 @@ def _raw_env(name, default=''):
 CHANNEL_ACCESS_TOKEN = _env('CHANNEL_ACCESS_TOKEN')
 SUPABASE_URL = _env('SUPABASE_URL')
 SUPABASE_ANON_KEY = _env('SUPABASE_ANON_KEY')
+# サーバー専用の鍵（Vercelの環境変数にだけ置く）。あればこちらを使う。
+# テーブルの保護（RLS）を入れても、サーバーはこの鍵で読み書きできる。
+SUPABASE_SERVICE_KEY = _env('SUPABASE_SERVICE_KEY')
+
+
+def supabase_headers():
+    key = SUPABASE_SERVICE_KEY or SUPABASE_ANON_KEY
+    h = {'apikey': key}
+    if not key.startswith('sb_'):  # 新しい形式の鍵（sb_secret_…）は apikey だけで送る
+        h['Authorization'] = f'Bearer {key}'
+    return h
 GEMINI_API_KEY = _env('GEMINI_API_KEY')
 GEMINI_MODEL = _env('GEMINI_MODEL', 'gemini-3.1-flash-lite') or 'gemini-3.1-flash-lite'
 CRON_SECRET = _env('CRON_SECRET')

@@ -160,6 +160,7 @@ def _handle_health(environ, start_response):
             'GEMINI_MODEL': config.GEMINI_MODEL,
             'SUPABASE_URL': bool(config.SUPABASE_URL),
             'SUPABASE_ANON_KEY': bool(config.SUPABASE_ANON_KEY),
+            'SUPABASE_SERVICE_KEY': bool(config.SUPABASE_SERVICE_KEY),
             'CRON_SECRET': bool(config.CRON_SECRET),
             'POLL_SECRET': bool(config.POLL_SECRET),
             'GITHUB_PAT': bool(config.GITHUB_PAT),

@@ -10,10 +10,7 @@ from . import config
 
 
 def _headers(prefer=None):
-    h = {
-        'apikey': config.SUPABASE_ANON_KEY,
-        'Authorization': f'Bearer {config.SUPABASE_ANON_KEY}',
-    }
+    h = config.supabase_headers()
     if prefer:
         h['Prefer'] = prefer
     return h
