@@ -64,7 +64,7 @@ def usen_register(d):
           "const AUTO_HOURS=[['11:00','15:00'],['17:00','24:00'],['00:00','04:00']],AUTO_MIN=30;\n"
           "async function fetchSquare(manual,auto){\n  if(!manual&&!auto){const st=csvStore()[R.date];if(st&&(!SQ||SQ.date!==R.date)){SQ=st;renderSqBox();renderSales()}return} // 自動の読み込みは autoCheck が決める")
     d.rep("SQ={total:j.total,count:j.count,month:j.month_total,orders:j.orders||[],at:new Date().toTimeString().slice(0,5),date:R.date};",
-          "SQ={total:j.total,count:j.count,month:j.month_total,orders:j.orders||[],at:new Date().toTimeString().slice(0,5),ts:Date.now(),date:R.date};csvSave(R.date,SQ);")
+          "SQ={total:j.total,count:j.count,month:j.month_total,orders:byIn(j.orders),at:new Date().toTimeString().slice(0,5),ts:Date.now(),date:R.date};csvSave(R.date,SQ);")
     d.rep("  fetchSquare(true);\n});", "  fetchSquare(false); // 日付を変えただけでは読みに行かない\n});")
     d.rep("}catch(e){sqErr=e.message||'通信エラー';if(manual)toast('Squareを読めませんでした：'+sqErr)}",
           "}catch(e){sqErr=e.message||'通信エラー';if(manual)toast('USENレジを読めませんでした：'+sqErr);"
@@ -129,6 +129,12 @@ setInterval(()=>autoCheck(false),60000);
 document.addEventListener('visibilitychange',()=>autoCheck(true));
 setTimeout(()=>autoCheck(true),1500);""")
     d.rep("/* ---------- 画面描画 ---------- */", USEN_CSV_JS.replace("'nippousen_", "'nippov2_") + "\n/* ---------- 画面描画 ---------- */")
+    # 伝票の時刻は「入店（伝票を作った時刻）」にする。会計の時刻は paid に残す（2026-12-16）。
+    # 並び・昼/夜/深夜の分け方・記録した組の時刻も、これで入店の時刻になる
+    d.rep("const csvStore=()=>ls.get('nippov2_csv',{});",
+          "// USENの伝票：time を入店の時刻に（入店が無い伝票・PDF/CSVから読んだ伝票はそのまま）。何度通しても同じ\n"
+          "function byIn(os){return (os||[]).map(o=>o&&o.in&&o.paid==null?Object.assign({},o,{time:o.in,paid:o.time}):o)}\n"
+          "const csvStore=()=>{const a=ls.get('nippov2_csv',{});Object.values(a).forEach(s=>{if(s&&s.orders)s.orders=byIn(s.orders)});return a};")
 
 
 def test_mode(d):
@@ -266,7 +272,7 @@ def ui(d):
     d.rep("function renderSettings(){", part('themes.js') + "function renderSettings(){renderThemes();")
     # 最後に、動き・タイミー風・UX
     i = d.s.rindex("</script>")
-    d.s = d.s[:i] + part('tail.js') + part('deep.js') + part('demo.js') + part('feat.js') + part('rules.js') + part('end.js') + part('regs.js') + part('cty.js') + part('report.js') + part('split.js') + part('tidy.js') + part('admin.js') + part('polish.js') + part('schema.js') + d.s[i:]
+    d.s = d.s[:i] + part('tail.js') + part('deep.js') + part('demo.js') + part('feat.js') + part('rules.js') + part('end.js') + part('regs.js') + part('cty.js') + part('report.js') + part('split.js') + part('tidy.js') + part('admin.js') + part('polish.js') + part('schema.js') + part('prevedit.js') + d.s[i:]
 
 
 def roppongi(d):
@@ -280,11 +286,11 @@ def roppongi(d):
     d.rep('const STOCK_BOT=true;', 'const STOCK_BOT=false;')
     # 鰻・米（屋台うなぎの在庫日報）・レジ金（アームズがまだ受け取れない）・テスト伝票は、はじめは切っておく（店長用の設定でオンにできる）
     d.rep('const FEAT_OFF=[];', "const FEAT_OFF=['eel','reji','demo'];")
-    # 日報は「LINEで送る」：アームズに渡し、スタッフのLINEグループで「日報」と送るとアームズが投稿する（今の六本木の日報と同じ）
-    d.rep('<button class="b3" id="btnShare">日報を確定</button>', '<button class="b3" id="btnShare">LINEで送る</button>')
-    d.rep("const BTN_SHARE='日報を確定';", "const BTN_SHARE='LINEで送る';")
+    # 日報は「日報を確定」（2026-12-16 に「LINEで送る」から変えた）：アームズに渡して預け、スタッフのLINEグループで「日報」と送るとアームズが投稿する
     d.rep('入力できたら下の「日報を確定」を押します。勤怠Botが預かり、最後の人の「退勤」でスタッフのLINEグループに投稿されます。押したあと、明日の開始画面に進みます。',
-          '入力できたら下の「LINEで送る」を押します。送ったあと、明日の開始画面に進みます。')
+          '入力できたら下の「日報を確定」を押します。アームズが預かり、スタッフのLINEグループで「日報」と送ると投稿されます。押したあと、明日の開始画面に進みます。')
+    d.rep("['入力できたら下の「日報を確定」','下の「日報を確定」を押すと、最後の人の「退勤」のときにLINEグループへ送られます'],",
+          "['入力できたら下の「日報を確定」','下の「日報を確定」を押すと、アームズが預かります。LINEグループで「日報」と送ると投稿されます'],")
     d.rep("  if(!confirm('勤怠Botにこの日報を預けます。\\n最後の人の「退勤」への返信で、スタッフのLINEグループに投稿されます（グループで「日報」と送っても投稿されます）。よろしいですか？'))return;",
           "  if(!confirm('アームズにこの日報を渡します。\\nそのあとスタッフのLINEグループで「日報」と送ると、アームズが日報を投稿します。よろしいですか？'))return;")
     d.rep("const SEND_API='https://line-kintai-vercel.vercel.app/api/nippo_post';",

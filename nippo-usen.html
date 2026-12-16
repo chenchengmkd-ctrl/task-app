@@ -619,6 +619,14 @@
 /* 仕上げ：選んだときの色は、どこも同じ（口コミ・食べたものも） */
 .rev2 button.on,#revGot .chip.on,.chip.ate.on{background:var(--sel);border-color:var(--sel);color:var(--sel-ink)}
 .rev2 button.on small{color:var(--sel-ink)}
+/* プレビューで文を直す */
+.pe-bar{margin:0 0 10px}
+.pe-note{font-size:13px;line-height:1.6;color:var(--muted);margin:0 4px 8px}
+.pe-note.on{color:var(--accent);font-weight:700}
+.pe-note.warn{background:var(--warn-bg);color:var(--warn);border-radius:12px;padding:8px 12px;margin:0 0 8px}
+.pe-btns{display:flex;flex-wrap:wrap;gap:8px}
+textarea.prev-ta{font-size:16px;line-height:1.7;min-height:60vh;padding:12px;border-color:var(--sel);box-shadow:0 0 0 1px var(--sel) inset}
+.pe-done2{display:block;margin:12px 0 0 auto}
 </style>
 </head>
 <body>
@@ -708,7 +716,7 @@
     </div>
   </div>
 
-  <div class="hint" style="margin:4px 4px 14px">入力できたら下の「LINEで送る」を押します。送ったあと、明日の開始画面に進みます。</div>
+  <div class="hint" style="margin:4px 4px 14px">入力できたら下の「日報を確定」を押します。アームズが預かり、スタッフのLINEグループで「日報」と送ると投稿されます。押したあと、明日の開始画面に進みます。</div>
 </div>
 
 <!-- ===== はじめの設定（日付・記入者・天気）===== -->
@@ -865,7 +873,7 @@
 
 <div class="bar" id="bar">
   <button class="b1" id="btnPrev">プレビュー</button>
-  <button class="b3" id="btnShare">LINEで送る</button>
+  <button class="b3" id="btnShare">日報を確定</button>
 </div>
 <nav class="tabbar" id="tabbar">
   <button data-tab="today"><svg viewBox="0 0 24 24"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M13.5 6.5l3 3"/></svg>今日の日報</button>
@@ -2050,7 +2058,7 @@ async function fetchSquare(manual,auto){
     const res=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','X-App-Token':key},body:JSON.stringify({date:R.date})});
     const j=await res.json();
     if(!res.ok||!j.ok)throw new Error(j.error||res.status);
-    SQ={total:j.total,count:j.count,month:j.month_total,orders:j.orders||[],at:new Date().toTimeString().slice(0,5),ts:Date.now(),date:R.date};csvSave(R.date,SQ);
+    SQ={total:j.total,count:j.count,month:j.month_total,orders:byIn(j.orders),at:new Date().toTimeString().slice(0,5),ts:Date.now(),date:R.date};csvSave(R.date,SQ);
     if(j.cash!=null){SQ.cash=+j.cash;R.cash=String(j.cash)} // 現金売上（1行の表示・レジ金の報告に使う）
     R.sales=String(j.total);$('sales').value=R.sales;autoCum();save(true);
     sqErr='';if(manual)toast('USENレジから更新しました');
@@ -2169,7 +2177,9 @@ async function pdfText(buf){
   for(let i=1;i<=pdf.numPages;i++){const c=await (await pdf.getPage(i)).getTextContent();out.push(c.items.map(x=>x.str+(x.hasEOL?'\n':' ')).join(''))}
   return out.join('\n')}
 // 読み込んだ会計は日付ごとに端末に残す（開き直しても一覧が消えないように。1週間分）
-const csvStore=()=>ls.get('nippousen_csv',{});
+// USENの伝票：time を入店の時刻に（入店が無い伝票・PDF/CSVから読んだ伝票はそのまま）。何度通しても同じ
+function byIn(os){return (os||[]).map(o=>o&&o.in&&o.paid==null?Object.assign({},o,{time:o.in,paid:o.time}):o)}
+const csvStore=()=>{const a=ls.get('nippousen_csv',{});Object.values(a).forEach(s=>{if(s&&s.orders)s.orders=byIn(s.orders)});return a};
 function csvSave(date,sq){const a=csvStore();a[date]=sq;Object.keys(a).sort().slice(0,-7).forEach(k=>delete a[k]);ls.set('nippousen_csv',a)}
 async function importCsv(file){
   try{
@@ -2555,7 +2565,7 @@ async function shareSend(t){
     if(ok)afterSent();
   }else{afterSent();location.href='https://line.me/R/share?text='+encodeURIComponent(t)}
 }
-const BTN_SHARE='LINEで送る';
+const BTN_SHARE='日報を確定';
 // 確定済みの日報（履歴から開いた時など）は、ボタンをグレーにする。押し直しはできる
 function renderShareBtn(){const b=$('btnShare');if(sending)return;b.classList.toggle('done',!!R.sent);b.textContent=R.sent?'✓ 日報は確定済み':BTN_SHARE}
 let sending=false;
@@ -3636,7 +3646,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='bf8a000（2026-12-16の版をもとに）';
+const V2_BUILD='3d19fc2（2026-12-16の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippousen_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippousen_errlog',l.slice(0,20))};
@@ -3723,7 +3733,7 @@ drawLocks();
   ['「鰻・米を確定」を押すと','確定すると、最後の人の「退勤」のときに日報と一緒にLINEグループへ送られます'],
   ['「レジ金を確定」を押すと','確定すると、最後の人の「退勤」のときに日報と一緒にLINEグループへ送られます'],
   ['「在庫を確定」を押すと','確定すると、最後の人の「退勤」のときにLINEグループへ送られます'],
-  ['入力できたら下の「日報を確定」','下の「日報を確定」を押すと、最後の人の「退勤」のときにLINEグループへ送られます'],
+  ['入力できたら下の「日報を確定」','下の「日報を確定」を押すと、アームズが預かります。LINEグループで「日報」と送ると投稿されます'],
   ['閉店時に数えて入れます。日報と','閉店時に数えて入れます']];
   document.querySelectorAll('.sub,.hint').forEach(e=>{const t=e.textContent.trim(),m=SHORT.find(([a])=>t.startsWith(a));if(m)e.textContent=m[1]});
   const rh=document.querySelector('#p-reg .pagehead small');if(rh)rh.remove()})();
@@ -3761,6 +3771,49 @@ function migrateReport(r){let ch=false;if(r&&Array.isArray(r.customers))r.custom
 {const f=allReports;allReports=function(){const a=f.apply(this,arguments);Object.values(a).forEach(migrateReport);return a}}
 // 新しく記録した組・直した組にも版を付ける
 {const f=doRecord;doRecord=function(){const eid=editId;f.apply(this,arguments);const c=eid!=null?R.customers.find(x=>x.id===eid):R.customers[0];if(c&&!c.v){c.v=SCHEMA_V;save(true)}}}
+/* ---------- プレビューで文を直す（2026-12-16） ----------
+   AIで整えた日報の文を、プレビューで手で直せる。直した文は R.edit={base:直す前の文,text:直した文} に持ち、コピー・送信にも使う。
+   直したあとに入力（組・売上・申し送りなど）が変わったら、直した文は使わず、新しい内容で作り直した文に戻る
+   （プレビューで知らせる。「前に直した文を使う」で戻すこともできる。送るときも確認する） */
+const genReport=reportText; // 入力から作った文（AIで整えたあと）
+reportText=function(){const g=genReport.apply(this,arguments),e=R.edit;return e&&e.text&&e.base===g?e.text:g};
+const editState=()=>{const e=R.edit;if(!e||!e.text)return '';return e.base===genReport()?'on':'stale'};
+let prevEditing=false,prevEditTm=null;
+function renderPrevEdit(){
+  const box=$('prevEditBar'),pre=$('prevText');if(!box||!pre)return;
+  let ta=$('prevEditTa');
+  if(prevEditing){
+    if(!ta){ta=document.createElement('textarea');ta.id='prevEditTa';ta.className='prev-ta';pre.after(ta);
+      ta.value=reportText();
+      const fit=()=>{ta.style.height='auto';ta.style.height=ta.scrollHeight+4+'px'};
+      ta.oninput=()=>{fit();clearTimeout(prevEditTm);prevEditTm=setTimeout(saveEdit,500)};setTimeout(fit,0)
+      const bt=document.createElement('button');bt.id='peDone2';bt.className='chip on pe-done2';bt.textContent='直し終わった';bt.onclick=()=>$('peDone').click();ta.after(bt)}
+    pre.style.display='none';
+    box.innerHTML='<div class="pe-note">文を直しています。直した文で、コピー・日報の確定（送信）をします</div><div class="pe-btns"><button class="chip on" id="peDone">直し終わった</button><button class="chip" id="peCancel">やめる（直す前に戻す）</button></div>';
+    $('peDone').onclick=()=>{saveEdit();prevEditing=false;renderPrevEdit();toast(R.edit?'直した文を保存しました':'直したところはありませんでした')};
+    $('peCancel').onclick=()=>{clearTimeout(prevEditTm);if(!confirm('直した文を消して、直す前の文に戻しますか？'))return;R.edit=null;save();prevEditing=false;renderPrevEdit()};
+    return}
+  if(ta)ta.remove();if($('peDone2'))$('peDone2').remove();pre.style.display='';pre.textContent=reportText();
+  const st=editState();
+  box.innerHTML=st==='on'?'<div class="pe-note on">✏️ 手で直した文です。この文でコピー・日報の確定（送信）をします</div><div class="pe-btns"><button class="chip" id="peEdit">もう一度直す</button><button class="chip" id="peReset">直す前の文に戻す</button></div>'
+    :st==='stale'?'<div class="pe-note warn">直したあとに入力が変わったので、新しい内容で作り直した文を出しています（手で直したところは入っていません）</div><div class="pe-btns"><button class="chip" id="peEdit">この文を直す</button><button class="chip" id="peOld">前に直した文を使う</button></div>'
+    :'<div class="pe-btns"><button class="chip" id="peEdit">✏️ 文を直す</button></div>';
+  $('peEdit').onclick=()=>{if(st==='stale')R.edit=null;prevEditing=true;renderPrevEdit();const t=$('prevEditTa');if(t)t.focus()};
+  if($('peReset'))$('peReset').onclick=()=>{if(!confirm('手で直したところを消して、直す前の文に戻しますか？'))return;R.edit=null;save();renderPrevEdit()};
+  if($('peOld'))$('peOld').onclick=()=>{if(!confirm('前に直した文を使います。そのあとに入れた内容（組・売上など）は、この文には入っていません。よろしいですか？'))return;R.edit.base=genReport();save();renderPrevEdit()};
+}
+function saveEdit(){clearTimeout(prevEditTm);const ta=$('prevEditTa');if(!ta)return;
+  const t=ta.value.replace(/\s+$/,''),g=genReport();R.edit=t&&t!==g?{base:g,text:t,at:Date.now()}:null;save()}
+(()=>{const h=document.querySelector('#p-prev .hint');if(h){h.textContent='話した・書いた文は、AIで読みやすく整えています。気になるところは「文を直す」で直せます（入力欄の文はそのまま残ります）';
+    const b=document.createElement('div');b.id='prevEditBar';b.className='pe-bar';h.after(b)}})();
+{const _go=go;go=function(p){if(p!=='prev'&&prevEditing){saveEdit();prevEditing=false}const r=_go.apply(this,arguments);if(p==='prev')renderPrevEdit();return r}}
+{const _ld=load;load=function(){prevEditing=false;const t=$('prevEditTa');if(t)t.remove();if($('peDone2'))$('peDone2').remove();return _ld.apply(this,arguments)}}
+// 送るとき：プレビューで直したあとに入力が変わっていたら、確かめる（キャンセルでプレビューを開く）
+{const bs=$('btnShare'),_oc=bs.onclick;bs.onclick=async function(e){
+  if(prevEditing){saveEdit();prevEditing=false}
+  if(R.edit&&!sending){await tidyAll();
+    if(editState()==='stale'&&!confirm('プレビューで手で直した文がありますが、そのあと入力が変わりました。\n新しい内容で作り直した文で確定します（手で直したところは入りません）。よろしいですか？\n\n（キャンセルするとプレビューを開きます）')){go('prev');return}}
+  return _oc.call(this,e)}}
 </script>
 </body>
 </html>

@@ -440,3 +440,11 @@
 /* 仕上げ：選んだときの色は、どこも同じ（口コミ・食べたものも） */
 .rev2 button.on,#revGot .chip.on,.chip.ate.on{background:var(--sel);border-color:var(--sel);color:var(--sel-ink)}
 .rev2 button.on small{color:var(--sel-ink)}
+/* プレビューで文を直す */
+.pe-bar{margin:0 0 10px}
+.pe-note{font-size:13px;line-height:1.6;color:var(--muted);margin:0 4px 8px}
+.pe-note.on{color:var(--accent);font-weight:700}
+.pe-note.warn{background:var(--warn-bg);color:var(--warn);border-radius:12px;padding:8px 12px;margin:0 0 8px}
+.pe-btns{display:flex;flex-wrap:wrap;gap:8px}
+textarea.prev-ta{font-size:16px;line-height:1.7;min-height:60vh;padding:12px;border-color:var(--sel);box-shadow:0 0 0 1px var(--sel) inset}
+.pe-done2{display:block;margin:12px 0 0 auto}
