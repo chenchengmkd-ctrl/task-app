@@ -1,0 +1,58 @@
+/* ===== 入った時間帯で日報を作る（2026-12-16） =====
+   ① 開始で「入った時間帯」（昼・夜・深夜）を選ぶ。全部なら今までどおりの【日報】（1日分）。
+   一部だけなら【深夜日報】【夜・深夜日報】のように、その時間帯の売上・客数・組（来店経緯・営業報告・インバウンド）だけで作り、
+   本日の合計を「└本日売上」「└本日客数」で添える（アームズが本日の数として読めるように、この言葉にしている）。
+   時間帯の分け方は SLOTS（入店の時刻）。選んだ時間帯は R.slots（SLOTS の番号の並び）。全部のときは持たない。
+   この端末で前に選んだ時間帯を、次の日の始めに使う（nippov2_slots_last） */
+if(typeof SLOTS!=='undefined'&&SLOTS&&SLOTS.length>1){
+const SL_N=SLOTS.length;
+const slotOfT=t=>{const b=bizT(t||'');if(!b)return -1;let k=0;for(let i=SL_N-1;i>=0;i--)if(b>=SLOTS[i][1]){k=i;break}return k};
+const normSl=s=>Array.isArray(s)?[...new Set(s.filter(i=>i>=0&&i<SL_N))].sort():null;
+window.repSlots=()=>{const s=normSl(R.slots);return s&&s.length&&s.length<SL_N?s:null};
+const inSl=(t,sl)=>{const k=slotOfT(t);return k<0||sl.includes(k)};
+const slName=sl=>sl.map(i=>SLOTS[i][0]).join('・');
+const regOrders=()=>{const sq=SQ&&SQ.date===R.date?SQ:(typeof csvStore==='function'?csvStore()[R.date]:null);return sq&&sq.orders||null};
+// 日報の文
+{const _rt5=reportText;reportText=function(){const sl=repSlots();if(!sl)return _rt5.apply(this,arguments);
+  const all=R.customers;let t,recN;
+  R.customers=all.filter(c=>inSl(c.time,sl));
+  try{recN=guestTotal();t=_rt5.apply(this,arguments)}finally{R.customers=all}
+  const lb=slName(sl),os=regOrders(),mine=os?os.filter(o=>inSl(o.time,sl)):null;
+  const sy=mine?mine.reduce((a,o)=>a+(+o.total||0),0):null;
+  const hasG=os&&os.some(o=>+o.guests);
+  const sn=hasG?mine.reduce((a,o)=>a+(+o.guests||0),0):recN,dn=hasG?os.reduce((a,o)=>a+(+o.guests||0),0):all.reduce((a,c)=>a+(+c.n||0),0);
+  t=t.replace('【日報】',`【${lb}日報】`);
+  t=t.replace(/^① 本日売上：(.*)$/m,(m,v)=>`① ${lb}売上：${sy==null?'（レジを読めていません）':yen(sy)}\n　└本日売上：${v}`);
+  t=t.replace(/^③ 客数：.*$/m,`③ ${lb}客数：${sn}人\n　└本日客数：${dn}人`);
+  return t}}
+// ① 開始：入った時間帯を選ぶ
+(()=>{const w=$('weather');if(!w)return;
+  const lab=document.createElement('div');lab.className='q-label';lab.style.marginTop='18px';lab.innerHTML='入った時間帯（複数選べます）';
+  const box=document.createElement('div');box.className='chips';box.id='slotSel';
+  const hint=document.createElement('div');hint.className='hint';hint.id='slotHint';hint.style.marginTop='6px';
+  w.after(lab,box,hint)})();
+const slotsNow=()=>normSl(R.slots)||SLOTS.map((_,i)=>i);
+function renderSlotSel(){const box=$('slotSel');if(!box)return;
+  if(!R.started&&R.slots==null){const last=normSl(ls.get('nippov2_slots_last',null));if(last&&last.length&&last.length<SL_N)R.slots=last}
+  const cur=slotsNow();box.innerHTML='';
+  SLOTS.forEach(([nm,st],i)=>{const b=document.createElement('button');b.className='chip'+(cur.includes(i)?' on':'');
+    const end=i+1<SL_N?SLOTS[i+1][1]:'';b.innerHTML=`${nm}<small style="opacity:.7;margin-left:4px">${i===0?'〜'+end:st+'〜'}</small>`;
+    b.onclick=()=>{let s=slotsNow();s=s.includes(i)?s.filter(x=>x!==i):s.concat(i);if(!s.length){toast('1つは選んでください');return}
+      s=normSl(s);R.slots=s.length<SL_N?s:null;ls.set('nippov2_slots_last',s);if(R.started)save();renderSlotSel();if(typeof renderFlow==='function')renderFlow()};
+    box.appendChild(b)});
+  const sl=repSlots(),h=$('slotHint');
+  if(h)h.textContent=sl?`日報は【${slName(sl)}日報】になります（${slName(sl)}の売上・客数・組だけ。本日の合計も添えます）`:'日報は【日報】（1日分）になります';
+}
+{const _rs=renderStart;renderStart=function(){_rs.apply(this,arguments);renderSlotSel()}}
+// 開始したとき、選んでいた時間帯を日報に残す
+{const bb=$('btnBegin'),_oc=bb.onclick;bb.onclick=function(e){const r=_oc.apply(this,arguments);if(R.started&&R.slots!=null)save();return r}}
+// 上の流れの「① 開始」に時間帯も出す
+{const _rf=renderFlow;renderFlow=function(){_rf.apply(this,arguments);const sl=repSlots(),e=$('flStart');if(sl&&e&&R.started)e.textContent+='・'+slName(sl)}}
+// 締めの画面：今の日報の形を出す（押すと ① 開始 で変えられる）
+(()=>{const ck=$('chkCard');if(!ck)return;const d=document.createElement('div');d.id='slotNote';d.className='hint slot-note';ck.before(d)})();
+function drawSlotNote(){const d=$('slotNote');if(!d)return;const sl=repSlots();
+  d.innerHTML=sl?`この日報は【${slName(sl)}日報】です（${slName(sl)}の分だけ）。<button class="link" id="slotChg">時間帯を変える</button>`:'';
+  d.style.display=sl?'':'none';const b=$('slotChg');if(b)b.onclick=()=>go('start')}
+{const _go3=go;go=function(p){const r=_go3.apply(this,arguments);if(p==='end')drawSlotNote();return r}}
+renderSlotSel(); // 読み込んだ時点で開始の画面が出ていることがあるので、ここでも描く
+}

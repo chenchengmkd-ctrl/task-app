@@ -448,3 +448,4 @@
 .pe-btns{display:flex;flex-wrap:wrap;gap:8px}
 textarea.prev-ta{font-size:16px;line-height:1.7;min-height:60vh;padding:12px;border-color:var(--sel);box-shadow:0 0 0 1px var(--sel) inset}
 .pe-done2{display:block;margin:12px 0 0 auto}
+.slot-note{margin:0 4px 10px}.slot-note .link{margin-left:6px}
