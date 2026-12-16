@@ -84,7 +84,7 @@ const setList=document.createElement('div');
   const back=document.createElement('button');back.className='sback';back.id='setBack';back.innerHTML='<b>‹</b>設定';back.style.display='none';back.onclick=()=>closeSetSub();head.after(back);
   setGrps.forEach(g=>g.style.display='none');setCards.forEach(c=>c.style.display='none');
 })();
-function setVals(){const th=THEMES.find(t=>t[0]===(document.documentElement.dataset.theme||'white'));const v=document.querySelector('[data-val="0"]');if(v&&th)v.textContent=th[1];
+function setVals(){const th=THEMES.find(t=>t[0]===(document.documentElement.dataset.theme||'sky'));const v=document.querySelector('[data-val="0"]');if(v&&th)v.textContent=th[1];
   const k=document.querySelector('[data-val="1"]');if(k)k.textContent=ls.get('nippov2_sqkey','')?'設定済み':'未設定'}
 function openSetSub(i){setSub=i;const p=$('p-set');setList.style.display='none';p.querySelector('.pagehead').style.display='none';$('setBack').style.display='flex';
   setCards.forEach((c,j)=>c.style.display=j===i?'block':'none');p.classList.remove('enter','enter-l','enter-r');void p.offsetWidth;p.classList.add('enter-l');scrollTo(0,0)}

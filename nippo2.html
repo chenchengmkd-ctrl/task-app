@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#f4f4f6">
+<meta name="theme-color" content="#eef5fc">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="日報">
 <title>日報 新UI（試作）</title>
@@ -880,7 +880,8 @@
 
 <script>
 // 色の組み合わせ：ページを描く前に当てる（端末ごと。同期しない）
-(()=>{let t='white';try{t=JSON.parse(localStorage.getItem('nippov2_theme'))||'white'}catch(e){}if(!['white','beige','yellow','mint','sky','sakura','lavender','orange','gray'].includes(t))t='white'; // 黒い背景（ブラック・ネイビー）はやめた（2026-12-12）。選んであった端末はホワイトに
+(()=>{let t='sky';try{t=JSON.parse(localStorage.getItem('nippov2_theme'))||'sky'}catch(e){}try{if(localStorage.getItem('nippov2_theme_fix')!=='sky1'){t='sky';localStorage.setItem('nippov2_theme',JSON.stringify('sky'));localStorage.setItem('nippov2_theme_fix','sky1')}}catch(e){} // 2026-12-16 基本の色をスカイ（青）に。全端末を一度だけ青に切り替え、その後は設定で選んだ色を使う
+if(!['white','beige','yellow','mint','sky','sakura','lavender','orange','gray'].includes(t))t='sky'; // 黒い背景（ブラック・ネイビー）はやめた（2026-12-12）。選んであった端末はスカイに
 document.documentElement.dataset.theme=t;const m=document.querySelector('meta[name=theme-color]');if(m)m.content={white:'#f4f4f6',beige:'#f6f1ea',yellow:'#ffffff',mint:'#eef7f2',sky:'#eef5fc',sakura:'#fdf1f4',lavender:'#f4f1fb',orange:'#fff5ec',gray:'#f2f2f2'}[t]})();
 </script>
 <script>
@@ -2488,7 +2489,7 @@ function renderHist(){
 }
 const THEMES=[['white','ホワイト','#f4f4f6','#111114'],['beige','ベージュ','#f6f1ea','#e8552d'],['yellow','イエロー','#fff','#ffe14d'],['mint','ミント','#eef7f2','#1f8a5b'],['sky','スカイ','#eef5fc','#2563eb'],['sakura','さくら','#fdf1f4','#e0567a'],['lavender','ラベンダー','#f4f1fb','#6d5bd0'],['orange','オレンジ','#fff5ec','#f07a2a'],['gray','グレー','#f2f2f2','#4a4a4a']];
 function renderThemes(){
-  const cur=document.documentElement.dataset.theme||'white',box=$('themes');box.innerHTML='';
+  const cur=document.documentElement.dataset.theme||'sky',box=$('themes');box.innerHTML='';
   THEMES.forEach(([k,name,bg,ac])=>{const b=document.createElement('button');b.className=k===cur?'on':'';
     b.innerHTML=`<span class="sw" style="background:${bg}"><span style="background:${ac}"></span></span>${name}`;
     b.onclick=()=>{ls.set('nippov2_theme',k);document.documentElement.dataset.theme=k;const m=document.querySelector('meta[name=theme-color]');if(m)m.content=bg;renderThemes()};
@@ -2726,7 +2727,7 @@ const setList=document.createElement('div');
   const back=document.createElement('button');back.className='sback';back.id='setBack';back.innerHTML='<b>‹</b>設定';back.style.display='none';back.onclick=()=>closeSetSub();head.after(back);
   setGrps.forEach(g=>g.style.display='none');setCards.forEach(c=>c.style.display='none');
 })();
-function setVals(){const th=THEMES.find(t=>t[0]===(document.documentElement.dataset.theme||'white'));const v=document.querySelector('[data-val="0"]');if(v&&th)v.textContent=th[1];
+function setVals(){const th=THEMES.find(t=>t[0]===(document.documentElement.dataset.theme||'sky'));const v=document.querySelector('[data-val="0"]');if(v&&th)v.textContent=th[1];
   const k=document.querySelector('[data-val="1"]');if(k)k.textContent=ls.get('nippov2_sqkey','')?'設定済み':'未設定'}
 function openSetSub(i){setSub=i;const p=$('p-set');setList.style.display='none';p.querySelector('.pagehead').style.display='none';$('setBack').style.display='flex';
   setCards.forEach((c,j)=>c.style.display=j===i?'block':'none');p.classList.remove('enter','enter-l','enter-r');void p.offsetWidth;p.classList.add('enter-l');scrollTo(0,0)}
@@ -3659,7 +3660,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='b9886ac（2026-12-16の版をもとに）';
+const V2_BUILD='7d7c7c1（2026-12-16の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippov2_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippov2_errlog',l.slice(0,20))};
