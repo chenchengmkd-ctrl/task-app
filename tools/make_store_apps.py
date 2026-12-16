@@ -477,7 +477,8 @@ const KW_REACT=[
 
 def main():
     src = open(os.path.join(ROOT, 'nippo.html'), encoding='utf-8').read()
-    for name, fn in (('nippo-air.html', make_air), ('nippo-usen.html', make_usen)):
+    # 六本木（nippo-usen.html）は 2026-12-16 から新しい形になったので、tools/make_v2.py roppongi で作る（ここでは作らない）
+    for name, fn in (('nippo-air.html', make_air),):
         out = fn(src)
         with open(os.path.join(ROOT, name), 'w', encoding='utf-8') as f:
             f.write(out)

@@ -372,13 +372,13 @@ def build(target):
     return d.s
 
 
-TARGETS = {'proto': 'nippo2.html', 'roppongi-preview': 'nippo-usen-next.html', 'roppongi': 'nippo-usen-new.html'}
+TARGETS = {'proto': 'nippo2.html', 'roppongi-preview': 'nippo-usen-next.html', 'roppongi': 'nippo-usen.html'}
 
 
 def main():
     """python3 tools/make_v2.py                   … 試作版 nippo2.html
        python3 tools/make_v2.py roppongi-preview  … 六本木の切り替え前の確認版 nippo-usen-next.html
-       python3 tools/make_v2.py roppongi          … 六本木の本番用 nippo-usen-new.html（切り替えるときに nippo-usen.html に入れる）"""
+       python3 tools/make_v2.py roppongi          … 六本木の本番 nippo-usen.html（2026-12-16 から新しい形。前の版は nippo-usen-old.html）"""
     targets = sys.argv[1:] or ['proto']
     for t in targets:
         out = build(t)
