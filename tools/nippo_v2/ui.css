@@ -455,3 +455,5 @@ body.pe-open{overflow:hidden}body.pe-open #bar{display:none!important}
 .sub-lab{display:block;margin-top:14px}.sub-ta{min-height:84px}
 .sub-row{padding:10px 0;border-bottom:1px solid var(--line)}.sub-row:last-of-type{border-bottom:0}.sub-top{display:flex;align-items:center;gap:8px;margin-bottom:8px}.sub-top b{flex:1}.sub-top .r{display:flex;gap:12px}.sub-top .danger{color:var(--req)}
 #subNoteSel .chip.add{margin-top:10px}
+.newbuild{position:fixed;left:12px;right:12px;top:calc(8px + env(safe-area-inset-top));z-index:400;padding:12px 14px;border-radius:14px;border:0;background:var(--send);color:var(--send-ink);font-weight:700;font-size:14px;box-shadow:var(--shadow)}
+.mic-btn:disabled{opacity:.5}

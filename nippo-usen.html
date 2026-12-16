@@ -634,6 +634,8 @@ body.pe-open{overflow:hidden}body.pe-open #bar{display:none!important}
 .sub-lab{display:block;margin-top:14px}.sub-ta{min-height:84px}
 .sub-row{padding:10px 0;border-bottom:1px solid var(--line)}.sub-row:last-of-type{border-bottom:0}.sub-top{display:flex;align-items:center;gap:8px;margin-bottom:8px}.sub-top b{flex:1}.sub-top .r{display:flex;gap:12px}.sub-top .danger{color:var(--req)}
 #subNoteSel .chip.add{margin-top:10px}
+.newbuild{position:fixed;left:12px;right:12px;top:calc(8px + env(safe-area-inset-top));z-index:400;padding:12px 14px;border-radius:14px;border:0;background:var(--send);color:var(--send-ink);font-weight:700;font-size:14px;box-shadow:var(--shadow)}
+.mic-btn:disabled{opacity:.5}
 </style>
 </head>
 <body>
@@ -3653,7 +3655,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='4c6e14e（2026-12-16の版をもとに）';
+const V2_BUILD='df840b8（2026-12-16の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippousen_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippousen_errlog',l.slice(0,20))};
@@ -3908,6 +3910,75 @@ function drawSubSet(){const box=$('subNoteSel');if(!box)return;const L=subDefs()
   box.appendChild(add)}
 {const _rs3=renderSettings;renderSettings=function(){const r=_rs3.apply(this,arguments);drawSubSet();return r}}
 drawSubSet();renderSubNotes();
+/* ===== 🎤：録音して、サーバーのAIで文字にする（2026-12-17） =====
+   iPadのホーム画面から開いたアプリでは、ブラウザの音声認識（webkitSpeechRecognition）が「聞き取り中」のまま
+   文字が入らないことがあるので、🎤はアプリで録音して（WAV・16kHz・モノラル）、/api/nippo_voice で文字にする。
+   1回押すと録音、もう1回押すと止めて文字にする（1分半で自動で止める）。音はどこにも保存しない。
+   どの欄の🎤も同じ（document で先に受けて、前の聞き取りの処理は動かさない） */
+var VOICE_API=TIDY_API.replace('nippo_tidy','nippo_voice');
+const VOICE_MAX=90,VOICE_RATE=16000;
+let voiceRec=null; // {btn,el,live,ctx,stream,proc,bufs,len,rate,t0,tm}
+function voiceLive(r,txt){if(!r.live)return;r.live.textContent=txt;r.live.style.display=txt?'block':'none'}
+function voicePut(el,t){t=(t||'').trim();if(!t)return false;const v=el.value.replace(/\s+$/,'');
+  el.value=v?(/[。！？」]$/.test(v)?v+t:v+(el.tagName==='TEXTAREA'?'。':'・')+t):t;el.dispatchEvent(new Event('input',{bubbles:true}));return true}
+function wavB64(bufs,len,rate){
+  // 16kHzに間引いて、16bitのWAVにする
+  const ratio=rate/VOICE_RATE,n=Math.floor(len/ratio),pcm=new Int16Array(n);const all=new Float32Array(len);let o=0;bufs.forEach(b=>{all.set(b,o);o+=b.length});
+  for(let i=0;i<n;i++){const s=Math.floor(i*ratio),e=Math.min(len,Math.floor((i+1)*ratio));let sum=0;for(let j=s;j<e;j++)sum+=all[j];const v=Math.max(-1,Math.min(1,sum/Math.max(1,e-s)));pcm[i]=v<0?v*0x8000:v*0x7fff}
+  const buf=new ArrayBuffer(44+pcm.length*2),dv=new DataView(buf),ws=(p,s)=>{for(let i=0;i<s.length;i++)dv.setUint8(p+i,s.charCodeAt(i))};
+  ws(0,'RIFF');dv.setUint32(4,36+pcm.length*2,true);ws(8,'WAVE');ws(12,'fmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,1,true);
+  dv.setUint32(24,VOICE_RATE,true);dv.setUint32(28,VOICE_RATE*2,true);dv.setUint16(32,2,true);dv.setUint16(34,16,true);ws(36,'data');dv.setUint32(40,pcm.length*2,true);
+  new Int16Array(buf,44).set(pcm);
+  const u8=new Uint8Array(buf);let bin='';for(let i=0;i<u8.length;i+=0x8000)bin+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(bin)}
+async function voiceStart(btn){
+  const wrap=btn.closest('.mic-wrap'),el=wrap&&wrap.querySelector('textarea,input');if(!el)return;
+  const live=wrap.nextElementSibling&&wrap.nextElementSibling.classList.contains('mic-live')?wrap.nextElementSibling:null;
+  if(!ls.get('nippousen_sqkey','')){toast('🎤を使うには、設定の「USENレジ連携」の合言葉が必要です。キーボードのマイクからも話せます');el.focus();return}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast('この端末では録音できません。キーボードのマイク🎤から話してください');el.focus();return}
+  let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}
+  catch(e){toast(e&&e.name==='NotAllowedError'?'マイクの使用が許可されていません（設定→アプリ→Safari→マイク を「許可」に）':'マイクを使えませんでした（'+((e&&e.name)||e)+'）');return}
+  const AC=window.AudioContext||window.webkitAudioContext,ctx=new AC();try{await ctx.resume()}catch(e){}
+  const src=ctx.createMediaStreamSource(stream),proc=ctx.createScriptProcessor(4096,1,1);
+  const r={btn,el,live,ctx,stream,proc,src,bufs:[],len:0,rate:ctx.sampleRate,t0:Date.now()};voiceRec=r;
+  proc.onaudioprocess=e=>{if(voiceRec!==r)return;const d=e.inputBuffer.getChannelData(0);r.bufs.push(new Float32Array(d));r.len+=d.length};
+  src.connect(proc);proc.connect(ctx.destination);
+  btn.classList.add('on');
+  const tick=()=>{if(voiceRec!==r)return;const s=Math.floor((Date.now()-r.t0)/1000);voiceLive(r,`🔴 録音中 ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}（話し終わったら🎤をもう一度押す）`);
+    if(s>=VOICE_MAX){voiceStop();return}r.tm=setTimeout(tick,500)};tick()}
+async function voiceStop(){const r=voiceRec;if(!r)return;voiceRec=null;clearTimeout(r.tm);
+  try{r.src.disconnect();r.proc.disconnect()}catch(e){}r.stream.getTracks().forEach(t=>t.stop());try{r.ctx.close()}catch(e){}
+  r.btn.classList.remove('on');
+  if(r.len<r.rate*0.5){voiceLive(r,'');toast('録音が短すぎました。🎤を押してから話して、話し終わったらもう一度押してください');return}
+  r.btn.disabled=true;voiceLive(r,'⏳ 文字にしています…');
+  try{
+    const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),45000);
+    const res=await fetch(VOICE_API,{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json','X-App-Token':ls.get('nippousen_sqkey','')},
+      body:JSON.stringify({store:typeof SYNC_STORE!=='undefined'?SYNC_STORE:'',audio:wavB64(r.bufs,r.len,r.rate),mime:'audio/wav'})});clearTimeout(tm);
+    const j=await res.json().catch(()=>({}));
+    if(!res.ok||!j.ok)throw new Error(j.error||('エラー '+res.status));
+    if(!voicePut(r.el,j.text))toast('声が聞き取れませんでした。もう少し近くで話してみてください');
+  }catch(e){toast('文字にできませんでした（'+(e.name==='AbortError'?'時間切れ':e.message)+'）。キーボードのマイク🎤からも話せます')}
+  r.btn.disabled=false;voiceLive(r,'')}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.mic-btn');if(!b)return;
+  e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();if(b.disabled)return;
+  if(voiceRec){const same=voiceRec.btn===b;voiceStop();if(same)return}
+  voiceStart(b)},true);
+// 録音中に画面を離れたら止める（文字にはする）
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&voiceRec)voiceStop()});
+/* ===== 新しい版のお知らせ（2026-12-17） =====
+   iPadで開きっぱなしにしていると、新しい版を出しても古いまま動き続けるので、
+   画面に戻ったとき・20分ごとに、このページの最新の版（V2_BUILD）を確かめる。違えば上に「新しい版があります」と出す（押すと読み直す）。
+   画面に戻ったときで、入力中でなければ、そのまま読み直す（書いた内容はこの端末に保存済み） */
+let newBuild=null;
+async function checkBuild(){if(location.protocol==='file:'||newBuild)return;
+  try{const r=await fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'});if(!r.ok)return;
+    const m=(await r.text()).match(/const V2_BUILD='([^']+)'/);if(m&&m[1]!==V2_BUILD&&!/__V2_BUILD__/.test(m[1])){newBuild=m[1];showNewBuild()}}catch(e){}}
+const busyNow=()=>{const a=document.activeElement;return !!(a&&/^(TEXTAREA|INPUT|SELECT)$/.test(a.tagName))||(typeof voiceRec!=='undefined'&&voiceRec)||(typeof prevEditing!=='undefined'&&prevEditing)||(typeof sending!=='undefined'&&sending)};
+function reloadNew(){location.replace(location.pathname+'?v='+encodeURIComponent((newBuild||'').slice(0,7)))}
+function showNewBuild(){if($('newBuildBar'))return;const b=document.createElement('button');b.id='newBuildBar';b.className='newbuild';
+  b.textContent='新しい版があります。押すと更新します（書いた内容は消えません）';b.onclick=()=>{if(typeof save==='function')try{save()}catch(e){}reloadNew()};document.body.appendChild(b)}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(newBuild&&!busyNow()){reloadNew();return}checkBuild()});
+setInterval(checkBuild,20*60*1000);setTimeout(checkBuild,15000);
 /* ---------- プレビューで文を直す（2026-12-16） ----------
    AIで整えた日報の文を、プレビューで手で直せる。直した文は R.edit={base:直す前の文,text:直した文} に持ち、コピー・送信にも使う。
    直したあとに入力（組・売上・申し送りなど）が変わったら、直した文は使わず、新しい内容で作り直した文に戻る

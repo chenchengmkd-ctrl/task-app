@@ -617,6 +617,32 @@ def _handle_nippo_tidy(environ, start_response):
     return _respond(start_response, '200 OK' if result.get('ok') else '502 Bad Gateway', result, cors=True)
 
 
+def _handle_nippo_voice(environ, start_response):
+    """日報アプリ：🎤で録音した声を、AIで文字にする（linebot/nippo_voice.py）。合言葉は日報の同期と同じ（店ごと）。"""
+    try:
+        if int(environ.get('CONTENT_LENGTH') or 0) > 4_400_000:
+            return _respond(start_response, '413 Payload Too Large', {'ok': False, 'error': '録音が長すぎます（1分半まで）'}, cors=True)
+    except ValueError:
+        pass
+    body = _read_json_body(environ)
+    if body is None:
+        return _respond(start_response, '400 Bad Request', {'ok': False, 'error': 'JSONが読めません'}, cors=True)
+    store = body.get('store') or ''
+    if not _token_ok(environ, store):
+        return _respond(start_response, '401 Unauthorized', {'ok': False, 'error': '合言葉が違います'}, cors=True)
+    # 六本木（別会社）は六本木のキーだけを使う（日報の文を整えるときと同じ）
+    key = config.GEMINI_API_KEY_USEN if store == 'usen' else config.GEMINI_API_KEY
+    if not key:
+        return _respond(start_response, '503 Service Unavailable',
+                        {'ok': False, 'error': ('GEMINI_API_KEY_USEN' if store == 'usen' else 'GEMINI_API_KEY') + ' が未設定です'}, cors=True)
+    from linebot import nippo_voice
+    try:
+        result = nippo_voice.transcribe(body.get('audio'), body.get('mime') or 'audio/wav', api_key=key)
+    except Exception as e:
+        return _respond(start_response, '500 Internal Server Error', {'ok': False, 'error': repr(e)[:200]}, cors=True)
+    return _respond(start_response, '200 OK' if result.get('ok') else '502 Bad Gateway', result, cors=True)
+
+
 def _handle_teiki_sync(environ, start_response):
     """定期報告アプリ（teiki.html）のスマホ・iPad同期。日報とは別の、自分で決めた合言葉で使う。
     Vercelの設定は不要。合言葉ごとに保存場所が分かれる（合言葉そのものは保存しない）。"""
@@ -846,6 +872,12 @@ def app(environ, start_response):
             return _respond(start_response, '204 No Content', {}, cors=True)
         if method == 'POST':
             return _handle_dash(environ, start_response)
+
+    if path == '/api/nippo_voice':
+        if method == 'OPTIONS':
+            return _respond(start_response, '204 No Content', {}, cors=True)
+        if method == 'POST':
+            return _handle_nippo_voice(environ, start_response)
 
     if path == '/api/nippo_tidy':
         if method == 'OPTIONS':
