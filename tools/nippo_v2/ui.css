@@ -446,7 +446,9 @@
 .pe-note.on{color:var(--accent);font-weight:700}
 .pe-note.warn{background:var(--warn-bg);color:var(--warn);border-radius:12px;padding:8px 12px;margin:0 0 8px}
 .pe-btns{display:flex;flex-wrap:wrap;gap:8px}
-textarea.prev-ta{font-size:16px;line-height:1.7;min-height:60vh;padding:12px;border-color:var(--sel);box-shadow:0 0 0 1px var(--sel) inset}
-.pe-done2{display:block;margin:12px 0 0 auto}
 .slot-note{margin:0 4px 10px}.slot-note .link{margin-left:6px}
 .hours-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:12px}.hours-row span{font-weight:700}.hours-row input[type=time]{width:7.5em;min-width:0;flex:0 0 auto;padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:var(--field)}.hours-row small{color:var(--muted);font-size:12px;flex-basis:100%}
+.pe-sheet{position:fixed;left:0;right:0;top:0;height:100vh;z-index:300;background:var(--bg);display:flex;flex-direction:column;padding:10px 12px calc(10px + env(safe-area-inset-bottom));gap:10px}
+.pe-head{display:flex;align-items:center;gap:8px;padding-top:env(safe-area-inset-top)}.pe-head b{flex:1;text-align:center;font-size:15px}
+.pe-sheet textarea.pe-ta{flex:1;min-height:0;width:100%;max-width:900px;margin:0 auto;resize:none;font-size:16px;line-height:1.7;padding:14px;border-radius:14px;border:1.5px solid var(--sel);background:var(--card)}
+body.pe-open{overflow:hidden}body.pe-open #bar{display:none!important}
