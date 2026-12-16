@@ -636,6 +636,14 @@ body.pe-open{overflow:hidden}body.pe-open #bar{display:none!important}
 #subNoteSel .chip.add{margin-top:10px}
 .newbuild{position:fixed;left:12px;right:12px;top:calc(8px + env(safe-area-inset-top));z-index:400;padding:12px 14px;border-radius:14px;border:0;background:var(--send);color:var(--send-ink);font-weight:700;font-size:14px;box-shadow:var(--shadow)}
 .mic-btn:disabled{opacity:.5}
+/* 合言葉の入口 */
+#gate{position:fixed;inset:0;z-index:200;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px}
+#gate .gate-box{width:min(420px,100%);background:var(--card,#fff);border-radius:20px;padding:26px 22px;box-shadow:0 8px 30px rgba(0,0,0,.08);display:flex;flex-direction:column;gap:12px}
+#gate .gate-t{font-size:20px;font-weight:800;color:var(--ink)}
+#gate input{font-size:18px;padding:12px 14px;border:1.5px solid var(--line,#cfdbe8);border-radius:12px;background:#fff}
+#gate .gate-err{min-height:1.2em;color:#d33;font-size:14px}
+#gate .commit{margin-top:4px}
+body.gate-on #bar,body.gate-on #newBuildBar{display:none}
 </style>
 </head>
 <body>
@@ -3671,7 +3679,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='894f3c1（2026-12-16の版をもとに）';
+const V2_BUILD='924ed76（2026-12-16の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippousenx_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippousenx_errlog',l.slice(0,20))};
@@ -4039,6 +4047,30 @@ function saveEdit(){clearTimeout(prevEditTm);const ta=$('prevEditTa');if(!ta)ret
   if(R.edit&&!sending){await tidyAll();
     if(editState()==='stale'&&!confirm('プレビューで手で直した文がありますが、そのあと入力が変わりました。\n新しい内容で作り直した文で確定します（手で直したところは入りません）。よろしいですか？\n\n（キャンセルするとプレビューを開きます）')){go('prev');return}}
   return _oc.call(this,e)}}
+/* ===== 合言葉で開く（2026-12-17） =====
+   リンクを知っているだけでは使えないように、この端末に合言葉（NIPPO_TOKEN）が無ければ、最初に合言葉の画面を出す。
+   合言葉はサーバーに聞いて確かめる（違えば開かない）。一度入れればこの端末では次から聞かない。
+   合言葉が変わった（サーバーが「違う」と返した）ときは、もう一度この画面を出す。電波が無いだけのときは閉じない。
+   ※ 日報・常連などのお店のデータは、もともとサーバー側で合言葉が無いと読めない。これは画面の入口の鍵。
+   ※ 手元のファイル（file:）で開いたときは出さない（テスト用） */
+const GATE_KEY='nippousenx_sqkey';
+async function gateCheck(key){try{const r=await fetch(SYNC_API,{method:'POST',headers:{'Content-Type':'application/json','X-App-Token':key},
+    body:JSON.stringify({store:SYNC_STORE,op:'pull',since:Date.now()+864e5})});return r.status===401?'bad':r.ok?'ok':'net'}catch(e){return 'net'}}
+function gateShow(msg){if($('gate'))return;document.body.classList.add('gate-on');
+  const g=document.createElement('div');g.id='gate';
+  g.innerHTML=`<div class="gate-box"><div class="gate-t">合言葉を入れてください</div>
+    <div class="hint">お店の人だけが使えるようにしています。合言葉は店長に聞いてください。</div>
+    <input type="password" id="gateIn" autocomplete="current-password" placeholder="合言葉">
+    <div class="gate-err" id="gateErr">${msg||''}</div>
+    <button class="commit" id="gateGo">開く</button></div>`;
+  document.body.appendChild(g);const inp=$('gateIn'),go=$('gateGo'),er=$('gateErr');
+  const run=async()=>{const k=inp.value.trim();if(!k){er.textContent='合言葉を入れてください';return}
+    go.disabled=true;go.textContent='確かめています…';er.textContent='';const r=await gateCheck(k);go.disabled=false;go.textContent='開く';
+    if(r==='ok'){ls.set(GATE_KEY,k);go.textContent='開いています…';location.reload()}
+    else er.textContent=r==='bad'?'合言葉が違います':'つながりません。電波を確かめて、もう一度押してください'};
+  go.onclick=run;inp.onkeydown=e=>{if(e.key==='Enter')run()};setTimeout(()=>inp.focus(),400)}
+if(location.protocol!=='file:'){const k=ls.get(GATE_KEY,'');
+  if(!k)gateShow();else gateCheck(k).then(r=>{if(r==='bad'){ls.set(GATE_KEY,'');gateShow('合言葉が変わりました。新しい合言葉を入れてください')}})}
 </script>
 </body>
 </html>
