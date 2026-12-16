@@ -13,7 +13,10 @@ const inSl=(t,sl)=>{const k=slotOfT(t);return k<0||sl.includes(k)};
 const slName=sl=>sl.map(i=>SLOTS[i][0]).join('・');
 const regOrders=()=>{const sq=SQ&&SQ.date===R.date?SQ:(typeof csvStore==='function'?csvStore()[R.date]:null);return sq&&sq.orders||null};
 // 日報の文
-{const _rt5=reportText;reportText=function(){const sl=repSlots();if(!sl)return _rt5.apply(this,arguments);
+// 客数はレジの人数に合わせる（12/17）。1日分の【日報】の③もレジの合計客数。レジを読めていない日は記録した組の人数
+{const _rt5=reportText;reportText=function(){const sl=repSlots();
+  if(!sl){const t=_rt5.apply(this,arguments),os=regOrders();if(!(os&&os.some(o=>+o.guests)))return t;
+    return t.replace(/^③ 客数：.*$/m,`③ 客数：${os.reduce((a,o)=>a+(+o.guests||0),0)}人`)}
   const all=R.customers;let t,recN;
   R.customers=all.filter(c=>inSl(c.time,sl));
   try{recN=guestTotal();t=_rt5.apply(this,arguments)}finally{R.customers=all}
