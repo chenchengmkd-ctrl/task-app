@@ -775,7 +775,6 @@
     <button class="reg new" id="eelSend" style="margin-top:16px">鰻・米を確定</button>
     <div class="hint" id="eelSendHint">「鰻・米を確定」を押すとアームズが預かり、最後の人の「退勤」への返信で、日報と一緒にスタッフのLINEグループに投稿します（返信なのでLINEの送信数を使いません）。鰻ストッカー・スタート・残り鰻・米の3つが入るまでは押せません</div>
   </div>
-  <!-- レジ金（今まで工藤さんがLINEに手で書いていた報告。2026-12-12 オーナーの要望でアプリから送る） -->
   <div class="card" id="rejiCard">
     <h2>レジ金<span class="sub">お札・硬貨の枚数を選ぶと金額と合計を自動で出します。本日の現金売上は、USENレジの精算画面を見て入れます</span></h2>
     <div class="q-label">1. レジ金</div>
@@ -790,7 +789,7 @@
     <div class="hint">「レジ金を確定」を押すとアームズが預かり、最後の人の「退勤」への返信で、日報と一緒にスタッフのLINEグループに投稿します（返信なのでLINEの送信数を使いません）。全部の枚数（0枚も）と2・3が入るまでは押せません</div>
   </div>
   <div class="card" id="stockCard">
-    <h2><span id="stockDate"></span><span class="sub">数を入れると、この日の日報と一緒に保存・同期されます（鰻と米は上の「鰻・米」へ）</span></h2>
+    <h2><span id="stockDate"></span><span class="sub">数を入れると、この日の日報と一緒に保存・同期されます</span></h2>
     <div class="chips" id="stockTabs"></div>
     <div id="stockCount"></div>
     <button class="reg new" id="stockSend" style="margin-top:16px">在庫を確定</button>
@@ -800,11 +799,11 @@
   <!-- 家から持ってくるもの・発注が必要なもの：iPadの横向きなど広い画面では右に小さく、スマホでは数える欄の下（2026-12-04 オーナーの要望） -->
   <aside class="st-side">
   <div class="card" id="stockBringCard" style="display:none">
-    <h2>家から持ってくるもの<span class="sub">お店の数が「補充点」以下で、家に残っている品目</span></h2>
+    <h2></h2>
     <div id="stockBring"></div>
   </div>
   <div class="card">
-    <h2>発注が必要なもの<span class="sub">数が「発注点」以下の品目（家にも置いている品目は、お店＋家の合計で見る）</span></h2>
+    <h2>発注が必要なもの<span class="sub">数が「発注点」以下の品目</span></h2>
     <div id="stockOrder"></div>
   </div>
   </aside></div>
@@ -1380,7 +1379,7 @@ function regLine(r){const s=regStats(r.id);
   return `${r.feature?esc(r.feature)+'<br>':''}来店${s.count}回${s.last?'・前回 '+md(s.last):''}${s.fav?'・よく'+s.fav:''}`}
 function newRegForm(box,onDone){
   box.innerHTML=`<label class="t">あだ名（呼び方）</label><input type="text" id="nrName" placeholder="例：メガネの部長さん">
-    <label class="t" style="margin-top:10px">特徴</label><textarea id="nrFeat" style="min-height:70px" placeholder="例：50代男性・スーツ・いつも11時台・山椒多め"></textarea>
+    <label class="t" style="margin-top:10px">特徴</label><textarea id="nrFeat" style="min-height:70px" placeholder="例：50代男性・スーツ・いつもカウンター・山椒多め"></textarea>
     <div class="row" style="margin-top:10px"><button class="del-btn" id="nrCancel">やめる</button><button class="done-btn" id="nrOk">登録</button></div>`;
   box.querySelector('#nrName').focus();
   box.querySelector('#nrCancel').onclick=()=>onDone(null);
@@ -1465,7 +1464,7 @@ const WDS='日月火水木金土';
 const STOCK_PRESET=[];
 // 発注先（オーナー確認済み。2026-11-25）。届くまでの日数(lead)・休みの曜日(off, 0=日)・その日に発送する締め時間(cutoff)
 const VENDOR_PRESET=[];
-const stockItems=()=>ls.get('nippousenx_stock_items',[]);
+const stockItems=()=>ls.get('nippousenx_stock_items',[]).map(it=>it.home?Object.assign({},it,{home:false}):it);
 const saveStockItems=a=>ls.set('nippousenx_stock_items',a);
 const hasPar=it=>it.par!==''&&it.par!=null;
 // 数える日は頻度ごとに1つ（nippo_count_rule。端末間で共有。2026-12-01 オーナーの要望）：週ごと＝曜日 wds、月ごと＝日 mdays。
@@ -1501,10 +1500,10 @@ function countChoices(it,cur,last,cap){const st=stepOf(it);const lc=last!==undef
   return out.sort((a,b)=>a-b)}
 let stockTab='due',stockOpen=null,vendorOpen=null;
 // 「家から」は買うのではなく家から持ってくる（詰め替えなど）。その発注先の品目は「家から持ってくるもの」に出す
-const HOWS=['買い出し','ネット','電話','メール','LINE','FAX','家から'];
+const HOWS=['ネット','電話','メール','LINE','FAX'];
 // 「買い出し」は店に買いに行く(肉のハナマサ・スギ薬局など)。それ以外(ネット・電話…)が「発注」。以前の「店頭」は「買い出し」として扱う
-const fromHome=it=>{const v=vendorOf(it.vendor);return !!v&&v.how==='家から'};
-const vendors=()=>ls.get('nippousenx_vendors',[]).map(v=>v.how==='店頭'?Object.assign({},v,{how:'買い出し'}):v);
+const fromHome=it=>false;
+const vendors=()=>ls.get('nippousenx_vendors',[]);
 const saveVendors=a=>ls.set('nippousenx_vendors',a);
 const vendorOf=name=>vendors().find(v=>v.name===name);
 const placesOf=()=>[...new Set(stockItems().map(it=>(it.place||'').trim()).filter(Boolean))];
@@ -1546,7 +1545,7 @@ function freeshipOf(vname,list){const v=vendorOf(vname),free=v&&+v.freeship>0?+v
 // 発注数の後ろに付ける「（100枚）」
 const perText=it=>+it.per>0&&orderQty(it)?`（${r2(orderQty(it)*it.per)}${it.unit||''}）`:'';
 // 家から持ってくる：お店の数が補充点以下で、家に残っている
-const needBring=it=>{if(!it.home||it.refill===''||it.refill==null)return false;const c=curCount(it),h=curHome(it);return !!c&&+c.n<=+it.refill&&(!h||+h.n>0)};
+const needBring=it=>{if(true)return false;if(!it.home||it.refill===''||it.refill==null)return false;const c=curCount(it),h=curHome(it);return !!c&&+c.n<=+it.refill&&(!h||+h.n>0)};
 function setCount(key,it,val){R[key]=Object.assign({},R[key]);if(val===''||val==null)delete R[key][it.id];else R[key][it.id]=+val;
   if(!Object.keys(R[key]).length)delete R[key]}
 const ounitOf=it=>it.ounit||it.unit||'';
@@ -1590,7 +1589,7 @@ function renderStock(){
   const need=items.filter(it=>needOrder(it)&&!fromHome(it));
   const bring=items.filter(needBring);
   const bringOrd=items.filter(it=>needOrder(it)&&fromHome(it)); // 発注先が「家から」の品目（鰻のタレのペットボトルを一斗缶から詰め替える など）
-  $('stockBringCard').style.display=items.some(it=>it.home||fromHome(it))?'':'none';
+  $('stockBringCard').style.display='none';
   $('stockBring').innerHTML=bring.length||bringOrd.length?bring.map(it=>{const c=curCount(it),h=curHome(it);
     return `<div class="visit"><b>${esc(it.name)}</b>${it.bring?`　<b style="color:#c2410c">${it.bring}${esc(it.unit||'')} 持ってくる</b>`:''}`
       +`<br><small>お店 ${c.n}${esc(it.unit||'')}・家 ${h?h.n+esc(it.unit||'')+'（'+md(h.date)+'）':'未入力'}・補充点 ${it.refill}${esc(it.unit||'')}</small></div>`}).join('')
@@ -1795,7 +1794,7 @@ function stockForm(it){
   const [opW,opC]=box('開封済み（使いかけ）');
   const drawOp=()=>{opC.innerHTML='';[[true,'使いかけも数える（0.3本など）'],[false,'未開封だけ数える']].forEach(([v,l])=>{const b=document.createElement('button');
     b.className='chip'+(openOf(it)===v?' on':'');b.textContent=l;b.onclick=()=>{upd('open',v);drawOp()};opC.appendChild(b)})};
-  const [hmW,hmC]=box('家にも置いている（お店が減ったら家から持ってくる）');
+  const [hmW,hmC]=box('家にも置いている（お店が減ったら家から持ってくる）');hmW.style.display='none';
   const hmF=document.createElement('div');hmF.className='row';
   hmF.innerHTML=`<div><label class="t">補充点（お店の数がこれ以下なら持ってくる）</label><input type="number" inputmode="decimal" step="any" min="0" data-h="refill" placeholder="例：10"></div>
     <div><label class="t">持ってくる目安の数</label><input type="number" inputmode="decimal" step="any" min="0" data-h="bring" placeholder="例：25"></div>`;
@@ -3184,11 +3183,11 @@ drawDemo();
    使う機能：お店ごとに、いらない欄を消せる（設定 › 使う機能）。消しても、入れたデータは消えない */
 const FEATS=[['rsv','ご予約','記録の画面の「ご予約」'],['ctx','どなたと一緒・どんな集まり','記録の画面の「どなたと一緒？」（お店の中だけの情報）'],['dohan','同伴','「どなたと一緒？」に同伴を出す（バー・ラウンジ向け）'],
   ['mem','おひとりずつの内訳','性別・年代・食べたもの'],['inb','インバウンド','海外のお客さんの欄（国）'],['rev','口コミ','海外のお客さんに口コミをお願いしたか・投稿'] ,
-  ['reji','レジ金','締め・送信のレジ金'],['eel','鰻・米の在庫','在庫タブの「鰻・米」'],['stock','棚卸・発注','在庫タブの「棚卸・発注」'],['demo','テスト伝票','記録の画面の「テスト伝票で試す」']];
+  ['reji','レジ金','締め・送信のレジ金'],['stock','棚卸・発注','在庫タブの「棚卸・発注」'],['demo','テスト伝票','記録の画面の「テスト伝票で試す」']];
 const featAll=()=>ls.get('nippousenx_features',{});
 // お店ごとに、はじめは切っておく機能（店長用の設定でオンにできる）。作るときに make_v2.py が入れる
 const FEAT_OFF=['eel','reji','demo'];
-const feat=k=>{const a=featAll();return k in a?a[k]!==false:!FEAT_OFF.includes(k)};
+const feat=k=>{if(k==='eel')return false;const a=featAll();return k in a?a[k]!==false:!FEAT_OFF.includes(k)};
 if(typeof SHARED_KEYS!=='undefined'&&!SHARED_KEYS.includes('nippousenx_features'))SHARED_KEYS.push('nippousenx_features'); // お店の全部の端末で同じにする
 const LANGS=['英語','中国語','韓国語','日本語','翻訳アプリ','身ぶり'];
 const INB_SRC=['Googleマップ','TripAdvisor','ホテルの紹介','小紅書'];
@@ -3649,7 +3648,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='39f45a1（2026-12-16の版をもとに）';
+const V2_BUILD='ecee17f（2026-12-16の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippousenx_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippousenx_errlog',l.slice(0,20))};

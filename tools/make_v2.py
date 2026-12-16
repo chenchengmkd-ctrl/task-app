@@ -313,6 +313,26 @@ def roppongi(d):
 ];""" + d.s[i1:]
     d.s = d.s.replace('例：名古屋からの出張の方々', '例：近くの会社にお勤めの方々')
     d.s = d.s.replace('未設定なら工藤さん。', '').replace('（未設定なら工藤さん）', '')
+    # ---- 屋台うなぎだけの仕組みを外す（画面に出ないだけでなく、オンにもできないように）----
+    # 鰻・米（鰻ストッカー・米袋・吉野家の買い出しなど）：使う機能の一覧から外す
+    d.rep("['eel','鰻・米の在庫','在庫タブの「鰻・米」'],", "")
+    d.rep("const feat=k=>{const a=featAll();", "const feat=k=>{if(k==='eel')return false;const a=featAll();")
+    d.rep("ls.get('nippov2_vendors',[]).map(v=>v.how==='店頭'?Object.assign({},v,{how:'買い出し'}):v)", "ls.get('nippov2_vendors',[])")
+    # 在庫の「買い出し」「家から持ってくるもの」：発注のしかたから外し、家の在庫は使わない
+    d.rep("const HOWS=['買い出し','ネット','電話','メール','LINE','FAX','家から'];", "const HOWS=['ネット','電話','メール','LINE','FAX'];")
+    d.rep("const fromHome=it=>{const v=vendorOf(it.vendor);return !!v&&v.how==='家から'};", "const fromHome=it=>false;")
+    d.rep("const needBring=it=>{if(!it.home", "const needBring=it=>{if(true)return false;if(!it.home")
+    d.rep("$('stockBringCard').style.display=items.some(it=>it.home||fromHome(it))?'':'none';", "$('stockBringCard').style.display='none';")
+    d.rep("const [hmW,hmC]=box('家にも置いている（お店が減ったら家から持ってくる）');", "const [hmW,hmC]=box('家にも置いている（お店が減ったら家から持ってくる）');hmW.style.display='none';")
+    d.rep('<span class="sub">数が「発注点」以下の品目（家にも置いている品目は、お店＋家の合計で見る）</span>', '<span class="sub">数が「発注点」以下の品目</span>')
+    d.rep('<h2>家から持ってくるもの<span class="sub">お店の数が「補充点」以下で、家に残っている品目</span></h2>', '<h2></h2>')
+    # 「家にも置いている」品目は使わない（家の数・補充点・持ってきた を出さない）
+    d.rep("const stockItems=()=>ls.get('nippov2_stock_items',[]);", "const stockItems=()=>ls.get('nippov2_stock_items',[]).map(it=>it.home?Object.assign({},it,{home:false}):it);")
+    d.rep('数を入れると、この日の日報と一緒に保存・同期されます（鰻と米は上の「鰻・米」へ）', '数を入れると、この日の日報と一緒に保存・同期されます')
+    # 例の文：屋台うなぎのお客さん（11時台）
+    d.rep('placeholder="例：50代男性・スーツ・いつも11時台・山椒多め"', 'placeholder="例：50代男性・スーツ・いつもカウンター・山椒多め"')
+    # 屋台うなぎのスタッフの名前が入った説明（画面には出ないメモ）も外す
+    d.s = re.sub(r'\s*<!-- レジ金（今まで工藤さんが[^>]*-->', '', d.s)
 
 
 def preview(d, prefix):
