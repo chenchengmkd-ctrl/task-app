@@ -11,6 +11,7 @@ nippo.html を直したら、これを実行し直すと nippo2.html にも反�
 置き換える場所が見つからないとエラーで止まる。
 """
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -136,7 +137,7 @@ def test_mode(d):
 // 試作の間は本番と保存場所を分ける。初回だけ、屋台うなぎの日報の設定・データを写す（合言葉はUSENレジを読めるよう六本木のもの）。本番側は書き換えない
 const V2_TEST=true;
 (()=>{if(localStorage.getItem('nippov2_seeded'))return;
-  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('nippo_')){const nk='nippov2_'+k.slice(6);if(localStorage.getItem(nk)==null)localStorage.setItem(nk,localStorage.getItem(k))}}
+  for(const k of Object.keys(localStorage)){if(k&&k.startsWith('nippo_')){const nk='nippov2_'+k.slice(6);if(localStorage.getItem(nk)==null)localStorage.setItem(nk,localStorage.getItem(k))}}
   const uk=localStorage.getItem('nippousen_sqkey');if(uk)localStorage.setItem('nippov2_sqkey',uk);
   ['nippov2_sync_init','nippov2_sync_since','nippov2_dirty','nippov2_shared_dirty'].forEach(k=>localStorage.removeItem(k));
   localStorage.setItem('nippov2_seeded','1')})();
@@ -268,13 +269,74 @@ def ui(d):
     d.s = d.s[:i] + part('tail.js') + part('deep.js') + part('demo.js') + part('feat.js') + part('rules.js') + part('end.js') + part('regs.js') + part('cty.js') + part('report.js') + part('split.js') + part('tidy.js') + part('admin.js') + part('polish.js') + part('schema.js') + d.s[i:]
 
 
-def main():
+def roppongi(d):
+    """六本木（うないち）の本番用：店の名前・アームズ・六本木の言葉。屋台うなぎだけの機能は、はじめは切っておく。"""
+    d.rep('<title>日報 新UI（試作）</title>', '<title>日報（六本木）</title>')
+    d.rep('<meta name="apple-mobile-web-app-title" content="日報">', '<meta name="apple-mobile-web-app-title" content="日報（六本木）">')
+    d.rep('<h1>日報<small>新UI試作</small><small id="hDate"></small></h1>', '<h1>日報<small>六本木</small><small id="hDate"></small></h1>')
+    # 在庫の「今の在庫表の品目を入れる」「在庫を確定（LINE）」は屋台うなぎのもの
+    d.s = re.sub(r'^const STOCK_PRESET=\[.*\];$', 'const STOCK_PRESET=[];', d.s, count=1, flags=re.M)
+    d.s = re.sub(r'^const VENDOR_PRESET=\[.*\];$', 'const VENDOR_PRESET=[];', d.s, count=1, flags=re.M)
+    d.rep('const STOCK_BOT=true;', 'const STOCK_BOT=false;')
+    # 鰻・米（屋台うなぎの在庫日報）・レジ金（アームズがまだ受け取れない）・テスト伝票は、はじめは切っておく（店長用の設定でオンにできる）
+    d.rep('const FEAT_OFF=[];', "const FEAT_OFF=['eel','reji','demo'];")
+    # 日報は「LINEで送る」：アームズに渡し、スタッフのLINEグループで「日報」と送るとアームズが投稿する（今の六本木の日報と同じ）
+    d.rep('<button class="b3" id="btnShare">日報を確定</button>', '<button class="b3" id="btnShare">LINEで送る</button>')
+    d.rep("const BTN_SHARE='日報を確定';", "const BTN_SHARE='LINEで送る';")
+    d.rep('入力できたら下の「日報を確定」を押します。勤怠Botが預かり、最後の人の「退勤」でスタッフのLINEグループに投稿されます。押したあと、明日の開始画面に進みます。',
+          '入力できたら下の「LINEで送る」を押します。送ったあと、明日の開始画面に進みます。')
+    d.rep("  if(!confirm('勤怠Botにこの日報を預けます。\\n最後の人の「退勤」への返信で、スタッフのLINEグループに投稿されます（グループで「日報」と送っても投稿されます）。よろしいですか？'))return;",
+          "  if(!confirm('アームズにこの日報を渡します。\\nそのあとスタッフのLINEグループで「日報」と送ると、アームズが日報を投稿します。よろしいですか？'))return;")
+    d.rep("const SEND_API='https://line-kintai-vercel.vercel.app/api/nippo_post';",
+          "const SEND_API='https://unaichi-bot.vercel.app/api/nippo_post'; // 六本木のアームズ（六本木のスタッフのグループに投稿する）")
+    d.s = d.s.replace('勤怠Bot', 'アームズ')
+    # スタッフの名前：屋台うなぎの人は出さない
+    d.rep("const NAMES_DEFAULT=['江夏','工藤','上原','都丸'];", "const NAMES_DEFAULT=['江夏'];")
+    i0 = d.s.index("// 以前に保存した一覧に「向井」が残っていたら")
+    i1 = d.s.index('\n', d.s.index('\n', i0) + 1) + 1
+    d.s = d.s[:i0] + d.s[i1:]
+    # お客さんの反応・申し送りの言葉：屋台うなぎの日報から拾った言葉を外す（今の六本木の日報と同じ）
+    i0 = d.s.index('const KW_REACT=[')
+    i1 = d.s.index('];', i0) + 2
+    d.s = d.s[:i0] + """const KW_REACT=[
+  ['美味しい','「美味しい」とのお言葉。'],['ふわふわ','「ふわふわで美味しい」とのお声。'],['ふっくら','「ふっくらして美味しい」とのお声。'],
+  ['香ばしい','「香ばしくて美味しい」とのお声。'],['山椒が良い','「山椒がいい香り」とのお声。'],['臭みがない','「臭みがなく食べやすい」とのお声。'],
+  ['小骨が少ない','「小骨が少なくて食べやすい」とのお声。'],['また来ます','「また来ます」とのお言葉。'],
+  ['友達を連れてくる','「今度は友達を連れてきます」とのこと。'],['口コミを書いてくれた','口コミを書いていただきました。'],
+];""" + d.s[i1:]
+    i0 = d.s.index('const KW_HAND=[')
+    i1 = d.s.index('];', i0) + 2
+    d.s = d.s[:i0] + """const KW_HAND=[
+  ['人通り多い','人通りが多かったです。'],['人通り少ない','人通りが少なかったです。'],['雨','雨で人通りが少なかったです。'],
+  ['満席','満席の時間帯がありました。'],['お断りあり','◯名お断りしました。'],['鰻完売','鰻が完売しました。'],
+  ['備品切れ','◯◯がもうないです。'],
+];""" + d.s[i1:]
+    d.s = d.s.replace('例：名古屋からの出張の方々', '例：近くの会社にお勤めの方々')
+    d.s = d.s.replace('未設定なら工藤さん。', '').replace('（未設定なら工藤さん）', '')
+
+
+def preview(d, prefix):
+    """切り替え前の確認版：本番とは別の保存場所に、初回だけ今の六本木のデータを写す。同期・LINEへの送信はしない。"""
+    d.rep("const V2_TEST=true;\n(()=>{if(localStorage.getItem('nippov2_seeded'))return;\n"
+          "  for(const k of Object.keys(localStorage)){if(k&&k.startsWith('nippo_')){const nk='nippov2_'+k.slice(6);if(localStorage.getItem(nk)==null)localStorage.setItem(nk,localStorage.getItem(k))}}\n"
+          "  const uk=localStorage.getItem('nippousen_sqkey');if(uk)localStorage.setItem('nippov2_sqkey',uk);",
+          "const V2_TEST=true;\n(()=>{if(localStorage.getItem('nippov2_seeded'))return;\n"
+          "  for(const k of Object.keys(localStorage)){if(k&&k.startsWith('nippousen_')){const nk='nippov2_'+k.slice(10);if(localStorage.getItem(nk)==null)localStorage.setItem(nk,localStorage.getItem(k))}}")
+    d.rep('試作版：本番の日報とは別に保存しています（同期・LINE送信なし）', '切り替え前の確認版：今の六本木の日報とは別に保存しています（同期・LINE送信なし）')
+
+
+def build(target):
     src = open(os.path.join(ROOT, 'nippo.html'), encoding='utf-8').read()
     d = Doc(src)
     base(d)
     usen_register(d)
-    test_mode(d)
+    if target != 'roppongi':
+        test_mode(d)
     ui(d)
+    if target in ('roppongi', 'roppongi-preview'):
+        roppongi(d)
+    if target == 'roppongi-preview':
+        preview(d, 'nippousenx_')
     # 開発者用の「版」：部品の中身から作った短い番号と、いちばん新しい保存の日付
     import hashlib, subprocess
     h = hashlib.sha1(d.s.encode('utf-8')).hexdigest()[:7]
@@ -283,9 +345,26 @@ def main():
     except OSError:
         day = ''
     d.rep("const V2_BUILD='__V2_BUILD__';", f"const V2_BUILD='{h}（{day}の版をもとに）';")
-    with open(os.path.join(ROOT, 'nippo2.html'), 'w', encoding='utf-8') as f:
-        f.write(d.s)
-    print('wrote nippo2.html')
+    # 保存場所の名前：試作は nippov2_、六本木の本番は今の六本木の日報と同じ nippousen_、確認版は nippousenx_
+    prefix = {'proto': None, 'roppongi': 'nippousen_', 'roppongi-preview': 'nippousenx_'}[target]
+    if prefix:
+        d.s = d.s.replace('nippov2_', prefix)
+    return d.s
+
+
+TARGETS = {'proto': 'nippo2.html', 'roppongi-preview': 'nippo-usen-next.html', 'roppongi': 'nippo-usen-new.html'}
+
+
+def main():
+    """python3 tools/make_v2.py                   … 試作版 nippo2.html
+       python3 tools/make_v2.py roppongi-preview  … 六本木の切り替え前の確認版 nippo-usen-next.html
+       python3 tools/make_v2.py roppongi          … 六本木の本番用 nippo-usen-new.html（切り替えるときに nippo-usen.html に入れる）"""
+    targets = sys.argv[1:] or ['proto']
+    for t in targets:
+        out = build(t)
+        with open(os.path.join(ROOT, TARGETS[t]), 'w', encoding='utf-8') as f:
+            f.write(out)
+        print('wrote', TARGETS[t])
 
 
 if __name__ == '__main__':

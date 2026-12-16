@@ -7,7 +7,9 @@ const FEATS=[['rsv','ご予約','記録の画面の「ご予約」'],['ctx','ど
   ['mem','おひとりずつの内訳','性別・年代・食べたもの'],['inb','インバウンド','海外のお客さんの欄（国）'],['rev','口コミ','海外のお客さんに口コミをお願いしたか・投稿'] ,
   ['reji','レジ金','締め・送信のレジ金'],['eel','鰻・米の在庫','在庫タブの「鰻・米」'],['stock','棚卸・発注','在庫タブの「棚卸・発注」'],['demo','テスト伝票','記録の画面の「テスト伝票で試す」']];
 const featAll=()=>ls.get('nippov2_features',{});
-const feat=k=>featAll()[k]!==false;
+// お店ごとに、はじめは切っておく機能（店長用の設定でオンにできる）。作るときに make_v2.py が入れる
+const FEAT_OFF=[];
+const feat=k=>{const a=featAll();return k in a?a[k]!==false:!FEAT_OFF.includes(k)};
 if(typeof SHARED_KEYS!=='undefined'&&!SHARED_KEYS.includes('nippov2_features'))SHARED_KEYS.push('nippov2_features'); // お店の全部の端末で同じにする
 const LANGS=['英語','中国語','韓国語','日本語','翻訳アプリ','身ぶり'];
 const INB_SRC=['Googleマップ','TripAdvisor','ホテルの紹介','小紅書'];
@@ -107,7 +109,7 @@ function applyFeats(){const sh=(el,on)=>{if(el)el.style.display=on?'':'none'};
 function drawFeatSel(){const el=$('featSel');if(!el)return;el.innerHTML='';
   FEATS.forEach(([k,t,d])=>{const b=document.createElement('label');b.className='feat';
     b.innerHTML=`<span><b>${t}</b><small>${d}</small></span><input type="checkbox" ${feat(k)?'checked':''}><i></i>`;
-    b.querySelector('input').onchange=e=>{const a=featAll();if(e.target.checked)delete a[k];else a[k]=false;ls.set('nippov2_features',a);applyFeats();setVals();renderChk();drawRevSum();renderCustomers()};el.appendChild(b)})}
+    b.querySelector('input').onchange=e=>{const a=featAll();if(e.target.checked){if(FEAT_OFF.includes(k))a[k]=true;else delete a[k]}else a[k]=false;ls.set('nippov2_features',a);applyFeats();setVals();renderChk();drawRevSum();renderCustomers()};el.appendChild(b)})}
 {const _sv=setVals;setVals=function(){_sv.apply(this,arguments);const v=document.querySelector('[data-val="3"]');if(v)v.textContent=FEATS.filter(([k])=>feat(k)).length+'/'+FEATS.length+' オン'}}
 {const _go=go;go=function(p){_go.apply(this,arguments);applyFeats();if(p==='end'){drawRevSum();renderSteppers()}}}
 drawFeatSel();setVals();applyFeats();renderCustomers();drawRevSum();

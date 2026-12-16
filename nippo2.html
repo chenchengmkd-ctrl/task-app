@@ -895,7 +895,7 @@ const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.par
 // 試作の間は本番と保存場所を分ける。初回だけ、屋台うなぎの日報の設定・データを写す（合言葉はUSENレジを読めるよう六本木のもの）。本番側は書き換えない
 const V2_TEST=true;
 (()=>{if(localStorage.getItem('nippov2_seeded'))return;
-  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('nippo_')){const nk='nippov2_'+k.slice(6);if(localStorage.getItem(nk)==null)localStorage.setItem(nk,localStorage.getItem(k))}}
+  for(const k of Object.keys(localStorage)){if(k&&k.startsWith('nippo_')){const nk='nippov2_'+k.slice(6);if(localStorage.getItem(nk)==null)localStorage.setItem(nk,localStorage.getItem(k))}}
   const uk=localStorage.getItem('nippousen_sqkey');if(uk)localStorage.setItem('nippov2_sqkey',uk);
   ['nippov2_sync_init','nippov2_sync_since','nippov2_dirty','nippov2_shared_dirty'].forEach(k=>localStorage.removeItem(k));
   localStorage.setItem('nippov2_seeded','1')})();
@@ -3196,7 +3196,9 @@ const FEATS=[['rsv','ご予約','記録の画面の「ご予約」'],['ctx','ど
   ['mem','おひとりずつの内訳','性別・年代・食べたもの'],['inb','インバウンド','海外のお客さんの欄（国）'],['rev','口コミ','海外のお客さんに口コミをお願いしたか・投稿'] ,
   ['reji','レジ金','締め・送信のレジ金'],['eel','鰻・米の在庫','在庫タブの「鰻・米」'],['stock','棚卸・発注','在庫タブの「棚卸・発注」'],['demo','テスト伝票','記録の画面の「テスト伝票で試す」']];
 const featAll=()=>ls.get('nippov2_features',{});
-const feat=k=>featAll()[k]!==false;
+// お店ごとに、はじめは切っておく機能（店長用の設定でオンにできる）。作るときに make_v2.py が入れる
+const FEAT_OFF=[];
+const feat=k=>{const a=featAll();return k in a?a[k]!==false:!FEAT_OFF.includes(k)};
 if(typeof SHARED_KEYS!=='undefined'&&!SHARED_KEYS.includes('nippov2_features'))SHARED_KEYS.push('nippov2_features'); // お店の全部の端末で同じにする
 const LANGS=['英語','中国語','韓国語','日本語','翻訳アプリ','身ぶり'];
 const INB_SRC=['Googleマップ','TripAdvisor','ホテルの紹介','小紅書'];
@@ -3296,7 +3298,7 @@ function applyFeats(){const sh=(el,on)=>{if(el)el.style.display=on?'':'none'};
 function drawFeatSel(){const el=$('featSel');if(!el)return;el.innerHTML='';
   FEATS.forEach(([k,t,d])=>{const b=document.createElement('label');b.className='feat';
     b.innerHTML=`<span><b>${t}</b><small>${d}</small></span><input type="checkbox" ${feat(k)?'checked':''}><i></i>`;
-    b.querySelector('input').onchange=e=>{const a=featAll();if(e.target.checked)delete a[k];else a[k]=false;ls.set('nippov2_features',a);applyFeats();setVals();renderChk();drawRevSum();renderCustomers()};el.appendChild(b)})}
+    b.querySelector('input').onchange=e=>{const a=featAll();if(e.target.checked){if(FEAT_OFF.includes(k))a[k]=true;else delete a[k]}else a[k]=false;ls.set('nippov2_features',a);applyFeats();setVals();renderChk();drawRevSum();renderCustomers()};el.appendChild(b)})}
 {const _sv=setVals;setVals=function(){_sv.apply(this,arguments);const v=document.querySelector('[data-val="3"]');if(v)v.textContent=FEATS.filter(([k])=>feat(k)).length+'/'+FEATS.length+' オン'}}
 {const _go=go;go=function(p){_go.apply(this,arguments);applyFeats();if(p==='end'){drawRevSum();renderSteppers()}}}
 drawFeatSel();setVals();applyFeats();renderCustomers();drawRevSum();
@@ -3657,7 +3659,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='20c394f（2026-12-15の版をもとに）';
+const V2_BUILD='b9886ac（2026-12-16の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippov2_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippov2_errlog',l.slice(0,20))};
