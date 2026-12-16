@@ -130,7 +130,9 @@ function renderChk(){const L=$('chkList');if(!L)return;
 $('p-end').addEventListener('input',()=>setTimeout(renderChk,0));$('p-end').addEventListener('change',()=>setTimeout(renderChk,0));
 {const _rs=renderSales;renderSales=function(){_rs.apply(this,arguments);renderChk()}}
 // はじめてのガイド：一度×で閉じたら出さない（この端末だけ）
-(()=>{const g=$('guide');if(!ls.get('nippov2_guide_done',false))g.style.display='block';$('guideX').onclick=()=>{ls.set('nippov2_guide_done',true);g.style.display='none'}})();
+(()=>{const g=$('guide');$('guideX').onclick=()=>{g.style.display='none'};
+  const q=$('helpQ');if(q)q.onclick=()=>{if(g.style.display==='block'){g.style.display='none';return}
+    if(typeof go==='function'&&page!=='start')go('start');g.style.display='block';window.scrollTo({top:0,behavior:'smooth'})}})();
 // 記録したら、上の ② の「○組 記録済み」を弾ませる
 {let n0=(R.customers||[]).length;const _rf=renderFlow;renderFlow=function(){_rf.apply(this,arguments);const n=(R.customers||[]).length;
   if(n>n0){const b=document.querySelector('#flow [data-step=form]');if(b){b.classList.remove('bump');void b.offsetWidth;b.classList.add('bump')}}n0=n}}

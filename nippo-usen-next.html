@@ -644,13 +644,16 @@ body.pe-open{overflow:hidden}body.pe-open #bar{display:none!important}
 #gate .gate-err{min-height:1.2em;color:#d33;font-size:14px}
 #gate .commit{margin-top:4px}
 body.gate-on #bar,body.gate-on #newBuildBar{display:none}
+/* 使い方の「?」（押すと、はじめての日報の説明が出る） */
+header .help-q{width:36px;height:36px;padding:0;color:var(--muted);display:flex;align-items:center;justify-content:center;background:none}
+header .help-q i{font-style:normal;width:20px;height:20px;border-radius:50%;border:1.5px solid currentColor;font-size:12px;font-weight:700;line-height:17px;text-align:center;opacity:.8}
 </style>
 </head>
 <body>
 <div id="splash"><i class="logo" role="img" aria-label="鰻いち黒船"></i></div>
 <div style="background:#ede9fe;color:#5b21b6;font-size:11px;text-align:center;padding:3px">切り替え前の確認版：今の六本木の日報とは別に保存しています（同期・LINE送信なし）</div>
 <header>
-  <h1>日報<small>六本木</small><small id="hDate"></small></h1>
+  <h1>日報<small>六本木</small><small id="hDate"></small></h1><button id="helpQ" class="help-q" aria-label="使い方を見る"><i>?</i></button>
 </header>
 
 <main>
@@ -740,7 +743,7 @@ body.gate-on #bar,body.gate-on #newBuildBar{display:none}
 <!-- ===== はじめの設定（日付・記入者・天気）===== -->
 <div class="page" id="p-start">
   <div class="guide" id="guide" style="display:none"><button class="x" id="guideX" aria-label="閉じる">×</button><b>はじめての日報（3ステップ）</b>
-    <ol><li>① 開始：記入者と天気を選ぶ</li><li>② 会計を記録：レジの伝票を押して、来店経緯と「どんな組か」を入れる（人数・注文はレジから自動）</li><li>③ 締め・送信：営業が終わったら、売上を確認して送る</li></ol></div>
+    <ol><li>① 開始：記入者と天気を選ぶ</li><li>② 会計を記録：レジの伝票を押して、来店経緯と「どんな組か」を入れる（人数・注文はレジから自動）</li><li>③ 締め・送信：営業が終わったら、売上を確認して「日報を確定」を押す</li></ol></div>
   <div class="card start">
     <h2 style="font-size:20px">今日の日報をはじめる</h2>
     <div class="hint" style="margin:-6px 0 14px">最初に1回だけ入れます。あとから上の「① 開始」で直せます。</div>
@@ -2478,7 +2481,7 @@ function renderFlow(){
   const st={start:R.started,form:n>0,end:!!R.sent};
   $('flStart').textContent=R.started?`${md} ${R.weather||''}・${R.who||''}`:'記入者・天気';
   $('flForm').textContent=n?`${n}組 記録済み`:'1組ずつ記録';
-  $('flEnd').textContent=R.sent?'送信済み':'売上確認・LINE送信';
+  $('flEnd').textContent=R.sent?'送信済み':'売上確認・日報を確定';
   document.querySelectorAll('#flow [data-step]').forEach(b=>{const k=b.dataset.step;b.classList.toggle('cur',k===cur);b.classList.toggle('done',!!st[k]&&k!==cur);b.querySelector('i').textContent=st[k]&&k!==cur?'✓':({start:1,form:2,end:3}[k])});
   const past=R.date!==todayStr();$('pastBar').style.display=past?'flex':'none';
   if(past)$('pastTxt').textContent=`${md}の日報を開いています`;
@@ -2791,7 +2794,9 @@ function renderChk(){const L=$('chkList');if(!L)return;
 $('p-end').addEventListener('input',()=>setTimeout(renderChk,0));$('p-end').addEventListener('change',()=>setTimeout(renderChk,0));
 {const _rs=renderSales;renderSales=function(){_rs.apply(this,arguments);renderChk()}}
 // はじめてのガイド：一度×で閉じたら出さない（この端末だけ）
-(()=>{const g=$('guide');if(!ls.get('nippousenx_guide_done',false))g.style.display='block';$('guideX').onclick=()=>{ls.set('nippousenx_guide_done',true);g.style.display='none'}})();
+(()=>{const g=$('guide');$('guideX').onclick=()=>{g.style.display='none'};
+  const q=$('helpQ');if(q)q.onclick=()=>{if(g.style.display==='block'){g.style.display='none';return}
+    if(typeof go==='function'&&page!=='start')go('start');g.style.display='block';window.scrollTo({top:0,behavior:'smooth'})}})();
 // 記録したら、上の ② の「○組 記録済み」を弾ませる
 {let n0=(R.customers||[]).length;const _rf=renderFlow;renderFlow=function(){_rf.apply(this,arguments);const n=(R.customers||[]).length;
   if(n>n0){const b=document.querySelector('#flow [data-step=form]');if(b){b.classList.remove('bump');void b.offsetWidth;b.classList.add('bump')}}n0=n}}
@@ -3679,7 +3684,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='e9799b7（2026-12-16の版をもとに）';
+const V2_BUILD='747f084（2026-12-16の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippousenx_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippousenx_errlog',l.slice(0,20))};

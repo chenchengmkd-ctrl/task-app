@@ -8,7 +8,7 @@ function renderFlow(){
   const st={start:R.started,form:n>0,end:!!R.sent};
   $('flStart').textContent=R.started?`${md} ${R.weather||''}・${R.who||''}`:'記入者・天気';
   $('flForm').textContent=n?`${n}組 記録済み`:'1組ずつ記録';
-  $('flEnd').textContent=R.sent?'送信済み':'売上確認・LINE送信';
+  $('flEnd').textContent=R.sent?'送信済み':'売上確認・日報を確定';
   document.querySelectorAll('#flow [data-step]').forEach(b=>{const k=b.dataset.step;b.classList.toggle('cur',k===cur);b.classList.toggle('done',!!st[k]&&k!==cur);b.querySelector('i').textContent=st[k]&&k!==cur?'✓':({start:1,form:2,end:3}[k])});
   const past=R.date!==todayStr();$('pastBar').style.display=past?'flex':'none';
   if(past)$('pastTxt').textContent=`${md}の日報を開いています`;

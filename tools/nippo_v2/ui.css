@@ -465,3 +465,6 @@ body.pe-open{overflow:hidden}body.pe-open #bar{display:none!important}
 #gate .gate-err{min-height:1.2em;color:#d33;font-size:14px}
 #gate .commit{margin-top:4px}
 body.gate-on #bar,body.gate-on #newBuildBar{display:none}
+/* 使い方の「?」（押すと、はじめての日報の説明が出る） */
+header .help-q{width:36px;height:36px;padding:0;color:var(--muted);display:flex;align-items:center;justify-content:center;background:none}
+header .help-q i{font-style:normal;width:20px;height:20px;border-radius:50%;border:1.5px solid currentColor;font-size:12px;font-weight:700;line-height:17px;text-align:center;opacity:.8}

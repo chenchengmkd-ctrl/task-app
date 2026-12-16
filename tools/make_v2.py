@@ -215,9 +215,11 @@ def ui(d):
     i2 = d.s.index('  <div class="hint" style="margin:4px 4px 14px">入力できたら')
     d.s = d.s[:i0] + d.s[i1:i2] + d.s[i0:i1] + d.s[i2:]
     # 開始の画面：はじめてのガイド、日付は横に並べて選ぶ
+    # ガイドはふだん出さない。上の小さい「?」で出す（12/17：使う人が何人もいるので、閉じても誰でもまた見られるように）
+    d.rep('</h1>\n</header>', '</h1><button id="helpQ" class="help-q" aria-label="使い方を見る"><i>?</i></button>\n</header>')
     d.rep('<div class="page" id="p-start">\n', """<div class="page" id="p-start">
   <div class="guide" id="guide" style="display:none"><button class="x" id="guideX" aria-label="閉じる">×</button><b>はじめての日報（3ステップ）</b>
-    <ol><li>① 開始：記入者と天気を選ぶ</li><li>② 会計を記録：レジの伝票を押して、来店経緯と「どんな組か」を入れる（人数・注文はレジから自動）</li><li>③ 締め・送信：営業が終わったら、売上を確認して送る</li></ol></div>
+    <ol><li>① 開始：記入者と天気を選ぶ</li><li>② 会計を記録：レジの伝票を押して、来店経緯と「どんな組か」を入れる（人数・注文はレジから自動）</li><li>③ 締め・送信：営業が終わったら、売上を確認して「日報を確定」を押す</li></ol></div>
 """)
     d.rep("""    <h2 style="font-size:20px">今日の日報</h2>
     <div class="hint" style="margin:-6px 0 14px">最初に1回だけ入れます。入れたあとは、この画面は出ません。</div>""",
