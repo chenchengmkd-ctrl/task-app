@@ -37,6 +37,9 @@ async function voiceStop(){const r=voiceRec;if(!r)return;voiceRec=null;clearTime
   try{r.src.disconnect();r.proc.disconnect()}catch(e){}r.stream.getTracks().forEach(t=>t.stop());try{r.ctx.close()}catch(e){}
   r.btn.classList.remove('on');
   if(r.len<r.rate*0.5){voiceLive(r,'');toast('録音が短すぎました。🎤を押してから話して、話し終わったらもう一度押してください');return}
+  // ほとんど無音なら送らない（AIが無い言葉を作らないように）
+  let pk=0;r.bufs.forEach(b=>{for(let i=0;i<b.length;i+=8){const v=Math.abs(b[i]);if(v>pk)pk=v}});
+  if(pk<0.02){voiceLive(r,'');toast('声が入っていませんでした。マイクに近づいて、もう一度話してください');return}
   r.btn.disabled=true;voiceLive(r,'⏳ 文字にしています…');
   try{
     const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),45000);
