@@ -628,6 +628,7 @@
 textarea.prev-ta{font-size:16px;line-height:1.7;min-height:60vh;padding:12px;border-color:var(--sel);box-shadow:0 0 0 1px var(--sel) inset}
 .pe-done2{display:block;margin:12px 0 0 auto}
 .slot-note{margin:0 4px 10px}.slot-note .link{margin-left:6px}
+.hours-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:12px}.hours-row span{font-weight:700}.hours-row input[type=time]{width:7.5em;min-width:0;flex:0 0 auto;padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:var(--field)}.hours-row small{color:var(--muted);font-size:12px;flex-basis:100%}
 </style>
 </head>
 <body>
@@ -3647,7 +3648,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='8d646e9（2026-12-16の版をもとに）';
+const V2_BUILD='47b5464（2026-12-16の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippousen_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippousen_errlog',l.slice(0,20))};
@@ -3804,7 +3805,23 @@ const regOrders=()=>{const sq=SQ&&SQ.date===R.date?SQ:(typeof csvStore==='functi
   const lab=document.createElement('div');lab.className='q-label';lab.style.marginTop='18px';lab.innerHTML='入った時間帯（複数選べます）';
   const box=document.createElement('div');box.className='chips';box.id='slotSel';
   const hint=document.createElement('div');hint.className='hint';hint.id='slotHint';hint.style.marginTop='6px';
-  w.after(lab,box,hint)})();
+  const hr=document.createElement('div');hr.id='hoursRow';hr.className='hours-row';
+  hr.innerHTML='<span>時間</span><input type="time" id="hFrom" step="900"><span>〜</span><input type="time" id="hTo" step="900"><small>日報の題の横に出ます</small>';
+  w.after(lab,box,hint,hr)})();
+/* 時間（2026-12-16）：日報の題の横に「22:00〜3:00」のように出す。R.hours={from,to}。
+   時間帯の組み合わせごとに、この端末で前に入れた時間を覚える（無ければ下の決まった時間） */
+const H_START=['11:00','17:00','22:00'],H_END=['16:00','22:00','03:00'];
+const H_FIXED={'2':['22:00','03:00'],'1,2':['17:00','03:00'],'1':['17:00','22:00'],'0,1,2':['11:00','21:00']};
+const hKey=()=>slotsNow().join(',');
+function hDefault(){const k=hKey(),m=ls.get('nippousen_hours_last',{});if(m[k])return m[k];if(H_FIXED[k])return {from:H_FIXED[k][0],to:H_FIXED[k][1]};
+  const c=slotsNow();return {from:H_START[c[0]]||'',to:H_END[c[c.length-1]]||''}}
+const hFmt=t=>(t||'').replace(/^0(\d)/,'$1');
+const hText=()=>{const h=R.hours;return h&&h.from&&h.to?`${hFmt(h.from)}〜${hFmt(h.to)}`:''};
+function renderHours(){const f=$('hFrom'),t=$('hTo');if(!f||!t)return;const h=R.hours||{};f.value=h.from||'';t.value=h.to||'';
+  const upd=()=>{R.hours={from:f.value,to:t.value};const m=ls.get('nippousen_hours_last',{});m[hKey()]=R.hours;ls.set('nippousen_hours_last',m);if(R.started)save()};
+  f.onchange=upd;t.onchange=upd}
+// 日報の題の横に時間（1日分の【日報】にも）
+{const _rt6=reportText;reportText=function(){const t=_rt6.apply(this,arguments),h=hText();return h?t.replace(/^(【[^】\n]*日報】)/,'$1'+h):t}}
 const slotsNow=()=>normSl(R.slots)||SLOTS.map((_,i)=>i);
 function renderSlotSel(){const box=$('slotSel');if(!box)return;
   if(!R.started&&R.slots==null){const last=normSl(ls.get('nippousen_slots_last',null));if(last&&last.length&&last.length<SL_N)R.slots=last}
@@ -3812,9 +3829,11 @@ function renderSlotSel(){const box=$('slotSel');if(!box)return;
   SLOTS.forEach(([nm,st],i)=>{const b=document.createElement('button');b.className='chip'+(cur.includes(i)?' on':'');
     const end=i+1<SL_N?SLOTS[i+1][1]:'';b.innerHTML=`${nm}<small style="opacity:.7;margin-left:4px">${i===0?'〜'+end:st+'〜'}</small>`;
     b.onclick=()=>{let s=slotsNow();s=s.includes(i)?s.filter(x=>x!==i):s.concat(i);if(!s.length){toast('1つは選んでください');return}
-      s=normSl(s);R.slots=s.length<SL_N?s:null;ls.set('nippousen_slots_last',s);if(R.started)save();renderSlotSel();if(typeof renderFlow==='function')renderFlow()};
+      s=normSl(s);R.slots=s.length<SL_N?s:null;ls.set('nippousen_slots_last',s);R.hours=hDefault();if(R.started)save();renderSlotSel();if(typeof renderFlow==='function')renderFlow()};
     box.appendChild(b)});
   const sl=repSlots(),h=$('slotHint');
+  if(R.hours==null&&!R.sent){R.hours=hDefault();if(R.started)save()}
+  renderHours();
   if(h)h.textContent=sl?`日報は【${slName(sl)}日報】になります（${slName(sl)}の売上・客数・組だけ。本日の合計も添えます）`:'日報は【日報】（1日分）になります';
 }
 {const _rs=renderStart;renderStart=function(){_rs.apply(this,arguments);renderSlotSel()}}

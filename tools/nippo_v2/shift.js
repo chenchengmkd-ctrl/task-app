@@ -30,7 +30,23 @@ const regOrders=()=>{const sq=SQ&&SQ.date===R.date?SQ:(typeof csvStore==='functi
   const lab=document.createElement('div');lab.className='q-label';lab.style.marginTop='18px';lab.innerHTML='入った時間帯（複数選べます）';
   const box=document.createElement('div');box.className='chips';box.id='slotSel';
   const hint=document.createElement('div');hint.className='hint';hint.id='slotHint';hint.style.marginTop='6px';
-  w.after(lab,box,hint)})();
+  const hr=document.createElement('div');hr.id='hoursRow';hr.className='hours-row';
+  hr.innerHTML='<span>時間</span><input type="time" id="hFrom" step="900"><span>〜</span><input type="time" id="hTo" step="900"><small>日報の題の横に出ます</small>';
+  w.after(lab,box,hint,hr)})();
+/* 時間（2026-12-16）：日報の題の横に「22:00〜3:00」のように出す。R.hours={from,to}。
+   時間帯の組み合わせごとに、この端末で前に入れた時間を覚える（無ければ下の決まった時間） */
+const H_START=['11:00','17:00','22:00'],H_END=['16:00','22:00','03:00'];
+const H_FIXED={'2':['22:00','03:00'],'1,2':['17:00','03:00'],'1':['17:00','22:00'],'0,1,2':['11:00','21:00']};
+const hKey=()=>slotsNow().join(',');
+function hDefault(){const k=hKey(),m=ls.get('nippov2_hours_last',{});if(m[k])return m[k];if(H_FIXED[k])return {from:H_FIXED[k][0],to:H_FIXED[k][1]};
+  const c=slotsNow();return {from:H_START[c[0]]||'',to:H_END[c[c.length-1]]||''}}
+const hFmt=t=>(t||'').replace(/^0(\d)/,'$1');
+const hText=()=>{const h=R.hours;return h&&h.from&&h.to?`${hFmt(h.from)}〜${hFmt(h.to)}`:''};
+function renderHours(){const f=$('hFrom'),t=$('hTo');if(!f||!t)return;const h=R.hours||{};f.value=h.from||'';t.value=h.to||'';
+  const upd=()=>{R.hours={from:f.value,to:t.value};const m=ls.get('nippov2_hours_last',{});m[hKey()]=R.hours;ls.set('nippov2_hours_last',m);if(R.started)save()};
+  f.onchange=upd;t.onchange=upd}
+// 日報の題の横に時間（1日分の【日報】にも）
+{const _rt6=reportText;reportText=function(){const t=_rt6.apply(this,arguments),h=hText();return h?t.replace(/^(【[^】\n]*日報】)/,'$1'+h):t}}
 const slotsNow=()=>normSl(R.slots)||SLOTS.map((_,i)=>i);
 function renderSlotSel(){const box=$('slotSel');if(!box)return;
   if(!R.started&&R.slots==null){const last=normSl(ls.get('nippov2_slots_last',null));if(last&&last.length&&last.length<SL_N)R.slots=last}
@@ -38,9 +54,11 @@ function renderSlotSel(){const box=$('slotSel');if(!box)return;
   SLOTS.forEach(([nm,st],i)=>{const b=document.createElement('button');b.className='chip'+(cur.includes(i)?' on':'');
     const end=i+1<SL_N?SLOTS[i+1][1]:'';b.innerHTML=`${nm}<small style="opacity:.7;margin-left:4px">${i===0?'〜'+end:st+'〜'}</small>`;
     b.onclick=()=>{let s=slotsNow();s=s.includes(i)?s.filter(x=>x!==i):s.concat(i);if(!s.length){toast('1つは選んでください');return}
-      s=normSl(s);R.slots=s.length<SL_N?s:null;ls.set('nippov2_slots_last',s);if(R.started)save();renderSlotSel();if(typeof renderFlow==='function')renderFlow()};
+      s=normSl(s);R.slots=s.length<SL_N?s:null;ls.set('nippov2_slots_last',s);R.hours=hDefault();if(R.started)save();renderSlotSel();if(typeof renderFlow==='function')renderFlow()};
     box.appendChild(b)});
   const sl=repSlots(),h=$('slotHint');
+  if(R.hours==null&&!R.sent){R.hours=hDefault();if(R.started)save()}
+  renderHours();
   if(h)h.textContent=sl?`日報は【${slName(sl)}日報】になります（${slName(sl)}の売上・客数・組だけ。本日の合計も添えます）`:'日報は【日報】（1日分）になります';
 }
 {const _rs=renderStart;renderStart=function(){_rs.apply(this,arguments);renderSlotSel()}}

@@ -449,3 +449,4 @@
 textarea.prev-ta{font-size:16px;line-height:1.7;min-height:60vh;padding:12px;border-color:var(--sel);box-shadow:0 0 0 1px var(--sel) inset}
 .pe-done2{display:block;margin:12px 0 0 auto}
 .slot-note{margin:0 4px 10px}.slot-note .link{margin-left:6px}
+.hours-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:12px}.hours-row span{font-weight:700}.hours-row input[type=time]{width:7.5em;min-width:0;flex:0 0 auto;padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:var(--field)}.hours-row small{color:var(--muted);font-size:12px;flex-basis:100%}
