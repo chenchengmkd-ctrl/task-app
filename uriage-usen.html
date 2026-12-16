@@ -78,7 +78,7 @@ function sum(orders){
   return s;
 }
 function card(title,s,cls){
-  const rows=PAYS.filter(([k])=>!['point','other'].includes(k)||s.pay[k]).map(([k,l])=>{
+  const rows=PAYS.filter(([k])=>k!=='other'||s.pay[k]).map(([k,l])=>{
     const v=s.pay[k],p=s.total?Math.round(v/s.total*100):0;
     return `<tr><td>${l}</td><td class="v">${yen(v)}円</td><td class="n">${p}%</td></tr>`}).join('');
   return `<div class="card ${cls||''}"><h2>${title}</h2>
