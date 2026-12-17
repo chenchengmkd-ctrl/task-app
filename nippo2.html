@@ -2901,7 +2901,9 @@ const REL2={'接待':['','接待'],'同伴':['','同伴'],'デート':['恋人',
 const RSV_BASE=['公式LINE','食べログ','TableCheck','一休','電話','Google'];
 const rsvList=()=>kwList(RSV_BASE,'nippov2_rsv_custom').map(d=>d[0]); // 「✏️編集」で並べ替え・削除できる
 // 予約元の名前がもともと「〜予約」なら、もう「予約」を付けない（「予約」というボタンを足したとき「予約予約」になっていた）
-const rsvText=c=>c.rsv&&c.rsv!=='出前'?c.rsv+(/予約$/.test(c.rsv)?'':'予約')+(c.rsvName?'・'+c.rsvName:''):'';
+// 予約名には「様」を付ける（もう「様・さん・さま・殿」が付いていれば付けない）
+const rsvNm=n=>{n=(n||'').trim();return n?(/(様|さん|さま|殿)$/.test(n)?n:n+'様'):''};
+const rsvText=c=>c.rsv&&c.rsv!=='出前'?c.rsv+(/予約$/.test(c.rsv)?'':'予約')+(c.rsvName?'・'+rsvNm(c.rsvName):''):'';
 const relText=c=>{if(!c.rel)return'';let t=c.rel+(c.relSub?'（'+c.relSub+'）':'');
   if(c.rel==='同伴'&&c.dohan&&!inReport)t+=`お客さん${c.dohan.g}・キャスト${c.dohan.c}`;return t};
 const memText=c=>(c.members||[]).filter(m=>m.sex||m.age||m.role||(m.ate||[]).length)
@@ -3727,7 +3729,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='b31066c（2026-12-17の版をもとに）';
+const V2_BUILD='4d79b55（2026-12-17の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippov2_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippov2_errlog',l.slice(0,20))};
@@ -3878,9 +3880,12 @@ const regOrders=()=>{const sq=SQ&&SQ.date===R.date?SQ:(typeof csvStore==='functi
   const sy=mine?mine.reduce((a,o)=>a+(+o.total||0),0):null;
   const hasG=os&&os.some(o=>+o.guests);
   const sn=hasG?mine.reduce((a,o)=>a+(+o.guests||0),0):recN,dn=hasG?os.reduce((a,o)=>a+(+o.guests||0),0):all.reduce((a,c)=>a+(+c.n||0),0);
+  // 夜・深夜のように深夜を含めて2つ以上のときは、深夜だけの売上・客数も別に出す（12/17）
+  const dk=SL_N-1,dp=sl.length>1&&sl.includes(dk)&&os,dOs=dp?os.filter(o=>inSl(o.time,[dk])&&slotOfT(o.time)===dk):null;
+  const dy=dp?dOs.reduce((a,o)=>a+(+o.total||0),0):null,dg=dp&&hasG?dOs.reduce((a,o)=>a+(+o.guests||0),0):null,dnm=SLOTS[dk][0];
   t=t.replace('【日報】',`【${lb}日報】`);
-  t=t.replace(/^① 本日売上：(.*)$/m,(m,v)=>`① ${lb}売上：${sy==null?'（レジを読めていません）':yen(sy)}\n　└本日売上：${v}`);
-  t=t.replace(/^③ 客数：.*$/m,`③ ${lb}客数：${sn}人\n　└本日客数：${dn}人`);
+  t=t.replace(/^① 本日売上：(.*)$/m,(m,v)=>`① ${lb}売上：${sy==null?'（レジを読めていません）':yen(sy)}${dy!=null?`\n　└${dnm}売上：${yen(dy)}`:''}\n　└本日売上：${v}`);
+  t=t.replace(/^③ 客数：.*$/m,`③ ${lb}客数：${sn}人${dg!=null?`\n　└${dnm}客数：${dg}人`:''}\n　└本日客数：${dn}人`);
   return t}}
 // ① 開始：入った時間帯を選ぶ
 (()=>{const w=$('weather');if(!w)return;

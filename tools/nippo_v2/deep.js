@@ -45,7 +45,9 @@ const REL2={'接待':['','接待'],'同伴':['','同伴'],'デート':['恋人',
 const RSV_BASE=['公式LINE','食べログ','TableCheck','一休','電話','Google'];
 const rsvList=()=>kwList(RSV_BASE,'nippov2_rsv_custom').map(d=>d[0]); // 「✏️編集」で並べ替え・削除できる
 // 予約元の名前がもともと「〜予約」なら、もう「予約」を付けない（「予約」というボタンを足したとき「予約予約」になっていた）
-const rsvText=c=>c.rsv&&c.rsv!=='出前'?c.rsv+(/予約$/.test(c.rsv)?'':'予約')+(c.rsvName?'・'+c.rsvName:''):'';
+// 予約名には「様」を付ける（もう「様・さん・さま・殿」が付いていれば付けない）
+const rsvNm=n=>{n=(n||'').trim();return n?(/(様|さん|さま|殿)$/.test(n)?n:n+'様'):''};
+const rsvText=c=>c.rsv&&c.rsv!=='出前'?c.rsv+(/予約$/.test(c.rsv)?'':'予約')+(c.rsvName?'・'+rsvNm(c.rsvName):''):'';
 const relText=c=>{if(!c.rel)return'';let t=c.rel+(c.relSub?'（'+c.relSub+'）':'');
   if(c.rel==='同伴'&&c.dohan&&!inReport)t+=`お客さん${c.dohan.g}・キャスト${c.dohan.c}`;return t};
 const memText=c=>(c.members||[]).filter(m=>m.sex||m.age||m.role||(m.ate||[]).length)
