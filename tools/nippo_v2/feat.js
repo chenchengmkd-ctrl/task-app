@@ -71,7 +71,9 @@ function syncRev(){if(!feat('rev'))return;const s=revStats();R.talked=s.talk+(+R
 {const _rt=reportText;reportText=function(){syncRev();let t=_rt.apply(this,arguments);
   const st=feat('rev')?revStats():{got:0,ask:0},g=st.got;
   // 依頼は組（かっこに人数）、獲得は締めで入れた「Googleの口コミが増えた数」（12/17）
-  return t.replace(/口コミ依頼できた人数：(\d+)人/,(m,n)=>`依頼できた方：${n}組（${st.ask}名）\n獲得できた方：${g}件（Googleの口コミが増えた数）`)}}
+  // 今月の口コミ累計（この月の日報の「獲得」を足す。今日の分も入れる）
+  let mg=0;if(feat('rev')){const all=allReports(),m=R.date.slice(0,7);all[R.date]=R;Object.values(all).forEach(r=>{if(r&&r.date&&r.date.slice(0,7)===m)mg+=revStats(r).got})}
+  return t.replace(/口コミ依頼できた人数：(\d+)人/,(m,n)=>`依頼できた方：${n}組（${st.ask}名）\n獲得できた方：${g}件（Googleの口コミが増えた数）\n今月の口コミ累計：${mg}件`)}}
 /* 締め（12/17）：口コミは「今日増えた件数」を1つ入れるだけ（Googleなどのサイトを見て数える）。R.revNew */
 function drawRevSum(){const e=$('revSum');if(!e)return;e.style.display=feat('rev')?'':'none';if(!feat('rev'))return;syncRev();
   const s=revStats(),m=R.date.slice(0,7),all=allReports();all[R.date]=R;let mA=0,mG=0;
