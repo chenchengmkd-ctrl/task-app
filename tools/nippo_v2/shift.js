@@ -34,10 +34,10 @@ const regOrders=()=>{const sq=SQ&&SQ.date===R.date?SQ:(typeof csvStore==='functi
   const box=document.createElement('div');box.className='chips';box.id='slotSel';
   const hint=document.createElement('div');hint.className='hint';hint.id='slotHint';hint.style.marginTop='6px';
   w.after(lab,box,hint)})();
-/* 時間（2026-12-16）：日報の題の横に「22:00〜3:00」のように出す。R.hours={from,to}。
+/* 時間（2026-12-16）：日報の題の横に「21:00〜3:00」のように出す。R.hours={from,to}。
    時間は選ばない（12/16 入力欄を消した）。時間帯の組み合わせで下の決まった時間を出す */
-const H_START=['11:00','17:00','22:00'],H_END=['16:00','22:00','03:00'];
-const H_FIXED={'2':['22:00','03:00'],'1,2':['17:00','03:00'],'1':['17:00','22:00'],'0,1,2':['11:00','21:00']};
+const H_START=['11:00','17:00','21:00'],H_END=['16:00','21:00','03:00']; // 深夜は21時から（12/17）
+const H_FIXED={'2':['21:00','03:00'],'1,2':['17:00','03:00'],'1':['17:00','21:00'],'0,1,2':['11:00','21:00']};
 const hKey=()=>slotsNow().join(',');
 function hDefault(){const k=hKey();if(H_FIXED[k])return {from:H_FIXED[k][0],to:H_FIXED[k][1]};
   const c=slotsNow();return {from:H_START[c[0]]||'',to:H_END[c[c.length-1]]||''}}

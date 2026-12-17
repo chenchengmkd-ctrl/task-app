@@ -110,7 +110,7 @@ def usen_register(d):
     else if(g&&/^ひつまぶし/.test(n))k='ひつまぶし'+g[1];""")
     # 営業日は朝5時で切り替え（深夜営業）。昼・夜・深夜に分けて集計。現金はUSENレジから取れないので出さない
     d.rep("const DAY_START='00:00';", "const DAY_START='05:00';")
-    d.rep("const SLOTS=null,SHOW_CASH=true;", "const SLOTS=[['昼','00:00'],['夜','16:00'],['深夜','22:00']],SHOW_CASH=false;")
+    d.rep("const SLOTS=null,SHOW_CASH=true;", "const SLOTS=[['昼','00:00'],['夜','16:00'],['深夜','21:00']],SHOW_CASH=false;")
     # 開くたびに（前回から5分以内なら読まない）、開いている間は営業時間中30分ごとに読む
     d.rep("$('btnSq').onclick=()=>fetchSquare(true);", """$('btnSq').onclick=()=>fetchSquare(true);
 $('btnCsv').onclick=()=>$('csvFile').click();
