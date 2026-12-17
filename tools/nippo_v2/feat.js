@@ -69,15 +69,16 @@ function revStats(rep){const cs=(rep||R).customers||[];const n=c=>+c.n||1;
 function syncRev(){if(!feat('rev'))return;const s=revStats();R.talked=s.talk+(+R.talkedExtra||0);R.review=s.askG+(+R.reviewExtra||0)}
 {const _ss=renderSteppers;renderSteppers=function(){_ss.apply(this,arguments);drawRevSum()}}
 {const _rt=reportText;reportText=function(){syncRev();let t=_rt.apply(this,arguments);
-  const g=feat('rev')?revStats().got:0;
-  return t.replace(/口コミ依頼できた人数：(\d+)人/,(m,n)=>`依頼できた方：${n}組\n獲得できた方：${g}件`)}}
+  const st=feat('rev')?revStats():{got:0,ask:0},g=st.got;
+  // 依頼は組（かっこに人数）、獲得は締めで入れた「Googleの口コミが増えた数」（12/17）
+  return t.replace(/口コミ依頼できた人数：(\d+)人/,(m,n)=>`依頼できた方：${n}組（${st.ask}名）\n獲得できた方：${g}件（Googleの口コミが増えた数）`)}}
 /* 締め（12/17）：口コミは「今日増えた件数」を1つ入れるだけ（Googleなどのサイトを見て数える）。R.revNew */
 function drawRevSum(){const e=$('revSum');if(!e)return;e.style.display=feat('rev')?'':'none';if(!feat('rev'))return;syncRev();
   const s=revStats(),m=R.date.slice(0,7),all=allReports();all[R.date]=R;let mA=0,mG=0;
   Object.values(all).forEach(r=>{if(r&&r.date&&r.date.slice(0,7)===m){const x=revStats(r);mA+=x.askG;mG+=x.got}});
-  e.innerHTML=`<div><small>今日</small><b>お願い ${s.askG}組</b><b>増えた口コミ ${s.got}件</b></div>
-    <div><small>今月</small><b>お願い ${mA}組</b><b>増えた口コミ ${mG}件</b></div>
-    <div class="rev-n rev-new"><span>今日増えた口コミ<small>営業のあと、Googleなどの口コミを見て数える</small></span><div class="step" id="revNewN"></div></div>
+  e.innerHTML=`<div><small>今日</small><b>お願い ${s.askG}組</b><b>Google口コミ +${s.got}件</b></div>
+    <div><small>今月</small><b>お願い ${mA}組</b><b>Google口コミ +${mG}件</b></div>
+    <div class="rev-n rev-new"><span>今日増えたGoogleの口コミ<small>営業のあと、Googleの口コミを見て数える</small></span><div class="step" id="revNewN"></div></div>
     <div class="hint"></div>`;
   stepper($('revNewN'),()=>s.got,v=>{R.revNew=Math.max(0,v);save();drawRevSum();if(typeof renderChk==='function')renderChk()},0)}
 // 締めから組を直したら、まとめを出し直す

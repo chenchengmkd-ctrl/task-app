@@ -37,7 +37,9 @@ function ctyChanged(){drawCountry();drawRegTx();drawInb();drawNew()}
 {const _rt3=reportText;reportText=function(){const t=_rt3.apply(this,arguments),ib={};
   R.customers.forEach(c=>{const m=ctyOf(c);if(Object.keys(m).length)Object.entries(m).forEach(([k,n])=>ib[k]=(ib[k]||0)+n);else if(isInbound([c.label]))ib['国不明']=(ib['国不明']||0)+(+c.n||1)});
   const ks=Object.keys(ib).sort((a,b)=>(a==='国不明')-(b==='国不明')||ib[b]-ib[a]);
-  return t.replace(/^ご来店：.*$/m,ks.length?'ご来店：'+ks.map(k=>k+' '+ib[k]+'名').join('・'):'')}}
+  // 12/17：インバウンドの合計（何組・何名）を一番上に
+  const gs=R.customers.filter(c=>Object.keys(ctyOf(c)).length||isInbound([c.label])).length,pn=Object.values(ib).reduce((a,b)=>a+b,0);
+  return t.replace(/^ご来店：.*$/m,ks.length?'ご来店：'+ks.map(k=>k+' '+ib[k]+'名').join('・'):'').replace(/^(▼インバウンド[^\n]*)$/m,`$1\nインバウンド合計：${gs}組・${pn}名`)}}
 // 記録の札：🌏 中国2・香港1
 {const _rc2=renderCustomers;renderCustomers=function(){_rc2.apply(this,arguments);
   [...document.querySelectorAll('#custList .cust')].forEach((d,i)=>{const c=R.customers[i];if(!c||!c.countries||Object.keys(c.countries).length<2)return;

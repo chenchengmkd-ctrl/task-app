@@ -3336,15 +3336,16 @@ function revStats(rep){const cs=(rep||R).customers||[];const n=c=>+c.n||1;
 function syncRev(){if(!feat('rev'))return;const s=revStats();R.talked=s.talk+(+R.talkedExtra||0);R.review=s.askG+(+R.reviewExtra||0)}
 {const _ss=renderSteppers;renderSteppers=function(){_ss.apply(this,arguments);drawRevSum()}}
 {const _rt=reportText;reportText=function(){syncRev();let t=_rt.apply(this,arguments);
-  const g=feat('rev')?revStats().got:0;
-  return t.replace(/口コミ依頼できた人数：(\d+)人/,(m,n)=>`依頼できた方：${n}組\n獲得できた方：${g}件`)}}
+  const st=feat('rev')?revStats():{got:0,ask:0},g=st.got;
+  // 依頼は組（かっこに人数）、獲得は締めで入れた「Googleの口コミが増えた数」（12/17）
+  return t.replace(/口コミ依頼できた人数：(\d+)人/,(m,n)=>`依頼できた方：${n}組（${st.ask}名）\n獲得できた方：${g}件（Googleの口コミが増えた数）`)}}
 /* 締め（12/17）：口コミは「今日増えた件数」を1つ入れるだけ（Googleなどのサイトを見て数える）。R.revNew */
 function drawRevSum(){const e=$('revSum');if(!e)return;e.style.display=feat('rev')?'':'none';if(!feat('rev'))return;syncRev();
   const s=revStats(),m=R.date.slice(0,7),all=allReports();all[R.date]=R;let mA=0,mG=0;
   Object.values(all).forEach(r=>{if(r&&r.date&&r.date.slice(0,7)===m){const x=revStats(r);mA+=x.askG;mG+=x.got}});
-  e.innerHTML=`<div><small>今日</small><b>お願い ${s.askG}組</b><b>増えた口コミ ${s.got}件</b></div>
-    <div><small>今月</small><b>お願い ${mA}組</b><b>増えた口コミ ${mG}件</b></div>
-    <div class="rev-n rev-new"><span>今日増えた口コミ<small>営業のあと、Googleなどの口コミを見て数える</small></span><div class="step" id="revNewN"></div></div>
+  e.innerHTML=`<div><small>今日</small><b>お願い ${s.askG}組</b><b>Google口コミ +${s.got}件</b></div>
+    <div><small>今月</small><b>お願い ${mA}組</b><b>Google口コミ +${mG}件</b></div>
+    <div class="rev-n rev-new"><span>今日増えたGoogleの口コミ<small>営業のあと、Googleの口コミを見て数える</small></span><div class="step" id="revNewN"></div></div>
     <div class="hint"></div>`;
   stepper($('revNewN'),()=>s.got,v=>{R.revNew=Math.max(0,v);save();drawRevSum();if(typeof renderChk==='function')renderChk()},0)}
 // 締めから組を直したら、まとめを出し直す
@@ -3635,7 +3636,9 @@ function ctyChanged(){drawCountry();drawRegTx();drawInb();drawNew()}
 {const _rt3=reportText;reportText=function(){const t=_rt3.apply(this,arguments),ib={};
   R.customers.forEach(c=>{const m=ctyOf(c);if(Object.keys(m).length)Object.entries(m).forEach(([k,n])=>ib[k]=(ib[k]||0)+n);else if(isInbound([c.label]))ib['国不明']=(ib['国不明']||0)+(+c.n||1)});
   const ks=Object.keys(ib).sort((a,b)=>(a==='国不明')-(b==='国不明')||ib[b]-ib[a]);
-  return t.replace(/^ご来店：.*$/m,ks.length?'ご来店：'+ks.map(k=>k+' '+ib[k]+'名').join('・'):'')}}
+  // 12/17：インバウンドの合計（何組・何名）を一番上に
+  const gs=R.customers.filter(c=>Object.keys(ctyOf(c)).length||isInbound([c.label])).length,pn=Object.values(ib).reduce((a,b)=>a+b,0);
+  return t.replace(/^ご来店：.*$/m,ks.length?'ご来店：'+ks.map(k=>k+' '+ib[k]+'名').join('・'):'').replace(/^(▼インバウンド[^\n]*)$/m,`$1\nインバウンド合計：${gs}組・${pn}名`)}}
 // 記録の札：🌏 中国2・香港1
 {const _rc2=renderCustomers;renderCustomers=function(){_rc2.apply(this,arguments);
   [...document.querySelectorAll('#custList .cust')].forEach((d,i)=>{const c=R.customers[i];if(!c||!c.countries||Object.keys(c.countries).length<2)return;
@@ -3739,7 +3742,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='09df29f（2026-12-17の版をもとに）';
+const V2_BUILD='121b985（2026-12-17の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippov2_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippov2_errlog',l.slice(0,20))};
