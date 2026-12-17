@@ -2841,6 +2841,10 @@ $('p-end').addEventListener('input',()=>setTimeout(renderChk,0));$('p-end').addE
 // レジ金は「③ 締め・送信」の売上の確認の下へ（閉店の作業の流れでまとめて入れられるように）
 (()=>{const rc=$('rejiCard'),sc=$('regChkBox')&&$('regChkBox').closest('.card');if(!rc||!sc)return;rc.style.display='';sc.after(rc);
   new MutationObserver(()=>renderChk()).observe($('rejiSend'),{subtree:true,childList:true,characterData:true})})();
+// 言葉ボタンの最後は「✏️ 追加・編集」1つだけ（12/17：編集の中で追加もできるので「＋追加」はなくした）
+kwTail=function(box,defs,key,title,redraw){const e=document.createElement('button');e.className='chip add';e.textContent='✏️ 追加・編集';
+  e.onclick=()=>openKwEditor(title,defs,key,redraw);box.appendChild(e)};
+document.querySelectorAll('.chip.add').forEach(b=>{if(b.textContent==='＋追加')b.remove();else if(b.textContent==='✏️編集')b.textContent='✏️ 追加・編集'});
 
 /* ===== 伝票ごとの深掘り =====
    レジ（USEN）で入れられること（時間・テーブル・人数・男女・国・注文）はレジから自動で入る。
@@ -3714,7 +3718,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='d79a8b6（2026-12-17の版をもとに）';
+const V2_BUILD='a1ab522（2026-12-17の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippousenx_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippousenx_errlog',l.slice(0,20))};

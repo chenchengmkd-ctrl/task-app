@@ -159,3 +159,7 @@ $('p-end').addEventListener('input',()=>setTimeout(renderChk,0));$('p-end').addE
 // レジ金は「③ 締め・送信」の売上の確認の下へ（閉店の作業の流れでまとめて入れられるように）
 (()=>{const rc=$('rejiCard'),sc=$('regChkBox')&&$('regChkBox').closest('.card');if(!rc||!sc)return;rc.style.display='';sc.after(rc);
   new MutationObserver(()=>renderChk()).observe($('rejiSend'),{subtree:true,childList:true,characterData:true})})();
+// 言葉ボタンの最後は「✏️ 追加・編集」1つだけ（12/17：編集の中で追加もできるので「＋追加」はなくした）
+kwTail=function(box,defs,key,title,redraw){const e=document.createElement('button');e.className='chip add';e.textContent='✏️ 追加・編集';
+  e.onclick=()=>openKwEditor(title,defs,key,redraw);box.appendChild(e)};
+document.querySelectorAll('.chip.add').forEach(b=>{if(b.textContent==='＋追加')b.remove();else if(b.textContent==='✏️編集')b.textContent='✏️ 追加・編集'});
