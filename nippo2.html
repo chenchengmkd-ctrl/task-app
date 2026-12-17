@@ -665,6 +665,13 @@ header .help-q i{font-style:normal;width:20px;height:20px;border-radius:50%;bord
 .rev-sum>.rev-new{display:flex;border-bottom:none;background:var(--card,#fff);border-radius:12px;padding:8px 12px}
 .ld-row{display:flex;align-items:center;gap:8px;font-weight:700}
 .ld-row input{width:80px;text-align:center}
+/* 上の流れ（①②③）は、スクロールしても上に残す（長い日でも、すぐ ③ 締め・送信 へ行ける。2026-12-18）。スクロール中は小さい形 */
+#flowWrap{position:sticky;top:calc(var(--hd-h,48px) - 1px);z-index:4;background:var(--bg);padding-top:4px}
+#flowWrap.min .flow{margin-bottom:8px}
+#flowWrap.min .flow button{flex-direction:row;align-items:center;justify-content:center;gap:6px;padding:7px 8px;border-radius:999px}
+#flowWrap.min .flow button small{display:none}
+#flowWrap.min .flow button i{margin:0;flex:none}
+#flowWrap.min .flow button b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 </head>
 <body>
@@ -3744,7 +3751,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='2d20019（2026-12-17の版をもとに）';
+const V2_BUILD='728fbc1（2026-12-17の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippov2_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippov2_errlog',l.slice(0,20))};
@@ -4180,6 +4187,13 @@ function drawRepStyle(){const el=$('repStyleSel');if(!el)return;el.innerHTML='';
   [['short','短い形'],['full','前の形']].forEach(([v,t])=>{const b=document.createElement('button');b.className='chip'+(repStyle()===v?' on':'');b.textContent=t;
     b.onclick=()=>{ls.set('nippov2_repstyle',v);tidyFit();save();drawRepStyle();toast(v==='short'?'日報を短い形で出します':'日報を前の形で出します')};el.appendChild(b)})}
 drawRepStyle();
+/* ===== 使ってみて分かった不便を直す（2026-12-18） =====
+   ・上の流れ（① 開始・② 会計を記録・③ 締め・送信）は、下へスクロールしても画面の上に残す。
+     組が多い日（15組など）でも、一番下まで行かずに ③ へ移れる。スクロール中は小さい形にして、場所を取らない */
+(()=>{const w=$('flowWrap'),h=document.querySelector('header');if(!w||!h)return;
+  const fit=()=>document.documentElement.style.setProperty('--hd-h',h.offsetHeight+'px');
+  const on=()=>{const m=w.classList.contains('min');if(!m&&scrollY>90)w.classList.add('min');else if(m&&scrollY<20)w.classList.remove('min')};
+  fit();on();addEventListener('resize',fit);addEventListener('scroll',on,{passive:true})})();
 /* ---------- プレビューで文を直す（2026-12-16） ----------
    AIで整えた日報の文を、プレビューで手で直せる。直した文は R.edit={base:直す前の文,text:直した文} に持ち、コピー・送信にも使う。
    直したあとに入力（組・売上・申し送りなど）が変わったら、直した文は使わず、新しい内容で作り直した文に戻る

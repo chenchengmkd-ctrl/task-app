@@ -488,3 +488,10 @@ header .help-q i{font-style:normal;width:20px;height:20px;border-radius:50%;bord
 .rev-sum>.rev-new{display:flex;border-bottom:none;background:var(--card,#fff);border-radius:12px;padding:8px 12px}
 .ld-row{display:flex;align-items:center;gap:8px;font-weight:700}
 .ld-row input{width:80px;text-align:center}
+/* 上の流れ（①②③）は、スクロールしても上に残す（長い日でも、すぐ ③ 締め・送信 へ行ける。2026-12-18）。スクロール中は小さい形 */
+#flowWrap{position:sticky;top:calc(var(--hd-h,48px) - 1px);z-index:4;background:var(--bg);padding-top:4px}
+#flowWrap.min .flow{margin-bottom:8px}
+#flowWrap.min .flow button{flex-direction:row;align-items:center;justify-content:center;gap:6px;padding:7px 8px;border-radius:999px}
+#flowWrap.min .flow button small{display:none}
+#flowWrap.min .flow button i{margin:0;flex:none}
+#flowWrap.min .flow button b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
