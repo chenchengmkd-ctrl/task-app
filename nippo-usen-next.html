@@ -665,6 +665,8 @@ header .help-q i{font-style:normal;width:20px;height:20px;border-radius:50%;bord
 #revAsk{text-align:center;font-weight:700;opacity:1}
 #revAsk.on{background:var(--sel);border-color:var(--sel);color:var(--sel-ink)}
 .rev-sum>.rev-new{display:flex;border-bottom:none;background:var(--card,#fff);border-radius:12px;padding:8px 12px}
+.ld-row{display:flex;align-items:center;gap:8px;font-weight:700}
+.ld-row input{width:80px;text-align:center}
 </style>
 </head>
 <body>
@@ -3720,7 +3722,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='444bec6（2026-12-17の版をもとに）';
+const V2_BUILD='9d37df8（2026-12-17の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippousenx_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippousenx_errlog',l.slice(0,20))};
@@ -4077,6 +4079,27 @@ function showNewBuild(){if($('newBuildBar'))return;const b=document.createElemen
   b.textContent='新しい版があります。押すと更新します（書いた内容は消えません）';b.onclick=()=>{if(typeof save==='function')try{save()}catch(e){}reloadNew()};document.body.appendChild(b)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(newBuild&&!busyNow()){reloadNew();return}checkBuild()});
 setInterval(checkBuild,20*60*1000);setTimeout(checkBuild,15000);
+/* ===== ④ 着地予想（2026-12-17） =====
+   今月の売上がこのまま続いたら、月末（最後の営業日）でいくらになるか。
+   着地予想 ＝ 累計売上 ÷ 今日までの日数 × 最後の営業日（例：12/17 で累計 ¥170万 → ÷17×28 ＝ ¥280万）
+   最後の営業日は月ごとに店長用で決める（nippousenx_lastday = {'2026-12':28}・お店の全部の端末で同じ）。決めていない月は月末 */
+const LASTDAY_KEY='nippousenx_lastday',LASTDAY_DEF={'2026-12':28};
+if(typeof SHARED_KEYS!=='undefined'&&!SHARED_KEYS.includes(LASTDAY_KEY))SHARED_KEYS.push(LASTDAY_KEY);
+const monthEnd=ym=>new Date(+ym.slice(0,4),+ym.slice(5,7),0).getDate();
+const lastDay=ym=>{const m=Object.assign({},LASTDAY_DEF,ls.get(LASTDAY_KEY,{}));return Math.min(+m[ym]||monthEnd(ym),monthEnd(ym))};
+function landing(){const cum=+R.cum||0,d=+R.date.slice(8,10),ym=R.date.slice(0,7),L=lastDay(ym);if(!cum||!d)return null;
+  return {v:d>=L?cum:Math.round(cum/d*L),L,d}}
+{const _rtL=reportText;reportText=function(){const t=_rtL.apply(this,arguments),f=landing();if(!f)return t;
+  return t.replace(/^(③ [^\n]*(?:\n　└[^\n]*)*)/m,`$1\n④ 着地予想：${yen(f.v)}（${f.L}日まで営業）`)}}
+// 店長用：今月の最後の営業日
+(()=>{const ab=$('adminBody');if(!ab)return;const c=document.createElement('div');c.className='card';
+  c.innerHTML=`<h2>着地予想<span class="sub">日報の「④ 着地予想」＝累計売上 ÷ 今日までの日数 × 最後の営業日</span></h2>
+    <div class="ld-row"><span id="ldMonth"></span>は <input type="number" id="ldDay" min="1" max="31" inputmode="numeric"> 日まで営業</div>
+    <div class="hint" id="ldHint"></div>`;ab.appendChild(c);drawLastDay()})();
+function drawLastDay(){const i=$('ldDay');if(!i)return;const ym=R.date.slice(0,7);$('ldMonth').textContent=(+ym.slice(5))+'月';i.value=lastDay(ym);
+  const f=landing();$('ldHint').textContent=f?`今日（${f.d}日）の時点で ${yen(f.v)}`:'累計売上が入ると計算します';
+  i.onchange=()=>{const v=Math.max(1,Math.min(monthEnd(ym),+i.value||monthEnd(ym)));const m=ls.get(LASTDAY_KEY,{});m[ym]=v;ls.set(LASTDAY_KEY,m);if(typeof syncSoon==='function')syncSoon();drawLastDay()}}
+{const _goL=go;go=function(p){_goL.apply(this,arguments);if(p==='set')drawLastDay()}}
 /* ---------- プレビューで文を直す（2026-12-16） ----------
    AIで整えた日報の文を、プレビューで手で直せる。直した文は R.edit={base:直す前の文,text:直した文} に持ち、コピー・送信にも使う。
    直したあとに入力（組・売上・申し送りなど）が変わったら、直した文は使わず、新しい内容で作り直した文に戻る

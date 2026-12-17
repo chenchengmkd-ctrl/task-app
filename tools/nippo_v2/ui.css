@@ -486,3 +486,5 @@ header .help-q i{font-style:normal;width:20px;height:20px;border-radius:50%;bord
 #revAsk{text-align:center;font-weight:700;opacity:1}
 #revAsk.on{background:var(--sel);border-color:var(--sel);color:var(--sel-ink)}
 .rev-sum>.rev-new{display:flex;border-bottom:none;background:var(--card,#fff);border-radius:12px;padding:8px 12px}
+.ld-row{display:flex;align-items:center;gap:8px;font-weight:700}
+.ld-row input{width:80px;text-align:center}
