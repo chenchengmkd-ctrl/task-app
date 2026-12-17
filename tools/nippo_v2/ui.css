@@ -495,3 +495,30 @@ header .help-q i{font-style:normal;width:20px;height:20px;border-radius:50%;bord
 #flowWrap.min .flow button small{display:none}
 #flowWrap.min .flow button i{margin:0;flex:none}
 #flowWrap.min .flow button b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 締め・プレビュー：下へスクロール中は下のタブを隠し、「プレビュー・日報を確定」を下へ寄せる */
+.tabbar{transition:transform .25s ease}.bar{transition:bottom .25s ease}
+body.tab-hide .tabbar{transform:translateY(160%)}
+body.tab-hide .bar{bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+/* その場のひとことメモ */
+#slipList .slip-w{display:flex;flex-direction:column;gap:6px;margin-top:8px}#slipList .slip-w .slip{margin-top:0}
+#slipList.hs .slip-w{flex:0 0 min(240px,74vw);scroll-snap-align:start;margin-top:4px}#slipList.hs .slip-w .slip{flex:1 1 auto;width:100%}
+.slip-memo{border:1px dashed var(--dash);background:transparent;color:var(--accent);border-radius:14px;padding:9px 12px;font-size:13px;font-weight:700;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slip-memo.has{border-style:solid;border-color:var(--line);background:var(--soft);color:var(--ink);font-weight:500}
+.memo-sheet{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-start;justify-content:center;padding:max(56px,8vh) 14px 0}
+.memo-sheet .memo-bg{position:absolute;inset:0;background:rgba(15,23,42,.45)}
+.memo-sheet .memo-box{position:relative;width:100%;max-width:520px;background:var(--card);color:var(--ink);border-radius:22px;padding:18px 16px 14px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.memo-box>b{display:block;font-size:18px;font-weight:800}.memo-box>small{display:block;color:var(--muted);font-size:12px;margin:3px 0 10px}
+.memo-box textarea{width:100%;min-height:96px;font-size:16px}
+.memo-row{display:flex;align-items:center;gap:8px;margin-top:12px}.memo-row span{flex:1}
+.memo-row button:not(.link){padding:11px 18px;border-radius:999px;border:1px solid var(--line);background:var(--btn);color:var(--ink);font-weight:700;font-size:15px}
+.memo-row button.commit{margin:0;width:auto;background:var(--accent);color:#fff;border-color:transparent}
+/* 1組を入れる画面の「日報ではこう出ます」 */
+.dp-prev{padding:8px 18px 9px;background:var(--soft);border-bottom:1px solid var(--line)}
+.dp-prev small{display:block;font-size:11px;color:var(--muted);font-weight:700}
+.dp-prev b{display:block;font-size:14px;font-weight:700;line-height:1.35;word-break:break-all}
+.dp-prev span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12px;color:var(--muted);line-height:1.35}
+/* 外の様子の時間帯ボタン */
+.band-row{margin:2px 0 6px}.band-row .chip{font-size:13px;padding:6px 11px}
+/* 今日の記録：見出しは日報と同じ短い1行（少し小さい字で、カードを低く） */
+#custList.short-cards .cust .tx b{font-size:15px;line-height:1.45;font-weight:700}
+#custList.short-cards .cust .tx b .tag{font-size:11px;margin-right:6px;vertical-align:1px}
