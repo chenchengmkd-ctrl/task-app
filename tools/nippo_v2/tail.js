@@ -7,6 +7,8 @@ function moveTabPill(){const on=document.querySelector('.tabbar button.on');if(!
   tabPill.style.opacity=1;tabPill.style.width=on.offsetWidth+'px';tabPill.style.transform=`translateX(${on.offsetLeft}px)`}
 requestAnimationFrame(()=>{moveTabPill();requestAnimationFrame(()=>$('tabbar').classList.add('ready'))});
 addEventListener('resize',moveTabPill);
+// 画面を切り替える動きの途中で測ると位置がずれるので、動きが終わってからもう一度合わせる
+let tabPillT=0;function moveTabPillSoon(){clearTimeout(tabPillT);tabPillT=setTimeout(moveTabPill,340)}
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{b.classList.remove('bounce');void b.offsetWidth;b.classList.add('bounce')}));
 // 画面の切り替え：ふわっと出す（タブを横に移るときは、その向きにすべらせる）
 const TAB_ORDER=['today','reg','stock','hist','set'];
@@ -17,7 +19,7 @@ let prevPage=page,slideDir='';
     const a=TAB_ORDER.indexOf(tabOf(from)),b=TAB_ORDER.indexOf(tabOf(p));
     const st=['start','form','end'];const sa=st.indexOf(from),sb=st.indexOf(p);
     el.classList.add(a!==b?(b>a?'enter-l':'enter-r'):(sa>=0&&sb>=0)?(sb>sa?'enter-l':'enter-r'):'enter')}
-  moveTabPill()}}
+  moveTabPill();moveTabPillSoon()}}
 // 横にスワイプ：下のタブを左右に移る（横に流れる言葉ボタンの列や、入力欄の上では動かさない）
 // 指の下に横スクロールできる所（伝票の一覧など）があれば、そちらを優先する
 function hScroller(el){for(;el&&el!==document.body;el=el.parentElement){const o=getComputedStyle(el).overflowX;if((o==='auto'||o==='scroll')&&el.scrollWidth>el.clientWidth+2)return el}return null}

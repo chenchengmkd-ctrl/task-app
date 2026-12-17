@@ -77,7 +77,7 @@ function sheetCust(){const old=editId!=null?R.customers.find(x=>x.id===editId):n
     with:nv?dWith:(old?old.with||'':''),purpose:nv?dPurpose:(old?old.purpose||'':''),purposeSub:nv?dPSub:(old?old.purposeSub||'':''),rel:nv?'':dRel,relSub:nv?'':dSub,
     dohan:isDohan()?dDohan:null,members:[]}}
 (()=>{const hd=document.querySelector('#deep .dp-head');if(!hd)return;const p=document.createElement('div');p.id='dpPrev';p.className='dp-prev';
-  p.innerHTML='<small>日報ではこう出ます</small><b id="dpPrevL"></b><span id="dpPrevB"></span>';hd.after(p);let last='';
+  p.innerHTML='<small>日報ではこう出ます</small><b id="dpPrevL"></b><span id="dpPrevB"></span>';hd.after(p);p.addEventListener('click',()=>p.classList.toggle('open'));let last='';
   setInterval(()=>{if(!$('deep').classList.contains('on'))return;let l='',b='',k='';
     try{const c=sheetCust(),w=inReport;inReport=true;try{const r=repLine(c,'');l=r[0].replace(/^・/,'');b=(r[1]||'').trim()}finally{inReport=w}
       const ks=Object.keys(qSrcs);k=!ks.length?'':ks.length>1?'新規＋リピーター':ks[0]==='リピーター'?'リピーター':ks[0]==='出前'?'出前':ks[0]}catch(e){return}
@@ -105,3 +105,5 @@ function bandList(){let h=R.hours&&R.hours.from?R.hours:null;if(!h&&typeof hDefa
   if(r)r.placeholder='お客さんの言葉や様子を短く（例：「味もよかった」とのこと。30分待っていただいた）'})();
 // ここより前に描いてある分を、新しい形で描き直す（開いた直後の一覧・伝票）
 try{renderCustomers()}catch(e){}try{if(!$('deep').classList.contains('on'))renderSlips()}catch(e){}
+// 売上の確認：本日売上・累計売上の行に目印（スマホでは縦に並べる）
+try{const sr=$('salesView')&&$('salesView').closest('.row');if(sr)sr.classList.add('row-sales')}catch(e){}
