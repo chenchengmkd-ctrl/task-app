@@ -734,6 +734,46 @@ body::after{content:'';position:fixed;left:0;right:0;bottom:0;height:calc(56px +
 /* 下のタブの文字は折り返さない（とても細い画面では少し小さく） */
 .tabbar button{white-space:nowrap}
 @media(max-width:340px){.tabbar button{font-size:9.5px}}
+
+/* ===== 配色の見直し =====
+   色の役割：青＝選んだもの・押して進むボタン／緑＝済んだこと／黄＝注意（まだ・足りない）／赤＝必須・消す／灰＝今は関係ないもの */
+/* きっかけ：ほかの選ぶボタンと同じ見た目に（点線は「追加」だけ。選んだら青く塗る） */
+.src-btns button{border:1.5px solid var(--line);background:var(--btn)}
+.src-btns button.sel,:root[data-theme] .src-btns button.sel{background:var(--sel);border-color:var(--sel);color:var(--sel-ink)}
+.src-btns button.sel::after{display:none}
+/* 1つだけ選ぶところ（新規？リピーター？・きっかけ）：選んだら、選ばなかった方は灰色に引っこめる（押せば変えられる） */
+#nvSrc:has(button.sel) button:not(.sel):not(.add){background:transparent;color:var(--muted);font-weight:500}
+#nvFirst:has(button.on) button:not(.on){background:transparent;color:var(--muted)}
+#nvFirst:has(button.on) button:not(.on) b{font-weight:600}
+/* 青く塗ったボタンの中の小さい字は、薄くしすぎない */
+.first2 button.on small{opacity:.92}
+.chip.on small{color:var(--sel-ink);opacity:.92!important}
+/* 項目の番号：必須でまだ＝青／任意＝薄い色／入れたら緑の✓（上の①②③と同じ決まり） */
+:root .sec .no,:root[data-theme] .sec .no{background:var(--soft);color:var(--ink)}
+:root .sec:has(.req) .no,:root[data-theme] .sec:has(.req) .no{background:var(--sel);color:var(--sel-ink)}
+:root .sec.done .no,:root[data-theme] .sec.done .no{background:var(--ok-bg);color:transparent;position:relative}
+.sec.done .no::after{content:'✓';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--ok-ink);font-size:13px;font-weight:900}
+.sec.done .req{display:none}
+/* 口コミの印：黄色・オレンジは「注意」に見えるので、お願い済み＝ふつうの印、投稿あり＝緑（済んだこと） */
+.ctags span.ask{background:var(--soft);color:var(--ink)}
+.ctags span.got{background:var(--ok-bg);color:var(--ok-ink)}
+/* 0人の行：薄すぎて読めなかったので、灰色を少し濃く */
+.src-grid span.z{color:#93a1b0}
+/* 絵文字のかわりの線のアイコン（文字はそのまま残し、見た目だけ変える。色はまわりの文字と同じ） */
+.ic.ic{display:inline-block!important;flex:none;width:1.15em;height:1.15em;vertical-align:-.22em;overflow:hidden;text-indent:-99em;white-space:nowrap;background-color:currentColor!important;padding:0!important;border:0!important;border-radius:0!important;margin:0 .12em 0 0;font-size:inherit;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+.mic-btn{color:var(--ink);display:inline-flex;align-items:center;justify-content:center}.mic-btn .ic.ic{vertical-align:0;margin:0}.mic-btn.on{color:#dc2626}
+.ic-mic{--i:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z%22/%3E%3Cpath d=%22M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3%22/%3E%3C/svg%3E")}
+.ic-pen{--i:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1z%22/%3E%3Cpath d=%22M14.5 6.5l3 3%22/%3E%3C/svg%3E")}
+.ic-globe{--i:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%229%22/%3E%3Cpath d=%22M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18%22/%3E%3C/svg%3E")}
+.ic-lock{--i:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect x=%225%22 y=%2211%22 width=%2214%22 height=%229%22 rx=%222%22/%3E%3Cpath d=%22M8 11V8a4 4 0 0 1 8 0v3%22/%3E%3C/svg%3E")}
+.ic-unlock{--i:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect x=%225%22 y=%2211%22 width=%2214%22 height=%229%22 rx=%222%22/%3E%3Cpath d=%22M8 11V8a4 4 0 0 1 7.6-1.8%22/%3E%3C/svg%3E")}
+.ic-star{--i:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z%22/%3E%3C/svg%3E")}
+.ic-talk{--i:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 5h16v11H10l-4 4v-4H4z%22/%3E%3C/svg%3E")}
+.ic-note{--i:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M6 3h9l4 4v14H6z%22/%3E%3Cpath d=%22M9 11h7M9 15h7%22/%3E%3C/svg%3E")}
+.ic-warn{--i:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 4l9 16H3z%22/%3E%3Cpath d=%22M12 10v4.5M12 17.4v.1%22/%3E%3C/svg%3E")}
+.ic-trash{--i:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6%22/%3E%3C/svg%3E")}
+.ic-pin{--i:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 21s6-5.5 6-10.5a6 6 0 0 0-12 0C6 15.5 12 21 12 21z%22/%3E%3Ccircle cx=%2212%22 cy=%2210.5%22 r=%222%22/%3E%3C/svg%3E")}
+.ic-home{--i:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 11l8-7 8 7v9H4z%22/%3E%3Cpath d=%22M10 20v-6h4v6%22/%3E%3C/svg%3E")}
 </style>
 </head>
 <body>
@@ -3117,7 +3157,7 @@ function openDeep(orderId,custId){
     dRel=c.rel||'';dSub=c.relSub||'';dDohan=Object.assign({g:1,c:1},c.dohan);
     dWith=normW(c.with);dPurpose=c.purpose||'';dPSub=c.purposeSub||'';if(dPurpose==='同伴'&&!dWith)dWith='同伴';
     if(!dWith&&!dPurpose&&c.rel&&REL2[c.rel]){[dWith,dPurpose]=REL2[c.rel];if(dPurpose&&c.relSub&&(PURPOSE.find(x=>x[0]===dPurpose)||[,[]])[1].includes(c.relSub))dPSub=c.relSub}
-    const ks=Object.keys(qSrcs);dFirst=c.first||(ks.length>1?'mix':ks[0]==='リピーター'?'rep':ks[0]==='出前'?'':ks.length?'new':'');if(ks.join()==='出前'&&!dRsv)dRsv='出前';dMem=JSON.parse(JSON.stringify(c.members||[])).map(m=>Object.assign({_t:1},m))}
+    const ks=Object.keys(qSrcs);dFirst=c.first||(ks.length>1?'mix':ks[0]==='リピーター'?'rep':ks[0]==='出前'?'':ks.length?'new':'');if(ks.join()==='出前'&&!dRsv)dRsv='出前';dMem=JSON.parse(JSON.stringify(c.members||[])).map(m=>Object.assign({_t:1},m));if(dFirst==='mix')mixFromSrcs();else dMix=[]}
   else if(orderId){qSqs=[orderId];applySq()}
   else{qNone=true}
   if(isDohan()&&!c)fitDohan();applyLayout();
@@ -3804,7 +3844,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='d1dc2df（2026-12-17の版をもとに）';
+const V2_BUILD='67bc1be（2026-12-17の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippousenx_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippousenx_errlog',l.slice(0,20))};
@@ -4349,6 +4389,27 @@ function bandList(){let h=R.hours&&R.hours.from?R.hours:null;if(!h&&typeof hDefa
 try{renderCustomers()}catch(e){}try{if(!$('deep').classList.contains('on'))renderSlips()}catch(e){}
 // 売上の確認：本日売上・累計売上の行に目印（スマホでは縦に並べる）
 try{const sr=$('salesView')&&$('salesView').closest('.row');if(sr)sr.classList.add('row-sales')}catch(e){}
+/* ===== 配色の見直し（2026-12-17） =====
+   ① 絵文字（🎤✏️🌏🔒⭐💬📝⚠️🗑📍🏠）は、色がばらばらで黄色が多いので、タブと同じ線のアイコンで出す。
+      文字そのものは消さない（<span class="ic">🎤</span> で包み、絵文字は枠の外へ出して、形だけ CSS で描く）。
+      だから textContent は前と同じで、ほかの処理・日報の文には影響しない。入力欄・日報のプレビューの中は触らない。
+   ② 1組を入れる画面：入れた項目の番号を緑の✓にする（どこまで入れたかが色で分かる） */
+const IC_MAP={'🎤':'mic','✏':'pen','🌏':'globe','🔒':'lock','🔓':'unlock','⭐':'star','💬':'talk','📝':'note','⚠':'warn','🗑':'trash','📍':'pin','🏠':'home'};
+const IC_RE=/(🎤|✏|🌏|🔒|🔓|⭐|💬|📝|⚠|🗑|📍|🏠)\uFE0F?/u;
+function icSkip(n){const p=n.parentElement;return !p||!!p.closest('.ic,textarea,script,style,pre,[contenteditable],.no-ic')}
+function icText(n){for(let m;n&&(m=IC_RE.exec(n.nodeValue));){const rest=n.splitText(m.index);rest.nodeValue=rest.nodeValue.slice(m[0].length);
+  const s=document.createElement('span');s.className='ic ic-'+IC_MAP[m[1]];s.setAttribute('aria-hidden','true');s.textContent=m[0];rest.parentNode.insertBefore(s,rest);n=rest}}
+function icScan(root){if(!root)return;if(root.nodeType===3){if(!icSkip(root))icText(root);return}if(root.nodeType!==1||root.closest('.ic'))return;
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),a=[];while(w.nextNode())a.push(w.currentNode);a.forEach(n=>{if(n.parentNode&&!icSkip(n))icText(n)})}
+try{new MutationObserver(ms=>ms.forEach(m=>{try{if(m.type==='characterData')icScan(m.target);else m.addedNodes.forEach(icScan)}catch(e){}})).observe(document.body,{childList:true,subtree:true,characterData:true});icScan(document.body)}catch(e){}
+// 入れた項目の番号を ✓ に（その項目の中で、何か選んである・書いてあるとき）
+function secScope(sec){const out=[];for(let n=sec.nextElementSibling;n;n=n.nextElementSibling){if(n.classList.contains('sec')||n.querySelector('.sec'))break;out.push(n)}return out}
+function secDone(){const vis=e=>e.getClientRects().length>0;
+  document.querySelectorAll('#dpBody .sec').forEach(sec=>{if(!sec.querySelector('.no'))return;
+    let done=secScope(sec).some(n=>vis(n)&&([n,...n.querySelectorAll('button.on,button.sel,.chip.on')].some(b=>b.matches('button.on,button.sel,.chip.on')&&vis(b))||[...n.querySelectorAll('textarea,input:not([type=checkbox]):not([type=radio])')].some(e=>vis(e)&&e.value.trim())));
+    if(done&&sec.parentElement&&sec.parentElement.id==='nvA'&&typeof dFirst!=='undefined'&&dFirst==='mix')done=dMix.length>0&&dMix.every(x=>x.t==='rep'||(x.t==='new'&&x.src));
+    sec.classList.toggle('done',!!done)})}
+setInterval(()=>{try{if($('deep').classList.contains('on'))secDone()}catch(e){}},300);
 /* ---------- プレビューで文を直す（2026-12-16） ----------
    AIで整えた日報の文を、プレビューで手で直せる。直した文は R.edit={base:直す前の文,text:直した文} に持ち、コピー・送信にも使う。
    直したあとに入力（組・売上・申し送りなど）が変わったら、直した文は使わず、新しい内容で作り直した文に戻る

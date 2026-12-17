@@ -555,3 +555,43 @@ body::after{content:'';position:fixed;left:0;right:0;bottom:0;height:calc(56px +
 /* 下のタブの文字は折り返さない（とても細い画面では少し小さく） */
 .tabbar button{white-space:nowrap}
 @media(max-width:340px){.tabbar button{font-size:9.5px}}
+
+/* ===== 配色の見直し =====
+   色の役割：青＝選んだもの・押して進むボタン／緑＝済んだこと／黄＝注意（まだ・足りない）／赤＝必須・消す／灰＝今は関係ないもの */
+/* きっかけ：ほかの選ぶボタンと同じ見た目に（点線は「追加」だけ。選んだら青く塗る） */
+.src-btns button{border:1.5px solid var(--line);background:var(--btn)}
+.src-btns button.sel,:root[data-theme] .src-btns button.sel{background:var(--sel);border-color:var(--sel);color:var(--sel-ink)}
+.src-btns button.sel::after{display:none}
+/* 1つだけ選ぶところ（新規？リピーター？・きっかけ）：選んだら、選ばなかった方は灰色に引っこめる（押せば変えられる） */
+#nvSrc:has(button.sel) button:not(.sel):not(.add){background:transparent;color:var(--muted);font-weight:500}
+#nvFirst:has(button.on) button:not(.on){background:transparent;color:var(--muted)}
+#nvFirst:has(button.on) button:not(.on) b{font-weight:600}
+/* 青く塗ったボタンの中の小さい字は、薄くしすぎない */
+.first2 button.on small{opacity:.92}
+.chip.on small{color:var(--sel-ink);opacity:.92!important}
+/* 項目の番号：必須でまだ＝青／任意＝薄い色／入れたら緑の✓（上の①②③と同じ決まり） */
+:root .sec .no,:root[data-theme] .sec .no{background:var(--soft);color:var(--ink)}
+:root .sec:has(.req) .no,:root[data-theme] .sec:has(.req) .no{background:var(--sel);color:var(--sel-ink)}
+:root .sec.done .no,:root[data-theme] .sec.done .no{background:var(--ok-bg);color:transparent;position:relative}
+.sec.done .no::after{content:'✓';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--ok-ink);font-size:13px;font-weight:900}
+.sec.done .req{display:none}
+/* 口コミの印：黄色・オレンジは「注意」に見えるので、お願い済み＝ふつうの印、投稿あり＝緑（済んだこと） */
+.ctags span.ask{background:var(--soft);color:var(--ink)}
+.ctags span.got{background:var(--ok-bg);color:var(--ok-ink)}
+/* 0人の行：薄すぎて読めなかったので、灰色を少し濃く */
+.src-grid span.z{color:#93a1b0}
+/* 絵文字のかわりの線のアイコン（文字はそのまま残し、見た目だけ変える。色はまわりの文字と同じ） */
+.ic.ic{display:inline-block!important;flex:none;width:1.15em;height:1.15em;vertical-align:-.22em;overflow:hidden;text-indent:-99em;white-space:nowrap;background-color:currentColor!important;padding:0!important;border:0!important;border-radius:0!important;margin:0 .12em 0 0;font-size:inherit;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+.mic-btn{color:var(--ink);display:inline-flex;align-items:center;justify-content:center}.mic-btn .ic.ic{vertical-align:0;margin:0}.mic-btn.on{color:#dc2626}
+.ic-mic{--i:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z%22/%3E%3Cpath d=%22M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3%22/%3E%3C/svg%3E")}
+.ic-pen{--i:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1z%22/%3E%3Cpath d=%22M14.5 6.5l3 3%22/%3E%3C/svg%3E")}
+.ic-globe{--i:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%229%22/%3E%3Cpath d=%22M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18%22/%3E%3C/svg%3E")}
+.ic-lock{--i:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect x=%225%22 y=%2211%22 width=%2214%22 height=%229%22 rx=%222%22/%3E%3Cpath d=%22M8 11V8a4 4 0 0 1 8 0v3%22/%3E%3C/svg%3E")}
+.ic-unlock{--i:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect x=%225%22 y=%2211%22 width=%2214%22 height=%229%22 rx=%222%22/%3E%3Cpath d=%22M8 11V8a4 4 0 0 1 7.6-1.8%22/%3E%3C/svg%3E")}
+.ic-star{--i:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z%22/%3E%3C/svg%3E")}
+.ic-talk{--i:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 5h16v11H10l-4 4v-4H4z%22/%3E%3C/svg%3E")}
+.ic-note{--i:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M6 3h9l4 4v14H6z%22/%3E%3Cpath d=%22M9 11h7M9 15h7%22/%3E%3C/svg%3E")}
+.ic-warn{--i:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 4l9 16H3z%22/%3E%3Cpath d=%22M12 10v4.5M12 17.4v.1%22/%3E%3C/svg%3E")}
+.ic-trash{--i:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6%22/%3E%3C/svg%3E")}
+.ic-pin{--i:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 21s6-5.5 6-10.5a6 6 0 0 0-12 0C6 15.5 12 21 12 21z%22/%3E%3Ccircle cx=%2212%22 cy=%2210.5%22 r=%222%22/%3E%3C/svg%3E")}
+.ic-home{--i:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 11l8-7 8 7v9H4z%22/%3E%3Cpath d=%22M10 20v-6h4v6%22/%3E%3C/svg%3E")}

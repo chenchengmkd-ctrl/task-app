@@ -199,7 +199,7 @@ function openDeep(orderId,custId){
     dRel=c.rel||'';dSub=c.relSub||'';dDohan=Object.assign({g:1,c:1},c.dohan);
     dWith=normW(c.with);dPurpose=c.purpose||'';dPSub=c.purposeSub||'';if(dPurpose==='同伴'&&!dWith)dWith='同伴';
     if(!dWith&&!dPurpose&&c.rel&&REL2[c.rel]){[dWith,dPurpose]=REL2[c.rel];if(dPurpose&&c.relSub&&(PURPOSE.find(x=>x[0]===dPurpose)||[,[]])[1].includes(c.relSub))dPSub=c.relSub}
-    const ks=Object.keys(qSrcs);dFirst=c.first||(ks.length>1?'mix':ks[0]==='リピーター'?'rep':ks[0]==='出前'?'':ks.length?'new':'');if(ks.join()==='出前'&&!dRsv)dRsv='出前';dMem=JSON.parse(JSON.stringify(c.members||[])).map(m=>Object.assign({_t:1},m))}
+    const ks=Object.keys(qSrcs);dFirst=c.first||(ks.length>1?'mix':ks[0]==='リピーター'?'rep':ks[0]==='出前'?'':ks.length?'new':'');if(ks.join()==='出前'&&!dRsv)dRsv='出前';dMem=JSON.parse(JSON.stringify(c.members||[])).map(m=>Object.assign({_t:1},m));if(dFirst==='mix')mixFromSrcs();else dMix=[]}
   else if(orderId){qSqs=[orderId];applySq()}
   else{qNone=true}
   if(isDohan()&&!c)fitDohan();applyLayout();
