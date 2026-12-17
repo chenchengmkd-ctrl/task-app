@@ -2,21 +2,22 @@
    {id, name:呼び方（あだ名）, real:正式なお名前, feature:見た目の特徴, likes:よく頼む・よく言われること, howto:こう対応する, memo:その他, created}
    ・前からある name / feature / memo はそのまま使う（入れた内容は消えない）
    ・会計の記録で「リピーター」→常連さんを選ぶと、シートに「よく頼む・対応」を出す（その場で思い出せるように） */
-const REG_FIELDS=[['name','呼び方（あだ名）','input','例：メガネの部長さん'],['real','正式なお名前','input','例：山田 太郎 様（分かれば）'],
+// 12/17：お名前（real）を必須・いちばん上に。呼び名（name）は別の欄で任意。呼び名が空なら、お名前をそのまま呼び名にする（一覧・日報はこの呼び名で出す）
+const REG_FIELDS=[['real','お名前','input','例：山田 太郎 様'],['name','呼び名','input','例：山田さん・メガネの部長さん（なければお名前で出ます）'],
   ['feature','見た目の特徴','area','例：50代・スーツ・メガネ・いつも窓側'],['likes','よく頼む・よく言われること','area','例：うな重上を山椒多め。「タレ少なめで」とよく言われる'],
   ['howto','こう対応する','area','例：来られたら窓側の席へ。おしぼりは2本。会計は領収書（会社名）'],['memo','その他メモ','area','例：お子さんが受験。話したこと・家族のこと など']];
 const regText=r=>REG_FIELDS.map(([k])=>r[k]||'').join(' ');
 // 一覧・選ぶときの2行目
 regLine=function(r){const s=regStats(r.id);
-  return [r.real?esc(r.real):'',r.feature?esc(r.feature):''].filter(Boolean).join('・')+(r.real||r.feature?'<br>':'')+`来店${s.count}回${s.last?'・前回 '+md(s.last):''}${s.fav?'・よく'+s.fav:''}`};
+  return [r.real&&r.real!==r.name?esc(r.real):'',r.feature?esc(r.feature):''].filter(Boolean).join('・')+(r.real||r.feature?'<br>':'')+`来店${s.count}回${s.last?'・前回 '+md(s.last):''}${s.fav?'・よく'+s.fav:''}`};
 // 新しく登録するとき：呼び方・正式なお名前・見た目の特徴（ほかは常連のページであとから）
 newRegForm=function(box,onDone){
-  box.innerHTML=REG_FIELDS.slice(0,3).map(([k,t,ty,ph],i)=>`<label class="t"${i?' style="margin-top:10px"':''}>${t}${k==='name'?'<span class="req">必須</span>':''}</label>`+
+  box.innerHTML=REG_FIELDS.slice(0,3).map(([k,t,ty,ph],i)=>`<label class="t"${i?' style="margin-top:10px"':''}>${t}${k==='real'?'<span class="req">必須</span>':'<small class="opt-t">任意</small>'}</label>`+
     (ty==='input'?`<input type="text" id="nr_${k}" placeholder="${ph}">`:`<textarea id="nr_${k}" style="min-height:64px" placeholder="${ph}"></textarea>`)).join('')+
     '<div class="hint">よく頼むこと・対応のしかたは、あとから「常連」のページで書けます</div><div class="row" style="margin-top:10px"><button class="del-btn" id="nrCancel">やめる</button><button class="done-btn" id="nrOk">登録</button></div>';
-  box.querySelector('#nr_name').focus();box.querySelector('#nrCancel').onclick=()=>onDone(null);
-  box.querySelector('#nrOk').onclick=()=>{const g=k=>box.querySelector('#nr_'+k).value.trim(),name=g('name');if(!name){alert('呼び方を入れてください');return}
-    const r={id:'r'+Date.now(),name,real:g('real'),feature:g('feature'),likes:'',howto:'',memo:'',created:todayStr()};const a=regs();a.push(r);saveRegs(a);onDone(r.id)}};
+  box.querySelector('#nr_real').focus();box.querySelector('#nrCancel').onclick=()=>onDone(null);
+  box.querySelector('#nrOk').onclick=()=>{const g=k=>box.querySelector('#nr_'+k).value.trim(),real=g('real'),name=g('name')||real;if(!real){alert('お名前を入れてください');box.querySelector('#nr_real').focus();return}
+    const r={id:'r'+Date.now(),name,real,feature:g('feature'),likes:'',howto:'',memo:'',created:todayStr()};const a=regs();a.push(r);saveRegs(a);onDone(r.id)}};
 // 常連さんを選ぶシート（探すときは全部の欄から）
 openRegPicker=function(onPick){
   const bg=document.createElement('div');bg.className='sheet-bg';const sh=document.createElement('div');sh.className='sheet';bg.appendChild(sh);
@@ -35,13 +36,15 @@ renderRegs=function(){
   const all=regs().filter(r=>!q||regText(r).includes(q)).map(r=>({r,s:regStats(r.id)})).sort((a,b)=>b.s.last.localeCompare(a.s.last));
   if(!all.length)box.innerHTML='<div class="hint" style="margin-top:10px">まだ登録がありません。会計のとき「リピーター」を押すと登録できます</div>';
   all.forEach(({r,s})=>{const d=document.createElement('div');d.className='cust'+(regOpen===r.id?' open':'');
-    const sub=[r.real,r.feature].filter(Boolean).join('・')||'特徴未入力';
+    const sub=[r.real&&r.real!==r.name?r.real:(r.real?'':'⚠ お名前未入力'),r.feature].filter(Boolean).join('・')||'特徴未入力';
     d.innerHTML=`<div class="sum"><div class="tx"><b>${esc(r.name)}</b><span class="reg-tag">${s.count}回</span><small>${esc(sub)}</small>${r.howto?`<small class="reg-how">対応：${esc(r.howto)}</small>`:''}</div></div>`;
     if(regOpen!==r.id){const b=document.createElement('button');b.className='small-btn';b.textContent='詳しく';b.onclick=()=>{regOpen=r.id;renderRegs()};d.querySelector('.sum').appendChild(b);box.appendChild(d);return}
-    const e=document.createElement('div');e.className='ed';const upd=(k,v)=>{const a=regs(),x=a.find(y=>y.id===r.id);x[k]=v;saveRegs(a)};
-    e.innerHTML=REG_FIELDS.map(([k,t,ty,ph])=>`<div><label class="t">${t}</label>${ty==='input'?`<input type="text" data-k="${k}" placeholder="${ph}">`:`<textarea data-k="${k}" style="min-height:64px" placeholder="${ph}"></textarea>`}</div>`).join('')
+    const e=document.createElement('div');e.className='ed';const upd=(k,v)=>{const a=regs(),x=a.find(y=>y.id===r.id);
+      if(k==='real'&&(!x.name||x.name===x.real))x.name=v; // 呼び名がお名前と同じ（空だった）なら一緒に変える
+      if(k==='name'&&!v)v=x.real||'';x[k]=v;saveRegs(a)};
+    e.innerHTML=REG_FIELDS.map(([k,t,ty,ph])=>`<div><label class="t">${t}${k==='real'?'<span class="req">必須</span>':''}</label>${ty==='input'?`<input type="text" data-k="${k}" placeholder="${ph}">`:`<textarea data-k="${k}" style="min-height:64px" placeholder="${ph}"></textarea>`}</div>`).join('')
       +`<div class="hint">来店${s.count}回${s.last?'・前回 '+md(s.last):''}</div>`;
-    e.querySelectorAll('[data-k]').forEach(i=>{i.value=r[i.dataset.k]||'';i.oninput=()=>upd(i.dataset.k,i.value.trim());if(i.tagName==='TEXTAREA')addMic(i)});
+    e.querySelectorAll('[data-k]').forEach(i=>{i.value=r[i.dataset.k]||'';if(i.dataset.k==='name'&&r.name===r.real)i.value='';i.oninput=()=>upd(i.dataset.k,i.value.trim());if(i.tagName==='TEXTAREA')addMic(i)});
     const h=document.createElement('div');
     h.innerHTML='<label class="t">来店履歴</label>'+(s.visits.length?s.visits.map(v=>`<div class="visit"><b>${md(v.date)}</b> ${esc(v.time)}　${esc(ordText(v.c)||'')}${v.c.comment?'<br>💬'+esc(v.c.comment):''}</div>`).join(''):'<div class="hint">まだ来店記録がありません</div>');
     e.appendChild(h);const btns=document.createElement('div');btns.className='row';

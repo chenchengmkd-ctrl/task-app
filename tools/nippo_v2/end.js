@@ -29,12 +29,12 @@ function drawPay(){const box=$('payBox');if(!box)return;const os=SQ&&SQ.date===R
 {const _rs2=renderSales;renderSales=function(){_rs2.apply(this,arguments);updYen()}}
 {const _go2=go;go=function(p){_go2.apply(this,arguments);if(p==='end')updYen()}}
 // 口コミの数は、組ごとの記録だけから数える（手で足す欄はしまったので）
-syncRev=function(){if(!feat('rev'))return;const s=revStats();R.talked=s.talk;R.review=s.ask};
+syncRev=function(){if(!feat('rev'))return;const s=revStats();R.talked=s.talk;R.review=s.askG}; // 12/17 依頼は組の数
 // 集計に「海外のお客さん（国ごとの人数）」も出す
 {const _drs=drawRevSum;drawRevSum=function(){_drs.apply(this,arguments);const e=$('revSum');if(!e)return;if(!feat('rev'))e.innerHTML='';if(!feat('inb')&&!feat('rev')){e.style.display='none';return}e.style.display='';
   const c={};R.customers.forEach(x=>Object.entries(ctyOf(x)).forEach(([k,n])=>c[k]=(c[k]||0)+n));const k=Object.keys(c);
   const line=document.createElement('div');line.innerHTML=`<small>海外</small><b>${k.length?k.map(x=>x+' '+c[x]+'名').join('・'):'今日はまだいません'}</b>`;
-  e.prepend(line);const h=e.querySelector('.hint');if(h)h.textContent='組ごとの記録から数えます。直すときは、その組の「直す」から'}}
+  e.prepend(line);const h=e.querySelector('.hint');if(h)h.textContent='お願いした組は、記録の画面の「⭐ 口コミ」で入れます。投稿は営業のあと、口コミのサイトを見てここで入れます'}}
 // 日報の文：「話せた方」の行はもう使わない
 {const _rt2=reportText;reportText=function(){return _rt2.apply(this,arguments).replace(/話せた方：\d+人\n?/,'')}}
 updYen();

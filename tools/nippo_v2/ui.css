@@ -468,3 +468,20 @@ body.gate-on #bar,body.gate-on #newBuildBar{display:none}
 /* 使い方の「?」（押すと、はじめての日報の説明が出る） */
 header .help-q{width:36px;height:36px;padding:0;color:var(--muted);display:flex;align-items:center;justify-content:center;background:none}
 header .help-q i{font-style:normal;width:20px;height:20px;border-radius:50%;border:1.5px solid currentColor;font-size:12px;font-weight:700;line-height:17px;text-align:center;opacity:.8}
+/* 🎤 話しながら文字が出る */
+.mic-live .v-rec{display:inline-block;margin-right:6px;font-weight:700;color:#d33;font-variant-numeric:tabular-nums}
+.mic-live .v-dim{opacity:.55}
+.mic-live .v-dot{animation:vblink 1s infinite;margin-left:2px}
+.mic-live .v-hint{display:block;margin-top:4px;opacity:.6;font-size:12px}
+@keyframes vblink{50%{opacity:.2}}
+/* 口コミ：締めで投稿を確かめる */
+.rev-chk-t{font-weight:700;font-size:13px;margin-top:6px}
+.rev-g2{background:var(--card,#fff);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.rev-g2 .rg-h{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:700}
+.rev-g2 .rev-n{border-bottom:none;padding:6px 0}
+.rev-g2 .rev-n>span{font-size:13px}
+.rev-sum>.rev-g2{display:block;min-width:0}
+.rev-g2 .rg-h{gap:8px}
+.rev-g2 .scroll-row{flex-wrap:wrap;overflow:visible}
+#revAsk{text-align:center;font-weight:700;opacity:1}
+#revAsk.on{background:var(--sel);border-color:var(--sel);color:var(--sel-ink)}

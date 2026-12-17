@@ -12,30 +12,35 @@ let editId=null,dRel='',dSub='',dDohan={g:1,c:1},dMem=[],dRsv='',dRsvName='';
    保存する来店経緯（src/srcs）は、どちらの並びでも同じ形（日報の「▼来店経緯」はそのまま） */
 const LAYOUT=()=>ls.get('nippov2_layout','new')==='old'?'old':'new';
 let dFirst='',dWith='',dPurpose='',dPSub=''; // dFirst: ''／'new'（はじめて）／'rep'（また来た）／'mix'（人によって違う）
-const WITH=[['上司・先輩・取引先',''],['同期・同僚',''],['部下・後輩',''],['友人',''],['恋人・夫婦',''],['家族',''],['おひとり',''],['同伴','（キャストと）']];
+const WITH=[['上司・先輩・取引先',''],['同期・同僚',''],['部下・後輩',''],['友人',''],['恋人',''],['夫婦',''],['家族',''],['おひとり',''],['同伴','（キャストと）']];
 // 前の言い方で入れた記録も、今の言い方で読む
 const WN={'目上と':'上司・先輩・取引先','同期・同僚と':'同期・同僚','目下と':'部下・後輩','友人と':'友人','パートナーと':'恋人・夫婦','家族と':'家族','同伴で':'同伴'};
 const normW=w=>WN[w]||w||'';
+// 12/17「恋人・夫婦」を「恋人」「夫婦」に分けた。ボタンの並びを編集していた端末も分ける（前の記録の「恋人・夫婦」はそのまま読む）
+{const L=ls.get('nippov2_with_list',null);if(Array.isArray(L)&&L.some(d=>(Array.isArray(d)?d[0]:d)==='恋人・夫婦'))
+  ls.set('nippov2_with_list',L.flatMap(d=>(Array.isArray(d)?d[0]:d)==='恋人・夫婦'?['恋人','夫婦']:[d]))}
 // 「誰と」を選ぶと、その相手に合う「どんな集まり？」だけ出す（おひとり・同伴は出さない）
 const PUR_BY={'上司・先輩・取引先':['接待','飲み会・歓送迎会','普段使い'],'同期・同僚':['飲み会・歓送迎会','接待','普段使い'],'部下・後輩':['飲み会・歓送迎会','普段使い'],
-  '友人':['飲み会・歓送迎会','お祝い・誕生日','普段使い'],'恋人・夫婦':['デート','お祝い・誕生日','普段使い'],'家族':['お祝い・誕生日','普段使い']};
+  '友人':['飲み会・歓送迎会','お祝い・誕生日','普段使い'],'恋人':['デート','お祝い・誕生日','普段使い'],'夫婦':['デート','お祝い・誕生日','普段使い'],'恋人・夫婦':['デート','お祝い・誕生日','普段使い'],'家族':['お祝い・誕生日','普段使い']};
 // 「＋追加」で足した相手には、よく使う集まりを出す
 const PUR_DEF=['普段使い','お祝い・誕生日','飲み会・歓送迎会','接待'];
 const withList=()=>kwList(WITH.map(x=>x[0]),'nippov2_with').map(d=>[d[0],d[0]==='同伴'?'（キャストと）':'']);
 // 「どんな集まり？」は④どんなお客さんの下にいつも出す（誰と来たかに関係なく選べる）。観光・出張は④のボタンにあるので出さない
-const purChoices=()=>dWith==='同伴'?[]:PURPOSE.map(x=>x[0]).filter(k=>k!=='同伴'&&(k!=='観光・出張'||dPurpose===k));
+// 12/17：「＋追加」「✏️編集」で増やせる（nippov2_pur）
+const purList=()=>kwList(PURPOSE.map(x=>x[0]),'nippov2_pur').map(d=>d[0]);
+const purChoices=()=>dWith==='同伴'?[]:purList().filter(k=>k!=='同伴'&&(k!=='観光・出張'||dPurpose===k));
 const PURPOSE=[['普段使い',[]],['接待',['取引先','社内','会食・打合せ','お礼']],['飲み会・歓送迎会',['歓迎会','送別会','忘年会・新年会']],
   ['お祝い・誕生日',['誕生日','記念日','昇進・合格']],['デート',[]],['同伴',['キャバクラ','クラブ','ラウンジ']],['観光・出張',['観光','出張']]];
 // お店の中だけの情報（DMの提案には使わない）。あとでAIに渡すときは、これ以外だけを渡す
 const PRIVATE_KEYS=['with','purpose','purposeSub','dohan','members','rel','relSub','comment','label'];
-const ctxText=c=>{const a=[];const w=normW(c.with),WS={'上司・先輩・取引先':'目上の方','恋人・夫婦':'パートナー','同期・同僚':'同僚','部下・後輩':'部下・後輩'};if(w&&w!=='同伴')a.push(w==='おひとり'?w:(WS[w]||w)+'と');if(c.purpose)a.push(c.purpose+(c.purposeSub?'（'+c.purposeSub+'）':''));
+const ctxText=c=>{const a=[];const w=normW(c.with),WS={'上司・先輩・取引先':'目上の方','恋人・夫婦':'パートナー','同期・同僚':'同僚','部下・後輩':'部下・後輩'};if(w&&w!=='同伴')a.push(w==='おひとり'?w:w==='夫婦'?'ご夫婦':(WS[w]||w)+'と');if(c.purpose)a.push(c.purpose+(c.purposeSub?'（'+c.purposeSub+'）':''));
   if(c.purpose==='同伴'&&c.dohan)a.push(`お客さん${c.dohan.g}・キャスト${c.dohan.c}`);return a.length?a.join('、'):relText(c)};
 const isDohan=()=>LAYOUT()==='new'?dPurpose==='同伴':dRel==='同伴';
 function roleList(){if(LAYOUT()==='old')return ROLE[dRel]||[];
   if(dPurpose==='同伴')return['お客さん','キャスト'];if(dPurpose==='接待')return['招く側','招かれる側'];
   if(dWith==='上司・先輩・取引先')return['本人','上司・先輩・取引先'];if(dWith==='部下・後輩')return['本人','部下・後輩'];if(dWith==='家族')return['親','子ども','祖父母'];return[]}
 // 前の並びで入れた「どんな組」を、新しい並びの「誰と・何のために」に読みかえる（直すときだけ）
-const REL2={'接待':['','接待'],'同伴':['','同伴'],'デート':['恋人・夫婦','デート'],'仕事仲間':['同期・同僚',''],'友人':['友人',''],'家族':['家族',''],'おひとり':['おひとり','']};
+const REL2={'接待':['','接待'],'同伴':['','同伴'],'デート':['恋人','デート'],'仕事仲間':['同期・同僚',''],'友人':['友人',''],'家族':['家族',''],'おひとり':['おひとり','']};
 // 予約（どこから予約したか）。「来店経緯」（お店をどこで知ったか）とは別に残す。あとで予約を自動で取り込むときも、この欄に入れる
 const RSV_BASE=['公式LINE','食べログ','TableCheck','一休','電話','Google'];
 const rsvList=()=>kwList(RSV_BASE,'nippov2_rsv_custom').map(d=>d[0]); // 「✏️編集」で並べ替え・削除できる
@@ -63,7 +68,7 @@ let inReport=false;
   // ① レジの内容（ふだんは読むだけ。「直す」で人数・食べたもの・性別・国を直せる）
   const reg=box('dp-reg');reg.innerHTML='<div class="dp-cap">レジの内容<button class="link" id="dpFixBtn">直す・まとめる</button></div><div id="dpRegTx"></div>';
   const fix=box('dp-fix',lab('伝票（1組で別々に会計したときは、両方選べます）'),el('sqBox'),lab('人数'),el('nRow'),lab('食べたもの'),el('ordRow'),el('ordOther'),
-    lab('性別・年代（人数分まで）'),el('sexRow'),el('ageRow'),el('ctyBox'));
+    lab('性別（人数分まで）'),el('sexRow'),el('ctyBox'));
   fix.querySelector('#ordRow').insertAdjacentElement('beforebegin',(()=>{const r=document.createElement('div');r.style.textAlign='right';r.appendChild(el('ordClear'));return r})());
   reg.appendChild(fix);B.appendChild(reg);
   // ② 来店経緯（必須。リピーターを選ぶと常連さんと結びつく）
@@ -76,6 +81,8 @@ let inReport=false;
   const rv=box('dp-sec');rv.innerHTML=`<div class="sec"><span class="no">2</span>予約<small class="opt-t">任意（どこから予約したか）</small></div>
     <div class="scroll-row" id="dpRsv"></div><div id="dpRsvNameBox" style="display:none"><input type="text" id="dpRsvName" class="free" list="dpRsvList" placeholder="予約名（分かるときだけ。例：山田様）" autocomplete="off"><datalist id="dpRsvList"></datalist><div class="hint" id="dpRsvHint"></div></div>`;
   B.appendChild(rv);
+  // 年代はレジに入らないので、表に出す（12/17。前は「直す・まとめる」の中だった）
+  const ag=box('dp-sec');ag.id='ageSec';ag.innerHTML='<div class="sec"><span class="no">3</span>年代<small class="opt-t">任意・人数分まで選べます</small></div>';ag.appendChild(el('ageRow'));B.appendChild(ag);
   // ③ ここからが日報アプリで入れること
   const deep=box('dp-sec');deep.innerHTML=`<div id="oldRel"><div class="sec"><span class="no">★</span>どんな組？<small class="opt-t">任意</small></div>
     <div class="scroll-row" id="dpRel"></div><div class="scroll-row" id="dpSubRow" style="margin-top:6px"></div></div>
@@ -294,8 +301,11 @@ function drawNew(){if(LAYOUT()!=='new'||!$('nvFirst'))return;applyLayout();
     else{if(dPurpose==='同伴'){dPurpose='';dPSub=''}}});
   kwTail($('nvWith'),WITH.map(x=>x[0]),'nippov2_with','どなたと一緒',drawNew);
   const pc=purChoices();chip($('nvPur'),pc.map(k=>[k,'']),dPurpose,v=>{dPurpose=v;dPSub=''});
+  if(pc.length)kwTail($('nvPur'),PURPOSE.map(x=>x[0]),'nippov2_pur','どんな集まり',drawNew);
   $('nvPur').style.display=pc.length?'':'none';$('nvPurL').textContent=dWith==='同伴'?'お店の種類（分かれば）':'どんな集まり？（分かれば）';
   const subs=(PURPOSE.find(x=>x[0]===dPurpose)||[,[]])[1],ps=$('nvPSub');ps.innerHTML='';ps.style.display=subs.length?'':'none';$('nvPurBox').style.display=pc.length||subs.length?'':'none';
+  // 1名のときは「どんな集まり？」を出さない（12/17）
+  if((+qN||1)<=1&&dWith!=='同伴'){$('nvPurBox').style.display='none';if(dPurpose&&dPurpose!=='同伴'){dPurpose='';dPSub=''}}
   // 同伴のときは「お店の種類」を⑤の下に、それ以外は④の下に置く
   const pb=$('nvPurBox');if(dWith==='同伴'){if(pb.parentNode!==$('nvRel'))$('nvRel').appendChild(pb)}else if(pb.nextElementSibling!==$('nvRel'))$('nvRel').before(pb);
   subs.forEach(k=>{const b=document.createElement('button');b.className='chip sm'+(dPSub===k?' on':'');b.textContent=k;b.onclick=()=>{dPSub=dPSub===k?'':k;drawDeep()};ps.appendChild(b)});

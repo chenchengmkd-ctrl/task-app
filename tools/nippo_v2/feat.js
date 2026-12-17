@@ -26,10 +26,8 @@ const askN=c=>c.revAskN!=null?+c.revAskN:(c.revAsk?+c.n||1:0),gotN=c=>c.revGotN!
   rv.after(inb);$('inbCtyWrap').appendChild($('ctyBox'));
   const rev=document.createElement('div');rev.className='dp-sec';rev.id='revSec';
   rev.innerHTML=`<div class="sec">⭐ 口コミ<small class="opt-t">任意・海外のお客さんのときだけ出ます</small></div>
-    <div class="rev2" style="display:none"><button id="revTalk"></button><button id="revAsk"></button></div>
-    <div class="rev-n"><span>お願いした人数</span><div class="step" id="revAskN"></div><button class="link" id="revAskAll"></button></div>
-    <div class="rev-n"><span>投稿してもらえた人数<small>あとからでも直せます</small></span><div class="step" id="revGotN"></div></div>
-    <div class="q-label">どこに投稿？（分かれば）</div><div class="scroll-row" id="revGot"></div>`;
+    <div class="rev2" style="grid-template-columns:1fr"><button id="revTalk" style="display:none"></button><button id="revAsk"></button></div>
+    <div class="hint" id="revLater">投稿してもらえたかは、営業のあと「締め・送信」の画面で確かめて入れます</div>`;
   opt.before(rev);
   $('inbTgl').onclick=()=>{dInbOpen=true;drawInb()};
   $('revTalk').onclick=()=>{dTalk=!dTalk;drawRev()};$('revAsk').onclick=()=>{dAsk=!dAsk;drawRev()};
@@ -38,18 +36,18 @@ const askN=c=>c.revAskN!=null?+c.revAskN:(c.revAsk?+c.n||1:0),gotN=c=>c.revGotN!
   if(card){card.querySelector('h2').firstChild.textContent='インバウンド・口コミ';
     const sum=document.createElement('div');sum.id='revSum';sum.className='rev-sum';card.querySelector('h2').after(sum);
     st.dataset.num='talkedExtra';const sr=document.querySelector('[data-num="review"]');sr.dataset.num='reviewExtra';
-    st.previousElementSibling.textContent='話せた方（記録にない分）';sr.previousElementSibling.textContent='口コミ依頼（記録にない分・人）';renderSteppers()}
+    st.previousElementSibling.textContent='話せた方（記録にない分）';sr.previousElementSibling.textContent='口コミ依頼（記録にない分・組）';renderSteppers()}
 })();
 function drawInb(){const on=feat('inb');$('inbSec').style.display=on?'':'none';if(!on)return;
   const open=dInbOpen||!!qCountry||dLang.length>0;$('inbTgl').style.display=open?'none':'';$('inbBody').style.display=open?'':'none';
   const L=$('inbLang');L.innerHTML='';LANGS.forEach(t=>{const b=document.createElement('button');b.className='chip sm'+(dLang.includes(t)?' on':'');b.textContent=t;
     b.onclick=()=>{const i=dLang.indexOf(t);if(i>=0)dLang.splice(i,1);else dLang.push(t);drawInb()};L.appendChild(b)})}
+/* 口コミ（12/17）：依頼は組ごと（この組にお願いしたか）。投稿は営業のあとに締めの画面で確かめて入れる。
+   依頼した組は revAsk=true・revAskN=その組の人数（前の記録と同じ形）。日報の「依頼できた方」は組の数 */
 function drawRev(){const on=feat('rev');$('revSec').style.display=on?'':'none';if(!on)return;
-  stepper($('revAskN'),()=>dAskN,v=>{dAskN=Math.min(v,qN);if(dGotN>dAskN)dGotN=dAskN;dAsk=dAskN>0;drawRev()},0);
-  stepper($('revGotN'),()=>dGotN,v=>{dGotN=Math.min(v,qN);if(dGotN>dAskN)dAskN=dGotN;dAsk=dAskN>0;drawRev()},0);
-  $('revAskAll').textContent=`全員（${qN}名）`;$('revAskAll').style.display=dAskN===qN?'none':'';$('revAskAll').onclick=()=>{dAskN=qN;dAsk=true;drawRev()};
-  const G=$('revGot');G.innerHTML='';REV_SITES.forEach(t=>{const b=document.createElement('button');b.className='chip sm'+(dGot.includes(t)?' on':'');b.textContent=t;
-    b.onclick=()=>{const i=dGot.indexOf(t);if(i>=0)dGot.splice(i,1);else{dGot.push(t);if(!dGotN)dGotN=1;if(dAskN<dGotN)dAskN=dGotN;dAsk=true}drawRev()};G.appendChild(b)})}
+  const b=$('revAsk'),ask=dAskN>0;b.className=ask?'on':'';b.textContent=ask?'✓ この組に口コミをお願いした':'この組に口コミをお願いした';
+  b.onclick=()=>{if(dAskN>0){dAskN=0;dAsk=false;dGotN=0;dGot=[]}else{dAskN=qN||1;dAsk=true}drawRev()};
+  $('revLater').style.display=ask?'':'none'}
 // 海外のお客さんのときは、知ったきっかけに海外向けの項目も出す（Googleマップ・TripAdvisor など）
 {const _dn=drawNew;drawNew=function(){_dn.apply(this,arguments);if(!$('nvSrc'))return;
   if(!feat('dohan'))[...document.querySelectorAll('#nvWith .chip')].forEach(b=>{if(b.textContent.startsWith('同伴')){b.style.display='none';if(dWith==='同伴'){dWith='';dPurpose='';dPSub=''}}});
@@ -68,20 +66,27 @@ drawCountry=function(){$('ctyBox').style.display='';const l=$('ctyBox').querySel
 function revStats(rep){const cs=(rep||R).customers||[];const n=c=>+c.n||1;
   return {talk:cs.filter(c=>c.talked).reduce((s,c)=>s+n(c),0),askG:cs.filter(c=>askN(c)>0).length,ask:cs.reduce((s,c)=>s+askN(c),0),
     got:cs.reduce((s,c)=>s+gotN(c),0),site:cs.reduce((o,c)=>{(c.revGot||[]).forEach(t=>o[t]=(o[t]||0)+1);return o},{})}}
-function syncRev(){if(!feat('rev'))return;const s=revStats();R.talked=s.talk+(+R.talkedExtra||0);R.review=s.ask+(+R.reviewExtra||0)}
+function syncRev(){if(!feat('rev'))return;const s=revStats();R.talked=s.talk+(+R.talkedExtra||0);R.review=s.askG+(+R.reviewExtra||0)}
 {const _ss=renderSteppers;renderSteppers=function(){_ss.apply(this,arguments);drawRevSum()}}
 {const _rt=reportText;reportText=function(){syncRev();let t=_rt.apply(this,arguments);
   const g=feat('rev')?revStats().got:0;
-  return t.replace(/口コミ依頼できた人数：(\d+)人/,(m,n)=>`依頼できた方：${n}人\n獲得できた方：${g}人`)}}
+  return t.replace(/口コミ依頼できた人数：(\d+)人/,(m,n)=>`依頼できた方：${n}組\n獲得できた方：${g}人`)}}
 function drawRevSum(){const e=$('revSum');if(!e)return;e.style.display=feat('rev')?'':'none';if(!feat('rev'))return;syncRev();
   const s=revStats(),m=R.date.slice(0,7),all=allReports();all[R.date]=R;let mA=0,mG=0;
-  Object.values(all).forEach(r=>{if(r&&r.date&&r.date.slice(0,7)===m){const x=revStats(r);mA+=x.ask;mG+=x.got}});
+  Object.values(all).forEach(r=>{if(r&&r.date&&r.date.slice(0,7)===m){const x=revStats(r);mA+=x.askG;mG+=x.got}});
   const gs=R.customers.filter(c=>askN(c)||gotN(c)),cty=c=>Object.keys(typeof ctyOf==='function'?ctyOf(c):{}).join('・');
-  e.innerHTML=`<div><small>今日</small><b>お願い ${s.ask}人</b><b>投稿 ${s.got}人</b></div>
-    <div><small>今月</small><b>お願い ${mA}人</b><b>投稿 ${mG}人</b><b>${mA?Math.round(mG/mA*100)+'%':'―'}</b></div>
-    ${gs.map(c=>`<button class="rev-g" data-id="${c.id}"><span>${esc(c.time||'')} ${esc(cty(c))}・${+c.n||1}名</span><span>お願い${askN(c)}・投稿${gotN(c)}${(c.revGot||[]).length?'（'+esc(c.revGot.join('・'))+'）':''}</span><b>直す ›</b></button>`).join('')}
-    <div class="hint">組ごとの「口コミ」から自動で数えます。間違いや、あとで投稿が分かったときは、その組の「直す」から</div>`;
-  e.querySelectorAll('.rev-g').forEach(b=>b.onclick=()=>openDeep(null,+b.dataset.id))}
+  e.innerHTML=`<div><small>今日</small><b>お願い ${s.askG}組</b><b>投稿 ${s.got}人</b></div>
+    <div><small>今月</small><b>お願い ${mA}組</b><b>投稿 ${mG}人</b></div>
+    ${gs.length?'<div class="rev-chk-t">投稿してもらえたか（口コミのサイトを見て入れる）</div>':''}
+    ${gs.map(c=>`<div class="rev-g2" data-id="${c.id}"><div class="rg-h"><span>${esc(c.time||'')} ${esc(cty(c))}・${+c.n||1}名</span><button class="link" data-ed>組を直す ›</button></div>
+      <div class="rev-n"><span>投稿してもらえた人数</span><div class="step" data-got></div></div><div class="scroll-row" data-sites></div></div>`).join('')}
+    <div class="hint">お願いした組は、記録の画面の「⭐ 口コミ」で入れます${gs.length?'':'（今日はまだありません）'}</div>`;
+  e.querySelectorAll('.rev-g2').forEach(d=>{const c=R.customers.find(x=>x.id===+d.dataset.id);if(!c)return;const n=+c.n||1;
+    const done=()=>{if(gotN(c)&&!c.revAsk){c.revAsk=true;c.revAskN=n}syncRev();save();renderCustomers();drawRevSum();if(typeof renderChk==='function')renderChk()};
+    d.querySelector('[data-ed]').onclick=()=>openDeep(null,c.id);
+    stepper(d.querySelector('[data-got]'),()=>gotN(c),v=>{c.revGotN=Math.max(0,Math.min(v,n));if(!c.revGotN)c.revGot=[];done()},0);
+    const S=d.querySelector('[data-sites]');REV_SITES.forEach(t=>{const b=document.createElement('button');const g=c.revGot||[];b.className='chip sm'+(g.includes(t)?' on':'');b.textContent=t;
+      b.onclick=()=>{c.revGot=g.includes(t)?g.filter(x=>x!==t):g.concat(t);if(c.revGot.length&&!gotN(c))c.revGotN=1;done()};S.appendChild(b)})})}
 // 締めから組を直したら、まとめを出し直す
 {const _cd=closeDeep;closeDeep=function(){_cd.apply(this,arguments);if(page==='end')setTimeout(()=>{drawRevSum();renderChk()},260)}}
 $('dpX').onclick=()=>closeDeep();document.querySelector('#deep .dp-bg').onclick=()=>closeDeep();
@@ -89,7 +94,7 @@ $('dpX').onclick=()=>closeDeep();document.querySelector('#deep .dp-bg').onclick=
 {const _rc=renderCustomers;renderCustomers=function(){_rc.apply(this,arguments);
   [...document.querySelectorAll('#custList .cust')].forEach((d,i)=>{const c=R.customers[i];if(!c)return;const tags=[];
     if(feat('inb')&&(c.country||(c.lang||[]).length))tags.push(['inb','🌏 '+[c.country,(c.lang||[]).join('・')].filter(Boolean).join('・')]);
-    if(feat('rev')&&gotN(c))tags.push(['got','⭐ お願い'+askN(c)+'・投稿'+gotN(c)+((c.revGot||[]).length?'（'+c.revGot.join('・')+'）':'')]);else if(feat('rev')&&askN(c))tags.push(['ask','⭐ お願い'+askN(c)]);
+    if(feat('rev')&&gotN(c))tags.push(['got','⭐ 口コミ 投稿'+gotN(c)+'人'+((c.revGot||[]).length?'（'+c.revGot.join('・')+'）':'')]);else if(feat('rev')&&askN(c))tags.push(['ask','⭐ 口コミお願い済み']);
     if(!tags.length)return;let t=d.querySelector('.ctags');if(!t){t=document.createElement('div');t.className='ctags';d.querySelector('.tx').appendChild(t)}
     t.insertAdjacentHTML('beforeend',tags.map(([k,v])=>`<span class="${k}">${esc(v)}</span>`).join(''));const td=t.querySelector('.todo');if(td)td.remove()})}}
 

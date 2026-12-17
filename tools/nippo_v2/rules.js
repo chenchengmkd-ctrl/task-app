@@ -29,7 +29,7 @@ function ruleTargets(){const rv=$('dpRsv')&&$('dpRsv').closest('.dp-sec'),got=$(
     mem:['おひとりずつの内訳',[$('memSec')],dMem.some(m=>m._t&&(m.role||m.age||(m.ate||[]).length))],
     inb:['🌏 海外のお客さん',[$('inbSec')],dLang.length>0],
     rev:['⭐ 口コミ',[$('revSec')],dAskN>0||dGotN>0||dGot.length>0],
-    revAsk:['口コミ（お願い・投稿）',[$('revAsk'),got&&got.previousElementSibling,got],dAsk||dGot.length>0]}}
+    revAsk:['口コミ（お願い）',[$('revAsk'),$('revLater')].filter(Boolean),dAsk||dGot.length>0]}}
 function applyRules(){if(!$('deep')||LAYOUT()!=='new')return clearRules();
   const s=ruleState(),T=ruleTargets(),hide={};
   const want=(keys,why)=>keys.forEach(k=>{if(!hide[k])hide[k]=why});

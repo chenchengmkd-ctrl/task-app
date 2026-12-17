@@ -638,7 +638,7 @@ def _handle_nippo_voice(environ, start_response):
                         {'ok': False, 'error': ('GEMINI_API_KEY_USEN' if store == 'usen' else 'GEMINI_API_KEY') + ' が未設定です'}, cors=True)
     from linebot import nippo_voice
     try:
-        result = nippo_voice.transcribe(body.get('audio'), body.get('mime') or 'audio/wav', api_key=key)
+        result = nippo_voice.transcribe(body.get('audio'), body.get('mime') or 'audio/wav', api_key=key, final=bool(body.get('final')))
     except Exception as e:
         return _respond(start_response, '500 Internal Server Error', {'ok': False, 'error': repr(e)[:200]}, cors=True)
     return _respond(start_response, '200 OK' if result.get('ok') else '502 Bad Gateway', result, cors=True)
