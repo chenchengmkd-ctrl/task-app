@@ -3705,7 +3705,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='157d12b（2026-12-17の版をもとに）';
+const V2_BUILD='53de9d8（2026-12-17の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippousen_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippousen_errlog',l.slice(0,20))};
@@ -3860,8 +3860,13 @@ const regOrders=()=>{const sq=SQ&&SQ.date===R.date?SQ:(typeof csvStore==='functi
   const dk=SL_N-1,dp=sl.length>1&&sl.includes(dk)&&os,dOs=dp?os.filter(o=>inSl(o.time,[dk])&&slotOfT(o.time)===dk):null;
   const dy=dp?dOs.reduce((a,o)=>a+(+o.total||0),0):null,dg=dp&&hasG?dOs.reduce((a,o)=>a+(+o.guests||0),0):null,dnm=SLOTS[dk][0];
   t=t.replace('【日報】',`【${lb}日報】`);
-  t=t.replace(/^① 本日売上：(.*)$/m,(m,v)=>`① ${lb}売上：${sy==null?'（レジを読めていません）':yen(sy)}${dy!=null?`\n　└${dnm}売上：${yen(dy)}`:''}\n　└本日売上：${v}`);
-  t=t.replace(/^③ 客数：.*$/m,`③ ${lb}客数：${sn}人${dg!=null?`\n　└${dnm}客数：${dg}人`:''}\n　└本日客数：${dn}人`);
+  if(dp){ // 夜・深夜など：本日を一番上に、その下に「21時まで」「21時以降」（12/17）
+    const hh=(+SLOTS[dk][1].slice(0,2))+'時',by=os.reduce((a,o)=>a+(+o.total||0),0)-dy,bg=hasG?dn-dg:null;
+    t=t.replace(/^① 本日売上：(.*)$/m,(m,v)=>`① 本日売上：${v}\n　└${hh}までの売上：${yen(by)}\n　└${hh}以降の売上：${yen(dy)}`);
+    t=t.replace(/^③ 客数：.*$/m,`③ 本日客数：${dn}人`+(hasG?`\n　└${hh}まで：${bg}人\n　└${hh}以降：${dg}人`:''));
+  }else{
+  t=t.replace(/^① 本日売上：(.*)$/m,(m,v)=>`① ${lb}売上：${sy==null?'（レジを読めていません）':yen(sy)}\n　└本日売上：${v}`);
+  t=t.replace(/^③ 客数：.*$/m,`③ ${lb}客数：${sn}人\n　└本日客数：${dn}人`);}
   return t}}
 // ① 開始：入った時間帯を選ぶ
 (()=>{const w=$('weather');if(!w)return;

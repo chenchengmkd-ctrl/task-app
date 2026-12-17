@@ -28,8 +28,13 @@ const regOrders=()=>{const sq=SQ&&SQ.date===R.date?SQ:(typeof csvStore==='functi
   const dk=SL_N-1,dp=sl.length>1&&sl.includes(dk)&&os,dOs=dp?os.filter(o=>inSl(o.time,[dk])&&slotOfT(o.time)===dk):null;
   const dy=dp?dOs.reduce((a,o)=>a+(+o.total||0),0):null,dg=dp&&hasG?dOs.reduce((a,o)=>a+(+o.guests||0),0):null,dnm=SLOTS[dk][0];
   t=t.replace('【日報】',`【${lb}日報】`);
-  t=t.replace(/^① 本日売上：(.*)$/m,(m,v)=>`① ${lb}売上：${sy==null?'（レジを読めていません）':yen(sy)}${dy!=null?`\n　└${dnm}売上：${yen(dy)}`:''}\n　└本日売上：${v}`);
-  t=t.replace(/^③ 客数：.*$/m,`③ ${lb}客数：${sn}人${dg!=null?`\n　└${dnm}客数：${dg}人`:''}\n　└本日客数：${dn}人`);
+  if(dp){ // 夜・深夜など：本日を一番上に、その下に「21時まで」「21時以降」（12/17）
+    const hh=(+SLOTS[dk][1].slice(0,2))+'時',by=os.reduce((a,o)=>a+(+o.total||0),0)-dy,bg=hasG?dn-dg:null;
+    t=t.replace(/^① 本日売上：(.*)$/m,(m,v)=>`① 本日売上：${v}\n　└${hh}までの売上：${yen(by)}\n　└${hh}以降の売上：${yen(dy)}`);
+    t=t.replace(/^③ 客数：.*$/m,`③ 本日客数：${dn}人`+(hasG?`\n　└${hh}まで：${bg}人\n　└${hh}以降：${dg}人`:''));
+  }else{
+  t=t.replace(/^① 本日売上：(.*)$/m,(m,v)=>`① ${lb}売上：${sy==null?'（レジを読めていません）':yen(sy)}\n　└本日売上：${v}`);
+  t=t.replace(/^③ 客数：.*$/m,`③ ${lb}客数：${sn}人\n　└本日客数：${dn}人`);}
   return t}}
 // ① 開始：入った時間帯を選ぶ
 (()=>{const w=$('weather');if(!w)return;
