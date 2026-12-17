@@ -485,3 +485,4 @@ header .help-q i{font-style:normal;width:20px;height:20px;border-radius:50%;bord
 .rev-g2 .scroll-row{flex-wrap:wrap;overflow:visible}
 #revAsk{text-align:center;font-weight:700;opacity:1}
 #revAsk.on{background:var(--sel);border-color:var(--sel);color:var(--sel-ink)}
+.rev-sum>.rev-new{display:flex;border-bottom:none;background:var(--card,#fff);border-radius:12px;padding:8px 12px}

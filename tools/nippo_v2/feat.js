@@ -27,7 +27,7 @@ const askN=c=>c.revAskN!=null?+c.revAskN:(c.revAsk?+c.n||1:0),gotN=c=>c.revGotN!
   const rev=document.createElement('div');rev.className='dp-sec';rev.id='revSec';
   rev.innerHTML=`<div class="sec">⭐ 口コミ<small class="opt-t">任意・海外のお客さんのときだけ出ます</small></div>
     <div class="rev2" style="grid-template-columns:1fr"><button id="revTalk" style="display:none"></button><button id="revAsk"></button></div>
-    <div class="hint" id="revLater">投稿してもらえたかは、営業のあと「締め・送信」の画面で確かめて入れます</div>`;
+    <div class="hint" id="revLater">その日に増えた口コミの数は、営業のあと「締め・送信」の画面で、口コミのサイトを見て入れます</div>`;
   opt.before(rev);
   $('inbTgl').onclick=()=>{dInbOpen=true;drawInb()};
   $('revTalk').onclick=()=>{dTalk=!dTalk;drawRev()};$('revAsk').onclick=()=>{dAsk=!dAsk;drawRev()};
@@ -65,28 +65,21 @@ drawCountry=function(){$('ctyBox').style.display='';const l=$('ctyBox').querySel
 // 日報の「話せた方」「口コミ依頼できた人数」＝記録から数えた人数＋記録にない分
 function revStats(rep){const cs=(rep||R).customers||[];const n=c=>+c.n||1;
   return {talk:cs.filter(c=>c.talked).reduce((s,c)=>s+n(c),0),askG:cs.filter(c=>askN(c)>0).length,ask:cs.reduce((s,c)=>s+askN(c),0),
-    got:cs.reduce((s,c)=>s+gotN(c),0),site:cs.reduce((o,c)=>{(c.revGot||[]).forEach(t=>o[t]=(o[t]||0)+1);return o},{})}}
+    got:(rep||R).revNew!=null?+(rep||R).revNew:cs.reduce((s,c)=>s+gotN(c),0),/* 12/17：締めで入れた「今日増えた口コミの件数」 */site:cs.reduce((o,c)=>{(c.revGot||[]).forEach(t=>o[t]=(o[t]||0)+1);return o},{})}}
 function syncRev(){if(!feat('rev'))return;const s=revStats();R.talked=s.talk+(+R.talkedExtra||0);R.review=s.askG+(+R.reviewExtra||0)}
 {const _ss=renderSteppers;renderSteppers=function(){_ss.apply(this,arguments);drawRevSum()}}
 {const _rt=reportText;reportText=function(){syncRev();let t=_rt.apply(this,arguments);
   const g=feat('rev')?revStats().got:0;
-  return t.replace(/口コミ依頼できた人数：(\d+)人/,(m,n)=>`依頼できた方：${n}組\n獲得できた方：${g}人`)}}
+  return t.replace(/口コミ依頼できた人数：(\d+)人/,(m,n)=>`依頼できた方：${n}組\n獲得できた方：${g}件`)}}
+/* 締め（12/17）：口コミは「今日増えた件数」を1つ入れるだけ（Googleなどのサイトを見て数える）。R.revNew */
 function drawRevSum(){const e=$('revSum');if(!e)return;e.style.display=feat('rev')?'':'none';if(!feat('rev'))return;syncRev();
   const s=revStats(),m=R.date.slice(0,7),all=allReports();all[R.date]=R;let mA=0,mG=0;
   Object.values(all).forEach(r=>{if(r&&r.date&&r.date.slice(0,7)===m){const x=revStats(r);mA+=x.askG;mG+=x.got}});
-  const gs=R.customers.filter(c=>askN(c)||gotN(c)),cty=c=>Object.keys(typeof ctyOf==='function'?ctyOf(c):{}).join('・');
-  e.innerHTML=`<div><small>今日</small><b>お願い ${s.askG}組</b><b>投稿 ${s.got}人</b></div>
-    <div><small>今月</small><b>お願い ${mA}組</b><b>投稿 ${mG}人</b></div>
-    ${gs.length?'<div class="rev-chk-t">投稿してもらえたか（口コミのサイトを見て入れる）</div>':''}
-    ${gs.map(c=>`<div class="rev-g2" data-id="${c.id}"><div class="rg-h"><span>${esc(c.time||'')} ${esc(cty(c))}・${+c.n||1}名</span><button class="link" data-ed>組を直す ›</button></div>
-      <div class="rev-n"><span>投稿してもらえた人数</span><div class="step" data-got></div></div><div class="scroll-row" data-sites></div></div>`).join('')}
-    <div class="hint">お願いした組は、記録の画面の「⭐ 口コミ」で入れます${gs.length?'':'（今日はまだありません）'}</div>`;
-  e.querySelectorAll('.rev-g2').forEach(d=>{const c=R.customers.find(x=>x.id===+d.dataset.id);if(!c)return;const n=+c.n||1;
-    const done=()=>{if(gotN(c)&&!c.revAsk){c.revAsk=true;c.revAskN=n}syncRev();save();renderCustomers();drawRevSum();if(typeof renderChk==='function')renderChk()};
-    d.querySelector('[data-ed]').onclick=()=>openDeep(null,c.id);
-    stepper(d.querySelector('[data-got]'),()=>gotN(c),v=>{c.revGotN=Math.max(0,Math.min(v,n));if(!c.revGotN)c.revGot=[];done()},0);
-    const S=d.querySelector('[data-sites]');REV_SITES.forEach(t=>{const b=document.createElement('button');const g=c.revGot||[];b.className='chip sm'+(g.includes(t)?' on':'');b.textContent=t;
-      b.onclick=()=>{c.revGot=g.includes(t)?g.filter(x=>x!==t):g.concat(t);if(c.revGot.length&&!gotN(c))c.revGotN=1;done()};S.appendChild(b)})})}
+  e.innerHTML=`<div><small>今日</small><b>お願い ${s.askG}組</b><b>増えた口コミ ${s.got}件</b></div>
+    <div><small>今月</small><b>お願い ${mA}組</b><b>増えた口コミ ${mG}件</b></div>
+    <div class="rev-n rev-new"><span>今日増えた口コミ<small>営業のあと、Googleなどの口コミを見て数える</small></span><div class="step" id="revNewN"></div></div>
+    <div class="hint"></div>`;
+  stepper($('revNewN'),()=>s.got,v=>{R.revNew=Math.max(0,v);save();drawRevSum();if(typeof renderChk==='function')renderChk()},0)}
 // 締めから組を直したら、まとめを出し直す
 {const _cd=closeDeep;closeDeep=function(){_cd.apply(this,arguments);if(page==='end')setTimeout(()=>{drawRevSum();renderChk()},260)}}
 $('dpX').onclick=()=>closeDeep();document.querySelector('#deep .dp-bg').onclick=()=>closeDeep();

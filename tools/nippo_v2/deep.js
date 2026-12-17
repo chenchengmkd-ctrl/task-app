@@ -34,7 +34,7 @@ const PURPOSE=[['普段使い',[]],['接待',['取引先','社内','会食・打
 // お店の中だけの情報（DMの提案には使わない）。あとでAIに渡すときは、これ以外だけを渡す
 const PRIVATE_KEYS=['with','purpose','purposeSub','dohan','members','rel','relSub','comment','label'];
 const ctxText=c=>{const a=[];const w=normW(c.with),WS={'上司・先輩・取引先':'目上の方','恋人・夫婦':'パートナー','同期・同僚':'同僚','部下・後輩':'部下・後輩'};if(w&&w!=='同伴')a.push(w==='おひとり'?w:w==='夫婦'?'ご夫婦':(WS[w]||w)+'と');if(c.purpose)a.push(c.purpose+(c.purposeSub?'（'+c.purposeSub+'）':''));
-  if(c.purpose==='同伴'&&c.dohan)a.push(`お客さん${c.dohan.g}・キャスト${c.dohan.c}`);return a.length?a.join('、'):relText(c)};
+  if(c.purpose==='同伴'&&c.dohan&&!inReport)a.push(`お客さん${c.dohan.g}・キャスト${c.dohan.c}`);return a.length?a.join('、'):relText(c)}; // 日報の文では同伴の人数は出さない（12/17）
 const isDohan=()=>LAYOUT()==='new'?dPurpose==='同伴':dRel==='同伴';
 function roleList(){if(LAYOUT()==='old')return ROLE[dRel]||[];
   if(dPurpose==='同伴')return['お客さん','キャスト'];if(dPurpose==='接待')return['招く側','招かれる側'];
@@ -44,15 +44,16 @@ const REL2={'接待':['','接待'],'同伴':['','同伴'],'デート':['恋人',
 // 予約（どこから予約したか）。「来店経緯」（お店をどこで知ったか）とは別に残す。あとで予約を自動で取り込むときも、この欄に入れる
 const RSV_BASE=['公式LINE','食べログ','TableCheck','一休','電話','Google'];
 const rsvList=()=>kwList(RSV_BASE,'nippov2_rsv_custom').map(d=>d[0]); // 「✏️編集」で並べ替え・削除できる
-const rsvText=c=>c.rsv&&c.rsv!=='出前'?c.rsv+'予約'+(c.rsvName?'・'+c.rsvName:''):'';
+// 予約元の名前がもともと「〜予約」なら、もう「予約」を付けない（「予約」というボタンを足したとき「予約予約」になっていた）
+const rsvText=c=>c.rsv&&c.rsv!=='出前'?c.rsv+(/予約$/.test(c.rsv)?'':'予約')+(c.rsvName?'・'+c.rsvName:''):'';
 const relText=c=>{if(!c.rel)return'';let t=c.rel+(c.relSub?'（'+c.relSub+'）':'');
-  if(c.rel==='同伴'&&c.dohan)t+=`お客さん${c.dohan.g}・キャスト${c.dohan.c}`;return t};
+  if(c.rel==='同伴'&&c.dohan&&!inReport)t+=`お客さん${c.dohan.g}・キャスト${c.dohan.c}`;return t};
 const memText=c=>(c.members||[]).filter(m=>m.sex||m.age||m.role||(m.ate||[]).length)
   .map((m,i)=>[(m.role||(i+1)+'人目'),[m.sex,m.age].filter(Boolean).join(''),(m.ate||[]).length?'('+m.ate.join('・')+')':''].filter(Boolean).join(' ')).join('／');
 // 日報の文（LINE）と一覧の見出しに、関係性と内訳も入れる
 // （一覧のカードでは札で出すので、文に入れるのは日報の文を作るときだけ）
 let inReport=false;
-{const _ct=custTitle;custTitle=function(c){let t=_ct.apply(this,arguments);if(!inReport)return t;const r=ctxText(c),m=memText(c);
+{const _ct=custTitle;custTitle=function(c){let t=_ct.apply(this,arguments);if(!inReport)return t;const r=ctxText(c),m=c.purpose==='同伴'||c.rel==='同伴'?'':memText(c); // 同伴の組は内訳（お客さん男性／キャスト女性）も出さない
   const v=rsvText(c);if(v)t+='・'+v;if(r)t+='・'+r;if(m)t+='｜内訳：'+m;return t}}
 {const _rt=reportText;reportText=function(){inReport=true;try{return _rt.apply(this,arguments)}finally{inReport=false}}}
 

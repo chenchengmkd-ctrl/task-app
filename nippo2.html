@@ -662,6 +662,7 @@ header .help-q i{font-style:normal;width:20px;height:20px;border-radius:50%;bord
 .rev-g2 .scroll-row{flex-wrap:wrap;overflow:visible}
 #revAsk{text-align:center;font-weight:700;opacity:1}
 #revAsk.on{background:var(--sel);border-color:var(--sel);color:var(--sel-ink)}
+.rev-sum>.rev-new{display:flex;border-bottom:none;background:var(--card,#fff);border-radius:12px;padding:8px 12px}
 </style>
 </head>
 <body>
@@ -2885,7 +2886,7 @@ const PURPOSE=[['普段使い',[]],['接待',['取引先','社内','会食・打
 // お店の中だけの情報（DMの提案には使わない）。あとでAIに渡すときは、これ以外だけを渡す
 const PRIVATE_KEYS=['with','purpose','purposeSub','dohan','members','rel','relSub','comment','label'];
 const ctxText=c=>{const a=[];const w=normW(c.with),WS={'上司・先輩・取引先':'目上の方','恋人・夫婦':'パートナー','同期・同僚':'同僚','部下・後輩':'部下・後輩'};if(w&&w!=='同伴')a.push(w==='おひとり'?w:w==='夫婦'?'ご夫婦':(WS[w]||w)+'と');if(c.purpose)a.push(c.purpose+(c.purposeSub?'（'+c.purposeSub+'）':''));
-  if(c.purpose==='同伴'&&c.dohan)a.push(`お客さん${c.dohan.g}・キャスト${c.dohan.c}`);return a.length?a.join('、'):relText(c)};
+  if(c.purpose==='同伴'&&c.dohan&&!inReport)a.push(`お客さん${c.dohan.g}・キャスト${c.dohan.c}`);return a.length?a.join('、'):relText(c)}; // 日報の文では同伴の人数は出さない（12/17）
 const isDohan=()=>LAYOUT()==='new'?dPurpose==='同伴':dRel==='同伴';
 function roleList(){if(LAYOUT()==='old')return ROLE[dRel]||[];
   if(dPurpose==='同伴')return['お客さん','キャスト'];if(dPurpose==='接待')return['招く側','招かれる側'];
@@ -2895,15 +2896,16 @@ const REL2={'接待':['','接待'],'同伴':['','同伴'],'デート':['恋人',
 // 予約（どこから予約したか）。「来店経緯」（お店をどこで知ったか）とは別に残す。あとで予約を自動で取り込むときも、この欄に入れる
 const RSV_BASE=['公式LINE','食べログ','TableCheck','一休','電話','Google'];
 const rsvList=()=>kwList(RSV_BASE,'nippov2_rsv_custom').map(d=>d[0]); // 「✏️編集」で並べ替え・削除できる
-const rsvText=c=>c.rsv&&c.rsv!=='出前'?c.rsv+'予約'+(c.rsvName?'・'+c.rsvName:''):'';
+// 予約元の名前がもともと「〜予約」なら、もう「予約」を付けない（「予約」というボタンを足したとき「予約予約」になっていた）
+const rsvText=c=>c.rsv&&c.rsv!=='出前'?c.rsv+(/予約$/.test(c.rsv)?'':'予約')+(c.rsvName?'・'+c.rsvName:''):'';
 const relText=c=>{if(!c.rel)return'';let t=c.rel+(c.relSub?'（'+c.relSub+'）':'');
-  if(c.rel==='同伴'&&c.dohan)t+=`お客さん${c.dohan.g}・キャスト${c.dohan.c}`;return t};
+  if(c.rel==='同伴'&&c.dohan&&!inReport)t+=`お客さん${c.dohan.g}・キャスト${c.dohan.c}`;return t};
 const memText=c=>(c.members||[]).filter(m=>m.sex||m.age||m.role||(m.ate||[]).length)
   .map((m,i)=>[(m.role||(i+1)+'人目'),[m.sex,m.age].filter(Boolean).join(''),(m.ate||[]).length?'('+m.ate.join('・')+')':''].filter(Boolean).join(' ')).join('／');
 // 日報の文（LINE）と一覧の見出しに、関係性と内訳も入れる
 // （一覧のカードでは札で出すので、文に入れるのは日報の文を作るときだけ）
 let inReport=false;
-{const _ct=custTitle;custTitle=function(c){let t=_ct.apply(this,arguments);if(!inReport)return t;const r=ctxText(c),m=memText(c);
+{const _ct=custTitle;custTitle=function(c){let t=_ct.apply(this,arguments);if(!inReport)return t;const r=ctxText(c),m=c.purpose==='同伴'||c.rel==='同伴'?'':memText(c); // 同伴の組は内訳（お客さん男性／キャスト女性）も出さない
   const v=rsvText(c);if(v)t+='・'+v;if(r)t+='・'+r;if(m)t+='｜内訳：'+m;return t}}
 {const _rt=reportText;reportText=function(){inReport=true;try{return _rt.apply(this,arguments)}finally{inReport=false}}}
 
@@ -3276,7 +3278,7 @@ const askN=c=>c.revAskN!=null?+c.revAskN:(c.revAsk?+c.n||1:0),gotN=c=>c.revGotN!
   const rev=document.createElement('div');rev.className='dp-sec';rev.id='revSec';
   rev.innerHTML=`<div class="sec">⭐ 口コミ<small class="opt-t">任意・海外のお客さんのときだけ出ます</small></div>
     <div class="rev2" style="grid-template-columns:1fr"><button id="revTalk" style="display:none"></button><button id="revAsk"></button></div>
-    <div class="hint" id="revLater">投稿してもらえたかは、営業のあと「締め・送信」の画面で確かめて入れます</div>`;
+    <div class="hint" id="revLater">その日に増えた口コミの数は、営業のあと「締め・送信」の画面で、口コミのサイトを見て入れます</div>`;
   opt.before(rev);
   $('inbTgl').onclick=()=>{dInbOpen=true;drawInb()};
   $('revTalk').onclick=()=>{dTalk=!dTalk;drawRev()};$('revAsk').onclick=()=>{dAsk=!dAsk;drawRev()};
@@ -3314,28 +3316,21 @@ drawCountry=function(){$('ctyBox').style.display='';const l=$('ctyBox').querySel
 // 日報の「話せた方」「口コミ依頼できた人数」＝記録から数えた人数＋記録にない分
 function revStats(rep){const cs=(rep||R).customers||[];const n=c=>+c.n||1;
   return {talk:cs.filter(c=>c.talked).reduce((s,c)=>s+n(c),0),askG:cs.filter(c=>askN(c)>0).length,ask:cs.reduce((s,c)=>s+askN(c),0),
-    got:cs.reduce((s,c)=>s+gotN(c),0),site:cs.reduce((o,c)=>{(c.revGot||[]).forEach(t=>o[t]=(o[t]||0)+1);return o},{})}}
+    got:(rep||R).revNew!=null?+(rep||R).revNew:cs.reduce((s,c)=>s+gotN(c),0),/* 12/17：締めで入れた「今日増えた口コミの件数」 */site:cs.reduce((o,c)=>{(c.revGot||[]).forEach(t=>o[t]=(o[t]||0)+1);return o},{})}}
 function syncRev(){if(!feat('rev'))return;const s=revStats();R.talked=s.talk+(+R.talkedExtra||0);R.review=s.askG+(+R.reviewExtra||0)}
 {const _ss=renderSteppers;renderSteppers=function(){_ss.apply(this,arguments);drawRevSum()}}
 {const _rt=reportText;reportText=function(){syncRev();let t=_rt.apply(this,arguments);
   const g=feat('rev')?revStats().got:0;
-  return t.replace(/口コミ依頼できた人数：(\d+)人/,(m,n)=>`依頼できた方：${n}組\n獲得できた方：${g}人`)}}
+  return t.replace(/口コミ依頼できた人数：(\d+)人/,(m,n)=>`依頼できた方：${n}組\n獲得できた方：${g}件`)}}
+/* 締め（12/17）：口コミは「今日増えた件数」を1つ入れるだけ（Googleなどのサイトを見て数える）。R.revNew */
 function drawRevSum(){const e=$('revSum');if(!e)return;e.style.display=feat('rev')?'':'none';if(!feat('rev'))return;syncRev();
   const s=revStats(),m=R.date.slice(0,7),all=allReports();all[R.date]=R;let mA=0,mG=0;
   Object.values(all).forEach(r=>{if(r&&r.date&&r.date.slice(0,7)===m){const x=revStats(r);mA+=x.askG;mG+=x.got}});
-  const gs=R.customers.filter(c=>askN(c)||gotN(c)),cty=c=>Object.keys(typeof ctyOf==='function'?ctyOf(c):{}).join('・');
-  e.innerHTML=`<div><small>今日</small><b>お願い ${s.askG}組</b><b>投稿 ${s.got}人</b></div>
-    <div><small>今月</small><b>お願い ${mA}組</b><b>投稿 ${mG}人</b></div>
-    ${gs.length?'<div class="rev-chk-t">投稿してもらえたか（口コミのサイトを見て入れる）</div>':''}
-    ${gs.map(c=>`<div class="rev-g2" data-id="${c.id}"><div class="rg-h"><span>${esc(c.time||'')} ${esc(cty(c))}・${+c.n||1}名</span><button class="link" data-ed>組を直す ›</button></div>
-      <div class="rev-n"><span>投稿してもらえた人数</span><div class="step" data-got></div></div><div class="scroll-row" data-sites></div></div>`).join('')}
-    <div class="hint">お願いした組は、記録の画面の「⭐ 口コミ」で入れます${gs.length?'':'（今日はまだありません）'}</div>`;
-  e.querySelectorAll('.rev-g2').forEach(d=>{const c=R.customers.find(x=>x.id===+d.dataset.id);if(!c)return;const n=+c.n||1;
-    const done=()=>{if(gotN(c)&&!c.revAsk){c.revAsk=true;c.revAskN=n}syncRev();save();renderCustomers();drawRevSum();if(typeof renderChk==='function')renderChk()};
-    d.querySelector('[data-ed]').onclick=()=>openDeep(null,c.id);
-    stepper(d.querySelector('[data-got]'),()=>gotN(c),v=>{c.revGotN=Math.max(0,Math.min(v,n));if(!c.revGotN)c.revGot=[];done()},0);
-    const S=d.querySelector('[data-sites]');REV_SITES.forEach(t=>{const b=document.createElement('button');const g=c.revGot||[];b.className='chip sm'+(g.includes(t)?' on':'');b.textContent=t;
-      b.onclick=()=>{c.revGot=g.includes(t)?g.filter(x=>x!==t):g.concat(t);if(c.revGot.length&&!gotN(c))c.revGotN=1;done()};S.appendChild(b)})})}
+  e.innerHTML=`<div><small>今日</small><b>お願い ${s.askG}組</b><b>増えた口コミ ${s.got}件</b></div>
+    <div><small>今月</small><b>お願い ${mA}組</b><b>増えた口コミ ${mG}件</b></div>
+    <div class="rev-n rev-new"><span>今日増えた口コミ<small>営業のあと、Googleなどの口コミを見て数える</small></span><div class="step" id="revNewN"></div></div>
+    <div class="hint"></div>`;
+  stepper($('revNewN'),()=>s.got,v=>{R.revNew=Math.max(0,v);save();drawRevSum();if(typeof renderChk==='function')renderChk()},0)}
 // 締めから組を直したら、まとめを出し直す
 {const _cd=closeDeep;closeDeep=function(){_cd.apply(this,arguments);if(page==='end')setTimeout(()=>{drawRevSum();renderChk()},260)}}
 $('dpX').onclick=()=>closeDeep();document.querySelector('#deep .dp-bg').onclick=()=>closeDeep();
@@ -3480,7 +3475,7 @@ syncRev=function(){if(!feat('rev'))return;const s=revStats();R.talked=s.talk;R.r
 {const _drs=drawRevSum;drawRevSum=function(){_drs.apply(this,arguments);const e=$('revSum');if(!e)return;if(!feat('rev'))e.innerHTML='';if(!feat('inb')&&!feat('rev')){e.style.display='none';return}e.style.display='';
   const c={};R.customers.forEach(x=>Object.entries(ctyOf(x)).forEach(([k,n])=>c[k]=(c[k]||0)+n));const k=Object.keys(c);
   const line=document.createElement('div');line.innerHTML=`<small>海外</small><b>${k.length?k.map(x=>x+' '+c[x]+'名').join('・'):'今日はまだいません'}</b>`;
-  e.prepend(line);const h=e.querySelector('.hint');if(h)h.textContent='お願いした組は、記録の画面の「⭐ 口コミ」で入れます。投稿は営業のあと、口コミのサイトを見てここで入れます'}}
+  e.prepend(line);const h=e.querySelector('.hint');if(h)h.textContent='お願いした組は、記録の画面の「⭐ 口コミ」で入れます'}}
 // 日報の文：「話せた方」の行はもう使わない
 {const _rt2=reportText;reportText=function(){return _rt2.apply(this,arguments).replace(/話せた方：\d+人\n?/,'')}}
 updYen();
@@ -3728,7 +3723,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='8eb2a89（2026-12-17の版をもとに）';
+const V2_BUILD='b0761d8（2026-12-17の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippov2_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippov2_errlog',l.slice(0,20))};
