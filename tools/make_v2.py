@@ -29,6 +29,7 @@ def base(d):
     d.s = d.s.replace('白洲', '勤怠Bot')
     d.s = d.s.replace("'nippo_", "'nippov2_")  # 本番の日報と、端末内の保存場所を分ける
     d.rep('<title>日報</title>', '<title>日報 新UI（試作）</title>')
+    d.rep('texts:need})', "texts:need,style:typeof repStyle==='function'&&repStyle()==='short'?'short':''})")  # 文の整え方（短い形）をサーバーへ伝える（short.js）
     d.rep('<meta name="theme-color" content="#ff7a50">', '<meta name="theme-color" content="#eef5fc">')
     d.rep('<h1>日報<small id="hDate"></small></h1>', '<h1>日報<small>新UI試作</small><small id="hDate"></small></h1>')
     # 売上をレジの精算画面と見比べたチェック（入れないと送れない）
