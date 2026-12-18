@@ -30,12 +30,12 @@ function shortOrd(c){const a=MENU.filter(m=>+(c.ord||{})[m]).map(m=>m+(+c.ord[m]
   const o=(c.other||'').replace(/[×x]1(?!\d)/g,'').trim(),t=a.concat(o?[o]:[]).join('・');return c.takeout?('TO'+(t?' '+t:'')):t}
 const shortTime=t=>t?(+t.slice(0,2))+'時 ':'';
 {const _rl=repLine;repLine=function(c,src){if(repStyle()!=='short')return _rl.apply(this,arguments);const s=[],ks=Object.keys(c.srcs||{}),rg=c.regId&&regById(c.regId);
+  const v=rsvText(c);if(v)s.push(v); // 予約の組は、予約を一番前に（12/18）
   if(rg)s.push(san(rg.name));
   s.push(shortWho(c));
   if(ks.length>1)s.push(ks.map(k=>k+c.srcs[k]).join('＋'));
   const lb=c.label?shortLabel(c.label):'';if(lb)s.push(lb);
   if(c.country&&!(c.label||'').includes(c.country))s.push(c.country);
-  const v=rsvText(c);if(v)s.push(v);
   const x=shortCtx(c);if(x)s.push(x);
   const m=c.purpose==='同伴'||c.rel==='同伴'?'':memText(c);
   const o=shortOrd(c),body=(oneLine(TT(c.comment))+(o?`（${o}）`:'')).trim();
