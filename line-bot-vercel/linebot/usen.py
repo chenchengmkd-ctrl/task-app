@@ -113,6 +113,45 @@ def probe(path=None, find=None, method='get', data=None):
     }
 
 
+# ---------- テーブル状況（いま席にいるお客さん） ----------
+# 管理画面のトップにある「テーブル状況」。USENの説明では「店舗でのレジ会計時に最新化」される（席に着いた瞬間ではない）
+def _table_status(s, top_html):
+    """トップ画面と同じ手順で、テーブル状況のJSON（行の一覧）を取る。戻り値は (行の一覧, 送った項目名)。"""
+    blocks = re.findall(r'\{([^{}]*search_store_code[^{}]*)\}', top_html, re.S)
+    if not blocks:
+        raise RuntimeError('テーブル状況の呼び出し方が画面に見つかりません')
+    data = {}
+    for key, el in re.findall(r'(\w+)\s*:\s*\$\(["\']#([^"\']+)["\']\)\.val\(\)', blocks[0]):
+        tag = re.search(r'<input[^>]*id=["\']%s["\'][^>]*>' % re.escape(el), top_html)
+        if tag:
+            data[key] = unescape((re.search(r'value="([^"]*)"', tag.group(0)) or [None, ''])[1])
+            continue
+        sel = re.search(r'<select[^>]*id=["\']%s["\'][^>]*>(.*?)</select>' % re.escape(el), top_html, re.S)
+        if sel:
+            opts = re.findall(r'<option([^>]*)value="([^"]*)"', sel.group(1))
+            data[key] = unescape(next((v for a, v in opts if 'selected' in a), opts[0][1] if opts else ''))
+        else:
+            data[key] = ''
+    r1 = s.post(urljoin(BASE, '/information/C_information/make_recent_table_status_data'), data=data, timeout=40)
+    r2 = s.get(urljoin(BASE, '/information/C_information/get_recent_table_status_json_data'), timeout=40)
+    try:
+        rows = r2.json()
+    except ValueError:
+        raise RuntimeError(f'テーブル状況を読めませんでした（{r1.status_code}/{r2.status_code}）')
+    return (rows if isinstance(rows, list) else []), sorted(data)
+
+
+def probe_tables():
+    """テーブル状況の「形」だけを返す（数字は # に伏せる。顧客の名前は、あるかないかだけ）。"""
+    s, r = login()
+    rows, sent = _table_status(s, r.text)
+    mask = lambda v: re.sub(r'\d', '#', str(v))[:40]
+    from collections import Counter
+    return {'ok': True, 'sent_keys': sent, 'count': len(rows), 'keys': sorted({k for x in rows if isinstance(x, dict) for k in x}),
+            'vacancy': dict(Counter(str(x.get('vacancy')) for x in rows if isinstance(x, dict))),
+            'rows_masked': [{k: (bool(v) if k == 'customer' else mask(v)) for k, v in x.items()} for x in rows if isinstance(x, dict)][:40]}
+
+
 # ---------- 伝票明細の検索 ----------
 SLIP_LIST = '/slip_detail/C_slip_detail/store_table_list'
 

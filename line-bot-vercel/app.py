@@ -479,7 +479,9 @@ def _handle_usen_probe(environ, start_response):
                         {'ok': False, 'error': 'USEN_COMPANY_CODE / USEN_USER_ID / USEN_PASSWORD が未設定です'}, cors=True)
     body = _read_json_body(environ) or {}
     try:
-        if body.get('detail_date'):
+        if body.get('tables'):
+            result = usen.probe_tables()
+        elif body.get('detail_date'):
             result = usen.probe_detail(body['detail_date'])
         elif body.get('search_date'):
             result = usen.probe_search(body['search_date'], body.get('find'), body.get('status'))
