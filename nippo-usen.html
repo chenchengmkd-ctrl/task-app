@@ -774,6 +774,11 @@ body::after{content:'';position:fixed;left:0;right:0;bottom:0;height:calc(56px +
 .ic-trash{--i:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6%22/%3E%3C/svg%3E")}
 .ic-pin{--i:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 21s6-5.5 6-10.5a6 6 0 0 0-12 0C6 15.5 12 21 12 21z%22/%3E%3Ccircle cx=%2212%22 cy=%2210.5%22 r=%222%22/%3E%3C/svg%3E")}
 .ic-home{--i:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 11l8-7 8 7v9H4z%22/%3E%3Cpath d=%22M10 20v-6h4v6%22/%3E%3C/svg%3E")}
+/* ひとことメモ：長いメモでも伝票が横に広がらない（メモは2行まで見せて、あとは…） */
+#slipList .slip-w{min-width:0}#slipList.hs .slip-w{max-width:min(240px,74vw)}
+.slip-memo{min-width:0;max-width:100%}
+.slip-memo.has{white-space:normal;line-height:1.4;word-break:break-all}
+.slip-memo.has>span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 </style>
 </head>
 <body>
@@ -2008,7 +2013,7 @@ const rejiOf=()=>R.reji&&typeof R.reji==='object'?R.reji:{};
 const rejiCnt=d=>{const c=(rejiOf().c||{})[d];return c==null||c===''?null:+c};
 const rejiSum=()=>REJI_DENOMS.reduce((a,d)=>a+(rejiCnt(d)||0)*d,0);
 // LINEには枚数を書かず、誤差と、足りなくなりそうなお札・硬貨だけを書く（2026-12-14 オーナー）。枚数は日報のデータに残る
-const REJI_BASE=30000; // いつも残すレジ金
+const REJI_BASE=40000; // いつも残すレジ金（2026-12-18 から4万円。オーナー）
 const REJI_LOW=[[1000,10,'千円札'],[500,4,'500円玉'],[100,10,'100円玉']]; // [額面, この枚数より少なければ「少ない」, 呼び名]
 const rejiDiff=()=>{const g=rejiSum()-REJI_BASE;return g===0?'誤差なし':g<0?`${yenN(-g)}円足りません`:`${yenN(g)}円多いです`};
 const rejiLow=()=>REJI_LOW.filter(([d,n])=>rejiCnt(d)!=null&&rejiCnt(d)<n).map(([d,n,w])=>`${w}が少ないです（${rejiCnt(d)}枚）`);
@@ -3829,7 +3834,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='1a78ccc（2026-12-17の版をもとに）';
+const V2_BUILD='20e9058（2026-12-18の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippousen_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippousen_errlog',l.slice(0,20))};
@@ -4319,7 +4324,7 @@ function memoOpen(o){memoClose();const s=document.createElement('div');s.id='mem
 {const _rs=renderSlips;renderSlips=function(){_rs.apply(this,arguments);const L=$('slipList');if(!L||!SQ)return;const list=unassigned();
   [...L.querySelectorAll('.slip')].forEach((b,i)=>{const o=list[i];if(!o||b.parentNode.classList.contains('slip-w'))return;
     const w=document.createElement('div');w.className='slip-w';b.parentNode.insertBefore(w,b);w.appendChild(b);
-    const m=document.createElement('button');m.className='slip-memo'+(memoOf(o.id)?' has':'');m.textContent=memoOf(o.id)?'📝 '+memoOf(o.id):'🎤 ひとことメモ';
+    const m=document.createElement('button');m.className='slip-memo'+(memoOf(o.id)?' has':'');m.textContent=memoOf(o.id)?'📝 '+memoOf(o.id):'🎤 ひとことメモ';if(memoOf(o.id)){const sp=document.createElement('span');sp.textContent=m.textContent;m.textContent='';m.appendChild(sp)}
     m.onclick=e=>{e.stopPropagation();memoOpen(o)};w.appendChild(m)})}}
 // 伝票を開いたとき：メモを「お客さんの反応」に入れる
 {const _od=openDeep;openDeep=function(orderId,custId){const r=_od.apply(this,arguments);

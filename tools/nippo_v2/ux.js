@@ -52,7 +52,7 @@ function memoOpen(o){memoClose();const s=document.createElement('div');s.id='mem
 {const _rs=renderSlips;renderSlips=function(){_rs.apply(this,arguments);const L=$('slipList');if(!L||!SQ)return;const list=unassigned();
   [...L.querySelectorAll('.slip')].forEach((b,i)=>{const o=list[i];if(!o||b.parentNode.classList.contains('slip-w'))return;
     const w=document.createElement('div');w.className='slip-w';b.parentNode.insertBefore(w,b);w.appendChild(b);
-    const m=document.createElement('button');m.className='slip-memo'+(memoOf(o.id)?' has':'');m.textContent=memoOf(o.id)?'📝 '+memoOf(o.id):'🎤 ひとことメモ';
+    const m=document.createElement('button');m.className='slip-memo'+(memoOf(o.id)?' has':'');m.textContent=memoOf(o.id)?'📝 '+memoOf(o.id):'🎤 ひとことメモ';if(memoOf(o.id)){const sp=document.createElement('span');sp.textContent=m.textContent;m.textContent='';m.appendChild(sp)}
     m.onclick=e=>{e.stopPropagation();memoOpen(o)};w.appendChild(m)})}}
 // 伝票を開いたとき：メモを「お客さんの反応」に入れる
 {const _od=openDeep;openDeep=function(orderId,custId){const r=_od.apply(this,arguments);
