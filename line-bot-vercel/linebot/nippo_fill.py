@@ -47,6 +47,9 @@ SYSTEM = """あなたは飲食店の日報アプリの入力を手伝う係で�
 - src：「たまたま通った」「前を通って」は「通りがかり」。「グーグルで調べて」「マップを見て」は「グーグル」（一覧にあるとき）。"""
 
 _KEYS_ONE = ('src', 'rsv', 'with', 'purpose')
+# 「どんなお客さん」のうち、メモにそれらしい言葉がなければ入れないもの（AIが気を利かせて足すのを防ぐ）
+_WHO_NEEDS = {'観光の方': r'観光|旅行|ツアー', '出張の方': r'出張', '近隣の会社': r'(近|この辺|このあたり).{0,12}(会社|勤|職場|働|オフィス)|(会社|勤|職場|働|オフィス).{0,12}(近|この辺|このあたり)',
+              '近所にお住まい': r'近所|近く|近隣|この辺|このあたり|丁目', '鰻好きの方': r'(鰻|うなぎ|ウナギ).{0,6}好'}
 
 
 def _clean_opts(opts):
@@ -71,7 +74,7 @@ def check(raw, opts, memo):
     ages = raw.get('ages') if isinstance(raw.get('ages'), list) else []
     f['ages'] = [a for a in opts['age'] if a in ages]
     who = raw.get('who') if isinstance(raw.get('who'), list) else []
-    f['who'] = [w for w in opts['who'] if w in who]
+    f['who'] = [w for w in opts['who'] if w in who and (w not in _WHO_NEEDS or re.search(_WHO_NEEDS[w], memo))]
     f['whoText'] = s(raw.get('whoText'), 60)
     try:
         n = int(raw.get('repN') or 0)
