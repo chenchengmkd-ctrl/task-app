@@ -28,7 +28,7 @@ function dfOk(key,d){try{if(key[0]==='c')return d.b===dfBase;
   const free=new Set(unassigned().map(o=>o.id));return ids.every(id=>free.has(id))}catch(e){return false}}
 function dfRedraw(){applyLayout();renderQuick();drawDeep();drawRegTx();drawRsv();ctyFix();drawCountry();drawInb();drawNew();drawRev();applyFeats();applyRules();
   $('dpOpt').open=!!(qWho.length||qReact.length||qWhoText||qReactText);$('dpMemBox').open=dMem.some(m=>m._t&&(m.role||(m.ate||[]).length));updCommitText()}
-function dfNote(){const s=$('dpSub');if(!s)return;s.textContent='さっき途中まで入れた内容を戻しました';
+function dfNote(){const mn=$('mfNote');if(mn)mn.remove();const s=$('dpSub');if(!s)return;s.textContent='さっき途中まで入れた内容を戻しました';
   const b=document.createElement('button');b.type='button';b.className='df-reset';b.textContent='最初から入れ直す';
   b.onclick=e=>{e.stopPropagation();const a=dfArgs,k=dfKey;dfKey=null;dfDrop(k);openDeep.apply(null,a);toast('最初の状態に戻しました')};s.appendChild(b)}
 {const _od=openDeep;openDeep=function(orderId,custId){

@@ -797,6 +797,11 @@ body::after{content:'';position:fixed;left:0;right:0;bottom:0;height:calc(56px +
   .rep-box .rep-step{margin-top:8px}
   .reg-base{margin-top:10px}.reg-base .row{align-items:center;gap:12px}.reg-base .hint{margin:0}
   .rep-box .q-label:first-child{margin-top:0}
+  /* メモから自動で入れたお知らせ（12/18） */
+  .mf-note{display:flex;gap:10px;align-items:flex-start;margin:0 0 12px;padding:10px 12px;border-radius:14px;background:var(--warn-bg);color:var(--ink)}
+  .mf-note>div{flex:1;min-width:0}.mf-note b{display:block;font-size:13px}.mf-note span{display:block;font-size:15px;font-weight:700;margin-top:2px;overflow-wrap:anywhere}
+  .mf-note small{display:block;font-size:11px;color:var(--muted);margin-top:3px;overflow-wrap:anywhere}
+  .mf-note button{flex:none;padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:var(--card,#fff);color:var(--ink);font-size:12px;font-weight:700;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -3869,7 +3874,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='f5e33e3（2026-12-18の版をもとに）';
+const V2_BUILD='47a0708（2026-12-18の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippousenx_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippousenx_errlog',l.slice(0,20))};
@@ -4358,8 +4363,8 @@ const memoOf=id=>((R.memos||{})[id]||'').trim();
 function memoSet(id,t){const m=Object.assign({},R.memos);t=(t||'').trim();if(t)m[id]=t;else delete m[id];R.memos=m;save();renderSlips()}
 function memoClose(){const s=$('memoSheet');if(s)s.remove()}
 function memoOpen(o){memoClose();const s=document.createElement('div');s.id='memoSheet';s.className='memo-sheet';
-  s.innerHTML=`<div class="memo-bg"></div><div class="memo-box"><b>${esc(o.time||'')} の伝票にメモ</b><small>帰られた直後に、ひとことだけ。あとで記録するとき「お客さんの反応」の欄に入ります</small>
-    <textarea id="memoTa" placeholder="例：「味もよかった」とのこと。5丁目在住。名刺を渡した"></textarea>
+  s.innerHTML=`<div class="memo-bg"></div><div class="memo-box"><b>${esc(o.time||'')} の伝票にメモ</b><small>帰られた直後に、ひとことだけ。「新規、グーグルで、近所」のように区切って入れると、記録するときに自動で項目に入ります</small>
+    <textarea id="memoTa" placeholder="例：新規、グーグルで。ご夫婦、5丁目在住。「味もよかった」とのこと。名刺を渡した"></textarea>
     <div class="memo-row"><button class="link danger" id="memoDel">メモを消す</button><span></span><button id="memoNo">やめる</button><button class="commit" id="memoOk">保存</button></div></div>`;
   document.body.appendChild(s);const ta=$('memoTa');ta.value=memoOf(o.id);if(typeof addMic==='function')try{addMic(ta)}catch(e){}
   $('memoDel').style.display=memoOf(o.id)?'':'none';
@@ -4375,11 +4380,12 @@ function memoOpen(o){memoClose();const s=document.createElement('div');s.id='mem
     const m=document.createElement('button');m.className='slip-memo'+(memoOf(o.id)?' has':'');m.textContent=memoOf(o.id)?'📝 '+memoOf(o.id):'🎤 ひとことメモ';if(memoOf(o.id)){const sp=document.createElement('span');sp.textContent=m.textContent;m.textContent='';m.appendChild(sp)}
     m.onclick=e=>{e.stopPropagation();memoOpen(o)};w.appendChild(m)})}}
 // 伝票を開いたとき：メモを「お客さんの反応」に入れる
-{const _od=openDeep;openDeep=function(orderId,custId){const r=_od.apply(this,arguments);
+let memoUsed=new Set(); // メモの中身を項目に分けて入れた伝票（記録するときに、メモをもう一度足さない）
+{const _od=openDeep;openDeep=function(orderId,custId){memoUsed=new Set();const r=_od.apply(this,arguments);
   if(orderId&&custId==null&&memoOf(orderId)&&!qReactText){qReactText=memoOf(orderId);renderQuick();const o=$('dpOpt');if(o)o.open=true}return r}}
 // 記録するとき：まとめた伝票のメモも入れて、使ったメモは消す
 {const _dr=doRecord;doRecord=function(){const ids=qSqs.slice();
-  ids.forEach(id=>{const t=memoOf(id);if(t&&!(qReact.join('')+qReactText).includes(t))qReactText=(qReactText.trim()?qReactText.trim()+(/[。！？」]$/.test(qReactText.trim())?'':'。'):'')+t});
+  ids.forEach(id=>{const t=memoOf(id);if(t&&!memoUsed.has(id)&&!(qReact.join('')+qReactText).includes(t))qReactText=(qReactText.trim()?qReactText.trim()+(/[。！？」]$/.test(qReactText.trim())?'':'。'):'')+t});
   const r=_dr.apply(this,arguments);
   if(ids.some(id=>memoOf(id))){const m=Object.assign({},R.memos);ids.forEach(id=>delete m[id]);R.memos=m;save()}return r}}
 
@@ -4574,6 +4580,96 @@ function drawRep(){const box=$('nvRep');if(!box)return;const on=LAYOUT()==='new'
   stepper($('regBaseN'),()=>repBase(regById(r.id)),v=>{const a=regs(),x=a.find(y=>y.id===r.id);if(x){x.base=Math.max(0,v);saveRegs(a)}txt();
     const tag=document.querySelector('#regList .cust.open .reg-tag');if(tag)tag.textContent=regStats(r.id).count+'回'},0);txt()}}
 
+/* ===== ひとことメモから、記録の項目を自動で入れる（12/18） =====
+   伝票に残したメモ（例：「新規、グーグルで。ご夫婦、5丁目在住。『味もよかった』とのこと」）から、
+   記録するときに「新規かリピーターか・知ったきっかけ・予約・国・年代・どんなお客さん・どなたと・どんな集まり・何回目・どのくらいぶり」を入れておく。
+   ・読み取りは2通り：①メモを保存したときにAIで読む（サーバー /api/nippo_fill。結果は R.memoFill に持つ）
+                     ②AIが使えないとき・まだ返っていないときは、区切られた短い言葉（「新規」「グーグルで」など）をアプリの中で照らし合わせる
+   ・入れるのは、まだ空の項目だけ。入れた項目は画面の上に出して、人が直せる（「入れた分を消す」でメモだけの状態に戻る）
+   ・そのまま記録はしない。いつもどおり「記録する」を押して確かめる */
+var FILL_API=TIDY_API.replace('nippo_tidy','nippo_fill');
+let mfSkip=null;
+const mfOpts=()=>({src:sources().filter(x=>x!=='リピーター'&&x!=='出前'&&x!==SRC_UNKNOWN),rsv:['予約'].concat(rsvList().filter(k=>k!=='予約'&&k!=='出前')),
+  country:kwList(COUNTRIES,'nippousenx_countries').map(d=>d[0]),age:AGES.slice(),who:kwList(KW_WHO,'nippousenx_kw_who').map(d=>d[1]),
+  with:withList().map(d=>d[0]).filter(x=>x!=='同伴'),purpose:kwList(PURPOSE.map(x=>x[0]),'nippousenx_pur').map(d=>d[0]).filter(x=>x!=='同伴')});
+const mfEmpty=()=>({first:'',src:'',rsv:'',rsvName:'',country:'',ages:[],who:[],whoText:'',with:'',purpose:'',repN:0,repGap:'',react:''});
+// ② アプリの中で照らし合わせる：「、」「。」「・」や空白で区切った短い言葉だけを見る（長い文の中の言葉は見ない）
+const MF_SRC=[['グーグル',/^(?:グーグル|google|Google|ググって|グーグルマップ|Googleマップ|マップ)/],['通りがかり',/^(?:通りがかり|通りすがり|たまたま通)/],['看板',/^看板/],['紹介',/^(?:ご)?紹介/],
+  ['インスタ',/^(?:インスタ|Instagram|instagram)/],['食べログ',/^(?:食べログ|たべログ)/],['チラシ',/^(?:チラシ|ビラ)/],['声かけ',/^(?:声かけ|声掛け|呼び込み)/],['インフルエンサー',/^インフルエンサー/]];
+const MF_WHO={'近所':'近所にお住まい','ご近所':'近所にお住まい','近隣勤務':'近隣の会社','近くの会社':'近隣の会社','近くで働いている':'近隣の会社','出張':'出張の方','観光':'観光の方','観光客':'観光の方','鰻好き':'鰻好きの方','うなぎ好き':'鰻好きの方','仕事で近く':'仕事でこの辺りに来られる方'};
+const MF_WITH=[['夫婦',/^(?:ご夫婦|夫婦)/],['恋人',/^(?:カップル|恋人)/],['友人',/^(?:ご友人|友人|お友達|友達|友だち)/],['家族',/^(?:ご家族|家族|親子)/],['同期・同僚',/^(?:会社の)?(?:同僚|同期)/],['上司・先輩・取引先',/^(?:上司|先輩|取引先)/],['部下・後輩',/^(?:部下|後輩)/],['おひとり',/^(?:おひとり|お一人|1人|一人)/]];
+const MF_PUR=[['デート',/^デート/],['接待',/^接待/],['お祝い・誕生日',/^(?:お祝い|誕生日|記念日)/],['飲み会・歓送迎会',/^(?:飲み会|歓迎会|送別会|忘年会|新年会)/]];
+const MF_TAIL='(?:です|でした|だそう|とのこと|の方|のかた|さん|で|と|を見て|見て|から|経由|検索|で検索|で知った|で来店|でご来店|で来た|同士|連れ|様)*';
+function memoGuess(text){const f=mfEmpty(),o=mfOpts(),parts=String(text||'').split(/([、。，,．\n／\/]+|\s+)/),keep=[];
+  const ok=(re,t)=>{const m=t.match(re);return !!m&&new RegExp('^'+MF_TAIL+'$').test(t.slice(m[0].length))};
+  for(let i=0;i<parts.length;i+=2){const t=(parts[i]||'').trim(),sep=parts[i+1]||'';let used=false,m;
+    if(!t){continue}
+    if(t.length<=14){
+      if(/^(?:新規|初めて|はじめて|初来店|初めてのご来店|初めての来店)(?:です|でした|の方|さん)?$/.test(t)){if(!f.first)f.first='new';used=true}
+      else if(/^(?:リピーター|リピート|常連|常連さん)(?:です|でした|の方|さん)?$/.test(t)){f.first='rep';used=true}
+      else if((m=t.match(/^(\d{1,3})回目(?:です|でした|の来店|のご来店)?$/))&&+m[1]>=2){f.first='rep';f.repN=+m[1];used=true}
+      else if((m=t.match(/^(.{1,8}ぶり)(?:です|でした|の来店|のご来店|に来店|にご来店)?$/))){f.first='rep';f.repGap=m[1];used=true}
+      else if((m=t.match(/^(?:(食べログ|電話|公式LINE|LINE|一休|TableCheck|Google|グーグル)(?:で|の)?)?(?:ご)?予約(?:あり|の方|です|で来店|でご来店)?$/))){
+        const k=m[1]==='LINE'?'公式LINE':m[1]==='グーグル'?'Google':m[1];f.rsv=k&&o.rsv.includes(k)?k:'予約';used=true}
+      else if((m=t.match(/^([1-8])0代(?:くらい|ぐらい|前半|後半|半ば|の方|男性|女性|です)*$/))){const a=+m[1]>=7?'70代以上':m[1]+'0代';if(o.age.includes(a)&&!f.ages.includes(a))f.ages.push(a);used=true}
+      else if((m=t.match(/^(.{1,6}丁目)(?:に|の)?(?:住んでる|住んでいる|お住まい|在住)?(?:の方)?(?:です)?$/))){f.whoText=[f.whoText,m[1]+'在住'].filter(Boolean).join('・');used=true}
+      else{
+        const c=o.country.find(k=>new RegExp('^'+k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?:の方|人|から|からの方|のお客さん|のお客様|です)*$').test(t));
+        if(c){if(!f.country)f.country=c;used=true}
+        if(!used){const s=MF_SRC.find(([k,re])=>o.src.includes(k)&&ok(re,t))||o.src.map(k=>[k,new RegExp('^'+k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'))]).find(([k,re])=>ok(re,t));if(s){if(!f.src)f.src=s[0];used=true}}
+        if(!used){const base=t.replace(/(?:です|でした|の方|のかた|さん)+$/,''),w=o.who.find(k=>k===t||k===base||k.replace(/の方$/,'')===base)||(MF_WHO[base]&&o.who.includes(MF_WHO[base])?MF_WHO[base]:'');if(w){if(!f.who.includes(w))f.who.push(w);used=true}}
+        if(!used){const w=MF_WITH.find(([k,re])=>o.with.includes(k)&&ok(re,t));if(w){if(!f.with)f.with=w[0];used=true}}
+        if(!used){const w=MF_PUR.find(([k,re])=>o.purpose.includes(k)&&ok(re,t));if(w){if(!f.purpose)f.purpose=w[0];used=true}}}}
+    if(!used)keep.push(t+sep)}
+  f.react=keep.join('').replace(/^[、。，,．\s／\/]+/,'').trim();if(f.src&&!f.first)f.first='new';return f}
+// ① AIで読む（メモを保存したとき）。結果は日報と一緒に持つ
+async function memoFillFetch(id,text){const key=ls.get('nippousenx_sqkey','');if(!key||!text||text.length<4)return;
+  try{const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),20000);
+    const res=await fetch(FILL_API,{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json','X-App-Token':key},
+      body:JSON.stringify({store:typeof SYNC_STORE!=='undefined'?SYNC_STORE:'',memo:text,opts:mfOpts()})});clearTimeout(tm);
+    const j=await res.json().catch(()=>({}));if(!res.ok||!j.ok||!j.fill)return;
+    if(memoOf(id)!==text)return; // その間にメモが変わった
+    R.memoFill=Object.assign({},R.memoFill,{[id]:{t:text,f:j.fill}});save()}catch(e){}}
+{const _ms=memoSet;memoSet=function(id,t){const r=_ms.apply(this,arguments);t=(t||'').trim();
+  if(R.memoFill&&R.memoFill[id]&&R.memoFill[id].t!==t){const m=Object.assign({},R.memoFill);delete m[id];R.memoFill=m;save()}
+  if(t)memoFillFetch(id,t);return r}}
+function memoFillOf(id){const text=memoOf(id);if(!text)return null;const loc=memoGuess(text),ai=(R.memoFill||{})[id],a=ai&&ai.t===text&&ai.f?ai.f:null;
+  if(!a)return Object.assign(loc,{ai:false});const o=mfOpts(),f=mfEmpty(),one=(k,list)=>{const v=a[k]&&(!list||list.includes(a[k]))?a[k]:loc[k];return v||''};
+  f.first=a.first==='new'||a.first==='rep'?a.first:loc.first;f.src=one('src',o.src);f.rsv=one('rsv',o.rsv);f.rsvName=String(a.rsvName||'');f.country=String(a.country||loc.country||'');
+  f.ages=o.age.filter(x=>(a.ages||[]).includes(x)||loc.ages.includes(x));f.who=o.who.filter(x=>(a.who||[]).includes(x)||loc.who.includes(x));f.whoText=String(a.whoText||loc.whoText||'');
+  f.with=one('with',o.with);f.purpose=one('purpose',o.purpose);f.repN=+a.repN>=2?+a.repN:loc.repN;f.repGap=String(a.repGap||loc.repGap||'');f.react=typeof a.react==='string'?a.react:loc.react;f.ai=true;
+  if(f.src&&!f.first)f.first='new';return f}
+// 空の項目にだけ入れる。入れたものの名前を返す
+function memoFillApply(f,memo){const did=[],n=qN||1;
+  if(!dFirst&&!Object.keys(qSrcs).length&&dRsv!=='出前'){
+    if(f.first==='rep'){dFirst='rep';qSrcs={'リピーター':n};qReg=null;did.push('リピーター')}
+    else if(f.src){dFirst='new';qSrcs={[f.src]:n};did.push('新規',f.src)}
+    else if(f.first==='new'){dFirst='new';did.push('新規')}}
+  if(f.rsv&&!dRsv&&feat('rsv')){dRsv=f.rsv;if(f.rsvName&&!dRsvName)dRsvName=f.rsvName;did.push((f.rsv==='予約'?'':f.rsv)+'予約'+(dRsvName?'（'+dRsvName+'様）':''))}
+  if(f.country&&!Object.keys(qCtys).length&&feat('inb')){qCtys={[f.country]:n};ctyFix();did.push(f.country)}
+  if(f.ages.length&&!qAge.length){f.ages.slice(0,Math.max(1,n)).forEach(a=>qAge.push(a));did.push(qAge.join('・'))}
+  f.who.forEach(t=>{if(!qWho.includes(t)){qWho.push(t);did.push(t)}});
+  if(f.whoText&&!qWhoText.trim()){qWhoText=f.whoText;did.push(f.whoText)}
+  if(f.with&&!dWith&&(n>1||f.with==='おひとり')){dWith=f.with;did.push(f.with==='おひとり'?f.with:f.with==='夫婦'?'ご夫婦':f.with+'と')}
+  if(f.purpose&&!dPurpose&&n>1){dPurpose=f.purpose;dPSub='';did.push(f.purpose)}
+  if(dFirst==='rep'){if(f.repN>=2&&!dRepN){dRepN=f.repN;dRepHand=true;did.push(f.repN+'回目')}if(f.repGap&&!dRepGap){dRepGap=f.repGap;dRepHand=true;did.push(f.repGap)}}
+  // メモの残り（お客さんの言葉・様子）だけを「お客さんの反応」に残す
+  if(did.length&&qReactText.trim()===memo.trim()){qReactText=f.react||'';(qSqs||[]).forEach(id=>memoUsed.add(id))}
+  return did}
+function sheetRedraw(){applyLayout();renderQuick();drawDeep();drawRegTx();drawRsv();ctyFix();drawCountry();drawInb();drawNew();drawRev();applyFeats();applyRules();
+  $('dpOpt').open=!!(qWho.length||qReact.length||qWhoText||qReactText);updCommitText()}
+function memoFillNote(did,o,memo,ai){let n=$('mfNote');if(n)n.remove();if(!did.length)return;n=document.createElement('div');n.id='mfNote';n.className='mf-note';
+  n.innerHTML=`<div><b>📝 メモから入れました</b><span>${esc(did.join('・'))}</span><small>違うところは押して直せます。メモ：${esc(memo)}</small></div><button type="button" id="mfUndo">入れた分を消す</button>`;
+  $('dpBody').prepend(n);$('mfUndo').onclick=()=>{mfSkip=o;openDeep(o,null);toast('メモから入れた分を消しました')}}
+{const _od=openDeep;openDeep=function(orderId,custId){const r=_od.apply(this,arguments);const old=$('mfNote');if(old)old.remove();
+  const skip=mfSkip===orderId;mfSkip=null;
+  if(orderId&&custId==null&&!skip&&LAYOUT()==='new'&&memoOf(orderId)){try{const memo=memoOf(orderId),f=memoFillOf(orderId),did=f?memoFillApply(f,memo):[];
+    if(did.length){sheetRedraw();memoFillNote(did,orderId,memo,f.ai)}}catch(e){}}
+  return r}}
+// 記録したら、読み取った結果も消す
+{const _dr=doRecord;doRecord=function(){const ids=qSqs.slice(),r=_dr.apply(this,arguments);
+  if(R.memoFill&&ids.some(id=>R.memoFill[id])){const m=Object.assign({},R.memoFill);ids.forEach(id=>delete m[id]);R.memoFill=m;save()}return r}}
+
 // ===== 入力の途中で閉じても、続きから入れられる（12/18） =====
 // 1組を入れる画面で何か入れてから閉じた（×・外側を押した・下にスワイプ・ほかの画面へ移った・アプリが閉じた）とき、
 // 入れた中身をこの端末に残す。同じ伝票（同じ組）を開き直すと戻す。記録したら消す。日付が変わったら消える。
@@ -4603,7 +4699,7 @@ function dfOk(key,d){try{if(key[0]==='c')return d.b===dfBase;
   const free=new Set(unassigned().map(o=>o.id));return ids.every(id=>free.has(id))}catch(e){return false}}
 function dfRedraw(){applyLayout();renderQuick();drawDeep();drawRegTx();drawRsv();ctyFix();drawCountry();drawInb();drawNew();drawRev();applyFeats();applyRules();
   $('dpOpt').open=!!(qWho.length||qReact.length||qWhoText||qReactText);$('dpMemBox').open=dMem.some(m=>m._t&&(m.role||(m.ate||[]).length));updCommitText()}
-function dfNote(){const s=$('dpSub');if(!s)return;s.textContent='さっき途中まで入れた内容を戻しました';
+function dfNote(){const mn=$('mfNote');if(mn)mn.remove();const s=$('dpSub');if(!s)return;s.textContent='さっき途中まで入れた内容を戻しました';
   const b=document.createElement('button');b.type='button';b.className='df-reset';b.textContent='最初から入れ直す';
   b.onclick=e=>{e.stopPropagation();const a=dfArgs,k=dfKey;dfKey=null;dfDrop(k);openDeep.apply(null,a);toast('最初の状態に戻しました')};s.appendChild(b)}
 {const _od=openDeep;openDeep=function(orderId,custId){

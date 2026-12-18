@@ -38,8 +38,8 @@ const memoOf=id=>((R.memos||{})[id]||'').trim();
 function memoSet(id,t){const m=Object.assign({},R.memos);t=(t||'').trim();if(t)m[id]=t;else delete m[id];R.memos=m;save();renderSlips()}
 function memoClose(){const s=$('memoSheet');if(s)s.remove()}
 function memoOpen(o){memoClose();const s=document.createElement('div');s.id='memoSheet';s.className='memo-sheet';
-  s.innerHTML=`<div class="memo-bg"></div><div class="memo-box"><b>${esc(o.time||'')} の伝票にメモ</b><small>帰られた直後に、ひとことだけ。あとで記録するとき「お客さんの反応」の欄に入ります</small>
-    <textarea id="memoTa" placeholder="例：「味もよかった」とのこと。5丁目在住。名刺を渡した"></textarea>
+  s.innerHTML=`<div class="memo-bg"></div><div class="memo-box"><b>${esc(o.time||'')} の伝票にメモ</b><small>帰られた直後に、ひとことだけ。「新規、グーグルで、近所」のように区切って入れると、記録するときに自動で項目に入ります</small>
+    <textarea id="memoTa" placeholder="例：新規、グーグルで。ご夫婦、5丁目在住。「味もよかった」とのこと。名刺を渡した"></textarea>
     <div class="memo-row"><button class="link danger" id="memoDel">メモを消す</button><span></span><button id="memoNo">やめる</button><button class="commit" id="memoOk">保存</button></div></div>`;
   document.body.appendChild(s);const ta=$('memoTa');ta.value=memoOf(o.id);if(typeof addMic==='function')try{addMic(ta)}catch(e){}
   $('memoDel').style.display=memoOf(o.id)?'':'none';
@@ -55,11 +55,12 @@ function memoOpen(o){memoClose();const s=document.createElement('div');s.id='mem
     const m=document.createElement('button');m.className='slip-memo'+(memoOf(o.id)?' has':'');m.textContent=memoOf(o.id)?'📝 '+memoOf(o.id):'🎤 ひとことメモ';if(memoOf(o.id)){const sp=document.createElement('span');sp.textContent=m.textContent;m.textContent='';m.appendChild(sp)}
     m.onclick=e=>{e.stopPropagation();memoOpen(o)};w.appendChild(m)})}}
 // 伝票を開いたとき：メモを「お客さんの反応」に入れる
-{const _od=openDeep;openDeep=function(orderId,custId){const r=_od.apply(this,arguments);
+let memoUsed=new Set(); // メモの中身を項目に分けて入れた伝票（記録するときに、メモをもう一度足さない）
+{const _od=openDeep;openDeep=function(orderId,custId){memoUsed=new Set();const r=_od.apply(this,arguments);
   if(orderId&&custId==null&&memoOf(orderId)&&!qReactText){qReactText=memoOf(orderId);renderQuick();const o=$('dpOpt');if(o)o.open=true}return r}}
 // 記録するとき：まとめた伝票のメモも入れて、使ったメモは消す
 {const _dr=doRecord;doRecord=function(){const ids=qSqs.slice();
-  ids.forEach(id=>{const t=memoOf(id);if(t&&!(qReact.join('')+qReactText).includes(t))qReactText=(qReactText.trim()?qReactText.trim()+(/[。！？」]$/.test(qReactText.trim())?'':'。'):'')+t});
+  ids.forEach(id=>{const t=memoOf(id);if(t&&!memoUsed.has(id)&&!(qReact.join('')+qReactText).includes(t))qReactText=(qReactText.trim()?qReactText.trim()+(/[。！？」]$/.test(qReactText.trim())?'':'。'):'')+t});
   const r=_dr.apply(this,arguments);
   if(ids.some(id=>memoOf(id))){const m=Object.assign({},R.memos);ids.forEach(id=>delete m[id]);R.memos=m;save()}return r}}
 

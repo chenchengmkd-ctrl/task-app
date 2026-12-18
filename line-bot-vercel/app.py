@@ -618,6 +618,27 @@ def _handle_nippo_tidy(environ, start_response):
     return _respond(start_response, '200 OK' if result.get('ok') else '502 Bad Gateway', result, cors=True)
 
 
+def _handle_nippo_fill(environ, start_response):
+    """日報アプリ：伝票の「ひとことメモ」から、記録の項目（知ったきっかけ・どんなお客さん など）をAIで読み取る（linebot/nippo_fill.py）。
+    合言葉は日報の同期と同じ（店ごと）。"""
+    body = _read_json_body(environ)
+    if body is None:
+        return _respond(start_response, '400 Bad Request', {'ok': False, 'error': 'JSONが読めません'}, cors=True)
+    store = body.get('store') or ''
+    if not _token_ok(environ, store):
+        return _respond(start_response, '401 Unauthorized', {'ok': False, 'error': '合言葉が違います'}, cors=True)
+    key = config.GEMINI_API_KEY_USEN if store == 'usen' else config.GEMINI_API_KEY
+    if not key:
+        return _respond(start_response, '503 Service Unavailable',
+                        {'ok': False, 'error': ('GEMINI_API_KEY_USEN' if store == 'usen' else 'GEMINI_API_KEY') + ' が未設定です'}, cors=True)
+    from linebot import nippo_fill
+    try:
+        result = nippo_fill.fill(body.get('memo'), body.get('opts'), api_key=key)
+    except Exception as e:
+        return _respond(start_response, '500 Internal Server Error', {'ok': False, 'error': repr(e)[:200]}, cors=True)
+    return _respond(start_response, '200 OK' if result.get('ok') else '502 Bad Gateway', result, cors=True)
+
+
 def _handle_nippo_voice(environ, start_response):
     """日報アプリ：🎤で録音した声を、AIで文字にする（linebot/nippo_voice.py）。合言葉は日報の同期と同じ（店ごと）。"""
     try:
@@ -879,6 +900,12 @@ def app(environ, start_response):
             return _respond(start_response, '204 No Content', {}, cors=True)
         if method == 'POST':
             return _handle_nippo_voice(environ, start_response)
+
+    if path == '/api/nippo_fill':
+        if method == 'OPTIONS':
+            return _respond(start_response, '204 No Content', {}, cors=True)
+        if method == 'POST':
+            return _handle_nippo_fill(environ, start_response)
 
     if path == '/api/nippo_tidy':
         if method == 'OPTIONS':

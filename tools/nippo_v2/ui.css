@@ -618,3 +618,8 @@ body::after{content:'';position:fixed;left:0;right:0;bottom:0;height:calc(56px +
   .rep-box .rep-step{margin-top:8px}
   .reg-base{margin-top:10px}.reg-base .row{align-items:center;gap:12px}.reg-base .hint{margin:0}
   .rep-box .q-label:first-child{margin-top:0}
+  /* メモから自動で入れたお知らせ（12/18） */
+  .mf-note{display:flex;gap:10px;align-items:flex-start;margin:0 0 12px;padding:10px 12px;border-radius:14px;background:var(--warn-bg);color:var(--ink)}
+  .mf-note>div{flex:1;min-width:0}.mf-note b{display:block;font-size:13px}.mf-note span{display:block;font-size:15px;font-weight:700;margin-top:2px;overflow-wrap:anywhere}
+  .mf-note small{display:block;font-size:11px;color:var(--muted);margin-top:3px;overflow-wrap:anywhere}
+  .mf-note button{flex:none;padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:var(--card,#fff);color:var(--ink);font-size:12px;font-weight:700;white-space:nowrap}
