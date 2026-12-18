@@ -4,10 +4,11 @@
    記録するときに「新規かリピーターか・知ったきっかけ・予約・国・年代・どんなお客さん・どなたと・どんな集まり・何回目・どのくらいぶり」を入れておく。
    ・読み取りは2通り：①メモを保存したときにAIで読む（サーバー /api/nippo_fill。結果は R.memoFill に持つ）
                      ②AIが使えないとき・まだ返っていないときは、区切られた短い言葉（「新規」「グーグルで」など）をアプリの中で照らし合わせる
-   ・入れるのは、まだ空の項目だけ。入れた項目は画面の上に出して、人が直せる（「入れた分を消す」でメモだけの状態に戻る）
-   ・そのまま記録はしない。いつもどおり「記録する」を押して確かめる */
+   ・入れるのは、まだ空の項目だけ。確認は挟まない。入れた分はメモ（お客さんの反応）から消す。上に1行だけ「自動で入れました」と出て、「戻す」で元に戻せる
+   ・AIの返事が記録の画面を開いたあとに届いたら、そのときに入れる（文字を打っている最中は待つ）
+   ・記録の画面の「お客さんの反応」に🎤で話した／書いたときも、同じように項目へ振り分ける（12/19） */
 var FILL_API=TIDY_API.replace('nippo_tidy','nippo_fill');
-let mfSkip=null;
+let mfGen=0,mfSet=null,mfOff=false,mfDid=[],mfLog=[],mfAsked='';
 const mfOpts=()=>({src:sources().filter(x=>x!=='リピーター'&&x!=='出前'&&x!==SRC_UNKNOWN),rsv:['予約'].concat(rsvList().filter(k=>k!=='予約'&&k!=='出前')),
   country:kwList(COUNTRIES,'nippov2_countries').map(d=>d[0]),age:AGES.slice(),who:kwList(KW_WHO,'nippov2_kw_who').map(d=>d[1]),
   with:withList().map(d=>d[0]).filter(x=>x!=='同伴'),purpose:kwList(PURPOSE.map(x=>x[0]),'nippov2_pur').map(d=>d[0]).filter(x=>x!=='同伴')});
@@ -42,22 +43,26 @@ function memoGuess(text){const f=mfEmpty(),o=mfOpts(),parts=String(text||'').spl
     if(!used)keep.push(t+sep)}
   f.react=keep.join('').replace(/^[、。，,．\s／\/]+/,'').trim();if(f.src&&!f.first)f.first='new';return f}
 // ① AIで読む（メモを保存したとき）。結果は日報と一緒に持つ
-async function memoFillFetch(id,text){const key=ls.get('nippov2_sqkey','');if(!key||!text||text.length<4)return;
+async function mfAsk(text){const key=ls.get('nippov2_sqkey','');if(!key||!text||text.length<4)return null;
   try{const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),20000);
     const res=await fetch(FILL_API,{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json','X-App-Token':key},
       body:JSON.stringify({store:typeof SYNC_STORE!=='undefined'?SYNC_STORE:'',memo:text,opts:mfOpts()})});clearTimeout(tm);
-    const j=await res.json().catch(()=>({}));if(!res.ok||!j.ok||!j.fill)return;
-    if(memoOf(id)!==text)return; // その間にメモが変わった
-    R.memoFill=Object.assign({},R.memoFill,{[id]:{t:text,f:j.fill}});save()}catch(e){}}
+    const j=await res.json().catch(()=>({}));return res.ok&&j.ok&&j.fill?j.fill:null}catch(e){return null}}
+async function memoFillFetch(id,text){const fill=await mfAsk(text);if(!fill)return;
+  if(memoOf(id)!==text)return; // その間にメモが変わった
+  R.memoFill=Object.assign({},R.memoFill,{[id]:{t:text,f:fill}});save();mfLate(id)}
 {const _ms=memoSet;memoSet=function(id,t){const r=_ms.apply(this,arguments);t=(t||'').trim();
   if(R.memoFill&&R.memoFill[id]&&R.memoFill[id].t!==t){const m=Object.assign({},R.memoFill);delete m[id];R.memoFill=m;save()}
   if(t)memoFillFetch(id,t);return r}}
-function memoFillOf(id){const text=memoOf(id);if(!text)return null;const loc=memoGuess(text),ai=(R.memoFill||{})[id],a=ai&&ai.t===text&&ai.f?ai.f:null;
-  if(!a)return Object.assign(loc,{ai:false});const o=mfOpts(),f=mfEmpty(),one=(k,list)=>{const v=a[k]&&(!list||list.includes(a[k]))?a[k]:loc[k];return v||''};
+function mfMerge(loc,a){if(!a)return Object.assign(loc,{ai:false});const o=mfOpts(),f=mfEmpty(),one=(k,list)=>{const v=a[k]&&(!list||list.includes(a[k]))?a[k]:loc[k];return v||''};
   f.first=a.first==='new'||a.first==='rep'?a.first:loc.first;f.src=one('src',o.src);f.rsv=one('rsv',o.rsv);f.rsvName=String(a.rsvName||'');f.country=String(a.country||loc.country||'');
   f.ages=o.age.filter(x=>(a.ages||[]).includes(x)||loc.ages.includes(x));f.who=o.who.filter(x=>(a.who||[]).includes(x)||loc.who.includes(x));f.whoText=String(a.whoText||loc.whoText||'');
   f.with=one('with',o.with);f.purpose=one('purpose',o.purpose);f.repN=+a.repN>=2?+a.repN:loc.repN;f.repGap=String(a.repGap||loc.repGap||'');f.react=typeof a.react==='string'?a.react:loc.react;f.ai=true;
   if(f.src&&!f.first)f.first='new';return f}
+function memoFillOf(id){const text=memoOf(id);if(!text)return null;const ai=(R.memoFill||{})[id];return mfMerge(memoGuess(text),ai&&ai.t===text&&ai.f?ai.f:null)}
+// 残す文が、もとの文の言葉だけでできているか（AIが言い換えたり足したりしていたら、文は消さずにそのまま残す）
+function mfSub(react,memo){const nz=t=>String(t||'').replace(/[\s、。，,．・／\/！!？?「」『』（）()]+/g,''),m=nz(memo);
+  return String(react||'').split(/[、。，,．\n！!？?]+/).map(nz).filter(Boolean).every(x=>m.includes(x))}
 // 空の項目にだけ入れる。入れたものの名前を返す
 function memoFillApply(f,memo){const did=[],n=qN||1;
   if(!dFirst&&!Object.keys(qSrcs).length&&dRsv!=='出前'){
@@ -73,18 +78,38 @@ function memoFillApply(f,memo){const did=[],n=qN||1;
   if(f.purpose&&!dPurpose&&n>1){dPurpose=f.purpose;dPSub='';did.push(f.purpose)}
   if(dFirst==='rep'){if(f.repN>=2&&!dRepN){dRepN=f.repN;dRepHand=true;did.push(f.repN+'回目')}if(f.repGap&&!dRepGap){dRepGap=f.repGap;dRepHand=true;did.push(f.repGap)}}
   // メモの残り（お客さんの言葉・様子）だけを「お客さんの反応」に残す
-  if(did.length&&qReactText.trim()===memo.trim()){qReactText=f.react||'';(qSqs||[]).forEach(id=>memoUsed.add(id))}
+  const cur=qReactText.trim();if(did.length&&mfSub(f.react||'',memo)&&(cur===memo.trim()||(mfSet!=null&&cur===mfSet.trim()))){qReactText=f.react||'';mfSet=qReactText;(qSqs||[]).forEach(id=>memoUsed.add(id))}
   return did}
 function sheetRedraw(){applyLayout();renderQuick();drawDeep();drawRegTx();drawRsv();ctyFix();drawCountry();drawInb();drawNew();drawRev();applyFeats();applyRules();
   $('dpOpt').open=!!(qWho.length||qReact.length||qWhoText||qReactText);updCommitText()}
-function memoFillNote(did,o,memo,ai){let n=$('mfNote');if(n)n.remove();if(!did.length)return;n=document.createElement('div');n.id='mfNote';n.className='mf-note';
-  n.innerHTML=`<div><b>📝 メモから入れました</b><span>${esc(did.join('・'))}</span><small>違うところは押して直せます。メモ：${esc(memo)}</small></div><button type="button" id="mfUndo">入れた分を消す</button>`;
-  $('dpBody').prepend(n);$('mfUndo').onclick=()=>{mfSkip=o;openDeep(o,null);toast('メモから入れた分を消しました')}}
-{const _od=openDeep;openDeep=function(orderId,custId){const r=_od.apply(this,arguments);const old=$('mfNote');if(old)old.remove();
-  const skip=mfSkip===orderId;mfSkip=null;
-  if(orderId&&custId==null&&!skip&&LAYOUT()==='new'&&memoOf(orderId)){try{const memo=memoOf(orderId),f=memoFillOf(orderId),did=f?memoFillApply(f,memo):[];
-    if(did.length){sheetRedraw();memoFillNote(did,orderId,memo,f.ai)}}catch(e){}}
-  return r}}
+const mfSheetOn=()=>{const d=$('deep');return !!d&&d.classList.contains('on')&&!d.classList.contains('closing')&&LAYOUT()==='new'};
+const mfRedraw=()=>{if(typeof dfRedraw==='function')dfRedraw();else sheetRedraw()};
+// 入れる → 画面を描き直す → 上に1行出す。入れる前と後を覚えておいて、「戻す」では自動で入れた項目だけを戻す
+function mfRun(f,memo){if(mfOff||!f)return false;const before=dfSnap(),did=memoFillApply(f,memo);if(!did.length)return false;
+  mfLog.push([JSON.parse(before),JSON.parse(dfSnap())]);did.forEach(x=>{if(x&&!mfDid.includes(x))mfDid.push(x)});sheetRedraw();memoFillNote();return true}
+function mfUndo(){const cur=JSON.parse(dfSnap()),J=JSON.stringify;
+  mfLog.slice().reverse().forEach(([b,a])=>Object.keys(a).forEach(k=>{if(J(a[k])!==J(b[k])&&J(cur[k])===J(a[k]))cur[k]=b[k]}));
+  mfOff=true;mfLog=[];mfDid=[];mfSet=null;dfLoad(J(cur));mfRedraw();const n=$('mfNote');if(n)n.remove();toast('自動で入れた分を戻しました')}
+function memoFillNote(){let n=$('mfNote');if(n)n.remove();if(!mfDid.length)return;n=document.createElement('div');n.id='mfNote';n.className='mf-note';
+  n.innerHTML=`<div><b>📝 自動で入れました</b><span>${esc(mfDid.join('・'))}</span></div><button type="button" id="mfUndo">戻す</button>`;
+  $('dpBody').prepend(n);$('mfUndo').onclick=mfUndo}
+// 文字を打っている・録音しているあいだは待つ
+function mfWhenIdle(fn,n){const a=document.activeElement,busy=(a&&/^(TEXTAREA|INPUT)$/.test(a.tagName)&&$('deep').contains(a))||(typeof voiceRec!=='undefined'&&voiceRec);
+  if(!busy)return fn();if((n||0)<90)setTimeout(()=>mfWhenIdle(fn,(n||0)+1),700)}
+// 記録の画面を開いたあとにAIの返事が届いたとき
+function mfLate(id){if(mfOff||editId!=null||!mfSheetOn()||!(qSqs||[]).includes(id))return;const g=mfGen;
+  mfWhenIdle(()=>{if(g!==mfGen||mfOff||!mfSheetOn())return;const f=memoFillOf(id);if(f&&f.ai)mfRun(f,memoOf(id))})}
+// 記録の画面の「お客さんの反応」に話した・書いたとき
+async function sheetFillAsk(){if(mfOff||!mfSheetOn())return;const text=qReactText.trim();
+  if(text.length<4||text===mfAsked||(mfSet!=null&&text===mfSet.trim()))return;mfAsked=text;const g=mfGen;
+  const f=mfMerge(memoGuess(text),await mfAsk(text)),still=()=>g===mfGen&&!mfOff&&mfSheetOn()&&qReactText.trim()===text;
+  if(still())mfWhenIdle(()=>{if(still())mfRun(f,text)})}
+(()=>{const el=$('reactText');if(el)el.addEventListener('change',()=>{sheetFillAsk()})})();
+{const _vp=voicePut;voicePut=function(el,t){const r=_vp.apply(this,arguments);if(r&&el&&el.id==='reactText')setTimeout(sheetFillAsk,0);return r}}
+{const _od=openDeep;openDeep=function(orderId,custId){mfGen++;mfSet=null;mfOff=false;mfDid=[];mfLog=[];mfAsked='';
+  const r=_od.apply(this,arguments);const old=$('mfNote');if(old)old.remove();
+  if(orderId&&custId==null&&LAYOUT()==='new'&&memoOf(orderId)){try{mfRun(memoFillOf(orderId),memoOf(orderId))}catch(e){}}
+  mfAsked=qReactText.trim();return r}}
 // 記録したら、読み取った結果も消す
 {const _dr=doRecord;doRecord=function(){const ids=qSqs.slice(),r=_dr.apply(this,arguments);
   if(R.memoFill&&ids.some(id=>R.memoFill[id])){const m=Object.assign({},R.memoFill);ids.forEach(id=>delete m[id]);R.memoFill=m;save()}return r}}
