@@ -115,30 +115,39 @@ def probe(path=None, find=None, method='get', data=None):
 
 # ---------- テーブル状況（いま席にいるお客さん） ----------
 # 管理画面のトップにある「テーブル状況」。USENの説明では「店舗でのレジ会計時に最新化」される（席に着いた瞬間ではない）
+def _sel_value(html, id_re):
+    """id が id_re に合う <select> の、選ばれている値（なければ最初の空でない値）。"""
+    m = re.search(r'<select[^>]*id=["\'](%s)["\'][^>]*>(.*?)</select>' % id_re, html, re.S)
+    if not m:
+        return ''
+    opts = re.findall(r'<option([^>]*)value="([^"]*)"', m.group(2))
+    return unescape(next((v for a, v in opts if 'selected' in a), next((v for a, v in opts if v), '')))
+
+
 def _table_status(s, top_html):
-    """トップ画面と同じ手順で、テーブル状況のJSON（行の一覧）を取る。戻り値は (行の一覧, 送った項目名)。"""
-    blocks = re.findall(r'\{([^{}]*search_store_code[^{}]*)\}', top_html, re.S)
-    if not blocks:
-        raise RuntimeError('テーブル状況の呼び出し方が画面に見つかりません')
-    data = {}
-    for key, el in re.findall(r'(\w+)\s*:\s*\$\(["\']#([^"\']+)["\']\)\.val\(\)', blocks[0]):
-        tag = re.search(r'<input[^>]*id=["\']%s["\'][^>]*>' % re.escape(el), top_html)
-        if tag:
-            data[key] = unescape((re.search(r'value="([^"]*)"', tag.group(0)) or [None, ''])[1])
-            continue
-        sel = re.search(r'<select[^>]*id=["\']%s["\'][^>]*>(.*?)</select>' % re.escape(el), top_html, re.S)
-        if sel:
-            opts = re.findall(r'<option([^>]*)value="([^"]*)"', sel.group(1))
-            data[key] = unescape(next((v for a, v in opts if 'selected' in a), opts[0][1] if opts else ''))
-        else:
-            data[key] = ''
+    """トップ画面と同じ手順で、テーブル状況のJSON（行の一覧）を取る。戻り値は (行の一覧, 送った項目名)。
+    トップ画面は、会社コード → 店舗の一覧（別に取りに行く）→ 年・月・税の表示 を送って「作成」し、そのあと一覧を取りに行く。"""
+    import datetime
+    m = re.search(r'var\s+search_company_code_\d+_\d+\s*=\s*"([^"]*)"', top_html)
+    company = m.group(1) if m else ''
+    if not company:
+        raise RuntimeError('会社コードが画面に見つかりません')
+    lst = s.post(urljoin(BASE, '/tenpo_bunseki/C_tenpo_bunseki/ajax_get_store_list'), data={'search_company_code': company}, timeout=40).text
+    stores = [v for v in re.findall(r'<option[^>]*value="([^"]*)"', lst) if v]
+    if not stores:
+        raise RuntimeError('店舗の一覧を取れませんでした')
+    now = datetime.datetime.utcnow() + datetime.timedelta(hours=9)
+    data = {'search_company_code': company, 'search_store_code': stores[0],
+            'search_year': _sel_value(top_html, r'top_search_year_\d+_\d+') or str(now.year),
+            'search_month': _sel_value(top_html, r'top_search_month_\d+_\d+') or str(now.month),
+            'change_tax': _sel_value(top_html, r'change_tax')}
     r1 = s.post(urljoin(BASE, '/information/C_information/make_recent_table_status_data'), data=data, timeout=40)
     r2 = s.get(urljoin(BASE, '/information/C_information/get_recent_table_status_json_data'), timeout=40)
     try:
         rows = r2.json()
     except ValueError:
         raise RuntimeError(f'テーブル状況を読めませんでした（{r1.status_code}/{r2.status_code}）')
-    return (rows if isinstance(rows, list) else []), sorted(data)
+    return (rows if isinstance(rows, list) else []), sorted(k for k, v in data.items() if v) + [f'stores={len(stores)}']
 
 
 def probe_tables():
