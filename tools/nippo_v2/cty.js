@@ -34,12 +34,12 @@ function ctyChanged(){drawCountry();drawRegTx();drawInb();drawNew()}
   const c=(eid!=null&&R.customers.find(x=>x.id===eid))||R.customers.find(x=>ids.length&&(x.sqIds||[]).length===ids.length&&ids.every(i=>(x.sqIds||[]).includes(i)))||R.customers[0];if(!c)return;
   const ks=Object.keys(m);c.countries=ks.length?m:null;c.country=ks.sort((a,b)=>m[b]-m[a])[0]||'';save();renderCustomers()}}
 // 日報の文の「ご来店：」を、国ごとの人数で数え直す
-{const _rt3=reportText;reportText=function(){const t=_rt3.apply(this,arguments),ib={};
-  R.customers.forEach(c=>{const m=ctyOf(c);if(Object.keys(m).length)Object.entries(m).forEach(([k,n])=>ib[k]=(ib[k]||0)+n);else if(isInbound([c.label]))ib['国不明']=(ib['国不明']||0)+(+c.n||1)});
+{const _rt3=reportText;reportText=function(){const t=_rt3.apply(this,arguments),ib={},ig={}; // ib：国ごとの人数／ig：国ごとの組数（1組に2つの国があれば、それぞれで1組）
+  R.customers.forEach(c=>{const m=ctyOf(c);if(Object.keys(m).length)Object.entries(m).forEach(([k,n])=>{ib[k]=(ib[k]||0)+n;ig[k]=(ig[k]||0)+1});else if(isInbound([c.label])){ib['国不明']=(ib['国不明']||0)+(+c.n||1);ig['国不明']=(ig['国不明']||0)+1}});
   const ks=Object.keys(ib).sort((a,b)=>(a==='国不明')-(b==='国不明')||ib[b]-ib[a]);
   // 12/17：インバウンドの合計（何組・何名）を一番上に
   const gs=R.customers.filter(c=>Object.keys(ctyOf(c)).length||isInbound([c.label])).length,pn=Object.values(ib).reduce((a,b)=>a+b,0);
-  return t.replace(/^ご来店：.*$/m,ks.length?'ご来店：'+ks.map(k=>k+' '+ib[k]+'名').join('・'):'').replace(/^(▼インバウンド[^\n]*)$/m,`$1\nインバウンド合計：${gs}組・${pn}名`)}}
+  return t.replace(/^ご来店：.*$/m,ks.length?'ご来店：'+ks.map(k=>k+' '+ig[k]+'組'+ib[k]+'名').join('・'):'').replace(/^(▼インバウンド[^\n]*)$/m,`$1\nインバウンド合計：${gs}組${pn}名`)}} // 国ごとも「何組何名」、間の「・」はなし（12/19）
 // 記録の札：🌏 中国2・香港1
 {const _rc2=renderCustomers;renderCustomers=function(){_rc2.apply(this,arguments);
   [...document.querySelectorAll('#custList .cust')].forEach((d,i)=>{const c=R.customers[i];if(!c||!c.countries||Object.keys(c.countries).length<2)return;

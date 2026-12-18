@@ -5,7 +5,7 @@ const repSort=()=>ls.get('nippov2_repsort','group')==='time'?'time':'group';
 if(typeof SHARED_KEYS!=='undefined'&&!SHARED_KEYS.includes('nippov2_repsort'))SHARED_KEYS.push('nippov2_repsort');
 function repKind(c){const ks=Object.keys(c.srcs||(c.src?{[c.src]:1}:{}));
   if(ks.length===1&&ks[0]==='出前')return 'del';if(ks.length&&ks.every(k=>k==='リピーター'))return 'rep';if(ks.includes('リピーター'))return 'mix';return 'new'}
-const grpHead=(t,cs)=>`【${t} ${cs.length}組・${cs.reduce((a,c)=>a+(+c.n||1),0)}名】`;
+const grpHead=(t,cs)=>`【${t} ${cs.length}組${cs.reduce((a,c)=>a+(+c.n||1),0)}名】`;
 // 日報の文では、1組を1行にする（12/19：感想・注文を改行しないで、お客さんの情報の後ろにつなげる。「短い形」のときだけ）
 // 記録の一覧・入力画面の「日報ではこう出ます」は、今までどおり repLine の1行目・2行目を別々に使う
 function repOut(c,src){const r=repLine(c,src);if(!(typeof repStyle==='function'&&repStyle()==='short')||r.length<2)return r;

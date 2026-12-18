@@ -45,7 +45,7 @@ const shortTime=t=>t?(+t.slice(0,2))+'時 ':'';
   t=t.replace(/(▼来店経緯\n)((?:[^\n＝▼]*[:：]\s*\d+人\n)+)/,(m,h,b)=>{const rows=b.trim().split('\n').map((l,i)=>({l,i,n:+(l.match(/(\d+)人$/)||[0,0])[1]}));
     const z=rows.filter(r=>r.n>0).sort((a,b)=>b.n-a.n||a.i-b.i);return h+(z.length?z.map(r=>r.l).join('\n'):'記録なし')+'\n'});
   // インバウンド：合計と国を2行に
-  t=t.replace(/▼インバウンド\nインバウンド合計：([^\n]+)\nご来店：([^\n]+)/,(m,a,b)=>`▼インバウンド：${a}\n${b.replace(/\s*(\d+)\s*名/g,'$1')}`);
+  t=t.replace(/▼インバウンド\nインバウンド合計：([^\n]+)\nご来店：([^\n]+)/,(m,a,b)=>`▼インバウンド：${a}\n${b.replace(/\s+(\d+組)/g,'$1')}`);
   // 口コミ：3行のまま、言葉を短く
   t=t.replace(/依頼できた方：([^\n]+)\n獲得できた方：(\d+)件[^\n]*\n今月の口コミ累計：(\d+)件/,(m,a,g,mg)=>`▼Google口コミ\n依頼：${a}\n獲得：今日${g}件／今月${mg}件`);
   return t}}
