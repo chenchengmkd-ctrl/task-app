@@ -781,6 +781,9 @@ body::after{content:'';position:fixed;left:0;right:0;bottom:0;height:calc(56px +
 .slip-memo.has>span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 /* 海外のお客さん：はじめから番号つきの項目として国のボタンを見せる（見出しに説明を入れたので、中の小見出しは出さない） */
 #inbCtyWrap .q-label{display:none}
+  /* 入力の途中で閉じた伝票（12/18） */
+  .slip.df{border-color:var(--warn)}.slip.df .y i{color:var(--warn);font-weight:800}
+  .df-reset{display:inline-block;margin-left:8px;padding:2px 10px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--muted);font-size:12px;font-weight:700}
 </style>
 </head>
 <body>
@@ -3850,7 +3853,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='698aaf3（2026-12-18の版をもとに）';
+const V2_BUILD='9b91f34（2026-12-18の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippousenx_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippousenx_errlog',l.slice(0,20))};
@@ -4476,6 +4479,60 @@ function saveEdit(){clearTimeout(prevEditTm);const ta=$('prevEditTa');if(!ta)ret
   if(R.edit&&!sending){await tidyAll();
     if(editState()==='stale'&&!confirm('プレビューで手で直した文がありますが、そのあと入力が変わりました。\n新しい内容で作り直した文で確定します（手で直したところは入りません）。よろしいですか？\n\n（キャンセルするとプレビューを開きます）')){go('prev');return}}
   return _oc.call(this,e)}}
+
+// ===== 入力の途中で閉じても、続きから入れられる（12/18） =====
+// 1組を入れる画面で何か入れてから閉じた（×・外側を押した・下にスワイプ・ほかの画面へ移った・アプリが閉じた）とき、
+// 入れた中身をこの端末に残す。同じ伝票（同じ組）を開き直すと戻す。記録したら消す。日付が変わったら消える。
+// ほかの端末には送らない（途中の中身なので）。
+const DRAFT_KEY='nippousenx_draft';
+let dfKey=null,dfBase='',dfSaving=false,dfArgs=null;
+const dfAll=()=>{const d=ls.get(DRAFT_KEY,null);return d&&d.date===R.date&&d.items?d.items:{}};
+const dfPut=items=>{try{if(Object.keys(items).length)localStorage.setItem(DRAFT_KEY,JSON.stringify({date:R.date,items}));else localStorage.removeItem(DRAFT_KEY)}catch(e){}};
+const dfHas=key=>!!dfAll()[key];
+function dfDrop(key){const it=dfAll();if(it[key]){delete it[key];dfPut(it)}}
+// 画面で選んだもの全部（1組ぶん）
+function dfSnap(){return JSON.stringify({qN,qTake,qSqs,qNone,qOrd,qOther,qWho,qReact,qSex,qAge,qSrcs,qReg,qWhoText,qReactText,qCountry,qCtys,
+  dRel,dSub,dDohan,dMem,dRsv,dRsvName,dFirst,dWith,dPurpose,dPSub,dMix,dLang,dTalk,dAsk,dGot,dAskN,dGotN,dShow})}
+function dfLoad(s){const v=JSON.parse(s),arr=(a,b)=>{a.length=0;a.push(...(b||[]))};
+  qN=v.qN;qTake=v.qTake;qSqs=v.qSqs||[];qNone=v.qNone;qOrd=v.qOrd||{};qOther=v.qOther||'';arr(qWho,v.qWho);arr(qReact,v.qReact);arr(qSex,v.qSex);arr(qAge,v.qAge);
+  qSrcs=v.qSrcs||{};qReg=v.qReg||null;qWhoText=v.qWhoText||'';qReactText=v.qReactText||'';qCountry=v.qCountry||'';qCtys=v.qCtys||{};
+  dRel=v.dRel||'';dSub=v.dSub||'';dDohan=v.dDohan||{g:1,c:1};dMem=v.dMem||[];dRsv=v.dRsv||'';dRsvName=v.dRsvName||'';dFirst=v.dFirst||'';dWith=v.dWith||'';dPurpose=v.dPurpose||'';dPSub=v.dPSub||'';
+  dMix=v.dMix||[];dLang=v.dLang||[];dTalk=!!v.dTalk;dAsk=!!v.dAsk;dGot=v.dGot||[];dAskN=+v.dAskN||0;dGotN=+v.dGotN||0;dShow=v.dShow||{}}
+// 残すか決める：開いたときから何か変わっていれば残す。元に戻っていれば消す
+function dfStash(){if(!dfKey)return false;const it=dfAll(),now=dfSnap();
+  if(dfKey[0]==='c'&&!R.customers.some(c=>'c'+c.id===dfKey)){delete it[dfKey];dfPut(it);return false} // 消した組
+  if(now!==dfBase){it[dfKey]={s:now,b:dfBase,t:Date.now()};dfPut(it);return true}
+  if(it[dfKey]){delete it[dfKey];dfPut(it)}return false}
+// 戻してよいか：記録した組は、開いたときの中身が同じとき（ほかの端末で直されていないとき）だけ。伝票は、まだ記録されていないとき
+function dfOk(key,d){try{if(key[0]==='c')return d.b===dfBase;
+  const ids=JSON.parse(d.s).qSqs||[];if(!ids.length)return true;if(!SQ)return false;
+  const free=new Set(unassigned().map(o=>o.id));return ids.every(id=>free.has(id))}catch(e){return false}}
+function dfRedraw(){applyLayout();renderQuick();drawDeep();drawRegTx();drawRsv();ctyFix();drawCountry();drawInb();drawNew();drawRev();applyFeats();applyRules();
+  $('dpOpt').open=!!(qWho.length||qReact.length||qWhoText||qReactText);$('dpMemBox').open=dMem.some(m=>m._t&&(m.role||(m.ate||[]).length));updCommitText()}
+function dfNote(){const s=$('dpSub');if(!s)return;s.textContent='さっき途中まで入れた内容を戻しました';
+  const b=document.createElement('button');b.type='button';b.className='df-reset';b.textContent='最初から入れ直す';
+  b.onclick=e=>{e.stopPropagation();const a=dfArgs,k=dfKey;dfKey=null;dfDrop(k);openDeep.apply(null,a);toast('最初の状態に戻しました')};s.appendChild(b)}
+{const _od=openDeep;openDeep=function(orderId,custId){
+  if(dfKey&&$('deep').classList.contains('on')&&!$('deep').classList.contains('closing'))dfStash(); // 開いたまま別の組へ移るとき
+  dfKey=null;const r=_od.apply(this,arguments);
+  const key=custId!=null?'c'+custId:orderId?'o'+orderId:'none';dfArgs=[...arguments];dfBase=dfSnap();
+  const d=dfAll()[key];
+  if(d){if(dfOk(key,d)){try{dfLoad(d.s);dfRedraw();dfNote()}catch(e){dfDrop(key);dfKey=null;_od.apply(this,arguments)}}else dfDrop(key)}
+  dfKey=key;return r}}
+{const _cd=closeDeep;closeDeep=function(){const d=$('deep');
+  if(dfKey&&d.classList.contains('on')&&!d.classList.contains('closing')){
+    if(dfSaving)dfDrop(dfKey);else if(dfStash())toast('途中の内容は残してあります。開き直すと続きから入れられます');
+    dfKey=null}
+  return _cd.apply(this,arguments)}}
+{const _dr=doRecord;doRecord=function(){dfSaving=true;try{return _dr.apply(this,arguments)}finally{dfSaving=false}}}
+{const _go=go;go=function(){if(dfKey&&$('deep').classList.contains('on')){dfStash();dfKey=null}return _go.apply(this,arguments)}}
+// 開いている間も、ときどき残す（アプリが閉じられても続きから入れられるように）
+setInterval(()=>{const d=$('deep');if(dfKey&&d&&d.classList.contains('on')&&!d.classList.contains('closing'))dfStash()},2000);
+// 「記録まだの伝票」に、途中まで入れた伝票の印を出す
+{const _rs=renderSlips;renderSlips=function(){const r=_rs.apply(this,arguments);
+  const it=dfAll();if(!Object.keys(it).length||!SQ||editId)return r;
+  const list=unassigned();[...document.querySelectorAll('#slipList .slip')].forEach((b,i)=>{const o=list[i];if(!o||!it['o'+o.id])return;
+    b.classList.add('df');const t=b.querySelector('.y i');if(t)t.textContent='続きから ›'});return r}}
 /* ===== 合言葉で開く（2026-12-17） =====
    リンクを知っているだけでは使えないように、この端末に合言葉（NIPPO_TOKEN）が無ければ、最初に合言葉の画面を出す。
    合言葉はサーバーに聞いて確かめる（違えば開かない）。一度入れればこの端末では次から聞かない。
