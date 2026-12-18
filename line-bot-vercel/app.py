@@ -482,7 +482,7 @@ def _handle_usen_probe(environ, start_response):
         if body.get('detail_date'):
             result = usen.probe_detail(body['detail_date'])
         elif body.get('search_date'):
-            result = usen.probe_search(body['search_date'], body.get('find'))
+            result = usen.probe_search(body['search_date'], body.get('find'), body.get('status'))
         else:
             result = usen.probe(body.get('path'), body.get('find'), body.get('method') or 'get', body.get('data'))
     except Exception as e:

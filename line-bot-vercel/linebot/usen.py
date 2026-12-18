@@ -140,20 +140,35 @@ def _form_defaults(html):
     return data
 
 
-def search_slips(date_iso):
-    """その日の伝票明細の検索結果ページ（HTML）を返す。"""
+def _status_value(page, label):
+    """検索フォームの「状況」で、その名前（未会計 など）の選択肢の値を返す。なければ None。"""
+    m = re.search(r'<select[^>]*name="search_payment_status"[^>]*>(.*?)</select>', page, re.S)
+    for val, text in re.findall(r'<option[^>]*value="([^"]*)"[^>]*>(.*?)</option>', m.group(1) if m else '', re.S):
+        if _text(text) == label:
+            return val
+    return None
+
+
+def search_slips(date_iso, status=None):
+    """その日の伝票明細の検索結果ページ（HTML）を返す。status（未会計 など）を渡すと、その状況だけを検索する。"""
     s, _ = login()
     page = s.get(urljoin(BASE, SLIP_LIST), timeout=30).text
     ymd = date_iso.replace('-', '')
-    data = [(k, v) for k, v in _form_defaults(page) if k not in ('mode', 'search_sum_target_date_from', 'search_sum_target_date_to')]
+    skip = ('mode', 'search_sum_target_date_from', 'search_sum_target_date_to') + (('search_payment_status',) if status else ())
+    data = [(k, v) for k, v in _form_defaults(page) if k not in skip]
     data += [('mode', 'search'), ('search_sum_target_date_from', ymd), ('search_sum_target_date_to', ymd)]
+    if status:
+        val = _status_value(page, status)
+        if val is None:
+            raise RuntimeError(f'状況「{status}」が検索フォームにありません')
+        data.append(('search_payment_status', val))
     r = s.post(urljoin(BASE, SLIP_LIST), data=data, timeout=40)
     return r.text, data
 
 
-def probe_search(date_iso, find=None):
+def probe_search(date_iso, find=None, status=None):
     """検索結果の「形」だけを返す（見出し・行数・1行目の数字を伏せたもの）。find の前後のHTMLも、数字を伏せて返す。"""
-    html, sent = search_slips(date_iso)
+    html, sent = search_slips(date_iso, status)
     near = [re.sub(r'\d', '#', html[max(0, m.start() - 400):m.end() + 400]) for m in re.finditer(re.escape(find), html)][:4] if find else []
     t = re.search(r'<table[^>]*id="slip-list"[^>]*>(.*?)</table>', html, re.S) or re.search(r'<table[^>]*>(.*?)</table>', html, re.S)
     body = t.group(1) if t else ''
