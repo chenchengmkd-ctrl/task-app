@@ -2982,7 +2982,7 @@ const PURPOSE=[['普段使い',[]],['接待',['取引先','社内','会食・打
 // お店の中だけの情報（DMの提案には使わない）。あとでAIに渡すときは、これ以外だけを渡す
 const PRIVATE_KEYS=['with','purpose','purposeSub','dohan','members','rel','relSub','comment','label'];
 const ctxText=c=>{const a=[];const w=normW(c.with),WS={'上司・先輩・取引先':'目上の方','恋人・夫婦':'パートナー','同期・同僚':'同僚','部下・後輩':'部下・後輩'};if(w&&w!=='同伴')a.push(w==='おひとり'?w:w==='夫婦'?'ご夫婦':(WS[w]||w)+'と');if(c.purpose)a.push(c.purpose+(c.purposeSub?'（'+c.purposeSub+'）':''));
-  if(c.purpose==='同伴'&&c.dohan&&!inReport)a.push(`お客さん${c.dohan.g}・キャスト${c.dohan.c}`);return a.length?a.join('、'):relText(c)}; // 日報の文では同伴の人数は出さない（12/17）
+  return a.length?a.join('、'):relText(c)}; // 同伴の「お客さん○・キャスト○」は出さない（男女の人数を見れば分かるので、入力もやめた。12/18）
 const isDohan=()=>LAYOUT()==='new'?dPurpose==='同伴':dRel==='同伴';
 function roleList(){if(LAYOUT()==='old')return ROLE[dRel]||[];
   if(dPurpose==='同伴')return['お客さん','キャスト'];if(dPurpose==='接待')return['招く側','招かれる側'];
@@ -2997,7 +2997,7 @@ const rsvList=()=>kwList(RSV_BASE,'nippousen_rsv_custom').map(d=>d[0]); // 「�
 const rsvNm=n=>{n=(n||'').trim();return n?(/(様|さん|さま|殿)$/.test(n)?n:n+'様'):''};
 const rsvText=c=>c.rsv&&c.rsv!=='出前'?c.rsv+(/予約$/.test(c.rsv)?'':'予約')+(c.rsvName?'・'+rsvNm(c.rsvName):''):'';
 const relText=c=>{if(!c.rel)return'';let t=c.rel+(c.relSub?'（'+c.relSub+'）':'');
-  if(c.rel==='同伴'&&c.dohan&&!inReport)t+=`お客さん${c.dohan.g}・キャスト${c.dohan.c}`;return t};
+  return t};
 const memText=c=>(c.members||[]).filter(m=>m.sex||m.age||m.role||(m.ate||[]).length)
   .map((m,i)=>[(m.role||(i+1)+'人目'),[m.sex,m.age].filter(Boolean).join(''),(m.ate||[]).length?'('+m.ate.join('・')+')':''].filter(Boolean).join(' ')).join('／');
 // 日報の文（LINE）と一覧の見出しに、関係性と内訳も入れる
@@ -3088,9 +3088,7 @@ function drawDeep(){
     b.onclick=()=>{const w=(prompt('くわしく（例：IT企業の役員を接待）',dSub)||'').trim();dSub=w;drawDeep()};sr.appendChild(b)}
   sr.style.display=subs.length?'':'none';
   const dh=$('dpDohan');dh.innerHTML='';
-  if(isDohan()){dh.className='dp-dohan';const mk=(k,t)=>{const w=document.createElement('div');w.innerHTML=`<small>${t}</small>`;const s=document.createElement('div');s.className='step';
-      stepper(s,()=>dDohan[k],v=>{dDohan[k]=v;fitMembers();drawMembers()},0);w.appendChild(s);return w};
-    dh.append(mk('g','お客さん'),Object.assign(document.createElement('b'),{textContent:'：'}),mk('c','キャスト'))}else dh.className='';
+  dh.className=''; // 同伴の「お客さん○・キャスト○」の入力はやめた（男女の人数で分かる。12/18）
   fitMembers();drawMembers()}
 function fitDohan(){const s=selOrders(),m=s.reduce((a,o)=>a+(+o.male||0),0),f=s.reduce((a,o)=>a+(+o.female||0),0);
   dDohan=m||f?{g:Math.max(1,m),c:Math.max(1,f)}:{g:Math.max(1,qN-1),c:1}}
@@ -3098,7 +3096,7 @@ function fitDohan(){const s=selOrders(),m=s.reduce((a,o)=>a+(+o.male||0),0),f=s.
 function fitMembers(){const s=selOrders();let m=s.reduce((a,o)=>a+(+o.male||0),0),f=s.reduce((a,o)=>a+(+o.female||0),0);
   while(dMem.length<qN)dMem.push({sex:'',age:'',role:'',ate:[]});if(dMem.length>qN)dMem.length=qN;
   dMem.forEach((x,i)=>{if(!x._t&&!x.sex)x.sex=i<m?'男性':i<m+f?'女性':'';
-    if(!x._t&&isDohan())x.role=i<dDohan.g?'お客さん':'キャスト'})}
+    if(!x._t&&isDohan())x.role=x.sex==='男性'?'お客さん':x.sex==='女性'?'キャスト':''})} // 同伴の内訳は、男性＝お客さん・女性＝キャストを先に入れておく（直せる）
 function ateChoices(){const out=[];selOrders().forEach(o=>(o.items||[]).forEach(i=>{const n=(i.name||'').replace(/\s+/g,'');if(n&&!out.includes(n))out.push(n)}));
   MENU.forEach(k=>{if(qOrd[k]&&!out.includes(k))out.push(k)});return out}
 function drawMembers(){const box=$('dpMem');if(!box)return;box.innerHTML='';const roles=roleList(),ate=ateChoices();
@@ -3834,7 +3832,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='20e9058（2026-12-18の版をもとに）';
+const V2_BUILD='dba1038（2026-12-18の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippousen_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippousen_errlog',l.slice(0,20))};
