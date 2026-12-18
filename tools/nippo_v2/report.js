@@ -6,6 +6,10 @@ if(typeof SHARED_KEYS!=='undefined'&&!SHARED_KEYS.includes('nippov2_repsort'))SH
 function repKind(c){const ks=Object.keys(c.srcs||(c.src?{[c.src]:1}:{}));
   if(ks.length===1&&ks[0]==='出前')return 'del';if(ks.length&&ks.every(k=>k==='リピーター'))return 'rep';if(ks.includes('リピーター'))return 'mix';return 'new'}
 const grpHead=(t,cs)=>`【${t} ${cs.length}組・${cs.reduce((a,c)=>a+(+c.n||1),0)}名】`;
+// 日報の文では、1組を1行にする（12/19：感想・注文を改行しないで、お客さんの情報の後ろにつなげる。「短い形」のときだけ）
+// 記録の一覧・入力画面の「日報ではこう出ます」は、今までどおり repLine の1行目・2行目を別々に使う
+function repOut(c,src){const r=repLine(c,src);if(!(typeof repStyle==='function'&&repStyle()==='short')||r.length<2)return r;
+  const b=r[1].replace(/^[　\s]+/,'');return [r[0]+(b?(b[0]==='（'?'':'　')+b:'')].concat(r.slice(2))}
 function repLine(c,src){let t=custTitle(c).replace(/^[^｜]*｜/,'');
   if(src)t=t.replace(new RegExp('^'+src.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(経由)?(・|$)'),'');
   const o=ordLine(c),body=(TT(c.comment)+(o?`（${o}）`:'')).trim();
@@ -15,8 +19,8 @@ function repSection(){const only=ls.get('nippov2_repmode','all')==='detail';
     .slice().sort((a,b)=>bizT(a.time||'').localeCompare(bizT(b.time||'')));
   const out=[],by=k=>cs.filter(c=>repKind(c)===k);
   const nw=by('new');if(nw.length){out.push('',grpHead('新規',nw));const g={};nw.forEach(c=>{const s=mainSrc(c.srcs||{[c.src]:1})||c.src||SRC_UNKNOWN;(g[s]=g[s]||[]).push(c)});
-    Object.keys(g).sort((a,b)=>(a===SRC_UNKNOWN)-(b===SRC_UNKNOWN)||g[b].length-g[a].length).forEach(s=>{out.push(`〈${s}　${g[s].length}組〉`);g[s].forEach(c=>out.push(...repLine(c,s)))})}
-  [['rep','リピーター'],['mix','新規＋リピーター'],['del','出前']].forEach(([k,t])=>{const a=by(k);if(!a.length)return;out.push('',grpHead(t,a));a.forEach(c=>out.push(...repLine(c,k==='del'?'出前':'')))});
+    Object.keys(g).sort((a,b)=>(a===SRC_UNKNOWN)-(b===SRC_UNKNOWN)||g[b].length-g[a].length).forEach(s=>{out.push(`〈${s}　${g[s].length}組〉`);g[s].forEach(c=>out.push(...repOut(c,s)))})}
+  [['rep','リピーター'],['mix','新規＋リピーター'],['del','出前']].forEach(([k,t])=>{const a=by(k);if(!a.length)return;out.push('',grpHead(t,a));a.forEach(c=>out.push(...repOut(c,k==='del'?'出前':'')))});
   return out}
 const repSectionR=()=>{const w=inReport;inReport=true;try{return repSection()}finally{inReport=w}};
 {const _rt4=reportText;reportText=function(){const t=_rt4.apply(this,arguments);if(repSort()!=='group')return t;
