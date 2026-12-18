@@ -2028,7 +2028,7 @@ const rejiOf=()=>R.reji&&typeof R.reji==='object'?R.reji:{};
 const rejiCnt=d=>{const c=(rejiOf().c||{})[d];return c==null||c===''?null:+c};
 const rejiSum=()=>REJI_DENOMS.reduce((a,d)=>a+(rejiCnt(d)||0)*d,0);
 // LINEには枚数を書かず、誤差と、足りなくなりそうなお札・硬貨だけを書く（2026-12-14 オーナー）。枚数は日報のデータに残る
-const REJI_BASE=30000; // いつも残すレジ金
+const REJI_BASE=40000; // いつも残すレジ金（2026-12-18 から4万円。オーナー）
 const REJI_LOW=[[1000,10,'千円札'],[500,4,'500円玉'],[100,10,'100円玉']]; // [額面, この枚数より少なければ「少ない」, 呼び名]
 const rejiDiff=()=>{const g=rejiSum()-REJI_BASE;return g===0?'誤差なし':g<0?`${yenN(-g)}円足りません`:`${yenN(g)}円多いです`};
 const rejiLow=()=>REJI_LOW.filter(([d,n])=>rejiCnt(d)!=null&&rejiCnt(d)<n).map(([d,n,w])=>`${w}が少ないです（${rejiCnt(d)}枚）`);
