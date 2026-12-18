@@ -120,7 +120,7 @@ def _sel_value(html, id_re):
     m = re.search(r'<select[^>]*id=["\'](%s)["\'][^>]*>(.*?)</select>' % id_re, html, re.S)
     if not m:
         return ''
-    opts = re.findall(r'<option([^>]*)value="([^"]*)"', m.group(2))
+    opts = [(t, (re.search(r'value="([^"]*)"', t) or [None, ''])[1]) for t in re.findall(r'<option([^>]*)>', m.group(2))]
     return unescape(next((v for a, v in opts if 'selected' in a), next((v for a, v in opts if v), '')))
 
 
