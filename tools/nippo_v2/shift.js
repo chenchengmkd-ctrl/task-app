@@ -22,18 +22,22 @@ function bandRows(os,custs,show){const own={};custs.forEach(c=>(c.sqIds||[]).for
     if(!(key in first)||k<first[key])first[key]=k}); // 伝票をまとめた組は、早いほうの時間帯で1組
   Object.values(first).forEach(k=>{rows[k].g++});return rows}
 const grpAll=(os,custs)=>{const own={};custs.forEach(c=>(c.sqIds||[]).forEach(id=>{own[id]=c.id}));return new Set(os.map(o=>own[o.id]||o.id)).size};
+// 実績の行をそろえる（12/19）：内訳の行は「全角の空白＋半角の空白」で始める（「① 」と同じ幅。「└」は端末によって幅が変わるのでやめた）。名前は全角4文字ぶんにそろえて、「：」と数字の始まりを縦にそろえる
+const txtW=t=>{let n=0;for(const ch of String(t))n+=/[ -~｡-ﾟ]/.test(ch)?0.5:1;return n};
+const padW=(t,w)=>t+'　'.repeat(Math.max(0,Math.round((w||4)-txtW(t))));
+const subL=(name,v,w)=>`\n　 ${padW(name,w)}：${v}`;
 function bandText(t,os,custs,show,hasG,label){const rows=bandRows(os,custs,show).filter(r=>(show&&show.includes(r.i))||r.has),ng=grpAll(os,custs),dn=os.reduce((a,o)=>a+(+o.guests||0),0);
   const many=rows.length>1;
-  if(many)t=t.replace(/^① 本日売上：(.*)$/m,(m,v)=>`① 本日売上：${v}`+rows.map(r=>`\n　└${r.name}：${yen(r.y)}`).join(''));
-  return t.replace(/^③ 客数：.*$/m,`③ ${label}：${ng}組`+(hasG?`${dn}人`:'')+(many?rows.map(r=>`\n　└${r.name}：${r.g}組`+(hasG?`${r.n}人`:'')).join(''):''))} // 組数が先・人数が後、間の「・」はなし（12/19）
+  if(many)t=t.replace(/^① 本日売上：(.*)$/m,(m,v)=>`① 本日売上：${v}`+rows.map(r=>subL(r.name,yen(r.y))).join(''));
+  return t.replace(/^③ 客数：.*$/m,`③ ${label}：${ng}組`+(hasG?`${dn}人`:'')+(many?rows.map(r=>subL(r.name,`${r.g}組`+(hasG?`${r.n}人`:''))).join(''):''))} // 組数が先・人数が後、間の「・」はなし（12/19）
 // 日報の文
 // 客数はレジの人数に合わせる（12/17）。1日分の【日報】の③もレジの合計客数。レジを読めていない日は記録した組の人数
 {const _rt5=reportText;reportText=function(){const sl=repSlots();
   if(!sl){const t=_rt5.apply(this,arguments),os=regOrders();
-    if(!(os&&os.length))return t.replace(/^③ 客数：(.*人)$/m,`③ 客数：${R.customers.length}組$1`);
+    if(!(os&&os.length))return t.replace(/^③ 客数：(.*人)$/m,`③ 本日客数：${R.customers.length}組$1`);
     const hasG=os.some(o=>+o.guests);
-    const u=bandText(t,os,R.customers,null,hasG,'客数'); // 1日分は、お客さんがいた時間帯だけ出す
-    return hasG?u:u.replace(/^③ 客数：(\d+組)/m,(m,g)=>`③ 客数：${g}${guestTotal()}人`)}
+    const u=bandText(t,os,R.customers,null,hasG,'本日客数'); // 1日分は、お客さんがいた時間帯だけ出す
+    return hasG?u:u.replace(/^③ 本日客数：(\d+組)/m,(m,g)=>`③ 本日客数：${g}${guestTotal()}人`)}
   const all=R.customers;let t,recN;
   R.customers=all.filter(c=>inSl(c.time,sl));
   try{recN=guestTotal();t=_rt5.apply(this,arguments)}finally{R.customers=all}
@@ -45,9 +49,9 @@ function bandText(t,os,custs,show,hasG,label){const rows=bandRows(os,custs,show)
   if(sl.length>1&&os&&os.length){ // 夜・深夜など2つ以上：本日を一番上に、その下に ランチ／ディナー／21時以降（12/18。前は「21時まで／21時以降」）
     t=bandText(t,os,all,sl,hasG,'本日客数');if(!hasG)t=t.replace(/^③ 本日客数：(\d+組)/m,(m,g)=>`③ 本日客数：${g}${dn}人`);
   }else{
-  const sg=os?grpAll(mine,all):R.customers.filter(c=>inSl(c.time,sl)).length,dg=os?grpAll(os,all):all.length;
-  t=t.replace(/^① 本日売上：(.*)$/m,(m,v)=>`① ${lb}売上：${sy==null?'（レジを読めていません）':yen(sy)}\n　└本日売上：${v}`);
-  t=t.replace(/^③ 客数：.*$/m,`③ ${lb}客数：${sg}組${sn}人\n　└本日客数：${dg}組${dn}人`);}
+  const lw=Math.max(4,txtW(lb+'売上'));const sg=os?grpAll(mine,all):R.customers.filter(c=>inSl(c.time,sl)).length,dg=os?grpAll(os,all):all.length;
+  t=t.replace(/^① 本日売上：(.*)$/m,(m,v)=>`① ${padW(lb+'売上')}：${sy==null?'（レジを読めていません）':yen(sy)}`+subL('本日売上',v,lw));
+  t=t.replace(/^③ 客数：.*$/m,`③ ${padW(lb+'客数')}：${sg}組${sn}人`+subL('本日客数',`${dg}組${dn}人`,lw));}
   return t}}
 // ① 開始：入った時間帯を選ぶ
 (()=>{const w=$('weather');if(!w)return;

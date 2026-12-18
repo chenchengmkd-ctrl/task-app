@@ -9,7 +9,7 @@ const lastDay=ym=>{const m=Object.assign({},LASTDAY_DEF,ls.get(LASTDAY_KEY,{}));
 function landing(){const cum=+R.cum||0,d=+R.date.slice(8,10),ym=R.date.slice(0,7),L=lastDay(ym);if(!cum||!d)return null;
   return {v:d>=L?cum:Math.round(cum/d*L),L,d}}
 {const _rtL=reportText;reportText=function(){const t=_rtL.apply(this,arguments),f=landing();if(!f)return t;
-  return t.replace(/^(③ [^\n]*(?:\n　└[^\n]*)*)/m,`$1\n④ 着地予想：${yen(f.v)}（${f.L}日まで営業）`)}}
+  return t.replace(/^(③ [^\n]*(?:\n　[└ ][^\n]*)*)/m,`$1\n④ 着地予想：${yen(f.v)}（${f.L}日まで営業）`)}}
 // 店長用：今月の最後の営業日
 (()=>{const ab=$('adminBody');if(!ab)return;const c=document.createElement('div');c.className='card';
   c.innerHTML=`<h2>着地予想<span class="sub">日報の「④ 着地予想」＝累計売上 ÷ 今日までの日数 × 最後の営業日</span></h2>
