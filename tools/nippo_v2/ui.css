@@ -600,3 +600,5 @@ body::after{content:'';position:fixed;left:0;right:0;bottom:0;height:calc(56px +
 .slip-memo{min-width:0;max-width:100%}
 .slip-memo.has{white-space:normal;line-height:1.4;word-break:break-all}
 .slip-memo.has>span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+/* 海外のお客さん：はじめから番号つきの項目として国のボタンを見せる（見出しに説明を入れたので、中の小見出しは出さない） */
+#inbCtyWrap .q-label{display:none}

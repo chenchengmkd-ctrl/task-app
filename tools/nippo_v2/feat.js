@@ -21,7 +21,7 @@ const askN=c=>c.revAskN!=null?+c.revAskN:(c.revAsk?+c.n||1:0),gotN=c=>c.revGotN!
 // シートに「海外のお客さん」と「口コミ・会話」の欄を足す
 (()=>{const B=$('dpBody'),rv=$('dpRsv').closest('.dp-sec'),opt=$('dpOpt').closest('.dp-sec');
   const inb=document.createElement('div');inb.className='dp-sec';inb.id='inbSec';
-  inb.innerHTML=`<button class="inb-toggle" id="inbTgl">🌏 海外のお客さん</button><div id="inbBody"><div class="sec">🌏 海外のお客さん<small class="opt-t">任意</small></div>
+  inb.innerHTML=`<button class="inb-toggle" id="inbTgl">🌏 海外のお客さん</button><div id="inbBody"><div class="sec"><span class="no">3</span>海外のお客さん？<small class="opt-t">海外の方のときは国を押す（レジに入っていれば自動）</small></div>
     <div id="inbCtyWrap"></div><div class="scroll-row" id="inbLang" style="display:none"></div></div>`;
   rv.after(inb);$('inbCtyWrap').appendChild($('ctyBox'));
   const rev=document.createElement('div');rev.className='dp-sec';rev.id='revSec';
@@ -39,7 +39,8 @@ const askN=c=>c.revAskN!=null?+c.revAskN:(c.revAsk?+c.n||1:0),gotN=c=>c.revGotN!
     st.previousElementSibling.textContent='話せた方（記録にない分）';sr.previousElementSibling.textContent='口コミ依頼（記録にない分・組）';renderSteppers()}
 })();
 function drawInb(){const on=feat('inb');$('inbSec').style.display=on?'':'none';if(!on)return;
-  const open=dInbOpen||!!qCountry||dLang.length>0;$('inbTgl').style.display=open?'none':'';$('inbBody').style.display=open?'':'none';
+  const open=true; // 12/18：点線のボタンだと見落とすので、はじめから番号つきの項目として国を見せる
+  $('inbTgl').style.display=open?'none':'';$('inbBody').style.display=open?'':'none';
   const L=$('inbLang');L.innerHTML='';LANGS.forEach(t=>{const b=document.createElement('button');b.className='chip sm'+(dLang.includes(t)?' on':'');b.textContent=t;
     b.onclick=()=>{const i=dLang.indexOf(t);if(i>=0)dLang.splice(i,1);else dLang.push(t);drawInb()};L.appendChild(b)})}
 /* 口コミ（12/17）：依頼は組ごと（この組にお願いしたか）。投稿は営業のあとに締めの画面で確かめて入れる。

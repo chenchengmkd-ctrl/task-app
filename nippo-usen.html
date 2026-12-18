@@ -779,6 +779,8 @@ body::after{content:'';position:fixed;left:0;right:0;bottom:0;height:calc(56px +
 .slip-memo{min-width:0;max-width:100%}
 .slip-memo.has{white-space:normal;line-height:1.4;word-break:break-all}
 .slip-memo.has>span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+/* 海外のお客さん：はじめから番号つきの項目として国のボタンを見せる（見出しに説明を入れたので、中の小見出しは出さない） */
+#inbCtyWrap .q-label{display:none}
 </style>
 </head>
 <body>
@@ -3376,7 +3378,7 @@ const askN=c=>c.revAskN!=null?+c.revAskN:(c.revAsk?+c.n||1:0),gotN=c=>c.revGotN!
 // シートに「海外のお客さん」と「口コミ・会話」の欄を足す
 (()=>{const B=$('dpBody'),rv=$('dpRsv').closest('.dp-sec'),opt=$('dpOpt').closest('.dp-sec');
   const inb=document.createElement('div');inb.className='dp-sec';inb.id='inbSec';
-  inb.innerHTML=`<button class="inb-toggle" id="inbTgl">🌏 海外のお客さん</button><div id="inbBody"><div class="sec">🌏 海外のお客さん<small class="opt-t">任意</small></div>
+  inb.innerHTML=`<button class="inb-toggle" id="inbTgl">🌏 海外のお客さん</button><div id="inbBody"><div class="sec"><span class="no">3</span>海外のお客さん？<small class="opt-t">海外の方のときは国を押す（レジに入っていれば自動）</small></div>
     <div id="inbCtyWrap"></div><div class="scroll-row" id="inbLang" style="display:none"></div></div>`;
   rv.after(inb);$('inbCtyWrap').appendChild($('ctyBox'));
   const rev=document.createElement('div');rev.className='dp-sec';rev.id='revSec';
@@ -3394,7 +3396,8 @@ const askN=c=>c.revAskN!=null?+c.revAskN:(c.revAsk?+c.n||1:0),gotN=c=>c.revGotN!
     st.previousElementSibling.textContent='話せた方（記録にない分）';sr.previousElementSibling.textContent='口コミ依頼（記録にない分・組）';renderSteppers()}
 })();
 function drawInb(){const on=feat('inb');$('inbSec').style.display=on?'':'none';if(!on)return;
-  const open=dInbOpen||!!qCountry||dLang.length>0;$('inbTgl').style.display=open?'none':'';$('inbBody').style.display=open?'':'none';
+  const open=true; // 12/18：点線のボタンだと見落とすので、はじめから番号つきの項目として国を見せる
+  $('inbTgl').style.display=open?'none':'';$('inbBody').style.display=open?'':'none';
   const L=$('inbLang');L.innerHTML='';LANGS.forEach(t=>{const b=document.createElement('button');b.className='chip sm'+(dLang.includes(t)?' on':'');b.textContent=t;
     b.onclick=()=>{const i=dLang.indexOf(t);if(i>=0)dLang.splice(i,1);else dLang.push(t);drawInb()};L.appendChild(b)})}
 /* 口コミ（12/17）：依頼は組ごと（この組にお願いしたか）。投稿は営業のあとに締めの画面で確かめて入れる。
@@ -3832,7 +3835,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='dba1038（2026-12-18の版をもとに）';
+const V2_BUILD='879ddfc（2026-12-18の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippousen_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippousen_errlog',l.slice(0,20))};
