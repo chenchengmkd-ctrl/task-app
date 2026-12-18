@@ -42,7 +42,7 @@ const shortTime=t=>t?(+t.slice(0,2))+'時 ':'';
   return ['・'+shortTime(c.time)+s.join('／')+(m?'｜内訳：'+m:'')].concat(body?['　'+body]:[])}}
 {const _rtS=reportText;reportText=function(){tidyFit();let t=_rtS.apply(this,arguments);if(repStyle()!=='short')return t;
   // 来店経緯：0人の行は出さず、多い順に
-  t=t.replace(/(▼来店経緯\n)((?:[^\n＝▼]*[:：]\s*\d+人\n)+)/,(m,h,b)=>{const rows=b.trim().split('\n').map((l,i)=>({l,i,n:+(l.match(/(\d+)人$/)||[0,0])[1]}));
+  t=t.replace(/(▼来店経緯\n)((?:[^\n＝▼]*[:：]\s*(?:\d+組)?\d+人\n)+)/,(m,h,b)=>{const rows=b.trim().split('\n').map((l,i)=>({l,i,n:+(l.match(/(\d+)人$/)||[0,0])[1]}));
     const z=rows.filter(r=>r.n>0).sort((a,b)=>b.n-a.n||a.i-b.i);return h+(z.length?z.map(r=>r.l).join('\n'):'記録なし')+'\n'});
   // インバウンド：合計と国を2行に
   t=t.replace(/▼インバウンド\nインバウンド合計：([^\n]+)\nご来店：([^\n]+)/,(m,a,b)=>`▼インバウンド：${a}\n${b.replace(/\s+(\d+組)/g,'$1')}`);

@@ -33,3 +33,8 @@ function drawRepSort(){const el=$('repSortSel');if(!el)return;el.innerHTML='';
   [['group','種類ごと（新規はきっかけ別）'],['time','時間順（1組ずつ）']].forEach(([v,t])=>{const b=document.createElement('button');b.className='chip'+(repSort()===v?' on':'');b.textContent=t;
     b.onclick=()=>{ls.set('nippov2_repsort',v);drawRepSort()};el.appendChild(b)})}
 drawRepSort();
+// ▼来店経緯：人数の前に組数も書く「グーグル：6組13人」（12/19）。1組に2つの経緯があれば、それぞれで1組
+{const _rtS=reportText;reportText=function(){const t=_rtS.apply(this,arguments),g={};
+  R.customers.forEach(c=>{const ks=c.srcs?Object.keys(c.srcs).filter(k=>+c.srcs[k]>0):c.src?[c.src]:[];ks.forEach(k=>{g[k]=(g[k]||0)+1})});
+  const zen=x=>x.replace(/[!-~]/g,ch=>String.fromCharCode(ch.charCodeAt(0)+0xFEE0)).replace(/ /g,'　'),gz={};Object.keys(g).forEach(k=>{gz[zen(k)]=g[k]});
+  return t.replace(/(▼来店経緯\n)((?:[^\n＝▼]*：\d+人\n)+)/,(m,h,b)=>h+b.replace(/^([^\n：]*?)(　*)：(\d+)人$/gm,(l,name,pad,n)=>`${name}${pad}：${gz[name]||0}組${n}人`))}}

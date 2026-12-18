@@ -3813,6 +3813,11 @@ function drawRepSort(){const el=$('repSortSel');if(!el)return;el.innerHTML='';
   [['group','種類ごと（新規はきっかけ別）'],['time','時間順（1組ずつ）']].forEach(([v,t])=>{const b=document.createElement('button');b.className='chip'+(repSort()===v?' on':'');b.textContent=t;
     b.onclick=()=>{ls.set('nippousenx_repsort',v);drawRepSort()};el.appendChild(b)})}
 drawRepSort();
+// ▼来店経緯：人数の前に組数も書く「グーグル：6組13人」（12/19）。1組に2つの経緯があれば、それぞれで1組
+{const _rtS=reportText;reportText=function(){const t=_rtS.apply(this,arguments),g={};
+  R.customers.forEach(c=>{const ks=c.srcs?Object.keys(c.srcs).filter(k=>+c.srcs[k]>0):c.src?[c.src]:[];ks.forEach(k=>{g[k]=(g[k]||0)+1})});
+  const zen=x=>x.replace(/[!-~]/g,ch=>String.fromCharCode(ch.charCodeAt(0)+0xFEE0)).replace(/ /g,'　'),gz={};Object.keys(g).forEach(k=>{gz[zen(k)]=g[k]});
+  return t.replace(/(▼来店経緯\n)((?:[^\n＝▼]*：\d+人\n)+)/,(m,h,b)=>h+b.replace(/^([^\n：]*?)(　*)：(\d+)人$/gm,(l,name,pad,n)=>`${name}${pad}：${gz[name]||0}組${n}人`))}}
 /* ===== 営業中と締めで、入れることを分ける =====
    ・営業中（伝票から記録）：①〜⑦・口コミまで全部その場で入れられる
    ・締め：「くわしく入っていない組」の一覧から、④〜⑦・口コミを1組ずつ入れる（保存すると次の組へ）
@@ -3881,7 +3886,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='0eb5396（2026-12-18の版をもとに）';
+const V2_BUILD='179497e（2026-12-18の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippousenx_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippousenx_errlog',l.slice(0,20))};
@@ -4320,7 +4325,7 @@ const shortTime=t=>t?(+t.slice(0,2))+'時 ':'';
   return ['・'+shortTime(c.time)+s.join('／')+(m?'｜内訳：'+m:'')].concat(body?['　'+body]:[])}}
 {const _rtS=reportText;reportText=function(){tidyFit();let t=_rtS.apply(this,arguments);if(repStyle()!=='short')return t;
   // 来店経緯：0人の行は出さず、多い順に
-  t=t.replace(/(▼来店経緯\n)((?:[^\n＝▼]*[:：]\s*\d+人\n)+)/,(m,h,b)=>{const rows=b.trim().split('\n').map((l,i)=>({l,i,n:+(l.match(/(\d+)人$/)||[0,0])[1]}));
+  t=t.replace(/(▼来店経緯\n)((?:[^\n＝▼]*[:：]\s*(?:\d+組)?\d+人\n)+)/,(m,h,b)=>{const rows=b.trim().split('\n').map((l,i)=>({l,i,n:+(l.match(/(\d+)人$/)||[0,0])[1]}));
     const z=rows.filter(r=>r.n>0).sort((a,b)=>b.n-a.n||a.i-b.i);return h+(z.length?z.map(r=>r.l).join('\n'):'記録なし')+'\n'});
   // インバウンド：合計と国を2行に
   t=t.replace(/▼インバウンド\nインバウンド合計：([^\n]+)\nご来店：([^\n]+)/,(m,a,b)=>`▼インバウンド：${a}\n${b.replace(/\s+(\d+組)/g,'$1')}`);
