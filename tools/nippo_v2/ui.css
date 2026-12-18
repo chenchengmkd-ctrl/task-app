@@ -611,3 +611,10 @@ body::after{content:'';position:fixed;left:0;right:0;bottom:0;height:calc(56px +
   @media(max-width:340px){#revSec .rev2.rev-yn{grid-template-columns:1fr}}
   #revSec .rev2.rev-yn button{padding:12px 6px;white-space:nowrap}
   .rev-sum .rev-nog{font-size:12px;color:var(--muted)}
+  /* リピーター：何回目・どのくらいぶり（12/18） */
+  .rep-box{margin-top:10px;padding:10px 12px;border-radius:14px;background:var(--soft)}
+  .rep-box .q-label{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;font-weight:700;color:var(--ink)!important;margin-bottom:6px}
+  .rep-box .rep-auto{font-size:11px;font-weight:400;color:var(--muted)}.rep-box .rep-auto:empty{display:none}
+  .rep-box .rep-step{margin-top:8px}
+  .reg-base{margin-top:10px}.reg-base .row{align-items:center;gap:12px}.reg-base .hint{margin:0}
+  .rep-box .q-label:first-child{margin-top:0}
