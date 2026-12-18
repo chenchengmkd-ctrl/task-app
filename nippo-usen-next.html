@@ -784,6 +784,12 @@ body::after{content:'';position:fixed;left:0;right:0;bottom:0;height:calc(56px +
   /* 入力の途中で閉じた伝票（12/18） */
   .slip.df{border-color:var(--warn)}.slip.df .y i{color:var(--warn);font-weight:800}
   .df-reset{display:inline-block;margin-left:8px;padding:2px 10px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--muted);font-size:12px;font-weight:700}
+  /* 口コミ：お願いした／お願いできなかった（12/18） */
+  #revSec .rev2.rev-yn{grid-template-columns:1fr 1fr}#revSec .rev2.rev-yn button{text-align:center;font-weight:700;font-size:15px}
+  #revSec .rev2.rev-yn:has(button.on) button:not(.on){opacity:.55}
+  @media(max-width:340px){#revSec .rev2.rev-yn{grid-template-columns:1fr}}
+  #revSec .rev2.rev-yn button{padding:12px 6px;white-space:nowrap}
+  .rev-sum .rev-nog{font-size:12px;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -3389,7 +3395,7 @@ if(typeof SHARED_KEYS!=='undefined'&&!SHARED_KEYS.includes('nippousenx_features'
 const LANGS=['英語','中国語','韓国語','日本語','翻訳アプリ','身ぶり'];
 const INB_SRC=['Googleマップ','TripAdvisor','ホテルの紹介','小紅書'];
 const REV_SITES=['Google','食べログ','インスタ投稿','その他'];
-let dLang=[],dTalk=false,dAsk=false,dGot=[],dInbOpen=false,dAskN=0,dGotN=0;
+let dLang=[],dTalk=false,dAsk=false,dGot=[],dInbOpen=false,dAskN=0,dGotN=0,dNoAsk=false; // dNoAsk：お願いできなかった（12/18）
 // 組の口コミの人数（前の記録は「お願いした」＝その組の全員、投稿＝押したサイトの数）
 const askN=c=>c.revAskN!=null?+c.revAskN:(c.revAsk?+c.n||1:0),gotN=c=>c.revGotN!=null?+c.revGotN:(c.revGot||[]).length;
 
@@ -3400,8 +3406,8 @@ const askN=c=>c.revAskN!=null?+c.revAskN:(c.revAsk?+c.n||1:0),gotN=c=>c.revGotN!
     <div id="inbCtyWrap"></div><div class="scroll-row" id="inbLang" style="display:none"></div></div>`;
   rv.after(inb);$('inbCtyWrap').appendChild($('ctyBox'));
   const rev=document.createElement('div');rev.className='dp-sec';rev.id='revSec';
-  rev.innerHTML=`<div class="sec">⭐ 口コミ<small class="opt-t">任意・海外のお客さんのときだけ出ます</small></div>
-    <div class="rev2" style="grid-template-columns:1fr"><button id="revTalk" style="display:none"></button><button id="revAsk"></button></div>
+  rev.innerHTML=`<div class="sec">⭐ 口コミをお願いした？<small class="opt-t">任意・海外の方のときだけ</small></div>
+    <div class="rev2 rev-yn"><button id="revTalk" style="display:none"></button><button id="revAsk"></button><button id="revNo"></button></div>
     <div class="hint" id="revLater">その日に増えた口コミの数は、営業のあと「締め・送信」の画面で、口コミのサイトを見て入れます</div>`;
   opt.before(rev);
   $('inbTgl').onclick=()=>{dInbOpen=true;drawInb()};
@@ -3421,8 +3427,11 @@ function drawInb(){const on=feat('inb');$('inbSec').style.display=on?'':'none';i
 /* 口コミ（12/17）：依頼は組ごと（この組にお願いしたか）。投稿は営業のあとに締めの画面で確かめて入れる。
    依頼した組は revAsk=true・revAskN=その組の人数（前の記録と同じ形）。日報の「依頼できた方」は組の数 */
 function drawRev(){const on=feat('rev');$('revSec').style.display=on?'':'none';if(!on)return;
-  const b=$('revAsk'),ask=dAskN>0;b.className=ask?'on':'';b.textContent=ask?'✓ この組に口コミをお願いした':'この組に口コミをお願いした';
-  b.onclick=()=>{if(dAskN>0){dAskN=0;dAsk=false;dGotN=0;dGot=[]}else{dAskN=qN||1;dAsk=true}drawRev()};
+  // 12/18：「お願いした」「お願いできなかった」の2つ。どちらか1つ（もう一度押すと外れる）。押さなければ未記入
+  const b=$('revAsk'),ask=dAskN>0;b.className=ask?'on':'';b.textContent=ask?'✓ お願いした':'お願いした';
+  b.onclick=()=>{if(dAskN>0){dAskN=0;dAsk=false;dGotN=0;dGot=[]}else{dAskN=qN||1;dAsk=true;dNoAsk=false}drawRev()};
+  const nb=$('revNo'),no=dNoAsk&&!ask;nb.className=no?'on':'';nb.textContent=no?'✓ お願いできなかった':'お願いできなかった';
+  nb.onclick=()=>{if(no)dNoAsk=false;else{dNoAsk=true;dAskN=0;dAsk=false;dGotN=0;dGot=[]}drawRev()};
   $('revLater').style.display=ask?'':'none'}
 // 海外のお客さんのときは、知ったきっかけに海外向けの項目も出す（Googleマップ・TripAdvisor など）
 {const _dn=drawNew;drawNew=function(){_dn.apply(this,arguments);if(!$('nvSrc'))return;
@@ -3434,13 +3443,13 @@ drawCountry=function(){$('ctyBox').style.display='';const l=$('ctyBox').querySel
   countryChips($('ctyRow'),()=>qCountry,v=>{qCountry=v;drawRegTx();drawInb();drawNew()})};
 // 開くとき・保存するとき
 {const _od=openDeep;openDeep=function(orderId,custId){const c=custId!=null?R.customers.find(x=>x.id===custId):null;
-  dLang=c?(c.lang||[]).slice():[];dTalk=!!(c&&c.talked);dAsk=!!(c&&c.revAsk);dGot=c?(c.revGot||[]).slice():[];dInbOpen=false;dAskN=c?askN(c):0;dGotN=c?gotN(c):0;
+  dLang=c?(c.lang||[]).slice():[];dTalk=!!(c&&c.talked);dAsk=!!(c&&c.revAsk);dGot=c?(c.revGot||[]).slice():[];dInbOpen=false;dAskN=c?askN(c):0;dGotN=c?gotN(c):0;dNoAsk=!!(c&&c.revNo)&&!dAskN;
   _od.apply(this,arguments);drawInb();drawRev();applyFeats()}}
-{const _dr=doRecord;doRecord=function(){const eid=editId,v={lang:dLang.slice(),talked:dTalk,revAsk:dAskN>0,revAskN:dAskN,revGotN:dGotN,revGot:dGot.slice()};
+{const _dr=doRecord;doRecord=function(){const eid=editId,v={lang:dLang.slice(),talked:dTalk,revAsk:dAskN>0,revAskN:dAskN,revGotN:dGotN,revGot:dGot.slice(),revNo:dNoAsk&&!(dAskN>0)};
   _dr.apply(this,arguments);const c=eid!=null?R.customers.find(x=>x.id===eid):R.customers[0];if(c){Object.assign(c,v);syncRev();save();renderCustomers()}}}
 // 日報の「話せた方」「口コミ依頼できた人数」＝記録から数えた人数＋記録にない分
 function revStats(rep){const cs=(rep||R).customers||[];const n=c=>+c.n||1;
-  return {talk:cs.filter(c=>c.talked).reduce((s,c)=>s+n(c),0),askG:cs.filter(c=>askN(c)>0).length,ask:cs.reduce((s,c)=>s+askN(c),0),
+  return {talk:cs.filter(c=>c.talked).reduce((s,c)=>s+n(c),0),askG:cs.filter(c=>askN(c)>0).length,noG:cs.filter(c=>c.revNo&&!(askN(c)>0)).length,ask:cs.reduce((s,c)=>s+askN(c),0),
     got:(rep||R).revNew!=null?+(rep||R).revNew:cs.reduce((s,c)=>s+gotN(c),0),/* 12/17：締めで入れた「今日増えた口コミの件数」 */site:cs.reduce((o,c)=>{(c.revGot||[]).forEach(t=>o[t]=(o[t]||0)+1);return o},{})}}
 function syncRev(){if(!feat('rev'))return;const s=revStats();R.talked=s.talk+(+R.talkedExtra||0);R.review=s.askG+(+R.reviewExtra||0)}
 {const _ss=renderSteppers;renderSteppers=function(){_ss.apply(this,arguments);drawRevSum()}}
@@ -3454,7 +3463,7 @@ function syncRev(){if(!feat('rev'))return;const s=revStats();R.talked=s.talk+(+R
 function drawRevSum(){const e=$('revSum');if(!e)return;e.style.display=feat('rev')?'':'none';if(!feat('rev'))return;syncRev();
   const s=revStats(),m=R.date.slice(0,7),all=allReports();all[R.date]=R;let mA=0,mG=0;
   Object.values(all).forEach(r=>{if(r&&r.date&&r.date.slice(0,7)===m){const x=revStats(r);mA+=x.askG;mG+=x.got}});
-  e.innerHTML=`<div><small>今日</small><b>お願い ${s.askG}組</b><b>Google口コミ +${s.got}件</b></div>
+  e.innerHTML=`<div><small>今日</small><b>お願い ${s.askG}組</b>${s.noG?`<span class="rev-nog">できなかった ${s.noG}組</span>`:''}<b>Google口コミ +${s.got}件</b></div>
     <div><small>今月</small><b>お願い ${mA}組</b><b>Google口コミ +${mG}件</b></div>
     <div class="rev-n rev-new"><span>今日増えたGoogleの口コミ<small>営業のあと、Googleの口コミを見て数える</small></span><div class="step" id="revNewN"></div></div>
     <div class="hint"></div>`;
@@ -3466,7 +3475,7 @@ $('dpX').onclick=()=>closeDeep();document.querySelector('#deep .dp-bg').onclick=
 {const _rc=renderCustomers;renderCustomers=function(){_rc.apply(this,arguments);
   [...document.querySelectorAll('#custList .cust')].forEach((d,i)=>{const c=R.customers[i];if(!c)return;const tags=[];
     if(feat('inb')&&(c.country||(c.lang||[]).length))tags.push(['inb','🌏 '+[c.country,(c.lang||[]).join('・')].filter(Boolean).join('・')]);
-    if(feat('rev')&&gotN(c))tags.push(['got','⭐ 口コミ 投稿'+gotN(c)+'人'+((c.revGot||[]).length?'（'+c.revGot.join('・')+'）':'')]);else if(feat('rev')&&askN(c))tags.push(['ask','⭐ 口コミお願い済み']);
+    if(feat('rev')&&gotN(c))tags.push(['got','⭐ 口コミ 投稿'+gotN(c)+'人'+((c.revGot||[]).length?'（'+c.revGot.join('・')+'）':'')]);else if(feat('rev')&&askN(c))tags.push(['ask','⭐ 口コミお願い済み']);else if(feat('rev')&&c.revNo)tags.push(['ask','口コミお願いできず']);
     if(!tags.length)return;let t=d.querySelector('.ctags');if(!t){t=document.createElement('div');t.className='ctags';d.querySelector('.tx').appendChild(t)}
     t.insertAdjacentHTML('beforeend',tags.map(([k,v])=>`<span class="${k}">${esc(v)}</span>`).join(''));const td=t.querySelector('.todo');if(td)td.remove()})}}
 
@@ -3521,8 +3530,8 @@ function ruleTargets(){const rv=$('dpRsv')&&$('dpRsv').closest('.dp-sec'),got=$(
     react:['お客さんの反応',[$('nvReactSlot')&&$('nvReactSlot').previousElementSibling,$('nvReactSlot')],!!(qReact.length||qReactText)],
     mem:['おひとりずつの内訳',[$('memSec')],dMem.some(m=>m._t&&(m.role||m.age||(m.ate||[]).length))],
     inb:['🌏 海外のお客さん',[$('inbSec')],dLang.length>0],
-    rev:['⭐ 口コミ',[$('revSec')],dAskN>0||dGotN>0||dGot.length>0],
-    revAsk:['口コミ（お願い）',[$('revAsk'),$('revLater')].filter(Boolean),dAsk||dGot.length>0]}}
+    rev:['⭐ 口コミ',[$('revSec')],dAskN>0||dGotN>0||dGot.length>0||dNoAsk],
+    revAsk:['口コミ（お願い）',[$('revAsk'),$('revNo'),$('revLater')].filter(Boolean),dAsk||dGot.length>0||dNoAsk]}}
 function applyRules(){if(!$('deep')||LAYOUT()!=='new')return clearRules();
   const s=ruleState(),T=ruleTargets(),hide={};
   const want=(keys,why)=>keys.forEach(k=>{if(!hide[k])hide[k]=why});
@@ -3853,7 +3862,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='9b91f34（2026-12-18の版をもとに）';
+const V2_BUILD='595b396（2026-12-18の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippousenx_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippousenx_errlog',l.slice(0,20))};
@@ -4492,12 +4501,12 @@ const dfHas=key=>!!dfAll()[key];
 function dfDrop(key){const it=dfAll();if(it[key]){delete it[key];dfPut(it)}}
 // 画面で選んだもの全部（1組ぶん）
 function dfSnap(){return JSON.stringify({qN,qTake,qSqs,qNone,qOrd,qOther,qWho,qReact,qSex,qAge,qSrcs,qReg,qWhoText,qReactText,qCountry,qCtys,
-  dRel,dSub,dDohan,dMem,dRsv,dRsvName,dFirst,dWith,dPurpose,dPSub,dMix,dLang,dTalk,dAsk,dGot,dAskN,dGotN,dShow})}
+  dRel,dSub,dDohan,dMem,dRsv,dRsvName,dFirst,dWith,dPurpose,dPSub,dMix,dLang,dTalk,dAsk,dGot,dAskN,dGotN,dNoAsk,dShow})}
 function dfLoad(s){const v=JSON.parse(s),arr=(a,b)=>{a.length=0;a.push(...(b||[]))};
   qN=v.qN;qTake=v.qTake;qSqs=v.qSqs||[];qNone=v.qNone;qOrd=v.qOrd||{};qOther=v.qOther||'';arr(qWho,v.qWho);arr(qReact,v.qReact);arr(qSex,v.qSex);arr(qAge,v.qAge);
   qSrcs=v.qSrcs||{};qReg=v.qReg||null;qWhoText=v.qWhoText||'';qReactText=v.qReactText||'';qCountry=v.qCountry||'';qCtys=v.qCtys||{};
   dRel=v.dRel||'';dSub=v.dSub||'';dDohan=v.dDohan||{g:1,c:1};dMem=v.dMem||[];dRsv=v.dRsv||'';dRsvName=v.dRsvName||'';dFirst=v.dFirst||'';dWith=v.dWith||'';dPurpose=v.dPurpose||'';dPSub=v.dPSub||'';
-  dMix=v.dMix||[];dLang=v.dLang||[];dTalk=!!v.dTalk;dAsk=!!v.dAsk;dGot=v.dGot||[];dAskN=+v.dAskN||0;dGotN=+v.dGotN||0;dShow=v.dShow||{}}
+  dMix=v.dMix||[];dLang=v.dLang||[];dTalk=!!v.dTalk;dAsk=!!v.dAsk;dGot=v.dGot||[];dAskN=+v.dAskN||0;dGotN=+v.dGotN||0;dNoAsk=!!v.dNoAsk;dShow=v.dShow||{}}
 // 残すか決める：開いたときから何か変わっていれば残す。元に戻っていれば消す
 function dfStash(){if(!dfKey)return false;const it=dfAll(),now=dfSnap();
   if(dfKey[0]==='c'&&!R.customers.some(c=>'c'+c.id===dfKey)){delete it[dfKey];dfPut(it);return false} // 消した組

@@ -605,3 +605,9 @@ body::after{content:'';position:fixed;left:0;right:0;bottom:0;height:calc(56px +
   /* 入力の途中で閉じた伝票（12/18） */
   .slip.df{border-color:var(--warn)}.slip.df .y i{color:var(--warn);font-weight:800}
   .df-reset{display:inline-block;margin-left:8px;padding:2px 10px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--muted);font-size:12px;font-weight:700}
+  /* 口コミ：お願いした／お願いできなかった（12/18） */
+  #revSec .rev2.rev-yn{grid-template-columns:1fr 1fr}#revSec .rev2.rev-yn button{text-align:center;font-weight:700;font-size:15px}
+  #revSec .rev2.rev-yn:has(button.on) button:not(.on){opacity:.55}
+  @media(max-width:340px){#revSec .rev2.rev-yn{grid-template-columns:1fr}}
+  #revSec .rev2.rev-yn button{padding:12px 6px;white-space:nowrap}
+  .rev-sum .rev-nog{font-size:12px;color:var(--muted)}
