@@ -816,6 +816,12 @@ body::after{content:'';position:fixed;left:0;right:0;bottom:0;height:calc(56px +
   .review-note small{display:block;font-size:11px;color:var(--muted);margin-top:4px}
   pre.pre-tap{cursor:text}
   #p-prev > .hint{display:none} /* 確認のお知らせ（.review-note）と同じことなので出さない */
+  /* 締め：売上の1行（12/19） */
+  .sale-line{padding:12px 14px}.sale-line .sl-main{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}.sale-line .sl-main b{font-size:20px}.sale-line .sl-main span{font-size:15px;font-weight:700}
+  .sale-line small{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+  .sale-line ul{margin:8px 0 0;padding:0;list-style:none}.sale-line li{font-size:13px;font-weight:700;margin-top:3px}
+  .sale-line.warn{background:var(--warn-bg)}
+  .sale-line .sl-btns{display:flex;gap:8px;margin-top:10px}
 </style>
 </head>
 <body>
@@ -3882,7 +3888,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='278e5cb（2026-12-19の版をもとに）';
+const V2_BUILD='9aa0c72（2026-12-19の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippousen_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippousen_errlog',l.slice(0,20))};
@@ -4884,6 +4890,7 @@ function seatSync(raw){if(!SQ||SQ.date!==R.date)return false;
 // 未記録の伝票に、会計前の伝票も並べる
 let seatHide=false; // 送る前の「未記録の会計が○件」には、会計前の卓は数えない
 {const _ck=check;check=function(){seatHide=true;try{return _ck.apply(this,arguments)}finally{seatHide=false}}}
+{const _rk=renderChk;renderChk=function(){seatHide=true;try{return _rk.apply(this,arguments)}finally{seatHide=false}}}
 {const _ua=unassigned;unassigned=function(){const a=_ua.apply(this,arguments);if(!SQ||seatHide)return a;seatFind();const ps=seatList();if(!ps.length)return a;
   const c=editId!=null?R.customers.find(x=>x.id===editId):null,mine=new Set((c&&c.sqIds)||[]),used=new Set();
   R.customers.forEach(x=>{if(x!==c)(x.sqIds||[]).forEach(id=>used.add(id))});
@@ -4929,6 +4936,56 @@ renderShareBtn();
 (()=>{const fix=t=>t.replace(/下の「日報を確定」を押します。/g,'下の「日報を確認する」で文を見て直し、「この内容で確定」を押します。').replace(/下の「日報を確定」を押すと/g,'下の「日報を確認する」→「この内容で確定」と押すと').replace(/入力できたら下の「日報を確定」/g,'入力できたら下の「日報を確認する」');
   document.querySelectorAll('.hint,#helpBox li,.help li,ol li,.tip').forEach(el=>{if(el.children.length===0&&/日報を確定/.test(el.textContent))el.textContent=fix(el.textContent)});
   if(typeof HELP!=='undefined'&&Array.isArray(HELP))HELP.forEach(r=>{if(Array.isArray(r))r.forEach((x,i)=>{if(typeof x==='string')r[i]=fix(x)})})})();
+/* ===== 締め：「売上の確認」の欄と精算の見比べ（必須）をなくす（12/19） =====
+   売上はUSENレジの伝票からそのまま入るので、精算画面と見比べるチェックはやめる。代わりに、締めの画面の上に1行だけ
+   「売上・組数・人数・いつ読み込んだか」を出し、問題があるときだけ黄色で知らせる（読めていない・古い・まだ会計前の卓がある）。
+   売上・累計を手で直したいときは「直す」で今までの欄を開く。「日報を確認する」を押したとき、数字が古ければ読み直してから進む */
+const SALE_OLD=15; // 分：これより前の読み込みは「古い」
+const saleToday=()=>R.date===todayStr()&&!!ls.get('nippousen_sqkey','');
+const saleAge=()=>SQ&&SQ.date===R.date&&SQ.ts?Math.floor((Date.now()-SQ.ts)/60000):null;
+function saleWarn(){const w=[];if(!saleToday())return w;const a=saleAge();
+  if(a==null)w.push(sqErr?'USENレジを読めませんでした（'+sqErr+'）':'まだUSENレジを読み込んでいません');
+  else if(a>=SALE_OLD)w.push(`最後の読み込みから${a>=60?Math.floor(a/60)+'時間':a+'分'}たっています`);
+  const st=typeof seatList==='function'?seatList().length:0;if(st)w.push(`まだ会計前の卓が${st}卓あります（会計が済んでから確定してください）`);
+  return w}
+let saleOpen=false;
+// 組数：レジの伝票の数（1組でまとめて記録した伝票は1組）。実績の「③」と同じ数え方
+const saleGroups=os=>{const own={};R.customers.forEach(c=>(c.sqIds||[]).forEach(id=>{own[id]=c.id}));return new Set(os.map(o=>own[o.id]||o.id)).size};
+(()=>{const s=$('sales'),card=s&&s.closest('.card');if(!card)return;card.id='saleCard';
+  const n=document.createElement('div');n.className='card sale-line';n.id='saleLine';const pg=$('p-end'),first=[...pg.children].find(x=>x.classList.contains('card'));if(first)first.before(n);else card.before(n);
+  const h=card.querySelector('h2');if(h)h.innerHTML='売上を直す<span class="sub">ふだんはUSENレジから自動で入ります。違うときだけ直してください</span>';
+  const rc=$('regChkBox');if(rc)rc.style.display='none'})();
+function drawSaleLine(){const n=$('saleLine'),card=$('saleCard');if(!n||!card)return;
+  const os=SQ&&SQ.date===R.date&&Array.isArray(SQ.orders)?SQ.orders:null,g=os?saleGroups(os):R.customers.length,p=os&&os.some(o=>+o.guests)?os.reduce((a,o)=>a+(+o.guests||0),0):guestTotal();
+  const w=saleWarn(),need=!!($('cumBaseBox')&&$('cumBaseBox').style.display!=='none')||((R.sales===''||R.sales==null)&&!os);
+  n.classList.toggle('warn',w.length>0);
+  n.innerHTML=`<div class="sl-main"><b>売上 ${R.sales!==''&&R.sales!=null?yen(+R.sales):'—'}</b><span>${g}組${p}人</span></div>`+
+    `<small>${os?'USENレジ '+esc(SQ.at||'')+'に読み込み':'USENレジの数字はまだありません'}${R.cum?'・累計 '+yen(+R.cum):''}</small>`+
+    (w.length?`<ul>${w.map(x=>`<li>⚠️ ${esc(x)}</li>`).join('')}</ul>`:'')+
+    `<div class="sl-btns"><button class="chip${w.length?' on':''}" id="slUpd">USEN更新</button><button class="chip" id="slFix">${saleOpen||need?'閉じる':'直す'}</button></div>`;
+  card.style.display=saleOpen||need?'':'none';
+  $('slUpd').onclick=async()=>{const b=$('slUpd');b.textContent='読込中…';b.disabled=true;await fetchSquare(true);drawSaleLine()};
+  $('slFix').onclick=()=>{saleOpen=!(saleOpen||need);drawSaleLine();if(saleOpen)card.scrollIntoView({behavior:'smooth',block:'center'})}}
+// 見比べのチェックは、いつも済んだことにする（送る前のチェックで止めない）
+{const _ck=check;check=function(){R.regChecked=true;return _ck.apply(this,arguments)}}
+// 送信前のチェック：「精算画面と見比べた」をなくし、「本日売上」を「USENレジの数字が新しい」にする
+{const _rk=renderChk;renderChk=function(){_rk.apply(this,arguments);const L=$('chkList');if(!L)return;
+  [...L.querySelectorAll('button')].forEach(b=>{const t=b.textContent;if(t.includes('精算画面と見比べた'))b.remove();
+    else if(t.includes('本日売上が入っている')&&saleToday()){const w=saleWarn().filter(x=>!x.includes('会計前')),ok=!w.length&&R.sales!==''&&R.sales!=null;b.className=ok?'ok':'';
+      b.innerHTML=`<span class="mk">${ok?'✓':''}</span><span class="t">${ok?'売上はUSENレジの新しい数字':esc(w[0]||'本日売上が入っていません')}</span><small>${ok?'':'更新 ›'}</small>`;
+      b.onclick=ok?null:async()=>{await fetchSquare(true);renderChk();drawSaleLine()}}});
+  const n=L.children.length,ok=L.querySelectorAll('.ok').length;$('chkCnt').textContent=ok===n?'送信できます 🎉':`あと${n-ok}つ`;$('chkBar').style.width=(n?ok/n*100:100)+'%';drawSaleLine()}}
+// 「日報を確認する」：数字が古ければ読み直してから。会計前の卓が残っていたら確かめる
+{const bs=$('btnShare'),_oc=bs.onclick;bs.onclick=async function(e){
+  if(page!=='prev'&&saleToday()&&!(typeof sending!=='undefined'&&sending)){const a=saleAge();
+    if(a==null||a>=5){const b=$('btnShare');b.textContent='USENレジを読み直しています…';await fetchSquare(true);renderShareBtn();drawSaleLine()}
+    const st=typeof seatList==='function'?seatList().length:0;
+    if(st&&!confirm(`まだ会計前の卓が${st}卓あります（会計が済むと売上に入ります）。\nこのまま日報の確認に進みますか？`))return}
+  return _oc.call(this,e)}}
+{const _rs=renderSales;renderSales=function(){const r=_rs.apply(this,arguments);drawSaleLine();return r}}
+{const _rf=renderFlow;renderFlow=function(){const r=_rf.apply(this,arguments);const f=$('flEnd');if(f&&!R.sent)f.textContent='締め・日報を確認';return r}}
+setInterval(()=>{if(page==='end'&&!document.hidden)drawSaleLine()},60000);
+drawSaleLine();
 /* ===== 合言葉で開く（2026-12-17） =====
    リンクを知っているだけでは使えないように、この端末に合言葉（NIPPO_TOKEN）が無ければ、最初に合言葉の画面を出す。
    合言葉はサーバーに聞いて確かめる（違えば開かない）。一度入れればこの端末では次から聞かない。

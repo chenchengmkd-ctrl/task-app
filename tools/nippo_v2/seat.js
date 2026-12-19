@@ -52,6 +52,7 @@ function seatSync(raw){if(!SQ||SQ.date!==R.date)return false;
 // 未記録の伝票に、会計前の伝票も並べる
 let seatHide=false; // 送る前の「未記録の会計が○件」には、会計前の卓は数えない
 {const _ck=check;check=function(){seatHide=true;try{return _ck.apply(this,arguments)}finally{seatHide=false}}}
+{const _rk=renderChk;renderChk=function(){seatHide=true;try{return _rk.apply(this,arguments)}finally{seatHide=false}}}
 {const _ua=unassigned;unassigned=function(){const a=_ua.apply(this,arguments);if(!SQ||seatHide)return a;seatFind();const ps=seatList();if(!ps.length)return a;
   const c=editId!=null?R.customers.find(x=>x.id===editId):null,mine=new Set((c&&c.sqIds)||[]),used=new Set();
   R.customers.forEach(x=>{if(x!==c)(x.sqIds||[]).forEach(id=>used.add(id))});
