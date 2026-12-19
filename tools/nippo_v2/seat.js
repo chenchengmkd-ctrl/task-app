@@ -1,5 +1,5 @@
 /* ===== 会計前の伝票（仮の伝票・12/19） =====
-   USENレジの「テーブル状況」から、席に着いたけれどまだ会計していない卓を「会計前」の伝票として並べる（卓・人数・入店の時刻だけ。金額・注文はまだ無い）。
+   USENレジの「テーブル状況」から、席に着いたけれどまだ会計していない卓を「会計前」の伝票として並べる（卓・人数・入店の時刻と、その時点の合計金額。注文の明細はUSENの管理画面に無い）。
    ・その場でメモ（🎤）を残したり、記録したりできる
    ・会計が済んで本物の伝票が来たら、卓と入店の時刻が同じ伝票に自動で付け替える（記録・メモ・途中の内容も一緒に移る）。金額と注文はそのとき入る
    ・売上・客数・組数は、今までどおり会計済みの伝票だけで数える（会計前の卓は数えない）
@@ -38,7 +38,7 @@ function seatMove(from,to,newTime){let ch=false;
   if(qSqs&&qSqs.includes(from))qSqs=qSqs.map(x=>x===from?to:x);
   return ch}
 function seatSync(raw){if(!SQ||SQ.date!==R.date)return false;
-  if(raw)SQ.seated=raw.filter(x=>x&&x.table&&x.in).map(x=>({id:seatId(x),table:x.table,guests:+x.guests||0,in:x.in,time:x.in,out:'',total:0,items:[],prov:true,date:R.date}));
+  if(raw)SQ.seated=raw.filter(x=>x&&x.table&&x.in).map(x=>({id:seatId(x),table:x.table,guests:+x.guests||0,in:x.in,time:x.in,out:'',total:0,cur:+x.cur||0,items:[],prov:true,date:R.date}));
   const taken=new Set();R.customers.forEach(c=>(c.sqIds||[]).forEach(id=>{if(!isSeat(id))taken.add(id)}));
   let ch=false;const ids=new Set();R.customers.forEach(c=>(c.sqIds||[]).forEach(id=>{if(isSeat(id))ids.add(id)}));
   Object.keys(R.memos||{}).forEach(id=>{if(isSeat(id))ids.add(id)});seatList().forEach(p=>ids.add(p.id));
@@ -60,14 +60,14 @@ let seatHide=false; // 送る前の「未記録の会計が○件」には、会
 // 札の見た目：「会計前」・卓・人数・入店の時刻
 {const _rs=renderSlips;renderSlips=function(){_rs.apply(this,arguments);const L=$('slipList');if(!L||!SQ||editId)return;const list=unassigned();
   [...L.querySelectorAll('.slip')].forEach((b,i)=>{const o=list[i];if(!o||!o.prov)return;b.classList.add('prov');
-    b.innerHTML=`<span class="t">${esc(o.in)}<small>入店</small></span><span class="m"><b>${esc(o.table)}・${o.guests?o.guests+'名':'人数？'}</b><small>まだ会計していません</small></span><span class="y"><em class="prov-tag">会計前</em><i>記録 ›</i></span>`});
+    b.innerHTML=`<span class="t">${esc(o.in)}<small>入店</small></span><span class="m"><b>${esc(o.table)}・${o.guests?o.guests+'名':'人数？'}</b><small>${o.cur?'いま ¥'+o.cur.toLocaleString()+'（会計前）':'まだ会計していません'}</small></span><span class="y"><em class="prov-tag">会計前</em><i>記録 ›</i></span>`});
   const n=list.filter(o=>o.prov).length;if(n&&$('slipCnt'))$('slipCnt').textContent+=`・会計前 ${n}卓`}}
 // 記録した組の札にも「会計前」と出す（会計が済むと自動で消える）。札は来店の新しい順に並んでいる
 {const _rc=renderCustomers;renderCustomers=function(){const r=_rc.apply(this,arguments);
   try{const box=$('custList'),cards=box?[...box.children].filter(d=>d.classList.contains('cust')):[];
     if(cards.length&&cards.length===R.customers.length){const rows=R.customers.map((c,i)=>({c,i})).sort((a,b)=>bizT(b.c.time||'').localeCompare(bizT(a.c.time||''))||a.i-b.i);
       cards.forEach((d,k)=>{const c=rows[k].c;if(!(c.sqIds||[]).some(isSeat)||d.querySelector('.prov-tag'))return;
-        const t=document.createElement('em');t.className='prov-tag';t.textContent='会計前';const b=d.querySelector('.tx b')||d;b.appendChild(t)})}}catch(e){}
+        const t=document.createElement('em');t.className='prov-tag';const p=seatList().find(x=>(c.sqIds||[]).includes(x.id));t.textContent=p&&p.cur?'会計前 ¥'+p.cur.toLocaleString():'会計前';const b=d.querySelector('.tx b')||d;b.appendChild(t)})}}catch(e){}
   return r}}
 {const _od=openDeep;openDeep=function(){seatFind();return _od.apply(this,arguments)}}
 // 開いたとき（前に読んだ分）にも付け替えを確かめる
