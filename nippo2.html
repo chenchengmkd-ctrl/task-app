@@ -820,13 +820,6 @@ body::after{content:'';position:fixed;left:0;right:0;bottom:0;height:calc(56px +
   .sale-line ul{margin:8px 0 0;padding:0;list-style:none}.sale-line li{font-size:13px;font-weight:700;margin-top:3px}
   .sale-line.warn{background:var(--warn-bg)}
   .sale-line .sl-btns{display:flex;gap:8px;margin-top:10px}
-  /* 公式LINEのお客さま（卓のQR） */
-  .slip .m .lq{display:inline-block;margin-top:4px;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:#06c755;color:#fff;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .ctags span.lq{background:#06c755;color:#fff}
-  .lq-box{margin-top:8px;padding:10px 12px;border-radius:14px;background:#e9f9ef;color:#0b5c2c}.lq-box b{display:block;font-size:14px}.lq-box small{display:block;font-size:12px;margin-top:2px;opacity:.85}
-  .lq-box{position:relative;padding-right:64px}.lq-x{position:absolute;right:8px;top:50%;transform:translateY(-50%);padding:6px 12px;border-radius:999px;border:1px solid #9fd9b5;background:#fff;color:#0b5c2c;font-size:12px;font-weight:600}
-  .lq-add{display:block;margin-top:10px;font-size:13px}.lq-pick{margin-top:10px;border:1px solid var(--line);border-radius:14px;padding:10px}.lq-cap{display:flex;align-items:center;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px}.lq-cap .link{margin-left:auto}
-  .lq-row{display:block;width:100%;text-align:left;padding:10px 12px;border-radius:12px;background:#f4f4f6;margin-top:6px}.lq-row b{display:block;font-size:14px}.lq-row small{display:block;font-size:12px;color:#666;margin-top:2px}
 
 /* 新しい版：更新するまで覆う */
 .newbuild-lock{position:fixed;inset:0;z-index:600;background:rgba(15,23,42,.55);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:24px}
@@ -854,6 +847,13 @@ header .peek-btn:disabled{opacity:.5}
 .to-end-fab.show{opacity:1;transform:none;pointer-events:auto}
 body.tab-hide .to-end-fab{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 .to-form-fab{right:auto;left:max(16px,calc((100vw - 560px)/2 + 4px));background:var(--card,#fff);color:var(--tab-on,#2563eb);border:1.5px solid var(--tab-on,#2563eb);box-shadow:0 6px 18px rgba(0,0,0,.15)}
+  /* 公式LINEのお客さま（卓のQR） */
+  .slip .m .lq{display:inline-block;margin-top:4px;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:#06c755;color:#fff;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ctags span.lq{background:#06c755;color:#fff}
+  .lq-box{margin-top:8px;padding:10px 12px;border-radius:14px;background:#e9f9ef;color:#0b5c2c}.lq-box b{display:block;font-size:14px}.lq-box small{display:block;font-size:12px;margin-top:2px;opacity:.85}
+  .lq-box{position:relative;padding-right:64px}.lq-x{position:absolute;right:8px;top:50%;transform:translateY(-50%);padding:6px 12px;border-radius:999px;border:1px solid #9fd9b5;background:#fff;color:#0b5c2c;font-size:12px;font-weight:600}
+  .lq-add{display:block;margin-top:10px;font-size:13px}.lq-pick{margin-top:10px;border:1px solid var(--line);border-radius:14px;padding:10px}.lq-cap{display:flex;align-items:center;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px}.lq-cap .link{margin-left:auto}
+  .lq-row{display:block;width:100%;text-align:left;padding:10px 12px;border-radius:12px;background:#f4f4f6;margin-top:6px}.lq-row b{display:block;font-size:14px}.lq-row small{display:block;font-size:12px;color:#666;margin-top:2px}
 </style>
 </head>
 <body>
@@ -3948,7 +3948,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='dc84747（2026-12-19の版をもとに）';
+const V2_BUILD='9fca021（2026-12-19の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippov2_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippov2_errlog',l.slice(0,20))};

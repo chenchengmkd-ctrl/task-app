@@ -369,6 +369,15 @@ def preview(d, prefix):
     d.rep('試作版：本番の日報とは別に保存しています（同期・LINE送信なし）', '切り替え前の確認版：今の六本木の日報とは別に保存しています（同期・LINE送信なし）')
 
 
+def lineqr(d):
+    """試作版だけ：卓のQRで公式LINEを追加した方を伝票に出す（別のチャットで作ったもの・PR #43）。六本木には入れない"""
+    d.rep("</style>\n</head>", part('lineqr.css') + "</style>\n</head>")
+    d.rep("  if(V2_TEST&&(/line-kintai|unaichi-bot|hamburg-biyori|nippo_sync/.test(s)))return Promise.reject(new Error('試作版のため送信しません'));",
+          "  // 卓のQRを読んだ方の読み取りと、その伝票の知らせ（お客さま配信のデモ用）だけは通す。日報そのものは送らない\n  if(V2_TEST&&(/line-kintai|unaichi-bot|hamburg-biyori|nippo_sync/.test(s))&&!/unaichi-bot\\.vercel\\.app\\/api\\/checkin(s|_slip)$/.test(s))return Promise.reject(new Error('試作版のため送信しません'));")
+    a = "gateShow('合言葉が変わりました。新しい合言葉を入れてください')}})}\n"
+    d.rep(a, a + part('lineqr.js'))
+
+
 def build(target):
     src = open(os.path.join(ROOT, 'nippo.html'), encoding='utf-8').read()
     d = Doc(src)
@@ -381,6 +390,8 @@ def build(target):
         roppongi(d)
     if target == 'roppongi-preview':
         preview(d, 'nippousenx_')
+    if target == 'proto':
+        lineqr(d)
     # 開発者用の「版」：部品の中身から作った短い番号と、いちばん新しい保存の日付
     import hashlib, subprocess
     h = hashlib.sha1(d.s.encode('utf-8')).hexdigest()[:7]
