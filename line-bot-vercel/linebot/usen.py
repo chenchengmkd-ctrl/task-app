@@ -238,13 +238,14 @@ def probe_search(date_iso, find=None, status=None):
 
 # ---------- 日報アプリ向け：その日の会計の一覧 ----------
 # 続けて呼ばれたときのために、ログインしたセッションを少しの間使い回す（毎回ログインしない）
-_SESSION = {'s': None, 'at': 0}
+_SESSION = {'s': None, 'at': 0, 'top': ''}
 
 
 def _session():
     import time
     if _SESSION['s'] is None or time.time() - _SESSION['at'] > 600:
-        _SESSION['s'], _ = login()
+        _SESSION['s'], r = login()
+        _SESSION['top'] = r.text  # ログインした直後の画面（テーブル状況に要る会社コードがある。あとから開き直すとログイン画面に戻される）
         _SESSION['at'] = time.time()
     return _SESSION['s']
 
@@ -422,11 +423,14 @@ def seated_tables():
     テーブル状況は店舗でレジを触ると最新になる（入店した時点で入る。金額・お客さんの名前は返さない）。"""
     for attempt in range(2):
         s = _session()
-        top = s.get(urljoin(BASE, INFO_TOP), timeout=30).text
-        if 'name="company_code"' in top:
-            _SESSION['s'] = None
+        top = _SESSION.get('top') or ''
+        try:
+            rows, _ = _table_status(s, top)
+        except Exception:
+            if attempt:
+                raise
+            _SESSION['s'] = None  # ログインし直して、もう一度
             continue
-        rows, _ = _table_status(s, top)
         out = []
         for x in rows:
             if not isinstance(x, dict) or str(x.get('vacancy') or '').strip() == '空席':
