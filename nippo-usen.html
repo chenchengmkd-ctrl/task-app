@@ -822,6 +822,32 @@ body::after{content:'';position:fixed;left:0;right:0;bottom:0;height:calc(56px +
   .sale-line ul{margin:8px 0 0;padding:0;list-style:none}.sale-line li{font-size:13px;font-weight:700;margin-top:3px}
   .sale-line.warn{background:var(--warn-bg)}
   .sale-line .sl-btns{display:flex;gap:8px;margin-top:10px}
+
+/* 新しい版：更新するまで覆う */
+.newbuild-lock{position:fixed;inset:0;z-index:600;background:rgba(15,23,42,.55);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:24px}
+.newbuild-lock .nb-box{width:min(380px,100%);background:var(--card,#fff);border-radius:22px;padding:28px 22px 22px;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:10px;align-items:center}
+.newbuild-lock .nb-ic{font-size:40px;line-height:1}
+.newbuild-lock .nb-t{font-size:20px;font-weight:800;color:var(--ink)}
+.newbuild-lock .nb-s{font-size:14px;color:var(--sub,#5b6b7d);line-height:1.6}
+.newbuild-lock .nb-go{margin-top:8px;width:100%;padding:16px;border:0;border-radius:14px;background:var(--send);color:var(--send-ink);font-size:18px;font-weight:800}
+html.nb-locked,html.nb-locked body{overflow:hidden}
+
+/* 途中で日報を見る */
+header .peek-btn{margin-left:auto;margin-right:2px;display:flex;align-items:center;gap:4px;padding:7px 12px;border-radius:999px;border:1.5px solid var(--line,#cfdbe8);background:var(--card,#fff);color:var(--ink);font-size:13px;font-weight:700;white-space:nowrap}
+header .peek-btn span{font-size:14px}
+header .peek-btn:disabled{opacity:.5}
+.review-note.peek{background:#eef5ff;border-color:#bfd6f6}
+
+.ed-lost{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.ed-lost .ed-l{font-size:13px;line-height:1.5;white-space:pre-wrap}
+.ed-lost .ed-l s{color:var(--muted);margin-right:6px}
+
+/* 記録 → 締め の浮かぶボタン（下のタブのすぐ上・右） */
+.to-end-fab{position:fixed;z-index:8;right:max(16px,calc((100vw - 560px)/2 + 4px));bottom:calc(92px + env(safe-area-inset-bottom,0px));width:62px;height:62px;border-radius:50%;border:0;background:var(--tab-on,#2563eb);color:var(--tab-on-ink,#fff);font-size:14px;font-weight:800;line-height:1.1;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(37,99,235,.4);opacity:0;transform:scale(.6);pointer-events:none;transition:opacity .2s,transform .25s cubic-bezier(.3,1.4,.5,1)}
+.to-end-fab i{font-style:normal;font-size:16px}
+.to-end-fab.show{opacity:1;transform:none;pointer-events:auto}
+body.tab-hide .to-end-fab{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
+.to-form-fab{right:auto;left:max(16px,calc((100vw - 560px)/2 + 4px));background:var(--card,#fff);color:var(--tab-on,#2563eb);border:1.5px solid var(--tab-on,#2563eb);box-shadow:0 6px 18px rgba(0,0,0,.15)}
 </style>
 </head>
 <body>
@@ -2852,6 +2878,7 @@ function hScroller(el){for(;el&&el!==document.body;el=el.parentElement){const o=
     const el=e.target.closest('#deep,.scroll-row,#sqBox,#slipList,input,textarea,select,.flow,.tabbar,.bar')||hScroller(e.target);x0=el?null:e.touches[0].clientX;y0=e.touches[0].clientY;t0=Date.now()},{passive:true});
   addEventListener('touchend',e=>{if(x0==null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;
     if(Math.abs(dx)<70||Math.abs(dy)>Math.abs(dx)*.6||Date.now()-t0>600)return;
+    if(page==='form'&&dx<0){go('end');return}if(page==='end'&&dx>0){go('form');return} // 12/19 記録⇄締めはスワイプでも移れる
     const i=TAB_ORDER.indexOf(tabOf(page)),j=i+(dx<0?1:-1);if(j<0||j>=TAB_ORDER.length)return;
     document.querySelector(`[data-tab="${TAB_ORDER[j]}"]`).click()},{passive:true});
 })();
@@ -3888,7 +3915,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='9aa0c72（2026-12-19の版をもとに）';
+const V2_BUILD='6a62e63（2026-12-19の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippousen_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippousen_errlog',l.slice(0,20))};
@@ -4310,8 +4337,25 @@ async function checkBuild(){if(location.protocol==='file:'||newBuild)return;
     const m=(await r.text()).match(/const V2_BUILD='([^']+)'/);if(m&&m[1]!==V2_BUILD&&!/__V2_BUILD__/.test(m[1])){newBuild=m[1];showNewBuild()}}catch(e){}}
 const busyNow=()=>{const a=document.activeElement;return !!(a&&/^(TEXTAREA|INPUT|SELECT)$/.test(a.tagName))||(typeof micOn==='function'&&micOn())||(typeof prevEditing!=='undefined'&&prevEditing)||(typeof sending!=='undefined'&&sending)};
 function reloadNew(){location.replace(location.pathname+'?v='+encodeURIComponent((newBuild||'').slice(0,7)))}
-function showNewBuild(){if($('newBuildBar'))return;const b=document.createElement('button');b.id='newBuildBar';b.className='newbuild';
-  b.textContent='新しい版があります。押すと更新します（書いた内容は消えません）';b.onclick=()=>{if(typeof save==='function')try{save()}catch(e){}reloadNew()};document.body.appendChild(b)}
+// 12/19：「更新する」を押すまで、ほかのところは触れないようにする（画面全体を覆う）。
+// ・入力中・🎤中・日報を直している途中・送っている途中は覆わず、上に細い帯だけ出して、終わったら覆う
+// ・読み直しても同じ版がまた出るとき（配信の切り替わり途中など）は、閉じ込めないよう帯だけにする
+const UPD_KEY='nippousen_updtry';
+function updTried(){try{const t=JSON.parse(localStorage.getItem(UPD_KEY)||'null');return !!(t&&t.b===newBuild&&Date.now()-t.at<3*60*1000)}catch(e){return false}}
+function goNewBuild(){if(typeof save==='function')try{save()}catch(e){}try{localStorage.setItem(UPD_KEY,JSON.stringify({b:newBuild,at:Date.now()}))}catch(e){}reloadNew()}
+function showBar(){if($('newBuildBar'))return;const b=document.createElement('button');b.id='newBuildBar';b.className='newbuild';
+  b.textContent='新しい版があります。押すと更新します（書いた内容は消えません）';b.onclick=goNewBuild;document.body.appendChild(b)}
+function showLock(){if($('newBuildLock'))return;const bar=$('newBuildBar');if(bar)bar.remove();
+  try{const a=document.activeElement;if(a&&a.blur)a.blur()}catch(e){}
+  const d=document.createElement('div');d.id='newBuildLock';d.className='newbuild-lock';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');
+  d.innerHTML='<div class="nb-box"><div class="nb-ic">🔄</div><div class="nb-t">新しい版があります</div><div class="nb-s">更新してから続けてください。<br>書いた内容・記録は消えません。</div><button id="newBuildGo" class="nb-go">更新する</button></div>';
+  d.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+  document.body.appendChild(d);document.documentElement.classList.add('nb-locked');$('newBuildGo').onclick=goNewBuild}
+let nbWait=null;
+function showNewBuild(){if(updTried()){showBar();return}
+  if(!busyNow()){showLock();return}
+  showBar();const bar=$('newBuildBar');if(bar)bar.textContent='新しい版があります。いまの入力が終わったら更新します';
+  if(!nbWait)nbWait=setInterval(()=>{if(busyNow())return;clearInterval(nbWait);nbWait=null;showLock()},2000)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(newBuild&&!busyNow()){reloadNew();return}checkBuild()});
 setInterval(checkBuild,20*60*1000);setTimeout(checkBuild,15000);
 /* ===== ④ 着地予想（2026-12-17） =====
@@ -4529,8 +4573,10 @@ setInterval(()=>{try{if($('deep').classList.contains('on'))secDone()}catch(e){}}
    直したあとに入力（組・売上・申し送りなど）が変わったら、直した文は使わず、新しい内容で作り直した文に戻る
    （プレビューで知らせる。「前に直した文を使う」で戻すこともできる。送るときも確認する） */
 const genReport=reportText; // 入力から作った文（AIで整えたあと）
-reportText=function(){const g=genReport.apply(this,arguments),e=R.edit;return e&&e.text&&e.base===g?e.text:g};
-const editState=()=>{const e=R.edit;if(!e||!e.text)return '';return e.base===genReport()?'on':'stale'};
+// 12/19：直したあとに入力が変わっても、直したところ（行ごと）を新しい文に当てて使う（edMerge・保存してある直しは書きかえない）。
+// 1か所も当てられないときだけ、今までどおり「作り直した文」（stale）にする
+reportText=function(){const g=genReport.apply(this,arguments),e=R.edit;if(!e||!e.text)return g;if(e.base===g)return e.text;const m=edMerge(e,g);return m.ok?m.text:g};
+const editState=()=>{const e=R.edit;if(!e||!e.text)return '';const g=genReport();if(e.base===g)return 'on';return edMerge(e,g).ok?'on':'stale'};
 let prevEditing=false,prevEditTm=null,peBefore=null;
 /* 直すときは、画面いっぱいの編集画面にする（下のボタン・タブやキーボードで狭くならないように。2026-12-17）。
    キーボードが出ている間は、見えている高さ（visualViewport）に合わせる */
@@ -4837,7 +4883,7 @@ setInterval(()=>{const d=$('deep');if(dfKey&&d&&d.classList.contains('on')&&!d.c
   const list=unassigned();[...document.querySelectorAll('#slipList .slip')].forEach((b,i)=>{const o=list[i];if(!o||!it['o'+o.id])return;
     b.classList.add('df');const t=b.querySelector('.y i');if(t)t.textContent='続きから ›'});return r}}
 /* ===== 会計前の伝票（仮の伝票・12/19） =====
-   USENレジの「テーブル状況」から、席に着いたけれどまだ会計していない卓を「会計前」の伝票として並べる（卓・人数・入店の時刻だけ。金額・注文はまだ無い）。
+   USENレジの「テーブル状況」から、席に着いたけれどまだ会計していない卓を「会計前」の伝票として並べる（卓・人数・入店の時刻と、その時点の合計金額。注文の明細はUSENの管理画面に無い）。
    ・その場でメモ（🎤）を残したり、記録したりできる
    ・会計が済んで本物の伝票が来たら、卓と入店の時刻が同じ伝票に自動で付け替える（記録・メモ・途中の内容も一緒に移る）。金額と注文はそのとき入る
    ・売上・客数・組数は、今までどおり会計済みの伝票だけで数える（会計前の卓は数えない）
@@ -4876,7 +4922,7 @@ function seatMove(from,to,newTime){let ch=false;
   if(qSqs&&qSqs.includes(from))qSqs=qSqs.map(x=>x===from?to:x);
   return ch}
 function seatSync(raw){if(!SQ||SQ.date!==R.date)return false;
-  if(raw)SQ.seated=raw.filter(x=>x&&x.table&&x.in).map(x=>({id:seatId(x),table:x.table,guests:+x.guests||0,in:x.in,time:x.in,out:'',total:0,items:[],prov:true,date:R.date}));
+  if(raw)SQ.seated=raw.filter(x=>x&&x.table&&x.in).map(x=>({id:seatId(x),table:x.table,guests:+x.guests||0,in:x.in,time:x.in,out:'',total:0,cur:+x.cur||0,items:[],prov:true,date:R.date}));
   const taken=new Set();R.customers.forEach(c=>(c.sqIds||[]).forEach(id=>{if(!isSeat(id))taken.add(id)}));
   let ch=false;const ids=new Set();R.customers.forEach(c=>(c.sqIds||[]).forEach(id=>{if(isSeat(id))ids.add(id)}));
   Object.keys(R.memos||{}).forEach(id=>{if(isSeat(id))ids.add(id)});seatList().forEach(p=>ids.add(p.id));
@@ -4898,14 +4944,14 @@ let seatHide=false; // 送る前の「未記録の会計が○件」には、会
 // 札の見た目：「会計前」・卓・人数・入店の時刻
 {const _rs=renderSlips;renderSlips=function(){_rs.apply(this,arguments);const L=$('slipList');if(!L||!SQ||editId)return;const list=unassigned();
   [...L.querySelectorAll('.slip')].forEach((b,i)=>{const o=list[i];if(!o||!o.prov)return;b.classList.add('prov');
-    b.innerHTML=`<span class="t">${esc(o.in)}<small>入店</small></span><span class="m"><b>${esc(o.table)}・${o.guests?o.guests+'名':'人数？'}</b><small>まだ会計していません</small></span><span class="y"><em class="prov-tag">会計前</em><i>記録 ›</i></span>`});
+    b.innerHTML=`<span class="t">${esc(o.in)}<small>入店</small></span><span class="m"><b>${esc(o.table)}・${o.guests?o.guests+'名':'人数？'}</b><small>${o.cur?'いま ¥'+o.cur.toLocaleString()+'（会計前）':'まだ会計していません'}</small></span><span class="y"><em class="prov-tag">会計前</em><i>記録 ›</i></span>`});
   const n=list.filter(o=>o.prov).length;if(n&&$('slipCnt'))$('slipCnt').textContent+=`・会計前 ${n}卓`}}
 // 記録した組の札にも「会計前」と出す（会計が済むと自動で消える）。札は来店の新しい順に並んでいる
 {const _rc=renderCustomers;renderCustomers=function(){const r=_rc.apply(this,arguments);
   try{const box=$('custList'),cards=box?[...box.children].filter(d=>d.classList.contains('cust')):[];
     if(cards.length&&cards.length===R.customers.length){const rows=R.customers.map((c,i)=>({c,i})).sort((a,b)=>bizT(b.c.time||'').localeCompare(bizT(a.c.time||''))||a.i-b.i);
       cards.forEach((d,k)=>{const c=rows[k].c;if(!(c.sqIds||[]).some(isSeat)||d.querySelector('.prov-tag'))return;
-        const t=document.createElement('em');t.className='prov-tag';t.textContent='会計前';const b=d.querySelector('.tx b')||d;b.appendChild(t)})}}catch(e){}
+        const t=document.createElement('em');t.className='prov-tag';const p=seatList().find(x=>(c.sqIds||[]).includes(x.id));t.textContent=p&&p.cur?'会計前 ¥'+p.cur.toLocaleString():'会計前';const b=d.querySelector('.tx b')||d;b.appendChild(t)})}}catch(e){}
   return r}}
 {const _od=openDeep;openDeep=function(){seatFind();return _od.apply(this,arguments)}}
 // 開いたとき（前に読んだ分）にも付け替えを確かめる
@@ -4913,25 +4959,39 @@ setTimeout(()=>{try{seatSync(null)}catch(e){}},1200);
 /* ===== 確定の前に、日報の文を見て直す（12/19） =====
    締めの画面のボタンは「日報を確認する」。押すと、アームズに渡す文をそのまま出す画面（プレビュー）に進む。
    そこで文をタップして直し（AIが整えた言い回し・名前・数字など）、「この内容で確定」で送る。確定はこの画面からだけ */
+let peek=false; // 12/19：記録の途中で「日報を見る」から開いたとき（見るだけ・確定はしない）
 let reviewAt=0; // 確認の画面に進むときに、入力のチェック（精算・未記録）を済ませた時刻
 {const _ck=check;check=function(){if(page==='prev'&&Date.now()-reviewAt<60*60000&&R.regChecked)return true;return _ck.apply(this,arguments)}}
 {const _rsb=renderShareBtn;renderShareBtn=function(){const r=_rsb.apply(this,arguments);const b=$('btnShare'),bp=$('btnPrev');if(typeof sending!=='undefined'&&sending)return r;
+  b.style.display=page==='prev'&&peek?'none':''; // 途中で見ているときは確定のボタンを出さない
   if(page==='prev')b.textContent=R.sent?'もう一度この内容で確定':'この内容で確定';
   else b.textContent=R.sent?'✓ 確定済み（見直す）':'日報を確認する ›';
   if(bp)bp.style.display=page==='prev'?'':'none'; // 締めの画面は「日報を確認する」の1つだけ
   return r}}
 {const bs=$('btnShare'),_oc=bs.onclick;bs.onclick=async function(e){
+  if(page==='prev'&&peek)return;
   if(page!=='prev'){if(!check())return;reviewAt=Date.now();await tidyAll();go('prev');window.scrollTo(0,0);setTimeout(()=>window.scrollTo(0,0),80);setTimeout(()=>window.scrollTo(0,0),400);return}
   return _oc.call(this,e)}}
 function drawReview(){const pg=$('p-prev');if(!pg)return;let n=$('reviewNote');
   if(!n){n=document.createElement('div');n.id='reviewNote';n.className='review-note';pg.prepend(n)}
   const st=typeof editState==='function'?editState():'';
-  n.innerHTML=`<b>${R.sent?'確定済みの日報です':'確定する前に、ひと通り見てください'}</b><span>AIが読みやすく整えた文です。名前・数字・言い回しが違うところは、<em>文をタップ</em>して直します。${st==='on'?'（手で直した文になっています）':''}</span><small>直し終わったら、下の「この内容で確定」を押します。入力に戻って直したいときは「入力に戻る」</small>`;
   const pre=$('prevText');if(pre&&!pre.dataset.tap){pre.dataset.tap='1';pre.classList.add('pre-tap');
-    pre.onclick=()=>{if(prevEditing||$('peSheet'))return;if(editState()==='stale')R.edit=null;prevEditing=true;renderPrevEdit()}}}
-{const _go=go;go=function(p){const r=_go.apply(this,arguments);if(p==='prev')drawReview();return r}}
+    pre.onclick=()=>{if(prevEditing||$('peSheet'))return;if(editState()==='stale')R.edit=null;prevEditing=true;renderPrevEdit()}}
+  n.classList.toggle('peek',peek);
+  if(peek){n.innerHTML=`<b>途中の日報です（まだ確定しません）</b><span>今の時点の記録で、アームズに送る形の文にしています。違うところは<em>文をタップ</em>して、今のうちに直せます。このあと記録を足しても、直したところはそのまま残ります。</span><small>下の「入力に戻る」で戻ります</small>`;return}
+  n.innerHTML=`<b>${R.sent?'確定済みの日報です':'確定する前に、ひと通り見てください'}</b><span>AIが読みやすく整えた文です。名前・数字・言い回しが違うところは、<em>文をタップ</em>して直します。${st==='on'?'（手で直した文になっています）':''}</span><small>直し終わったら、下の「この内容で確定」を押します。入力に戻って直したいときは「入力に戻る」</small>`;}
+
+{const _go=go;go=function(p){if(p!=='prev')peek=false;const r=_go.apply(this,arguments);if(p==='prev')drawReview();peekShow();return r}}
 {const _rp=renderPrevEdit;renderPrevEdit=function(){const r=_rp.apply(this,arguments);if(page==='prev')drawReview();return r}}
-renderShareBtn();
+// 途中でも日報を見られるように：上の「？」の左に「日報を見る」
+(()=>{const q=$('helpQ');if(!q)return;const b=document.createElement('button');b.id='peekBtn';b.className='peek-btn';b.innerHTML='<span>📄</span>日報を見る';
+  q.parentNode.insertBefore(b,q);
+  b.onclick=async()=>{if(!R.started){toast('先に「① 開始」で記入者と天気を選んでください');return}if(b.disabled)return;b.disabled=true;
+    try{await tidyAll()}catch(e){}b.disabled=false;peek=true;go('prev')}})();
+function peekShow(){const b=$('peekBtn');if(b)b.style.display=(page==='form'||page==='end')&&R.started?'':'none'}
+// 途中で見ているときは、上の流れの強調を元の画面のままにする（③に移ったように見せない）
+{const _rf=renderFlow;renderFlow=function(){if(page==='prev'&&peek){const pg=page;page=lastMain;try{return _rf.apply(this,arguments)}finally{page=pg}}return _rf.apply(this,arguments)}}
+peekShow();renderShareBtn();
 // 説明の文も新しい流れに合わせる（「日報を確定」→「日報を確認する」→「この内容で確定」）
 (()=>{const fix=t=>t.replace(/下の「日報を確定」を押します。/g,'下の「日報を確認する」で文を見て直し、「この内容で確定」を押します。').replace(/下の「日報を確定」を押すと/g,'下の「日報を確認する」→「この内容で確定」と押すと').replace(/入力できたら下の「日報を確定」/g,'入力できたら下の「日報を確認する」');
   document.querySelectorAll('.hint,#helpBox li,.help li,ol li,.tip').forEach(el=>{if(el.children.length===0&&/日報を確定/.test(el.textContent))el.textContent=fix(el.textContent)});
@@ -4986,6 +5046,55 @@ function drawSaleLine(){const n=$('saleLine'),card=$('saleCard');if(!n||!card)re
 {const _rf=renderFlow;renderFlow=function(){const r=_rf.apply(this,arguments);const f=$('flEnd');if(f&&!R.sent)f.textContent='締め・日報を確認';return r}}
 setInterval(()=>{if(page==='end'&&!document.hidden)drawSaleLine()},60000);
 drawSaleLine();
+/* ===== 直した文を、あとから足した記録にも引き継ぐ（12/19） =====
+   今までは、文を直したあとに記録を足すと、直した文は使えなくなっていた（新しい内容で作り直した文に戻る）。
+   これからは、直したところ（行ごと）を、作り直した文にも同じように当てる（prevedit.js の reportText・editState から使う。保存してある直しは書きかえない）。
+   直した行の元の文が、入力が変わって無くなったとき（売上の数字が変わった など）だけは当てられないので、知らせて入れ直してもらう */
+function edHunks(a,b){ // a:直す前の行, b:直した後の行 → 直したところの一覧 [{del:消した行, ins:入れた行, pre:すぐ前の変わっていない行}]
+  const n=a.length,m=b.length,L=Array.from({length:n+1},()=>new Uint16Array(m+1));
+  for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)L[i][j]=a[i]===b[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+  const hs=[];let i=0,j=0,cur=null,last=null;
+  while(i<n||j<m){
+    if(i<n&&j<m&&a[i]===b[j]){if(cur){hs.push(cur);cur=null}last=a[i];i++;j++;continue}
+    if(!cur)cur={del:[],ins:[],pre:last};
+    if(j<m&&(i>=n||L[i][j+1]>=L[i+1][j])){cur.ins.push(b[j]);j++}else{cur.del.push(a[i]);i++}}
+  if(cur)hs.push(cur);return hs}
+function edApply(base,text,g){const hs=edHunks(base.split('\n'),text.split('\n')),out=g.split('\n'),lost=[];let cur=0;
+  const find=(blk,from)=>{for(let k=from;k+blk.length<=out.length;k++){let ok=true;for(let q=0;q<blk.length;q++)if(out[k+q]!==blk[q]){ok=false;break}if(ok)return k}return -1};
+  hs.forEach(h=>{let k;
+    if(h.del.length){k=find(h.del,cur);if(k<0)k=find(h.del,0);if(k<0){lost.push(h);return}out.splice(k,h.del.length,...h.ins);cur=k+h.ins.length;return}
+    if(h.pre==null)k=0;else{k=out.indexOf(h.pre,Math.max(0,cur-1));if(k<0)k=out.indexOf(h.pre);if(k<0){lost.push(h);return}k++}
+    out.splice(k,0,...h.ins);cur=k+h.ins.length});
+  return {text:out.join('\n'),lost}}
+var edCache=null; // var：ページの読み込み中（このファイルより前）からも呼ばれるため
+function edMerge(e,g){const k=e.base+'\u0000'+e.text+'\u0000'+g;if(edCache&&edCache.k===k)return edCache.v;let v;
+  try{const hs=edHunks(e.base.split('\n'),e.text.split('\n')),r=edApply(e.base,e.text,g);v={text:r.text,lost:r.lost.map(h=>({was:h.del.join('\n'),to:h.ins.join('\n')})),ok:r.lost.length<hs.length}}
+  catch(err){v={text:g,lost:[],ok:false}}
+  edCache={k,v};return v}
+const edLostNow=()=>{const e=R.edit;if(!e||!e.text)return [];const g=genReport();if(e.base===g)return [];const m=edMerge(e,g);if(!m.ok)return [];
+  const sig=JSON.stringify(m.lost);return e.lostOk===sig?[]:m.lost};
+// 当てられなかったところを、プレビューに出す（「わかった」で消す）
+{const _rp=renderPrevEdit;renderPrevEdit=function(){const r=_rp.apply(this,arguments);const box=$('prevEditBar'),lost=edLostNow();
+  if(box&&!prevEditing&&lost.length){const d=document.createElement('div');d.className='pe-note warn ed-lost';
+    d.innerHTML='<b>前に直したところのうち、入力が変わったので入れられなかった所があります。もう一度直してください</b>'+lost.map(x=>`<div class="ed-l"><s>${esc(x.was||'（なし）')}</s><span>→ ${esc(x.to||'（消した）')}</span></div>`).join('')+'<button class="chip" id="edLostOk">わかった</button>';
+    box.prepend(d);$('edLostOk').onclick=()=>{R.edit.lostOk=JSON.stringify(lost);save();renderPrevEdit()}}
+  return r}}
+/* ===== 記録 → 締め を親指で（12/19） =====
+   記録の画面だけ、下のタブのすぐ上の右に「締め ›」の丸いボタンを浮かべる（スクロールしても残る）。
+   締めの画面では、左に「‹ 記録」の丸いボタン（下の「日報を確認する」のすぐ上）。
+   入力中（キーボード）・1組を入れる画面・シートを開いているあいだは隠す。左スワイプで締めへ移るのは tail.js */
+(()=>{const f=document.createElement('button');f.id='toEndFab';f.className='to-end-fab';f.innerHTML='締め<i>›</i>';f.setAttribute('aria-label','締め・送信へ');
+  f.onclick=()=>go('end');document.body.appendChild(f);
+  const g=document.createElement('button');g.id='toFormFab';g.className='to-end-fab to-form-fab';g.innerHTML='<i>‹</i>記録';g.setAttribute('aria-label','会計の記録に戻る');
+  g.onclick=()=>go('form');document.body.appendChild(g);
+  const upd=()=>{const a=document.activeElement,typing=a&&/^(TEXTAREA|INPUT|SELECT)$/.test(a.tagName);
+    const show=page==='form'&&R.started&&!typing&&!($('deep')&&$('deep').classList.contains('on'))&&!document.querySelector('.sheet-bg,#peSheet,#newBuildLock');
+    f.classList.toggle('show',show);
+    const back=page==='end'&&R.started&&!typing&&!(typeof sending!=='undefined'&&sending)&&!document.querySelector('.sheet-bg,#peSheet,#newBuildLock');
+    if(back){const bar=$('bar'),on=bar&&getComputedStyle(bar).display!=='none',r=on?$('btnShare').getBoundingClientRect():null;g.style.bottom=r&&r.height?Math.round(innerHeight-r.top+10)+'px':''}
+    g.classList.toggle('show',back)};
+  {const _go=go;go=function(){const r=_go.apply(this,arguments);upd();return r}}
+  addEventListener('focusin',upd);addEventListener('focusout',()=>setTimeout(upd,50));setInterval(upd,300);upd()})();
 /* ===== 合言葉で開く（2026-12-17） =====
    リンクを知っているだけでは使えないように、この端末に合言葉（NIPPO_TOKEN）が無ければ、最初に合言葉の画面を出す。
    合言葉はサーバーに聞いて確かめる（違えば開かない）。一度入れればこの端末では次から聞かない。

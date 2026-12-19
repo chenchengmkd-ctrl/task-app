@@ -419,8 +419,8 @@ def _biz_today():
 
 
 def seated_tables():
-    """会計前の卓（テーブル状況で「空席」でない卓）を [{table, guests, in}] で返す。
-    テーブル状況は店舗でレジを触ると最新になる（入店した時点で入る。金額・お客さんの名前は返さない）。"""
+    """会計前の卓（テーブル状況で「空席」でない卓）を [{table, guests, in, cur}] で返す（cur はその時点の合計金額。注文の明細はUSENの管理画面に無い）。
+    テーブル状況は店舗でレジを触ると最新になる（入店した時点で入る。お客さんの名前は返さない）。"""
     for attempt in range(2):
         s = _session()
         top = _SESSION.get('top') or ''
@@ -442,7 +442,9 @@ def seated_tables():
                 n = int(re.sub(r'\D', '', str(x.get('ninzu') or '')) or 0)
             except ValueError:
                 n = 0
-            out.append({'table': str(x.get('table') or '').strip(), 'guests': n, 'in': f'{int(t.group(1)):02d}:{t.group(2)}'})
+            m = re.search(r'[\d,]+', str(x.get('totalPrice') or ''))
+            cur = int(m.group(0).replace(',', '')) if m and m.group(0).replace(',', '') else 0  # その時点の合計（会計前・注文の途中）
+            out.append({'table': str(x.get('table') or '').strip(), 'guests': n, 'in': f'{int(t.group(1)):02d}:{t.group(2)}', 'cur': cur})
         return out
     raise RuntimeError('USENレジにログインできませんでした')
 

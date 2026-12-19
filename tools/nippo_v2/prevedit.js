@@ -3,8 +3,10 @@
    直したあとに入力（組・売上・申し送りなど）が変わったら、直した文は使わず、新しい内容で作り直した文に戻る
    （プレビューで知らせる。「前に直した文を使う」で戻すこともできる。送るときも確認する） */
 const genReport=reportText; // 入力から作った文（AIで整えたあと）
-reportText=function(){const g=genReport.apply(this,arguments),e=R.edit;return e&&e.text&&e.base===g?e.text:g};
-const editState=()=>{const e=R.edit;if(!e||!e.text)return '';return e.base===genReport()?'on':'stale'};
+// 12/19：直したあとに入力が変わっても、直したところ（行ごと）を新しい文に当てて使う（edMerge・保存してある直しは書きかえない）。
+// 1か所も当てられないときだけ、今までどおり「作り直した文」（stale）にする
+reportText=function(){const g=genReport.apply(this,arguments),e=R.edit;if(!e||!e.text)return g;if(e.base===g)return e.text;const m=edMerge(e,g);return m.ok?m.text:g};
+const editState=()=>{const e=R.edit;if(!e||!e.text)return '';const g=genReport();if(e.base===g)return 'on';return edMerge(e,g).ok?'on':'stale'};
 let prevEditing=false,prevEditTm=null,peBefore=null;
 /* 直すときは、画面いっぱいの編集画面にする（下のボタン・タブやキーボードで狭くならないように。2026-12-17）。
    キーボードが出ている間は、見えている高さ（visualViewport）に合わせる */
