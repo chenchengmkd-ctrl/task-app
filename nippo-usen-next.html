@@ -1091,8 +1091,7 @@ header .peek-btn:disabled{opacity:.5}
   <button class="b3" id="btnShare">日報を確定</button>
 </div>
 <nav class="tabbar" id="tabbar">
-  <button data-tab="today"><svg viewBox="0 0 24 24"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M13.5 6.5l3 3"/></svg>記録</button>
-  <button data-tab="close"><svg viewBox="0 0 24 24"><path d="M7 3.5h7.5L19 8v12.5H7z"/><path d="M14.5 3.5V8H19"/><path d="M10 14l2.2 2.2L16.5 12"/></svg>締め</button>
+  <button data-tab="today"><svg viewBox="0 0 24 24"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M13.5 6.5l3 3"/></svg>今日の日報</button>
   <button data-tab="reg"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>常連</button>
   <button data-tab="stock"><svg viewBox="0 0 24 24"><path d="M3.5 7.5L12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5L12 12l8.5-4.5M12 12v9"/></svg>在庫</button>
   <button data-tab="hist"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>履歴</button>
@@ -2651,7 +2650,7 @@ function go(p){
   document.body.classList.toggle('on-stock',p==='stock'); // 在庫タブだけ横に広く使う（右に家から・発注の小さな欄）
   const showBar=(p==='end'||p==='prev');$('bar').style.display=showBar?'flex':'none';document.body.classList.toggle('has-bar',showBar);
   $('flowWrap').style.display=['start','form','end','prev'].includes(p)?'block':'none';
-  const tab=(p==='start'||p==='form'||(p==='prev'&&lastMain==='form'))?'today':(p==='end'||p==='prev')?'close':p; // 12/19 下のタブを「記録」「締め」に分けた
+  const tab=['start','form','end','prev'].includes(p)?'today':p;
   document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
   renderFlow();
   $('btnPrev').textContent=p==='prev'?'入力に戻る':'プレビュー';
@@ -2666,9 +2665,7 @@ function go(p){
   if(p==='end'){renderSales();renderCounts();fetchSquare(false)}
   scrollTo(0,0);
 }
-document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{const t=b.dataset.tab;
-  if(t==='close'&&!R.started){toast('先に「① 開始」で記入者と天気を選んでください');go('start');return}
-  go(t==='today'?(R.started?'form':'start'):t==='close'?'end':t)});
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{const t=b.dataset.tab;go(t==='today'?(R.started?lastMain:'start'):t)});
 document.querySelectorAll('#flow [data-step]').forEach(b=>b.onclick=()=>{const s=b.dataset.step;if(s!=='start'&&!R.started){toast('先に「① 開始」で記入者と天気を選んでください');go('start');return}go(s)});
 // 上の流れ（① 開始 → ② 会計を記録 → ③ 締め・送信）：済んだところに ✓、今いるところを強調
 function renderFlow(){
@@ -2872,8 +2869,8 @@ addEventListener('resize',moveTabPill);
 let tabPillT=0;function moveTabPillSoon(){clearTimeout(tabPillT);tabPillT=setTimeout(moveTabPill,340)}
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{b.classList.remove('bounce');void b.offsetWidth;b.classList.add('bounce')}));
 // 画面の切り替え：ふわっと出す（タブを横に移るときは、その向きにすべらせる）
-const TAB_ORDER=['today','close','reg','stock','hist','set'];
-const tabOf=p=>(p==='start'||p==='form'||(p==='prev'&&lastMain==='form'))?'today':(p==='end'||p==='prev')?'close':p;
+const TAB_ORDER=['today','reg','stock','hist','set'];
+const tabOf=p=>['start','form','end','prev'].includes(p)?'today':p;
 let prevPage=page,slideDir='';
 {const _go=go;go=function(p){const from=page;_go.apply(this,arguments);
   const el=$('p-'+p);if(el&&from!==p){el.classList.remove('enter','enter-l','enter-r');void el.offsetWidth;
@@ -3925,7 +3922,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='17ff0f9（2026-12-19の版をもとに）';
+const V2_BUILD='79e4119（2026-12-19の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippousenx_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippousenx_errlog',l.slice(0,20))};
