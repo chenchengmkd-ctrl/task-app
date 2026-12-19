@@ -405,6 +405,44 @@ def _fill_items(date_iso, list_html, orders, limit=30):
             o['countries'] = c['countries']
 
 
+INFO_TOP = '/information/C_information/information_list'  # ログインした直後の画面（テーブル状況に要る会社コードがある）
+
+
+def _biz_today():
+    """今の営業日（朝5時までは前の日）。"""
+    import datetime
+    now = datetime.datetime.utcnow() + datetime.timedelta(hours=9)
+    if now.hour < 5:
+        now -= datetime.timedelta(days=1)
+    return now.strftime('%Y-%m-%d')
+
+
+def seated_tables():
+    """会計前の卓（テーブル状況で「空席」でない卓）を [{table, guests, in}] で返す。
+    テーブル状況は店舗でレジを触ると最新になる（入店した時点で入る。金額・お客さんの名前は返さない）。"""
+    for attempt in range(2):
+        s = _session()
+        top = s.get(urljoin(BASE, INFO_TOP), timeout=30).text
+        if 'name="company_code"' in top:
+            _SESSION['s'] = None
+            continue
+        rows, _ = _table_status(s, top)
+        out = []
+        for x in rows:
+            if not isinstance(x, dict) or str(x.get('vacancy') or '').strip() == '空席':
+                continue
+            t = re.search(r'(\d{1,2}):(\d{2})', str(x.get('voucherDate') or ''))
+            if not t:
+                continue
+            try:
+                n = int(re.sub(r'\D', '', str(x.get('ninzu') or '')) or 0)
+            except ValueError:
+                n = 0
+            out.append({'table': str(x.get('table') or '').strip(), 'guests': n, 'in': f'{int(t.group(1)):02d}:{t.group(2)}'})
+        return out
+    raise RuntimeError('USENレジにログインできませんでした')
+
+
 def day_sales(date_iso):
     """日報アプリ（nippo-usen.html）用。Squareの day_sales と同じ形で返す。"""
     if not is_enabled():
@@ -418,8 +456,15 @@ def day_sales(date_iso):
     for o in orders:
         o.pop('args', None)
     total = sum(o['total'] for o in orders)
-    return {'ok': True, 'date': date_iso, 'total': total, 'count': len(orders), 'orders': orders,
-            'month_total': _month_before(date_iso) + total}
+    out = {'ok': True, 'date': date_iso, 'total': total, 'count': len(orders), 'orders': orders,
+           'month_total': _month_before(date_iso) + total}
+    # 今日の日報なら、会計前の卓も返す（12/19）。取れなくても売上は返す
+    if date_iso == _biz_today():
+        try:
+            out['seated'] = seated_tables()
+        except Exception as e:
+            print('usen seated failed:', e)
+    return out
 
 
 def _month_before(date_iso):
