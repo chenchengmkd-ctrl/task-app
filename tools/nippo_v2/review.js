@@ -17,12 +17,13 @@ let reviewAt=0; // 確認の画面に進むときに、入力のチェック（�
 function drawReview(){const pg=$('p-prev');if(!pg)return;let n=$('reviewNote');
   if(!n){n=document.createElement('div');n.id='reviewNote';n.className='review-note';pg.prepend(n)}
   const st=typeof editState==='function'?editState():'';
-  n.classList.toggle('peek',peek);
-  if(peek){n.innerHTML=`<b>途中の日報です（まだ確定しません）</b><span>今の時点の記録で、アームズに送る形の文にしています。このあとの記録も、入れればここに足されていきます。</span><small>文を直すのは、締めの「日報を確認する」のときにできます。下の「入力に戻る」で戻ります</small>`;return}
-  n.innerHTML=`<b>${R.sent?'確定済みの日報です':'確定する前に、ひと通り見てください'}</b><span>AIが読みやすく整えた文です。名前・数字・言い回しが違うところは、<em>文をタップ</em>して直します。${st==='on'?'（手で直した文になっています）':''}</span><small>直し終わったら、下の「この内容で確定」を押します。入力に戻って直したいときは「入力に戻る」</small>`;
   const pre=$('prevText');if(pre&&!pre.dataset.tap){pre.dataset.tap='1';pre.classList.add('pre-tap');
-    pre.onclick=()=>{if(peek||prevEditing||$('peSheet'))return;if(editState()==='stale')R.edit=null;prevEditing=true;renderPrevEdit()}}}
-{const _go=go;go=function(p){if(p!=='prev')peek=false;const r=_go.apply(this,arguments);if(p==='prev')drawReview();peekShow();$('prevText')&&$('prevText').classList.toggle('pre-tap',!peek);return r}}
+    pre.onclick=()=>{if(prevEditing||$('peSheet'))return;if(editState()==='stale')R.edit=null;prevEditing=true;renderPrevEdit()}}
+  n.classList.toggle('peek',peek);
+  if(peek){n.innerHTML=`<b>途中の日報です（まだ確定しません）</b><span>今の時点の記録で、アームズに送る形の文にしています。違うところは<em>文をタップ</em>して、今のうちに直せます。このあと記録を足しても、直したところはそのまま残ります。</span><small>下の「入力に戻る」で戻ります</small>`;return}
+  n.innerHTML=`<b>${R.sent?'確定済みの日報です':'確定する前に、ひと通り見てください'}</b><span>AIが読みやすく整えた文です。名前・数字・言い回しが違うところは、<em>文をタップ</em>して直します。${st==='on'?'（手で直した文になっています）':''}</span><small>直し終わったら、下の「この内容で確定」を押します。入力に戻って直したいときは「入力に戻る」</small>`;}
+
+{const _go=go;go=function(p){if(p!=='prev')peek=false;const r=_go.apply(this,arguments);if(p==='prev')drawReview();peekShow();return r}}
 {const _rp=renderPrevEdit;renderPrevEdit=function(){const r=_rp.apply(this,arguments);if(page==='prev')drawReview();return r}}
 // 途中でも日報を見られるように：上の「？」の左に「日報を見る」
 (()=>{const q=$('helpQ');if(!q)return;const b=document.createElement('button');b.id='peekBtn';b.className='peek-btn';b.innerHTML='<span>📄</span>日報を見る';

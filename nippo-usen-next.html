@@ -837,6 +837,10 @@ header .peek-btn{margin-left:auto;margin-right:2px;display:flex;align-items:cent
 header .peek-btn span{font-size:14px}
 header .peek-btn:disabled{opacity:.5}
 .review-note.peek{background:#eef5ff;border-color:#bfd6f6}
+
+.ed-lost{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.ed-lost .ed-l{font-size:13px;line-height:1.5;white-space:pre-wrap}
+.ed-lost .ed-l s{color:var(--muted);margin-right:6px}
 </style>
 </head>
 <body>
@@ -3921,7 +3925,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='09477ab（2026-12-19の版をもとに）';
+const V2_BUILD='17ff0f9（2026-12-19の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippousenx_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippousenx_errlog',l.slice(0,20))};
@@ -4579,8 +4583,10 @@ setInterval(()=>{try{if($('deep').classList.contains('on'))secDone()}catch(e){}}
    直したあとに入力（組・売上・申し送りなど）が変わったら、直した文は使わず、新しい内容で作り直した文に戻る
    （プレビューで知らせる。「前に直した文を使う」で戻すこともできる。送るときも確認する） */
 const genReport=reportText; // 入力から作った文（AIで整えたあと）
-reportText=function(){const g=genReport.apply(this,arguments),e=R.edit;return e&&e.text&&e.base===g?e.text:g};
-const editState=()=>{const e=R.edit;if(!e||!e.text)return '';return e.base===genReport()?'on':'stale'};
+// 12/19：直したあとに入力が変わっても、直したところ（行ごと）を新しい文に当てて使う（edMerge・保存してある直しは書きかえない）。
+// 1か所も当てられないときだけ、今までどおり「作り直した文」（stale）にする
+reportText=function(){const g=genReport.apply(this,arguments),e=R.edit;if(!e||!e.text)return g;if(e.base===g)return e.text;const m=edMerge(e,g);return m.ok?m.text:g};
+const editState=()=>{const e=R.edit;if(!e||!e.text)return '';const g=genReport();if(e.base===g)return 'on';return edMerge(e,g).ok?'on':'stale'};
 let prevEditing=false,prevEditTm=null,peBefore=null;
 /* 直すときは、画面いっぱいの編集画面にする（下のボタン・タブやキーボードで狭くならないように。2026-12-17）。
    キーボードが出ている間は、見えている高さ（visualViewport）に合わせる */
@@ -4979,12 +4985,13 @@ let reviewAt=0; // 確認の画面に進むときに、入力のチェック（�
 function drawReview(){const pg=$('p-prev');if(!pg)return;let n=$('reviewNote');
   if(!n){n=document.createElement('div');n.id='reviewNote';n.className='review-note';pg.prepend(n)}
   const st=typeof editState==='function'?editState():'';
-  n.classList.toggle('peek',peek);
-  if(peek){n.innerHTML=`<b>途中の日報です（まだ確定しません）</b><span>今の時点の記録で、アームズに送る形の文にしています。このあとの記録も、入れればここに足されていきます。</span><small>文を直すのは、締めの「日報を確認する」のときにできます。下の「入力に戻る」で戻ります</small>`;return}
-  n.innerHTML=`<b>${R.sent?'確定済みの日報です':'確定する前に、ひと通り見てください'}</b><span>AIが読みやすく整えた文です。名前・数字・言い回しが違うところは、<em>文をタップ</em>して直します。${st==='on'?'（手で直した文になっています）':''}</span><small>直し終わったら、下の「この内容で確定」を押します。入力に戻って直したいときは「入力に戻る」</small>`;
   const pre=$('prevText');if(pre&&!pre.dataset.tap){pre.dataset.tap='1';pre.classList.add('pre-tap');
-    pre.onclick=()=>{if(peek||prevEditing||$('peSheet'))return;if(editState()==='stale')R.edit=null;prevEditing=true;renderPrevEdit()}}}
-{const _go=go;go=function(p){if(p!=='prev')peek=false;const r=_go.apply(this,arguments);if(p==='prev')drawReview();peekShow();$('prevText')&&$('prevText').classList.toggle('pre-tap',!peek);return r}}
+    pre.onclick=()=>{if(prevEditing||$('peSheet'))return;if(editState()==='stale')R.edit=null;prevEditing=true;renderPrevEdit()}}
+  n.classList.toggle('peek',peek);
+  if(peek){n.innerHTML=`<b>途中の日報です（まだ確定しません）</b><span>今の時点の記録で、アームズに送る形の文にしています。違うところは<em>文をタップ</em>して、今のうちに直せます。このあと記録を足しても、直したところはそのまま残ります。</span><small>下の「入力に戻る」で戻ります</small>`;return}
+  n.innerHTML=`<b>${R.sent?'確定済みの日報です':'確定する前に、ひと通り見てください'}</b><span>AIが読みやすく整えた文です。名前・数字・言い回しが違うところは、<em>文をタップ</em>して直します。${st==='on'?'（手で直した文になっています）':''}</span><small>直し終わったら、下の「この内容で確定」を押します。入力に戻って直したいときは「入力に戻る」</small>`;}
+
+{const _go=go;go=function(p){if(p!=='prev')peek=false;const r=_go.apply(this,arguments);if(p==='prev')drawReview();peekShow();return r}}
 {const _rp=renderPrevEdit;renderPrevEdit=function(){const r=_rp.apply(this,arguments);if(page==='prev')drawReview();return r}}
 // 途中でも日報を見られるように：上の「？」の左に「日報を見る」
 (()=>{const q=$('helpQ');if(!q)return;const b=document.createElement('button');b.id='peekBtn';b.className='peek-btn';b.innerHTML='<span>📄</span>日報を見る';
@@ -5049,6 +5056,39 @@ function drawSaleLine(){const n=$('saleLine'),card=$('saleCard');if(!n||!card)re
 {const _rf=renderFlow;renderFlow=function(){const r=_rf.apply(this,arguments);const f=$('flEnd');if(f&&!R.sent)f.textContent='締め・日報を確認';return r}}
 setInterval(()=>{if(page==='end'&&!document.hidden)drawSaleLine()},60000);
 drawSaleLine();
+/* ===== 直した文を、あとから足した記録にも引き継ぐ（12/19） =====
+   今までは、文を直したあとに記録を足すと、直した文は使えなくなっていた（新しい内容で作り直した文に戻る）。
+   これからは、直したところ（行ごと）を、作り直した文にも同じように当てる（prevedit.js の reportText・editState から使う。保存してある直しは書きかえない）。
+   直した行の元の文が、入力が変わって無くなったとき（売上の数字が変わった など）だけは当てられないので、知らせて入れ直してもらう */
+function edHunks(a,b){ // a:直す前の行, b:直した後の行 → 直したところの一覧 [{del:消した行, ins:入れた行, pre:すぐ前の変わっていない行}]
+  const n=a.length,m=b.length,L=Array.from({length:n+1},()=>new Uint16Array(m+1));
+  for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)L[i][j]=a[i]===b[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+  const hs=[];let i=0,j=0,cur=null,last=null;
+  while(i<n||j<m){
+    if(i<n&&j<m&&a[i]===b[j]){if(cur){hs.push(cur);cur=null}last=a[i];i++;j++;continue}
+    if(!cur)cur={del:[],ins:[],pre:last};
+    if(j<m&&(i>=n||L[i][j+1]>=L[i+1][j])){cur.ins.push(b[j]);j++}else{cur.del.push(a[i]);i++}}
+  if(cur)hs.push(cur);return hs}
+function edApply(base,text,g){const hs=edHunks(base.split('\n'),text.split('\n')),out=g.split('\n'),lost=[];let cur=0;
+  const find=(blk,from)=>{for(let k=from;k+blk.length<=out.length;k++){let ok=true;for(let q=0;q<blk.length;q++)if(out[k+q]!==blk[q]){ok=false;break}if(ok)return k}return -1};
+  hs.forEach(h=>{let k;
+    if(h.del.length){k=find(h.del,cur);if(k<0)k=find(h.del,0);if(k<0){lost.push(h);return}out.splice(k,h.del.length,...h.ins);cur=k+h.ins.length;return}
+    if(h.pre==null)k=0;else{k=out.indexOf(h.pre,Math.max(0,cur-1));if(k<0)k=out.indexOf(h.pre);if(k<0){lost.push(h);return}k++}
+    out.splice(k,0,...h.ins);cur=k+h.ins.length});
+  return {text:out.join('\n'),lost}}
+var edCache=null; // var：ページの読み込み中（このファイルより前）からも呼ばれるため
+function edMerge(e,g){const k=e.base+'\u0000'+e.text+'\u0000'+g;if(edCache&&edCache.k===k)return edCache.v;let v;
+  try{const hs=edHunks(e.base.split('\n'),e.text.split('\n')),r=edApply(e.base,e.text,g);v={text:r.text,lost:r.lost.map(h=>({was:h.del.join('\n'),to:h.ins.join('\n')})),ok:r.lost.length<hs.length}}
+  catch(err){v={text:g,lost:[],ok:false}}
+  edCache={k,v};return v}
+const edLostNow=()=>{const e=R.edit;if(!e||!e.text)return [];const g=genReport();if(e.base===g)return [];const m=edMerge(e,g);if(!m.ok)return [];
+  const sig=JSON.stringify(m.lost);return e.lostOk===sig?[]:m.lost};
+// 当てられなかったところを、プレビューに出す（「わかった」で消す）
+{const _rp=renderPrevEdit;renderPrevEdit=function(){const r=_rp.apply(this,arguments);const box=$('prevEditBar'),lost=edLostNow();
+  if(box&&!prevEditing&&lost.length){const d=document.createElement('div');d.className='pe-note warn ed-lost';
+    d.innerHTML='<b>前に直したところのうち、入力が変わったので入れられなかった所があります。もう一度直してください</b>'+lost.map(x=>`<div class="ed-l"><s>${esc(x.was||'（なし）')}</s><span>→ ${esc(x.to||'（消した）')}</span></div>`).join('')+'<button class="chip" id="edLostOk">わかった</button>';
+    box.prepend(d);$('edLostOk').onclick=()=>{R.edit.lostOk=JSON.stringify(lost);save();renderPrevEdit()}}
+  return r}}
 /* ===== 合言葉で開く（2026-12-17） =====
    リンクを知っているだけでは使えないように、この端末に合言葉（NIPPO_TOKEN）が無ければ、最初に合言葉の画面を出す。
    合言葉はサーバーに聞いて確かめる（違えば開かない）。一度入れればこの端末では次から聞かない。
