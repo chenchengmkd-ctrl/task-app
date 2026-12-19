@@ -26,7 +26,7 @@ function drawReview(){const pg=$('p-prev');if(!pg)return;let n=$('reviewNote');
 {const _go=go;go=function(p){if(p!=='prev')peek=false;const r=_go.apply(this,arguments);if(p==='prev')drawReview();peekShow();return r}}
 {const _rp=renderPrevEdit;renderPrevEdit=function(){const r=_rp.apply(this,arguments);if(page==='prev')drawReview();return r}}
 // 途中でも日報を見られるように：上の「？」の左に「日報を見る」
-(()=>{const q=$('helpQ');if(!q)return;const b=document.createElement('button');b.id='peekBtn';b.className='peek-btn';b.innerHTML='<span>📄</span>日報を見る';
+(()=>{const q=$('helpQ');if(!q)return;const b=document.createElement('button');b.id='peekBtn';b.className='peek-btn';b.innerHTML='<svg viewBox="0 0 24 24"><path d="M6.5 3.5h7.5L18.5 8v12.5h-12z"/><path d="M14 3.5V8h4.5"/><path d="M9.5 12.5h5M9.5 16h5"/></svg>日報を見る';
   q.parentNode.insertBefore(b,q);
   b.onclick=async()=>{if(!R.started){toast('先に「① 開始」で記入者と天気を選んでください');return}if(b.disabled)return;b.disabled=true;
     try{await tidyAll()}catch(e){}b.disabled=false;peek=true;go('prev')}})();

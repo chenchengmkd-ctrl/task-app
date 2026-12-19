@@ -826,7 +826,8 @@ body::after{content:'';position:fixed;left:0;right:0;bottom:0;height:calc(56px +
 /* 新しい版：更新するまで覆う */
 .newbuild-lock{position:fixed;inset:0;z-index:600;background:rgba(15,23,42,.55);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:24px}
 .newbuild-lock .nb-box{width:min(380px,100%);background:var(--card,#fff);border-radius:22px;padding:28px 22px 22px;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:10px;align-items:center}
-.newbuild-lock .nb-ic{font-size:40px;line-height:1}
+.newbuild-lock .nb-ic{width:56px;height:56px;border-radius:50%;background:var(--g-soft,#e8f0fe);color:var(--tab-on,#2563eb);display:flex;align-items:center;justify-content:center}
+.newbuild-lock .nb-ic svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .newbuild-lock .nb-t{font-size:20px;font-weight:800;color:var(--ink)}
 .newbuild-lock .nb-s{font-size:14px;color:var(--sub,#5b6b7d);line-height:1.6}
 .newbuild-lock .nb-go{margin-top:8px;width:100%;padding:16px;border:0;border-radius:14px;background:var(--send);color:var(--send-ink);font-size:18px;font-weight:800}
@@ -834,7 +835,7 @@ html.nb-locked,html.nb-locked body{overflow:hidden}
 
 /* 途中で日報を見る */
 header .peek-btn{margin-left:auto;margin-right:2px;display:flex;align-items:center;gap:4px;padding:7px 12px;border-radius:999px;border:1.5px solid var(--line,#cfdbe8);background:var(--card,#fff);color:var(--ink);font-size:13px;font-weight:700;white-space:nowrap}
-header .peek-btn span{font-size:14px}
+header .peek-btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 header .peek-btn:disabled{opacity:.5}
 .review-note.peek{background:#eef5ff;border-color:#bfd6f6}
 
@@ -3915,7 +3916,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='6a62e63（2026-12-19の版をもとに）';
+const V2_BUILD='66c47f9（2026-12-19の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippousen_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippousen_errlog',l.slice(0,20))};
@@ -4348,7 +4349,7 @@ function showBar(){if($('newBuildBar'))return;const b=document.createElement('bu
 function showLock(){if($('newBuildLock'))return;const bar=$('newBuildBar');if(bar)bar.remove();
   try{const a=document.activeElement;if(a&&a.blur)a.blur()}catch(e){}
   const d=document.createElement('div');d.id='newBuildLock';d.className='newbuild-lock';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');
-  d.innerHTML='<div class="nb-box"><div class="nb-ic">🔄</div><div class="nb-t">新しい版があります</div><div class="nb-s">更新してから続けてください。<br>書いた内容・記録は消えません。</div><button id="newBuildGo" class="nb-go">更新する</button></div>';
+  d.innerHTML='<div class="nb-box"><div class="nb-ic"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 3.5V8h4.5"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 20.5V16h-4.5"/></svg></div><div class="nb-t">新しい版があります</div><div class="nb-s">更新してから続けてください。<br>書いた内容・記録は消えません。</div><button id="newBuildGo" class="nb-go">更新する</button></div>';
   d.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
   document.body.appendChild(d);document.documentElement.classList.add('nb-locked');$('newBuildGo').onclick=goNewBuild}
 let nbWait=null;
@@ -4984,7 +4985,7 @@ function drawReview(){const pg=$('p-prev');if(!pg)return;let n=$('reviewNote');
 {const _go=go;go=function(p){if(p!=='prev')peek=false;const r=_go.apply(this,arguments);if(p==='prev')drawReview();peekShow();return r}}
 {const _rp=renderPrevEdit;renderPrevEdit=function(){const r=_rp.apply(this,arguments);if(page==='prev')drawReview();return r}}
 // 途中でも日報を見られるように：上の「？」の左に「日報を見る」
-(()=>{const q=$('helpQ');if(!q)return;const b=document.createElement('button');b.id='peekBtn';b.className='peek-btn';b.innerHTML='<span>📄</span>日報を見る';
+(()=>{const q=$('helpQ');if(!q)return;const b=document.createElement('button');b.id='peekBtn';b.className='peek-btn';b.innerHTML='<svg viewBox="0 0 24 24"><path d="M6.5 3.5h7.5L18.5 8v12.5h-12z"/><path d="M14 3.5V8h4.5"/><path d="M9.5 12.5h5M9.5 16h5"/></svg>日報を見る';
   q.parentNode.insertBefore(b,q);
   b.onclick=async()=>{if(!R.started){toast('先に「① 開始」で記入者と天気を選んでください');return}if(b.disabled)return;b.disabled=true;
     try{await tidyAll()}catch(e){}b.disabled=false;peek=true;go('prev')}})();

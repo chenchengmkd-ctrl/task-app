@@ -647,7 +647,8 @@ body::after{content:'';position:fixed;left:0;right:0;bottom:0;height:calc(56px +
 /* 新しい版：更新するまで覆う */
 .newbuild-lock{position:fixed;inset:0;z-index:600;background:rgba(15,23,42,.55);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:24px}
 .newbuild-lock .nb-box{width:min(380px,100%);background:var(--card,#fff);border-radius:22px;padding:28px 22px 22px;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:10px;align-items:center}
-.newbuild-lock .nb-ic{font-size:40px;line-height:1}
+.newbuild-lock .nb-ic{width:56px;height:56px;border-radius:50%;background:var(--g-soft,#e8f0fe);color:var(--tab-on,#2563eb);display:flex;align-items:center;justify-content:center}
+.newbuild-lock .nb-ic svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .newbuild-lock .nb-t{font-size:20px;font-weight:800;color:var(--ink)}
 .newbuild-lock .nb-s{font-size:14px;color:var(--sub,#5b6b7d);line-height:1.6}
 .newbuild-lock .nb-go{margin-top:8px;width:100%;padding:16px;border:0;border-radius:14px;background:var(--send);color:var(--send-ink);font-size:18px;font-weight:800}
@@ -655,7 +656,7 @@ html.nb-locked,html.nb-locked body{overflow:hidden}
 
 /* 途中で日報を見る */
 header .peek-btn{margin-left:auto;margin-right:2px;display:flex;align-items:center;gap:4px;padding:7px 12px;border-radius:999px;border:1.5px solid var(--line,#cfdbe8);background:var(--card,#fff);color:var(--ink);font-size:13px;font-weight:700;white-space:nowrap}
-header .peek-btn span{font-size:14px}
+header .peek-btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 header .peek-btn:disabled{opacity:.5}
 .review-note.peek{background:#eef5ff;border-color:#bfd6f6}
 

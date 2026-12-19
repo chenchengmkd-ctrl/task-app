@@ -19,7 +19,7 @@ function showBar(){if($('newBuildBar'))return;const b=document.createElement('bu
 function showLock(){if($('newBuildLock'))return;const bar=$('newBuildBar');if(bar)bar.remove();
   try{const a=document.activeElement;if(a&&a.blur)a.blur()}catch(e){}
   const d=document.createElement('div');d.id='newBuildLock';d.className='newbuild-lock';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');
-  d.innerHTML='<div class="nb-box"><div class="nb-ic">🔄</div><div class="nb-t">新しい版があります</div><div class="nb-s">更新してから続けてください。<br>書いた内容・記録は消えません。</div><button id="newBuildGo" class="nb-go">更新する</button></div>';
+  d.innerHTML='<div class="nb-box"><div class="nb-ic"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 3.5V8h4.5"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 20.5V16h-4.5"/></svg></div><div class="nb-t">新しい版があります</div><div class="nb-s">更新してから続けてください。<br>書いた内容・記録は消えません。</div><button id="newBuildGo" class="nb-go">更新する</button></div>';
   d.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
   document.body.appendChild(d);document.documentElement.classList.add('nb-locked');$('newBuildGo').onclick=goNewBuild}
 let nbWait=null;
