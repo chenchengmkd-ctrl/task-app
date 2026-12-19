@@ -847,6 +847,7 @@ header .peek-btn:disabled{opacity:.5}
 .to-end-fab i{font-style:normal;font-size:16px}
 .to-end-fab.show{opacity:1;transform:none;pointer-events:auto}
 body.tab-hide .to-end-fab{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
+.to-form-fab{right:auto;left:max(16px,calc((100vw - 560px)/2 + 4px));background:var(--card,#fff);color:var(--tab-on,#2563eb);border:1.5px solid var(--tab-on,#2563eb);box-shadow:0 6px 18px rgba(0,0,0,.15)}
 </style>
 </head>
 <body>
@@ -3929,7 +3930,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='b86c875（2026-12-19の版をもとに）';
+const V2_BUILD='3eb0cdc（2026-12-19の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippousenx_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippousenx_errlog',l.slice(0,20))};
@@ -5095,14 +5096,20 @@ const edLostNow=()=>{const e=R.edit;if(!e||!e.text)return [];const g=genReport()
   return r}}
 /* ===== 記録 → 締め を親指で（12/19） =====
    記録の画面だけ、下のタブのすぐ上の右に「締め ›」の丸いボタンを浮かべる（スクロールしても残る）。
+   締めの画面では、左に「‹ 記録」の丸いボタン（下の「日報を確認する」のすぐ上）。
    入力中（キーボード）・1組を入れる画面・シートを開いているあいだは隠す。左スワイプで締めへ移るのは tail.js */
 (()=>{const f=document.createElement('button');f.id='toEndFab';f.className='to-end-fab';f.innerHTML='締め<i>›</i>';f.setAttribute('aria-label','締め・送信へ');
   f.onclick=()=>go('end');document.body.appendChild(f);
+  const g=document.createElement('button');g.id='toFormFab';g.className='to-end-fab to-form-fab';g.innerHTML='<i>‹</i>記録';g.setAttribute('aria-label','会計の記録に戻る');
+  g.onclick=()=>go('form');document.body.appendChild(g);
   const upd=()=>{const a=document.activeElement,typing=a&&/^(TEXTAREA|INPUT|SELECT)$/.test(a.tagName);
     const show=page==='form'&&R.started&&!typing&&!($('deep')&&$('deep').classList.contains('on'))&&!document.querySelector('.sheet-bg,#peSheet,#newBuildLock');
-    f.classList.toggle('show',show)};
+    f.classList.toggle('show',show);
+    const back=page==='end'&&R.started&&!typing&&!(typeof sending!=='undefined'&&sending)&&!document.querySelector('.sheet-bg,#peSheet,#newBuildLock');
+    if(back){const bar=$('bar'),on=bar&&getComputedStyle(bar).display!=='none',r=on?$('btnShare').getBoundingClientRect():null;g.style.bottom=r&&r.height?Math.round(innerHeight-r.top+10)+'px':''}
+    g.classList.toggle('show',back)};
   {const _go=go;go=function(){const r=_go.apply(this,arguments);upd();return r}}
-  addEventListener('focusin',upd);addEventListener('focusout',()=>setTimeout(upd,50));setInterval(upd,500);upd()})();
+  addEventListener('focusin',upd);addEventListener('focusout',()=>setTimeout(upd,50));setInterval(upd,300);upd()})();
 /* ===== 合言葉で開く（2026-12-17） =====
    リンクを知っているだけでは使えないように、この端末に合言葉（NIPPO_TOKEN）が無ければ、最初に合言葉の画面を出す。
    合言葉はサーバーに聞いて確かめる（違えば開かない）。一度入れればこの端末では次から聞かない。
