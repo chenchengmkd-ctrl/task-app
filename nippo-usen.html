@@ -822,6 +822,15 @@ body::after{content:'';position:fixed;left:0;right:0;bottom:0;height:calc(56px +
   .sale-line ul{margin:8px 0 0;padding:0;list-style:none}.sale-line li{font-size:13px;font-weight:700;margin-top:3px}
   .sale-line.warn{background:var(--warn-bg)}
   .sale-line .sl-btns{display:flex;gap:8px;margin-top:10px}
+
+/* 新しい版：更新するまで覆う */
+.newbuild-lock{position:fixed;inset:0;z-index:600;background:rgba(15,23,42,.55);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:24px}
+.newbuild-lock .nb-box{width:min(380px,100%);background:var(--card,#fff);border-radius:22px;padding:28px 22px 22px;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:10px;align-items:center}
+.newbuild-lock .nb-ic{font-size:40px;line-height:1}
+.newbuild-lock .nb-t{font-size:20px;font-weight:800;color:var(--ink)}
+.newbuild-lock .nb-s{font-size:14px;color:var(--sub,#5b6b7d);line-height:1.6}
+.newbuild-lock .nb-go{margin-top:8px;width:100%;padding:16px;border:0;border-radius:14px;background:var(--send);color:var(--send-ink);font-size:18px;font-weight:800}
+html.nb-locked,html.nb-locked body{overflow:hidden}
 </style>
 </head>
 <body>
@@ -3888,7 +3897,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='51dfebe（2026-12-19の版をもとに）';
+const V2_BUILD='a31aba5（2026-12-19の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippousen_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippousen_errlog',l.slice(0,20))};
@@ -4310,8 +4319,25 @@ async function checkBuild(){if(location.protocol==='file:'||newBuild)return;
     const m=(await r.text()).match(/const V2_BUILD='([^']+)'/);if(m&&m[1]!==V2_BUILD&&!/__V2_BUILD__/.test(m[1])){newBuild=m[1];showNewBuild()}}catch(e){}}
 const busyNow=()=>{const a=document.activeElement;return !!(a&&/^(TEXTAREA|INPUT|SELECT)$/.test(a.tagName))||(typeof micOn==='function'&&micOn())||(typeof prevEditing!=='undefined'&&prevEditing)||(typeof sending!=='undefined'&&sending)};
 function reloadNew(){location.replace(location.pathname+'?v='+encodeURIComponent((newBuild||'').slice(0,7)))}
-function showNewBuild(){if($('newBuildBar'))return;const b=document.createElement('button');b.id='newBuildBar';b.className='newbuild';
-  b.textContent='新しい版があります。押すと更新します（書いた内容は消えません）';b.onclick=()=>{if(typeof save==='function')try{save()}catch(e){}reloadNew()};document.body.appendChild(b)}
+// 12/19：「更新する」を押すまで、ほかのところは触れないようにする（画面全体を覆う）。
+// ・入力中・🎤中・日報を直している途中・送っている途中は覆わず、上に細い帯だけ出して、終わったら覆う
+// ・読み直しても同じ版がまた出るとき（配信の切り替わり途中など）は、閉じ込めないよう帯だけにする
+const UPD_KEY='nippousen_updtry';
+function updTried(){try{const t=JSON.parse(localStorage.getItem(UPD_KEY)||'null');return !!(t&&t.b===newBuild&&Date.now()-t.at<3*60*1000)}catch(e){return false}}
+function goNewBuild(){if(typeof save==='function')try{save()}catch(e){}try{localStorage.setItem(UPD_KEY,JSON.stringify({b:newBuild,at:Date.now()}))}catch(e){}reloadNew()}
+function showBar(){if($('newBuildBar'))return;const b=document.createElement('button');b.id='newBuildBar';b.className='newbuild';
+  b.textContent='新しい版があります。押すと更新します（書いた内容は消えません）';b.onclick=goNewBuild;document.body.appendChild(b)}
+function showLock(){if($('newBuildLock'))return;const bar=$('newBuildBar');if(bar)bar.remove();
+  try{const a=document.activeElement;if(a&&a.blur)a.blur()}catch(e){}
+  const d=document.createElement('div');d.id='newBuildLock';d.className='newbuild-lock';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');
+  d.innerHTML='<div class="nb-box"><div class="nb-ic">🔄</div><div class="nb-t">新しい版があります</div><div class="nb-s">更新してから続けてください。<br>書いた内容・記録は消えません。</div><button id="newBuildGo" class="nb-go">更新する</button></div>';
+  d.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+  document.body.appendChild(d);document.documentElement.classList.add('nb-locked');$('newBuildGo').onclick=goNewBuild}
+let nbWait=null;
+function showNewBuild(){if(updTried()){showBar();return}
+  if(!busyNow()){showLock();return}
+  showBar();const bar=$('newBuildBar');if(bar)bar.textContent='新しい版があります。いまの入力が終わったら更新します';
+  if(!nbWait)nbWait=setInterval(()=>{if(busyNow())return;clearInterval(nbWait);nbWait=null;showLock()},2000)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(newBuild&&!busyNow()){reloadNew();return}checkBuild()});
 setInterval(checkBuild,20*60*1000);setTimeout(checkBuild,15000);
 /* ===== ④ 着地予想（2026-12-17） =====
