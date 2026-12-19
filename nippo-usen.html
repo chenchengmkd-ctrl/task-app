@@ -810,6 +810,12 @@ body::after{content:'';position:fixed;left:0;right:0;bottom:0;height:calc(56px +
   .slip.prov .t small{display:block;font-size:10px;font-weight:400;color:var(--muted)}
   .prov-tag{display:inline-block;font-style:normal;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--warn-bg);color:var(--ink);white-space:nowrap}
   .cust .prov-tag{margin-left:6px;vertical-align:middle}
+  /* 確定の前に見て直す（12/19） */
+  .review-note{margin:0 4px 12px;padding:12px 14px;border-radius:14px;background:var(--warn-bg);color:var(--ink);line-height:1.55}
+  .review-note b{display:block;font-size:15px}.review-note span{display:block;font-size:13px;margin-top:4px}.review-note em{font-style:normal;font-weight:700;text-decoration:underline}
+  .review-note small{display:block;font-size:11px;color:var(--muted);margin-top:4px}
+  pre.pre-tap{cursor:text}
+  #p-prev > .hint{display:none} /* 確認のお知らせ（.review-note）と同じことなので出さない */
 </style>
 </head>
 <body>
@@ -3876,7 +3882,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='b5803d3（2026-12-19の版をもとに）';
+const V2_BUILD='278e5cb（2026-12-19の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippousen_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippousen_errlog',l.slice(0,20))};
@@ -4876,7 +4882,9 @@ function seatSync(raw){if(!SQ||SQ.date!==R.date)return false;
     if(j&&SQ&&SQ.date===R.date&&j.date===R.date){seatSync(j.list);csvSave(R.date,SQ);if(!$('deep').classList.contains('on'))renderSlips()}}catch(e){}
   return r}}
 // 未記録の伝票に、会計前の伝票も並べる
-{const _ua=unassigned;unassigned=function(){const a=_ua.apply(this,arguments);if(!SQ)return a;seatFind();const ps=seatList();if(!ps.length)return a;
+let seatHide=false; // 送る前の「未記録の会計が○件」には、会計前の卓は数えない
+{const _ck=check;check=function(){seatHide=true;try{return _ck.apply(this,arguments)}finally{seatHide=false}}}
+{const _ua=unassigned;unassigned=function(){const a=_ua.apply(this,arguments);if(!SQ||seatHide)return a;seatFind();const ps=seatList();if(!ps.length)return a;
   const c=editId!=null?R.customers.find(x=>x.id===editId):null,mine=new Set((c&&c.sqIds)||[]),used=new Set();
   R.customers.forEach(x=>{if(x!==c)(x.sqIds||[]).forEach(id=>used.add(id))});
   return a.concat(ps.filter(p=>!used.has(p.id)||mine.has(p.id))).sort((x,y)=>bizT(y.time).localeCompare(bizT(x.time)))}}
@@ -4895,6 +4903,32 @@ function seatSync(raw){if(!SQ||SQ.date!==R.date)return false;
 {const _od=openDeep;openDeep=function(){seatFind();return _od.apply(this,arguments)}}
 // 開いたとき（前に読んだ分）にも付け替えを確かめる
 setTimeout(()=>{try{seatSync(null)}catch(e){}},1200);
+/* ===== 確定の前に、日報の文を見て直す（12/19） =====
+   締めの画面のボタンは「日報を確認する」。押すと、アームズに渡す文をそのまま出す画面（プレビュー）に進む。
+   そこで文をタップして直し（AIが整えた言い回し・名前・数字など）、「この内容で確定」で送る。確定はこの画面からだけ */
+let reviewAt=0; // 確認の画面に進むときに、入力のチェック（精算・未記録）を済ませた時刻
+{const _ck=check;check=function(){if(page==='prev'&&Date.now()-reviewAt<60*60000&&R.regChecked)return true;return _ck.apply(this,arguments)}}
+{const _rsb=renderShareBtn;renderShareBtn=function(){const r=_rsb.apply(this,arguments);const b=$('btnShare'),bp=$('btnPrev');if(typeof sending!=='undefined'&&sending)return r;
+  if(page==='prev')b.textContent=R.sent?'もう一度この内容で確定':'この内容で確定';
+  else b.textContent=R.sent?'✓ 確定済み（見直す）':'日報を確認する ›';
+  if(bp)bp.style.display=page==='prev'?'':'none'; // 締めの画面は「日報を確認する」の1つだけ
+  return r}}
+{const bs=$('btnShare'),_oc=bs.onclick;bs.onclick=async function(e){
+  if(page!=='prev'){if(!check())return;reviewAt=Date.now();await tidyAll();go('prev');window.scrollTo(0,0);setTimeout(()=>window.scrollTo(0,0),80);setTimeout(()=>window.scrollTo(0,0),400);return}
+  return _oc.call(this,e)}}
+function drawReview(){const pg=$('p-prev');if(!pg)return;let n=$('reviewNote');
+  if(!n){n=document.createElement('div');n.id='reviewNote';n.className='review-note';pg.prepend(n)}
+  const st=typeof editState==='function'?editState():'';
+  n.innerHTML=`<b>${R.sent?'確定済みの日報です':'確定する前に、ひと通り見てください'}</b><span>AIが読みやすく整えた文です。名前・数字・言い回しが違うところは、<em>文をタップ</em>して直します。${st==='on'?'（手で直した文になっています）':''}</span><small>直し終わったら、下の「この内容で確定」を押します。入力に戻って直したいときは「入力に戻る」</small>`;
+  const pre=$('prevText');if(pre&&!pre.dataset.tap){pre.dataset.tap='1';pre.classList.add('pre-tap');
+    pre.onclick=()=>{if(prevEditing||$('peSheet'))return;if(editState()==='stale')R.edit=null;prevEditing=true;renderPrevEdit()}}}
+{const _go=go;go=function(p){const r=_go.apply(this,arguments);if(p==='prev')drawReview();return r}}
+{const _rp=renderPrevEdit;renderPrevEdit=function(){const r=_rp.apply(this,arguments);if(page==='prev')drawReview();return r}}
+renderShareBtn();
+// 説明の文も新しい流れに合わせる（「日報を確定」→「日報を確認する」→「この内容で確定」）
+(()=>{const fix=t=>t.replace(/下の「日報を確定」を押します。/g,'下の「日報を確認する」で文を見て直し、「この内容で確定」を押します。').replace(/下の「日報を確定」を押すと/g,'下の「日報を確認する」→「この内容で確定」と押すと').replace(/入力できたら下の「日報を確定」/g,'入力できたら下の「日報を確認する」');
+  document.querySelectorAll('.hint,#helpBox li,.help li,ol li,.tip').forEach(el=>{if(el.children.length===0&&/日報を確定/.test(el.textContent))el.textContent=fix(el.textContent)});
+  if(typeof HELP!=='undefined'&&Array.isArray(HELP))HELP.forEach(r=>{if(Array.isArray(r))r.forEach((x,i)=>{if(typeof x==='string')r[i]=fix(x)})})})();
 /* ===== 合言葉で開く（2026-12-17） =====
    リンクを知っているだけでは使えないように、この端末に合言葉（NIPPO_TOKEN）が無ければ、最初に合言葉の画面を出す。
    合言葉はサーバーに聞いて確かめる（違えば開かない）。一度入れればこの端末では次から聞かない。

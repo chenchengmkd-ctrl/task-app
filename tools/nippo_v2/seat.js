@@ -50,7 +50,9 @@ function seatSync(raw){if(!SQ||SQ.date!==R.date)return false;
     if(j&&SQ&&SQ.date===R.date&&j.date===R.date){seatSync(j.list);csvSave(R.date,SQ);if(!$('deep').classList.contains('on'))renderSlips()}}catch(e){}
   return r}}
 // 未記録の伝票に、会計前の伝票も並べる
-{const _ua=unassigned;unassigned=function(){const a=_ua.apply(this,arguments);if(!SQ)return a;seatFind();const ps=seatList();if(!ps.length)return a;
+let seatHide=false; // 送る前の「未記録の会計が○件」には、会計前の卓は数えない
+{const _ck=check;check=function(){seatHide=true;try{return _ck.apply(this,arguments)}finally{seatHide=false}}}
+{const _ua=unassigned;unassigned=function(){const a=_ua.apply(this,arguments);if(!SQ||seatHide)return a;seatFind();const ps=seatList();if(!ps.length)return a;
   const c=editId!=null?R.customers.find(x=>x.id===editId):null,mine=new Set((c&&c.sqIds)||[]),used=new Set();
   R.customers.forEach(x=>{if(x!==c)(x.sqIds||[]).forEach(id=>used.add(id))});
   return a.concat(ps.filter(p=>!used.has(p.id)||mine.has(p.id))).sort((x,y)=>bizT(y.time).localeCompare(bizT(x.time)))}}
