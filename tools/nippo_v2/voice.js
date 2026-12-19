@@ -75,9 +75,61 @@ async function voiceStop(){const r=voiceRec;if(!r)return;voiceRec=null;clearTime
   if(text){if(!voicePut(r.el,text))toast('声が聞き取れませんでした。もう少し近くで話してみてください')}
   else if(!sofar())toast('声が聞き取れませんでした。もう少し近くで話してみてください');
   r.btn.disabled=false;voiceLive(r,'')}
+/* ===== 🎤の方式（12/19）：はじめは「端末の聞き取り」（話すそばから文字が出る。いちばん最初の方式）に戻す =====
+   ・端末の聞き取り（webkitSpeechRecognition）が動く端末では、それを使う（通信もAIも待たない）
+   ・動かない端末（押しても文字が入らない・止まらない）では、その端末だけ自動で「録音してAIで文字にする」に切り替える
+   ・設定の「🎤の方式」で、端末ごとに選び直せる（自動／話すそばから文字／録音してAI） */
+const LiveRec=window.SpeechRecognition||window.webkitSpeechRecognition||null;
+const MIC_KEY='nippov2_micmode',MIC_BAD='nippov2_micbad'; // 端末ごと（同期しない）
+const micMode=()=>{const m=localStorage.getItem(MIC_KEY);return m==='live'||m==='rec'?m:'auto'};
+const micUse=()=>{const m=micMode();if(m==='rec'||!LiveRec)return 'rec';if(m==='live')return 'live';return localStorage.getItem(MIC_BAD)?'rec':'live'};
+const micAlone=()=>!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)); // ホーム画面から開いたアプリ
+let liveRec=null; // {btn,el,live,r,fin,tmp,got,t0,done,resolve}
+function liveBad(why){if(micMode()!=='auto')return false;localStorage.setItem(MIC_BAD,why||'1');if(typeof drawMicMode==='function')drawMicMode();return true}
+function liveFinish(x,forced){if(x.done)return;x.done=true;clearTimeout(x.tm);clearTimeout(x.tm2);if(liveRec===x)liveRec=null;
+  x.btn.classList.remove('on');if(x.live){x.live.style.display='none';x.live.textContent=''}
+  const text=(x.fin+x.tmp).trim(),sec=(Date.now()-x.t0)/1000;if(text)voicePut(x.el,text);
+  if(forced){try{x.r.onend=null;x.r.onresult=null;x.r.abort()}catch(e){}
+    if(liveBad('stuck'))toast('この端末では聞き取りが動かないので、録音の方式に切り替えました。もう一度🎤を押してください')}
+  else if(!text&&!x.err&&sec>=3){ // 話したのに何も入らなかった：ホーム画面のアプリは1回、ほかは2回続いたら録音の方式へ
+    const n=(+sessionStorage.getItem('nippov2_micmiss')||0)+1;sessionStorage.setItem('nippov2_micmiss',n);
+    if(n>=(micAlone()?1:2)&&liveBad('empty'))toast('聞き取れなかったので、録音の方式に切り替えました。もう一度🎤を押してください');
+    else toast('声が聞き取れませんでした。もう一度🎤を押して、すぐに話してください')}
+  else if(text)sessionStorage.removeItem('nippov2_micmiss');
+  if(x.resolve)x.resolve()}
+function liveStop(){const x=liveRec;if(!x)return Promise.resolve();return new Promise(res=>{x.resolve=res;try{x.r.stop()}catch(e){}
+  x.tm2=setTimeout(()=>liveFinish(x,true),1500)})} // 止めても終わらない端末がある（12/16のiPad）
+function liveStart(btn){const wrap=btn.closest('.mic-wrap'),el=wrap&&wrap.querySelector('textarea,input');if(!el)return;
+  const live=wrap.nextElementSibling&&wrap.nextElementSibling.classList.contains('mic-live')?wrap.nextElementSibling:null;
+  const r=new LiveRec();r.lang='ja-JP';r.interimResults=true;r.continuous=true;
+  const x={btn,el,live,r,fin:'',tmp:'',got:false,t0:Date.now(),done:false,err:''};liveRec=x;btn.classList.add('on');
+  const show=()=>{if(!live||x.done)return;const t=x.fin+x.tmp;live.innerHTML=`<span class="v-rec">🔴</span>${t?esc(t):'<span class="v-dim">話すと、ここに文字が出ます</span>'}<small class="v-hint">話し終わったら🎤をもう一度押す</small>`;live.style.display='block'};show();
+  r.onstart=r.onaudiostart=()=>{x.started=true};
+  r.onresult=e=>{x.started=true;x.fin='';x.tmp='';for(let i=0;i<e.results.length;i++){const y=e.results[i];if(y.isFinal)x.fin+=y[0].transcript;else x.tmp+=y[0].transcript}x.got=true;show()};
+  r.onerror=e=>{x.err=e.error||'error';if(e.error==='aborted')return;
+    if(e.error==='not-allowed'||e.error==='service-not-allowed'||e.error==='audio-capture'||e.error==='network'||e.error==='language-not-supported'){
+      const sw=liveBad(e.error);toast(sw?'端末の聞き取りが使えないので、録音の方式に切り替えました。もう一度🎤を押してください'
+        :({'not-allowed':'マイクの使用を許可してください（設定→Safari→マイク）','service-not-allowed':'音声入力がオフです（設定→一般→キーボード→音声入力）','audio-capture':'マイクが使えません','network':'通信できず、聞き取れませんでした'}[e.error]||'音声入力のエラー：'+e.error))}
+    else if(e.error==='no-speech'){x.err='';} // 下の「何も入らなかった」で知らせる
+    else toast('音声入力のエラー：'+e.error)};
+  r.onend=()=>liveFinish(x,false);
+  try{r.start()}catch(e){x.err='start';liveFinish(x,false);if(liveBad('start'))toast('端末の聞き取りを始められないので、録音の方式に切り替えました。もう一度🎤を押してください');else toast('音声入力を始められませんでした');return}
+  x.tm=setTimeout(()=>{if(!x.done&&!x.started)liveFinish(x,true)},4000)} // 4秒たっても始まらない
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.mic-btn');if(!b)return;
   e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();if(b.disabled)return;
+  if(liveRec){const same=liveRec.btn===b;liveStop();if(same)return}
   if(voiceRec){const same=voiceRec.btn===b;voiceStop();if(same)return}
-  voiceStart(b)},true);
-// 録音中に画面を離れたら止める（文字にはする）
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&voiceRec)voiceStop()});
+  if(micUse()==='live')liveStart(b);else voiceStart(b)},true);
+// どちらの方式でも、止めて文字が入るまで待つ（メモの保存などで使う）
+function micStop(){return liveRec?liveStop():voiceRec?voiceStop():Promise.resolve()}
+const micOn=el=>!!((liveRec&&(!el||liveRec.el===el))||(voiceRec&&(!el||voiceRec.el===el)));
+// 途中で画面を離れたら止める（文字にはする）
+document.addEventListener('visibilitychange',()=>{if(document.hidden)micStop()});
+// 設定：🎤の方式（この端末だけ）
+(()=>{const rs=$('repStyleSel')||$('repSortSel');if(!rs)return;const c=document.createElement('div');c.className='card';
+  c.innerHTML='<h2>🎤の方式<span class="sub">この端末だけの設定です。「自動」は、話すそばから文字が出る方式を使い、動かない端末では録音の方式に切り替えます</span></h2><div class="chips" id="micModeSel"></div><div class="hint" id="micModeNow"></div>';rs.closest('.card').after(c)})();
+function drawMicMode(){const el=$('micModeSel');if(!el)return;el.innerHTML='';const m=micMode();
+  [['auto','自動'],['live','話すそばから文字（端末の聞き取り）'],['rec','録音してAIで文字にする']].forEach(([v,t])=>{const b=document.createElement('button');b.className='chip'+(m===v?' on':'');b.textContent=t;
+    b.onclick=()=>{if(v==='auto')localStorage.removeItem(MIC_KEY);else localStorage.setItem(MIC_KEY,v);localStorage.removeItem(MIC_BAD);sessionStorage.removeItem('nippov2_micmiss');drawMicMode();toast('🎤の方式を変えました')};el.appendChild(b)});
+  $('micModeNow').textContent='今この端末で使う方式：'+(micUse()==='live'?'話すそばから文字':'録音してAIで文字にする')+(!LiveRec?'（この端末には、端末の聞き取りがありません）':m==='auto'&&localStorage.getItem(MIC_BAD)?'（聞き取りが動かなかったので切り替えました。「自動」を押し直すと、もう一度試します）':'')}
+drawMicMode();

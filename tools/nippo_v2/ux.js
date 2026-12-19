@@ -43,12 +43,12 @@ function memoOpen(o){memoClose();const s=document.createElement('div');s.id='mem
     <div class="memo-row"><button class="link danger" id="memoDel">メモを消す</button><span></span><button id="memoNo">やめる</button><button class="commit" id="memoOk">保存</button></div></div>`;
   document.body.appendChild(s);const ta=$('memoTa');ta.value=memoOf(o.id);if(typeof addMic==='function')try{addMic(ta)}catch(e){}
   $('memoDel').style.display=memoOf(o.id)?'':'none';
-  const stop=async()=>{if(typeof voiceRec!=='undefined'&&voiceRec&&voiceRec.el===ta)await voiceStop()};
+  const stop=async()=>{if(typeof micOn==='function'&&micOn(ta))await micStop()};
   s.querySelector('.memo-bg').onclick=$('memoNo').onclick=async()=>{await stop();memoClose()};
   $('memoDel').onclick=async()=>{await stop();memoSet(o.id,'');memoClose();toast('メモを消しました')};
   $('memoOk').onclick=async()=>{const b=$('memoOk');b.disabled=true;b.textContent='保存しています…';await stop();memoSet(o.id,ta.value);memoClose();toast(ta.value.trim()?'メモを残しました。あとで記録するときに入ります':'メモは空でした')};
   // 押したらすぐ話せるように、録音を始める（マイクが使えないときは、そのまま書ける）
-  const mb=s.querySelector('.mic-btn');if(mb&&!ta.value&&typeof voiceStart==='function'&&ls.get('nippov2_sqkey','')&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)voiceStart(mb);else ta.focus()}
+  const mb=s.querySelector('.mic-btn');if(mb&&!ta.value&&typeof micUse==='function'&&(micUse()==='live'||(ls.get('nippov2_sqkey','')&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)))mb.click();else ta.focus()}
 {const _rs=renderSlips;renderSlips=function(){_rs.apply(this,arguments);const L=$('slipList');if(!L||!SQ)return;const list=unassigned();
   [...L.querySelectorAll('.slip')].forEach((b,i)=>{const o=list[i];if(!o||b.parentNode.classList.contains('slip-w'))return;
     const w=document.createElement('div');w.className='slip-w';b.parentNode.insertBefore(w,b);w.appendChild(b);

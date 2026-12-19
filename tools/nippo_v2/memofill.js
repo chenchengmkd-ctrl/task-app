@@ -94,7 +94,7 @@ function memoFillNote(){let n=$('mfNote');if(n)n.remove();if(!mfDid.length)retur
   n.innerHTML=`<div><b>📝 自動で入れました</b><span>${esc(mfDid.join('・'))}</span></div><button type="button" id="mfUndo">戻す</button>`;
   $('dpBody').prepend(n);$('mfUndo').onclick=mfUndo}
 // 文字を打っている・録音しているあいだは待つ
-function mfWhenIdle(fn,n){const a=document.activeElement,busy=(a&&/^(TEXTAREA|INPUT)$/.test(a.tagName)&&$('deep').contains(a))||(typeof voiceRec!=='undefined'&&voiceRec);
+function mfWhenIdle(fn,n){const a=document.activeElement,busy=(a&&/^(TEXTAREA|INPUT)$/.test(a.tagName)&&$('deep').contains(a))||(typeof micOn==='function'&&micOn());
   if(!busy)return fn();if((n||0)<90)setTimeout(()=>mfWhenIdle(fn,(n||0)+1),700)}
 // 記録の画面を開いたあとにAIの返事が届いたとき
 function mfLate(id){if(mfOff||editId!=null||!mfSheetOn()||!(qSqs||[]).includes(id))return;const g=mfGen;
