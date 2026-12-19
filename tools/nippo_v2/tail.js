@@ -7,6 +7,8 @@ function moveTabPill(){const on=document.querySelector('.tabbar button.on');if(!
   tabPill.style.opacity=1;tabPill.style.width=on.offsetWidth+'px';tabPill.style.transform=`translateX(${on.offsetLeft}px)`}
 requestAnimationFrame(()=>{moveTabPill();requestAnimationFrame(()=>$('tabbar').classList.add('ready'))});
 addEventListener('resize',moveTabPill);
+// 画面を切り替える動きの途中で測ると位置がずれるので、動きが終わってからもう一度合わせる
+let tabPillT=0;function moveTabPillSoon(){clearTimeout(tabPillT);tabPillT=setTimeout(moveTabPill,340)}
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{b.classList.remove('bounce');void b.offsetWidth;b.classList.add('bounce')}));
 // 画面の切り替え：ふわっと出す（タブを横に移るときは、その向きにすべらせる）
 const TAB_ORDER=['today','reg','stock','hist','set'];
@@ -17,11 +19,13 @@ let prevPage=page,slideDir='';
     const a=TAB_ORDER.indexOf(tabOf(from)),b=TAB_ORDER.indexOf(tabOf(p));
     const st=['start','form','end'];const sa=st.indexOf(from),sb=st.indexOf(p);
     el.classList.add(a!==b?(b>a?'enter-l':'enter-r'):(sa>=0&&sb>=0)?(sb>sa?'enter-l':'enter-r'):'enter')}
-  moveTabPill()}}
+  moveTabPill();moveTabPillSoon()}}
 // 横にスワイプ：下のタブを左右に移る（横に流れる言葉ボタンの列や、入力欄の上では動かさない）
+// 指の下に横スクロールできる所（伝票の一覧など）があれば、そちらを優先する
+function hScroller(el){for(;el&&el!==document.body;el=el.parentElement){const o=getComputedStyle(el).overflowX;if((o==='auto'||o==='scroll')&&el.scrollWidth>el.clientWidth+2)return el}return null}
 (()=>{let x0=null,y0=0,t0=0;
   addEventListener('touchstart',e=>{if(document.querySelector('.sheet-bg')){x0=null;return}
-    const el=e.target.closest('#deep,.scroll-row,#sqBox,input,textarea,select,.flow,.tabbar,.bar');x0=el?null:e.touches[0].clientX;y0=e.touches[0].clientY;t0=Date.now()},{passive:true});
+    const el=e.target.closest('#deep,.scroll-row,#sqBox,#slipList,input,textarea,select,.flow,.tabbar,.bar')||hScroller(e.target);x0=el?null:e.touches[0].clientX;y0=e.touches[0].clientY;t0=Date.now()},{passive:true});
   addEventListener('touchend',e=>{if(x0==null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;
     if(Math.abs(dx)<70||Math.abs(dy)>Math.abs(dx)*.6||Date.now()-t0>600)return;
     const i=TAB_ORDER.indexOf(tabOf(page)),j=i+(dx<0?1:-1);if(j<0||j>=TAB_ORDER.length)return;
@@ -49,13 +53,13 @@ let prevPage=page,slideDir='';
 // 日付は「今日」「昨日」の2つから選ぶ（深夜0時すぎに前の日の分を書くとき用）
 function renderDstrip(){const box=$('dstrip');if(!box)return;box.innerHTML='';
   const t=new Date(todayStr()+'T00:00');
-  for(let i=0;i<2;i++){const d=new Date(t);d.setDate(t.getDate()-i);
+  for(let i=0;i<1;i++){const d=new Date(t);d.setDate(t.getDate()-i);
     const k=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,w=d.getDay();
     const b=document.createElement('button');b.className=k===R.date?'on':'';
     b.innerHTML=`${i===0?'今日':i===1?'昨日':d.getDate()}<small class="${w===0?'sun':w===6?'sat':''}">${i<2?(d.getMonth()+1)+'/'+d.getDate():'日月火水木金土'[w]}</small>`;
     b.onclick=()=>{if(k===R.date)return;$('date').value=k;$('date').dispatchEvent(new Event('change'))};box.appendChild(b)}
   // 履歴から前の日を開いたときだけ、その日も表示
-  const y=new Date(t);y.setDate(t.getDate()-1);
+  const y=new Date(t);
   if(R.date&&R.date<`${y.getFullYear()}-${String(y.getMonth()+1).padStart(2,'0')}-${String(y.getDate()).padStart(2,'0')}`){const [,m,dd]=R.date.split('-').map(Number);
     const b=document.createElement('button');b.className='on';b.innerHTML=`${dd}<small>${m}/${dd}</small>`;box.appendChild(b)}}
 {const _rs=renderStart;renderStart=function(){_rs.apply(this,arguments);renderDstrip()}}
@@ -64,7 +68,7 @@ renderDstrip();
 // 設定：一覧（アイコン・名前・›）から選ぶと、その設定だけが右から入ってくる。左上の「‹ 設定」で戻る
 const SET_ICONS=['<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 0 0 17z" fill="currentColor"/>',
  '<path d="M9 15l6-6M10.5 6.5l1.8-1.8a4 4 0 0 1 5.7 5.7l-1.8 1.8M13.5 17.5l-1.8 1.8a4 4 0 0 1-5.7-5.7l1.8-1.8"/>',
- '<path d="M4 19V9M10 19V5M16 19v-7M21 19H3"/>','<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
+ '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/>', '<rect x="3" y="7" width="18" height="10" rx="5"/><circle cx="15" cy="12" r="3"/>', '<path d="M4 19V9M10 19V5M16 19v-7M21 19H3"/>','<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
  '<path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.6"/><circle cx="17" cy="17.5" r="1.6"/>',
  '<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
  '<path d="M3.5 7.5L12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5L12 12l8.5-4.5M12 12v9"/>'];
@@ -82,7 +86,7 @@ const setList=document.createElement('div');
   const back=document.createElement('button');back.className='sback';back.id='setBack';back.innerHTML='<b>‹</b>設定';back.style.display='none';back.onclick=()=>closeSetSub();head.after(back);
   setGrps.forEach(g=>g.style.display='none');setCards.forEach(c=>c.style.display='none');
 })();
-function setVals(){const th=THEMES.find(t=>t[0]===(document.documentElement.dataset.theme||'white'));const v=document.querySelector('[data-val="0"]');if(v&&th)v.textContent=th[1];
+function setVals(){const th=THEMES.find(t=>t[0]===(document.documentElement.dataset.theme||'sky'));const v=document.querySelector('[data-val="0"]');if(v&&th)v.textContent=th[1];
   const k=document.querySelector('[data-val="1"]');if(k)k.textContent=ls.get('nippov2_sqkey','')?'設定済み':'未設定'}
 function openSetSub(i){setSub=i;const p=$('p-set');setList.style.display='none';p.querySelector('.pagehead').style.display='none';$('setBack').style.display='flex';
   setCards.forEach((c,j)=>c.style.display=j===i?'block':'none');p.classList.remove('enter','enter-l','enter-r');void p.offsetWidth;p.classList.add('enter-l');scrollTo(0,0)}
@@ -118,6 +122,7 @@ function renderChk(){const L=$('chkList');if(!L)return;
     [!left,left?`レジの会計で、まだ記録していないもの ${left}件`:'レジの会計は、全部記録済み','記録へ',()=>go('form')],
     [!miss,miss?`来店経緯を選んでいない記録 ${miss}件`:'来店経緯は全部選んである','記録へ',()=>go('form')],
     [R.sales!==''&&R.sales!=null,'本日売上が入っている','入力へ',()=>{$('sales').focus();$('sales').scrollIntoView({behavior:'smooth',block:'center'})}],
+    [/確定済み/.test($('rejiSend').textContent),'レジ金を確定した','確定へ',()=>{const g=$('rejiCard');g.scrollIntoView({behavior:'smooth',block:'start'})}],
     [!!R.regChecked,'精算画面と見比べた（必須）','確認へ',()=>{const g=$('regChkBox');g.scrollIntoView({behavior:'smooth',block:'center'});g.classList.remove('flash');void g.offsetWidth;g.classList.add('flash')}]];
   const done=items.filter(x=>x[0]).length;
   $('chkCnt').textContent=done===items.length?'送信できます 🎉':`あと${items.length-done}つ`;$('chkBar').style.width=(done/items.length*100)+'%';
@@ -127,26 +132,36 @@ function renderChk(){const L=$('chkList');if(!L)return;
 $('p-end').addEventListener('input',()=>setTimeout(renderChk,0));$('p-end').addEventListener('change',()=>setTimeout(renderChk,0));
 {const _rs=renderSales;renderSales=function(){_rs.apply(this,arguments);renderChk()}}
 // はじめてのガイド：一度×で閉じたら出さない（この端末だけ）
-(()=>{const g=$('guide');if(!ls.get('nippov2_guide_done',false))g.style.display='block';$('guideX').onclick=()=>{ls.set('nippov2_guide_done',true);g.style.display='none'}})();
+(()=>{const g=$('guide');$('guideX').onclick=()=>{g.style.display='none'};
+  const q=$('helpQ');if(q)q.onclick=()=>{if(g.style.display==='block'){g.style.display='none';return}
+    if(typeof go==='function'&&page!=='start')go('start');g.style.display='block';window.scrollTo({top:0,behavior:'smooth'})}})();
 // 記録したら、上の ② の「○組 記録済み」を弾ませる
 {let n0=(R.customers||[]).length;const _rf=renderFlow;renderFlow=function(){_rf.apply(this,arguments);const n=(R.customers||[]).length;
   if(n>n0){const b=document.querySelector('#flow [data-step=form]');if(b){b.classList.remove('bump');void b.offsetWidth;b.classList.add('bump')}}n0=n}}
-// 在庫：上の切り替え（鰻・米／レジ金／棚卸・発注）で1つずつ出す。まだ確定していないものには赤い点
+// 在庫：上の切り替え（鰻・米／棚卸・発注）。レジ金は「③ 締め・送信」へ移したで1つずつ出す。まだ確定していないものには赤い点
 (()=>{const seg=$('stSeg');if(!seg)return;const knob=document.createElement('span');knob.className='knob';seg.prepend(knob);
-  const parts={eel:['eelCard'],reji:['rejiCard'],stock:['stockCard','stockBringCard',null]};
+  const parts={eel:['eelCard'],stock:['stockCard','stockBringCard',null]};
   const side=document.querySelector('#p-stock .st-side');
-  let cur=ls.get('nippov2_stseg','eel');
+  let cur=ls.get('nippov2_stseg','eel');if(!parts[cur])cur='eel';
   function show(k){cur=k;ls.set('nippov2_stseg',k);
-    ['eelCard','rejiCard','stockCard'].forEach(id=>{const e=$(id);if(e)e.style.display=parts[k].includes(id)?'':'none'});
+    ['eelCard','stockCard'].forEach(id=>{const e=$(id);if(e)e.style.display=parts[k].includes(id)?'':'none'});
     if(side)side.style.display=k==='stock'?'':'none';
     seg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.st===k));
     const on=seg.querySelector('button.on');if(on){knob.style.width=on.offsetWidth+'px';knob.style.transform=`translateX(${on.offsetLeft-4}px)`}
     const pg=$('p-stock');pg.classList.remove('enter');void pg.offsetWidth;pg.classList.add('enter')}
-  function marks(){const sent={eel:'eelSend',reji:'rejiSend',stock:'stockSend'};
+  function marks(){const sent={eel:'eelSend',stock:'stockSend'};
     seg.querySelectorAll('button').forEach(b=>{const btn=$(sent[b.dataset.st]);const done=btn&&/確定済み/.test(btn.textContent);
       b.querySelectorAll('.dot,.ok').forEach(x=>x.remove());const m=document.createElement('span');m.className=done?'ok':'dot';m.textContent=done?'✓':'';b.appendChild(m)})}
   seg.querySelectorAll('button').forEach(b=>b.onclick=()=>show(b.dataset.st));
   {const _go=go;go=function(p){_go.apply(this,arguments);if(p==='stock'){show(cur);marks()}}}
-  const mo=new MutationObserver(marks);['eelSend','rejiSend','stockSend'].forEach(id=>{const e=$(id);if(e)mo.observe(e,{subtree:true,childList:true,characterData:true})});
+  const mo=new MutationObserver(marks);['eelSend','stockSend'].forEach(id=>{const e=$(id);if(e)mo.observe(e,{subtree:true,childList:true,characterData:true})});
   addEventListener('resize',()=>{if(page==='stock')show(cur)});
 })();
+
+// レジ金は「③ 締め・送信」の売上の確認の下へ（閉店の作業の流れでまとめて入れられるように）
+(()=>{const rc=$('rejiCard'),sc=$('regChkBox')&&$('regChkBox').closest('.card');if(!rc||!sc)return;rc.style.display='';sc.after(rc);
+  new MutationObserver(()=>renderChk()).observe($('rejiSend'),{subtree:true,childList:true,characterData:true})})();
+// 言葉ボタンの最後は「✏️ 追加・編集」1つだけ（12/17：編集の中で追加もできるので「＋追加」はなくした）
+kwTail=function(box,defs,key,title,redraw){const e=document.createElement('button');e.className='chip add';e.textContent='✏️ 追加・編集';
+  e.onclick=()=>openKwEditor(title,defs,key,redraw);box.appendChild(e)};
+document.querySelectorAll('.chip.add').forEach(b=>{if(b.textContent==='＋追加')b.remove();else if(b.textContent==='✏️編集')b.textContent='✏️ 追加・編集'});

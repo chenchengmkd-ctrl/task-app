@@ -160,6 +160,7 @@ def _handle_health(environ, start_response):
             'GEMINI_MODEL': config.GEMINI_MODEL,
             'SUPABASE_URL': bool(config.SUPABASE_URL),
             'SUPABASE_ANON_KEY': bool(config.SUPABASE_ANON_KEY),
+            'SUPABASE_SERVICE_KEY': bool(config.SUPABASE_SERVICE_KEY),
             'CRON_SECRET': bool(config.CRON_SECRET),
             'POLL_SECRET': bool(config.POLL_SECRET),
             'GITHUB_PAT': bool(config.GITHUB_PAT),
@@ -478,10 +479,12 @@ def _handle_usen_probe(environ, start_response):
                         {'ok': False, 'error': 'USEN_COMPANY_CODE / USEN_USER_ID / USEN_PASSWORD が未設定です'}, cors=True)
     body = _read_json_body(environ) or {}
     try:
-        if body.get('detail_date'):
+        if body.get('tables'):
+            result = usen.probe_tables()
+        elif body.get('detail_date'):
             result = usen.probe_detail(body['detail_date'])
         elif body.get('search_date'):
-            result = usen.probe_search(body['search_date'], body.get('find'))
+            result = usen.probe_search(body['search_date'], body.get('find'), body.get('status'))
         else:
             result = usen.probe(body.get('path'), body.get('find'), body.get('method') or 'get', body.get('data'))
     except Exception as e:
@@ -611,7 +614,54 @@ def _handle_nippo_tidy(environ, start_response):
                         {'ok': False, 'error': ('GEMINI_API_KEY_USEN' if store == 'usen' else 'GEMINI_API_KEY') + ' が未設定です'}, cors=True)
     from linebot import nippo_tidy
     try:
-        result = nippo_tidy.tidy(body.get('texts'), api_key=key)
+        result = nippo_tidy.tidy(body.get('texts'), api_key=key, style=body.get('style'))
+    except Exception as e:
+        return _respond(start_response, '500 Internal Server Error', {'ok': False, 'error': repr(e)[:200]}, cors=True)
+    return _respond(start_response, '200 OK' if result.get('ok') else '502 Bad Gateway', result, cors=True)
+
+
+def _handle_nippo_fill(environ, start_response):
+    """日報アプリ：伝票の「ひとことメモ」から、記録の項目（知ったきっかけ・どんなお客さん など）をAIで読み取る（linebot/nippo_fill.py）。
+    合言葉は日報の同期と同じ（店ごと）。"""
+    body = _read_json_body(environ)
+    if body is None:
+        return _respond(start_response, '400 Bad Request', {'ok': False, 'error': 'JSONが読めません'}, cors=True)
+    store = body.get('store') or ''
+    if not _token_ok(environ, store):
+        return _respond(start_response, '401 Unauthorized', {'ok': False, 'error': '合言葉が違います'}, cors=True)
+    key = config.GEMINI_API_KEY_USEN if store == 'usen' else config.GEMINI_API_KEY
+    if not key:
+        return _respond(start_response, '503 Service Unavailable',
+                        {'ok': False, 'error': ('GEMINI_API_KEY_USEN' if store == 'usen' else 'GEMINI_API_KEY') + ' が未設定です'}, cors=True)
+    from linebot import nippo_fill
+    try:
+        result = nippo_fill.fill(body.get('memo'), body.get('opts'), api_key=key)
+    except Exception as e:
+        return _respond(start_response, '500 Internal Server Error', {'ok': False, 'error': repr(e)[:200]}, cors=True)
+    return _respond(start_response, '200 OK' if result.get('ok') else '502 Bad Gateway', result, cors=True)
+
+
+def _handle_nippo_voice(environ, start_response):
+    """日報アプリ：🎤で録音した声を、AIで文字にする（linebot/nippo_voice.py）。合言葉は日報の同期と同じ（店ごと）。"""
+    try:
+        if int(environ.get('CONTENT_LENGTH') or 0) > 4_400_000:
+            return _respond(start_response, '413 Payload Too Large', {'ok': False, 'error': '録音が長すぎます（1分半まで）'}, cors=True)
+    except ValueError:
+        pass
+    body = _read_json_body(environ)
+    if body is None:
+        return _respond(start_response, '400 Bad Request', {'ok': False, 'error': 'JSONが読めません'}, cors=True)
+    store = body.get('store') or ''
+    if not _token_ok(environ, store):
+        return _respond(start_response, '401 Unauthorized', {'ok': False, 'error': '合言葉が違います'}, cors=True)
+    # 六本木（別会社）は六本木のキーだけを使う（日報の文を整えるときと同じ）
+    key = config.GEMINI_API_KEY_USEN if store == 'usen' else config.GEMINI_API_KEY
+    if not key:
+        return _respond(start_response, '503 Service Unavailable',
+                        {'ok': False, 'error': ('GEMINI_API_KEY_USEN' if store == 'usen' else 'GEMINI_API_KEY') + ' が未設定です'}, cors=True)
+    from linebot import nippo_voice
+    try:
+        result = nippo_voice.transcribe(body.get('audio'), body.get('mime') or 'audio/wav', api_key=key, final=bool(body.get('final')))
     except Exception as e:
         return _respond(start_response, '500 Internal Server Error', {'ok': False, 'error': repr(e)[:200]}, cors=True)
     return _respond(start_response, '200 OK' if result.get('ok') else '502 Bad Gateway', result, cors=True)
@@ -846,6 +896,18 @@ def app(environ, start_response):
             return _respond(start_response, '204 No Content', {}, cors=True)
         if method == 'POST':
             return _handle_dash(environ, start_response)
+
+    if path == '/api/nippo_voice':
+        if method == 'OPTIONS':
+            return _respond(start_response, '204 No Content', {}, cors=True)
+        if method == 'POST':
+            return _handle_nippo_voice(environ, start_response)
+
+    if path == '/api/nippo_fill':
+        if method == 'OPTIONS':
+            return _respond(start_response, '204 No Content', {}, cors=True)
+        if method == 'POST':
+            return _handle_nippo_fill(environ, start_response)
 
     if path == '/api/nippo_tidy':
         if method == 'OPTIONS':

@@ -11,6 +11,7 @@ nippo.html を直したら、これを実行し直すと nippo2.html にも反�
 置き換える場所が見つからないとエラーで止まる。
 """
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -27,8 +28,10 @@ def base(d):
     """屋台うなぎの日報を、試作用の保存場所・USENレジの精算チェックつきにする。"""
     d.s = d.s.replace('白洲', '勤怠Bot')
     d.s = d.s.replace("'nippo_", "'nippov2_")  # 本番の日報と、端末内の保存場所を分ける
+    d.rep("'▼実績',`① 本日売上", "'▼実績（税込）',`① 本日売上")  # 12/19：売上は税込みと分かるように
     d.rep('<title>日報</title>', '<title>日報 新UI（試作）</title>')
-    d.rep('<meta name="theme-color" content="#ff7a50">', '<meta name="theme-color" content="#f4f4f6">')
+    d.rep('texts:need})', "texts:need,style:typeof repStyle==='function'&&repStyle()==='short'?'short':''})")  # 文の整え方（短い形）をサーバーへ伝える（short.js）
+    d.rep('<meta name="theme-color" content="#ff7a50">', '<meta name="theme-color" content="#eef5fc">')
     d.rep('<h1>日報<small id="hDate"></small></h1>', '<h1>日報<small>新UI試作</small><small id="hDate"></small></h1>')
     # 売上をレジの精算画面と見比べたチェック（入れないと送れない）
     d.rep('<div class="src-grid" id="srcSum"></div>', '''<div class="src-grid" id="srcSum"></div>
@@ -63,7 +66,7 @@ def usen_register(d):
           "const AUTO_HOURS=[['11:00','15:00'],['17:00','24:00'],['00:00','04:00']],AUTO_MIN=30;\n"
           "async function fetchSquare(manual,auto){\n  if(!manual&&!auto){const st=csvStore()[R.date];if(st&&(!SQ||SQ.date!==R.date)){SQ=st;renderSqBox();renderSales()}return} // 自動の読み込みは autoCheck が決める")
     d.rep("SQ={total:j.total,count:j.count,month:j.month_total,orders:j.orders||[],at:new Date().toTimeString().slice(0,5),date:R.date};",
-          "SQ={total:j.total,count:j.count,month:j.month_total,orders:j.orders||[],at:new Date().toTimeString().slice(0,5),ts:Date.now(),date:R.date};csvSave(R.date,SQ);")
+          "SQ={total:j.total,count:j.count,month:j.month_total,orders:byIn(j.orders),at:new Date().toTimeString().slice(0,5),ts:Date.now(),date:R.date};csvSave(R.date,SQ);")
     d.rep("  fetchSquare(true);\n});", "  fetchSquare(false); // 日付を変えただけでは読みに行かない\n});")
     d.rep("}catch(e){sqErr=e.message||'通信エラー';if(manual)toast('Squareを読めませんでした：'+sqErr)}",
           "}catch(e){sqErr=e.message||'通信エラー';if(manual)toast('USENレジを読めませんでした：'+sqErr);"
@@ -109,7 +112,7 @@ def usen_register(d):
     else if(g&&/^ひつまぶし/.test(n))k='ひつまぶし'+g[1];""")
     # 営業日は朝5時で切り替え（深夜営業）。昼・夜・深夜に分けて集計。現金はUSENレジから取れないので出さない
     d.rep("const DAY_START='00:00';", "const DAY_START='05:00';")
-    d.rep("const SLOTS=null,SHOW_CASH=true;", "const SLOTS=[['昼','00:00'],['夜','16:00'],['深夜','22:00']],SHOW_CASH=false;")
+    d.rep("const SLOTS=null,SHOW_CASH=true;", "const SLOTS=[['昼','00:00'],['夜','16:00'],['深夜','21:00']],SHOW_CASH=false;")
     # 開くたびに（前回から5分以内なら読まない）、開いている間は営業時間中30分ごとに読む
     d.rep("$('btnSq').onclick=()=>fetchSquare(true);", """$('btnSq').onclick=()=>fetchSquare(true);
 $('btnCsv').onclick=()=>$('csvFile').click();
@@ -128,6 +131,12 @@ setInterval(()=>autoCheck(false),60000);
 document.addEventListener('visibilitychange',()=>autoCheck(true));
 setTimeout(()=>autoCheck(true),1500);""")
     d.rep("/* ---------- 画面描画 ---------- */", USEN_CSV_JS.replace("'nippousen_", "'nippov2_") + "\n/* ---------- 画面描画 ---------- */")
+    # 伝票の時刻は「入店（伝票を作った時刻）」にする。会計の時刻は paid に残す（2026-12-16）。
+    # 並び・昼/夜/深夜の分け方・記録した組の時刻も、これで入店の時刻になる
+    d.rep("const csvStore=()=>ls.get('nippov2_csv',{});",
+          "// USENの伝票：time を入店の時刻に（入店が無い伝票・PDF/CSVから読んだ伝票はそのまま）。何度通しても同じ\n"
+          "function byIn(os){return (os||[]).map(o=>o&&o.in&&o.paid==null?Object.assign({},o,{time:o.in,paid:o.time}):o)}\n"
+          "const csvStore=()=>{const a=ls.get('nippov2_csv',{});Object.values(a).forEach(s=>{if(s&&s.orders)s.orders=byIn(s.orders)});return a};")
 
 
 def test_mode(d):
@@ -136,7 +145,7 @@ def test_mode(d):
 // 試作の間は本番と保存場所を分ける。初回だけ、屋台うなぎの日報の設定・データを写す（合言葉はUSENレジを読めるよう六本木のもの）。本番側は書き換えない
 const V2_TEST=true;
 (()=>{if(localStorage.getItem('nippov2_seeded'))return;
-  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('nippo_')){const nk='nippov2_'+k.slice(6);if(localStorage.getItem(nk)==null)localStorage.setItem(nk,localStorage.getItem(k))}}
+  for(const k of Object.keys(localStorage)){if(k&&k.startsWith('nippo_')){const nk='nippov2_'+k.slice(6);if(localStorage.getItem(nk)==null)localStorage.setItem(nk,localStorage.getItem(k))}}
   const uk=localStorage.getItem('nippousen_sqkey');if(uk)localStorage.setItem('nippov2_sqkey',uk);
   ['nippov2_sync_init','nippov2_sync_since','nippov2_dirty','nippov2_shared_dirty'].forEach(k=>localStorage.removeItem(k));
   localStorage.setItem('nippov2_seeded','1')})();
@@ -208,9 +217,11 @@ def ui(d):
     i2 = d.s.index('  <div class="hint" style="margin:4px 4px 14px">入力できたら')
     d.s = d.s[:i0] + d.s[i1:i2] + d.s[i0:i1] + d.s[i2:]
     # 開始の画面：はじめてのガイド、日付は横に並べて選ぶ
+    # ガイドはふだん出さない。上の小さい「?」で出す（12/17：使う人が何人もいるので、閉じても誰でもまた見られるように）
+    d.rep('</h1>\n</header>', '</h1><button id="helpQ" class="help-q" aria-label="使い方を見る"><i>?</i></button>\n</header>')
     d.rep('<div class="page" id="p-start">\n', """<div class="page" id="p-start">
   <div class="guide" id="guide" style="display:none"><button class="x" id="guideX" aria-label="閉じる">×</button><b>はじめての日報（3ステップ）</b>
-    <ol><li>① 開始：記入者と天気を選ぶ</li><li>② 会計を記録：レジの伝票を押して、来店経緯と「どんな組か」を入れる（人数・注文はレジから自動）</li><li>③ 締め・送信：営業が終わったら、売上を確認して送る</li></ol></div>
+    <ol><li>① 開始：記入者と天気を選ぶ</li><li>② 会計を記録：レジの伝票を押して、来店経緯と「どんな組か」を入れる（人数・注文はレジから自動）</li><li>③ 締め・送信：営業が終わったら、売上を確認して「日報を確定」を押す</li></ol></div>
 """)
     d.rep("""    <h2 style="font-size:20px">今日の日報</h2>
     <div class="hint" style="margin:-6px 0 14px">最初に1回だけ入れます。入れたあとは、この画面は出ません。</div>""",
@@ -225,13 +236,17 @@ def ui(d):
           '<div class="page" id="p-reg">\n  <div class="pagehead">常連さん<small>記録で「リピーター」を選ぶと、ここに回数・注文がたまります</small></div>\n  <div class="card">')
     d.rep('<div class="page" id="p-stock">',
           '<div class="page" id="p-stock">\n  <div class="pagehead">在庫<small>閉店時に数えて、それぞれ「確定」を押します。品目・発注先は「設定」で変えられます</small></div>\n'
-          '  <div class="seg" id="stSeg"><button data-st="eel">鰻・米</button><button data-st="reji">レジ金</button><button data-st="stock">棚卸・発注</button></div>')
+          '  <div class="seg" id="stSeg"><button data-st="eel">鰻・米</button><button data-st="stock">棚卸・発注</button></div>')
+    # 「どんなお客さん」は、ほかの欄と重なる言葉を外す（カップル・ご夫婦・家族連れ→どんな組、インバウンド・海外の方→国、久しぶり→常連の来店履歴）
+    d.rep("const KW_WHO=['出張の方','観光の方','近隣の会社','近所にお住まい','仕事で神田に来られる方','サラリーマン','カップル','ご夫婦','家族連れ','鰻好きの方','インバウンド','海外の方','久しぶりのご来店','以前から気になっていた'];",
+          "const KW_WHO=['出張の方','観光の方','近隣の会社','近所にお住まい','仕事でこの辺りに来られる方','サラリーマン','鰻好きの方','以前から気になっていた'];")
+    d.rep("const KW_TITLE={'nippov2_kw_who':'どんなお客さん',", "const KW_TITLE={'nippov2_kw_who':'どんなお客さん',")
     # 設定：見た目を一番上に。見出しで分ける（一覧の形は tail.js で作る）
     d.rep('<div class="page" id="p-set">\n  <div class="card">\n    <h2>USENレジ連携・スマホ同期</h2>',
           '<div class="page" id="p-set">\n  <div class="pagehead">設定</div>\n  <div class="grp">見た目</div>\n  <div class="card">\n'
           '    <h2>色の組み合わせ<span class="sub">この端末だけに保存されます（iPadとスマホで別々に選べます）</span></h2>\n    <div class="themes" id="themes"></div>\n  </div>\n'
           '  <div class="grp">つなぐ</div>\n  <div class="card">\n    <h2>USENレジ連携・スマホ同期</h2>')
-    d.rep('  <div class="card">\n    <h2>累計売上</h2>', '  <div class="grp">日報</div>\n  <div class="card">\n    <h2>累計売上</h2>')
+    d.rep('  <div class="card">\n    <h2>累計売上</h2>', '  <div class="grp">日報</div>\n  <div class="card">\n    <h2>記録の画面の並び<span class="sub">うまくいかなければ、ここで「前の並び」に戻せます（この端末だけ）</span></h2>\n    <div class="layout-sel" id="layoutSel"></div>\n  </div>\n  <div class="card">\n    <h2>使う機能<span class="sub">お店ごとに、いらない欄を消せます。消しても、入れた記録は消えません（お店の全部の端末で同じになります）</span></h2>\n    <div class="feat-sel" id="featSel"></div>\n  </div>\n  <div class="card">\n    <h2>累計売上</h2>')
     d.rep('  <div class="card">\n    <h2>在庫：発注先', '  <div class="grp">在庫</div>\n  <div class="card">\n    <h2>在庫：発注先')
     # 下のタブ・浮かぶ記録ボタン・読み込み中
     d.rep('<div id="toast"></div>', """<nav class="tabbar" id="tabbar">
@@ -261,19 +276,139 @@ def ui(d):
     d.rep("function renderSettings(){", part('themes.js') + "function renderSettings(){renderThemes();")
     # 最後に、動き・タイミー風・UX
     i = d.s.rindex("</script>")
-    d.s = d.s[:i] + part('tail.js') + part('deep.js') + part('demo.js') + d.s[i:]
+    d.s = d.s[:i] + part('tail.js') + part('deep.js') + part('demo.js') + part('feat.js') + part('rules.js') + part('end.js') + part('regs.js') + part('cty.js') + part('report.js') + part('split.js') + part('tidy.js') + part('admin.js') + part('polish.js') + part('schema.js') + part('shift.js') + part('notes.js') + part('voice.js') + part('update.js') + part('forecast.js') + part('short.js') + part('ux.js') + part('color.js') + part('prevedit.js') + part('repeat.js') + part('memofill.js') + part('draft.js') + part('seat.js') + part('review.js') + part('closecheck.js') + part('gate.js') + d.s[i:]
 
 
-def main():
+def roppongi(d):
+    """六本木（うないち）の本番用：店の名前・アームズ・六本木の言葉。屋台うなぎだけの機能は、はじめは切っておく。"""
+    d.rep('<title>日報 新UI（試作）</title>', '<title>日報（六本木）</title>')
+    d.rep('<meta name="apple-mobile-web-app-title" content="日報">', '<meta name="apple-mobile-web-app-title" content="日報（六本木）">')
+    d.rep('<h1>日報<small>新UI試作</small><small id="hDate"></small></h1>', '<h1>日報<small>六本木</small><small id="hDate"></small></h1>')
+    # 在庫の「今の在庫表の品目を入れる」「在庫を確定（LINE）」は屋台うなぎのもの
+    d.s = re.sub(r'^const STOCK_PRESET=\[.*\];$', 'const STOCK_PRESET=[];', d.s, count=1, flags=re.M)
+    d.s = re.sub(r'^const VENDOR_PRESET=\[.*\];$', 'const VENDOR_PRESET=[];', d.s, count=1, flags=re.M)
+    d.rep('const STOCK_BOT=true;', 'const STOCK_BOT=false;')
+    # 鰻・米（屋台うなぎの在庫日報）・レジ金（アームズがまだ受け取れない）・テスト伝票は、はじめは切っておく（店長用の設定でオンにできる）
+    d.rep('const FEAT_OFF=[];', "const FEAT_OFF=['eel','reji','demo'];")
+    # 来店経緯：六本木はスレッズ・Xのアカウントが無いので外す（2026-12-16）。始めたら「＋追加」で足せる。前の日報で数があった日は、その日の日報にはそのまま出る
+    d.rep("const SRC_BASE=['リピーター','インスタ','スレッズ','X','看板',", "const SRC_BASE=['リピーター','インスタ','看板',")
+    # 日報は「日報を確定」（2026-12-16 に「LINEで送る」から変えた）：アームズに渡して預け、スタッフのLINEグループで「日報」と送るとアームズが投稿する
+    d.rep('入力できたら下の「日報を確定」を押します。勤怠Botが預かり、最後の人の「退勤」でスタッフのLINEグループに投稿されます。押したあと、明日の開始画面に進みます。',
+          '入力できたら下の「日報を確定」を押します。アームズが預かり、スタッフのLINEグループで「日報」と送ると投稿されます。押したあと、明日の開始画面に進みます。')
+    d.rep("['入力できたら下の「日報を確定」','下の「日報を確定」を押すと、最後の人の「退勤」のときにLINEグループへ送られます'],",
+          "['入力できたら下の「日報を確定」','下の「日報を確定」を押すと、アームズが預かります。LINEグループで「日報」と送ると投稿されます'],")
+    d.rep("  if(!confirm('勤怠Botにこの日報を預けます。\\n最後の人の「退勤」への返信で、スタッフのLINEグループに投稿されます（グループで「日報」と送っても投稿されます）。よろしいですか？'))return;",
+          "  if(!confirm('アームズにこの日報を渡します。\\nそのあとスタッフのLINEグループで「日報」と送ると、アームズが日報を投稿します。よろしいですか？'))return;")
+    d.rep("const SEND_API='https://line-kintai-vercel.vercel.app/api/nippo_post';",
+          "const SEND_API='https://unaichi-bot.vercel.app/api/nippo_post'; // 六本木のアームズ（六本木のスタッフのグループに投稿する）")
+    d.s = d.s.replace('勤怠Bot', 'アームズ')
+    # スタッフの名前：屋台うなぎの人は出さない
+    d.rep("const NAMES_DEFAULT=['江夏','工藤','上原','都丸'];", "const NAMES_DEFAULT=['江夏'];")
+    i0 = d.s.index("// 以前に保存した一覧に「向井」が残っていたら")
+    i1 = d.s.index('\n', d.s.index('\n', i0) + 1) + 1
+    d.s = d.s[:i0] + d.s[i1:]
+    # お客さんの反応・申し送りの言葉：屋台うなぎの日報から拾った言葉を外す（今の六本木の日報と同じ）
+    i0 = d.s.index('const KW_REACT=[')
+    i1 = d.s.index('];', i0) + 2
+    d.s = d.s[:i0] + """const KW_REACT=[
+  ['美味しい','「美味しい」とのお言葉。'],['ふわふわ','「ふわふわで美味しい」とのお声。'],['ふっくら','「ふっくらして美味しい」とのお声。'],
+  ['香ばしい','「香ばしくて美味しい」とのお声。'],['山椒が良い','「山椒がいい香り」とのお声。'],['臭みがない','「臭みがなく食べやすい」とのお声。'],
+  ['小骨が少ない','「小骨が少なくて食べやすい」とのお声。'],['また来ます','「また来ます」とのお言葉。'],
+  ['友達を連れてくる','「今度は友達を連れてきます」とのこと。'],['口コミを書いてくれた','口コミを書いていただきました。'],
+];""" + d.s[i1:]
+    i0 = d.s.index('const KW_HAND=[')
+    i1 = d.s.index('];', i0) + 2
+    d.s = d.s[:i0] + """const KW_HAND=[
+  ['人通り多い','人通りが多かったです。'],['人通り少ない','人通りが少なかったです。'],['雨','雨で人通りが少なかったです。'],
+  ['満席','満席の時間帯がありました。'],['お断りあり','◯名お断りしました。'],['鰻完売','鰻が完売しました。'],
+  ['備品切れ','◯◯がもうないです。'],
+];""" + d.s[i1:]
+    d.s = d.s.replace('例：名古屋からの出張の方々', '例：近くの会社にお勤めの方々')
+    d.s = d.s.replace('未設定なら工藤さん。', '').replace('（未設定なら工藤さん）', '')
+    # ---- 屋台うなぎだけの仕組みを外す（画面に出ないだけでなく、オンにもできないように）----
+    # 鰻・米（鰻ストッカー・米袋・吉野家の買い出しなど）：使う機能の一覧から外す
+    d.rep("['eel','鰻・米の在庫','在庫タブの「鰻・米」'],", "")
+    d.rep("const feat=k=>{const a=featAll();", "const feat=k=>{if(k==='eel')return false;const a=featAll();")
+    d.rep("ls.get('nippov2_vendors',[]).map(v=>v.how==='店頭'?Object.assign({},v,{how:'買い出し'}):v)", "ls.get('nippov2_vendors',[])")
+    # 在庫の「買い出し」「家から持ってくるもの」：発注のしかたから外し、家の在庫は使わない
+    d.rep("const HOWS=['買い出し','ネット','電話','メール','LINE','FAX','家から'];", "const HOWS=['ネット','電話','メール','LINE','FAX'];")
+    d.rep("const fromHome=it=>{const v=vendorOf(it.vendor);return !!v&&v.how==='家から'};", "const fromHome=it=>false;")
+    d.rep("const needBring=it=>{if(!it.home", "const needBring=it=>{if(true)return false;if(!it.home")
+    d.rep("$('stockBringCard').style.display=items.some(it=>it.home||fromHome(it))?'':'none';", "$('stockBringCard').style.display='none';")
+    d.rep("const [hmW,hmC]=box('家にも置いている（お店が減ったら家から持ってくる）');", "const [hmW,hmC]=box('家にも置いている（お店が減ったら家から持ってくる）');hmW.style.display='none';")
+    d.rep('<span class="sub">数が「発注点」以下の品目（家にも置いている品目は、お店＋家の合計で見る）</span>', '<span class="sub">数が「発注点」以下の品目</span>')
+    d.rep('<h2>家から持ってくるもの<span class="sub">お店の数が「補充点」以下で、家に残っている品目</span></h2>', '<h2></h2>')
+    # 「家にも置いている」品目は使わない（家の数・補充点・持ってきた を出さない）
+    d.rep("const stockItems=()=>ls.get('nippov2_stock_items',[]);", "const stockItems=()=>ls.get('nippov2_stock_items',[]).map(it=>it.home?Object.assign({},it,{home:false}):it);")
+    d.rep('数を入れると、この日の日報と一緒に保存・同期されます（鰻と米は上の「鰻・米」へ）', '数を入れると、この日の日報と一緒に保存・同期されます')
+    # 例の文：屋台うなぎのお客さん（11時台）
+    d.rep('placeholder="例：50代男性・スーツ・いつも11時台・山椒多め"', 'placeholder="例：50代男性・スーツ・いつもカウンター・山椒多め"')
+    # 屋台うなぎのスタッフの名前が入った説明（画面には出ないメモ）も外す
+    d.s = re.sub(r'\s*<!-- レジ金（今まで工藤さんが[^>]*-->', '', d.s)
+    # 店のアイコン（うないち黒船）：ホーム画面のアイコンと、開いた瞬間の画面のロゴ（2026-12-16）
+    d.rep("<link rel=\"icon\" href=\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%9D%3C/text%3E%3C/svg%3E\">",
+          '<link rel="icon" type="image/png" href="line-assets/unaichi-icon-192.png">\n<link rel="apple-touch-icon" href="line-assets/unaichi-icon-180.png">')
+    import base64
+    logo = base64.b64encode(open(os.path.join(ROOT, 'line-assets', 'unaichi-logo.png'), 'rb').read()).decode()
+    d.rep('<div id="splash"><b>日報</b></div>', '<div id="splash"><i class="logo" role="img" aria-label="鰻いち黒船"></i></div>')
+    # 画像の形（透明な部分）だけを使い、色は文字の色に合わせる。読み込みを待たないようページに埋め込む
+    d.rep('  #splash.hide{opacity:0;pointer-events:none}',
+          '  #splash.hide{opacity:0;pointer-events:none}\n'
+          '  #splash .logo{display:block;height:min(52vh,340px);aspect-ratio:3990/5654;background:var(--ink);'
+          f'-webkit-mask:url(data:image/png;base64,{logo}) center/contain no-repeat;mask:url(data:image/png;base64,{logo}) center/contain no-repeat;'
+          'animation:pop .5s cubic-bezier(.3,.7,.4,1.4)}')
+
+
+def preview(d, prefix):
+    """切り替え前の確認版：本番とは別の保存場所に、初回だけ今の六本木のデータを写す。同期・LINEへの送信はしない。"""
+    d.rep("const V2_TEST=true;\n(()=>{if(localStorage.getItem('nippov2_seeded'))return;\n"
+          "  for(const k of Object.keys(localStorage)){if(k&&k.startsWith('nippo_')){const nk='nippov2_'+k.slice(6);if(localStorage.getItem(nk)==null)localStorage.setItem(nk,localStorage.getItem(k))}}\n"
+          "  const uk=localStorage.getItem('nippousen_sqkey');if(uk)localStorage.setItem('nippov2_sqkey',uk);",
+          "const V2_TEST=true;\n(()=>{if(localStorage.getItem('nippov2_seeded'))return;\n"
+          "  for(const k of Object.keys(localStorage)){if(k&&k.startsWith('nippousen_')){const nk='nippov2_'+k.slice(10);if(localStorage.getItem(nk)==null)localStorage.setItem(nk,localStorage.getItem(k))}}")
+    d.rep('試作版：本番の日報とは別に保存しています（同期・LINE送信なし）', '切り替え前の確認版：今の六本木の日報とは別に保存しています（同期・LINE送信なし）')
+
+
+def build(target):
     src = open(os.path.join(ROOT, 'nippo.html'), encoding='utf-8').read()
     d = Doc(src)
     base(d)
     usen_register(d)
-    test_mode(d)
+    if target != 'roppongi':
+        test_mode(d)
     ui(d)
-    with open(os.path.join(ROOT, 'nippo2.html'), 'w', encoding='utf-8') as f:
-        f.write(d.s)
-    print('wrote nippo2.html')
+    if target in ('roppongi', 'roppongi-preview'):
+        roppongi(d)
+    if target == 'roppongi-preview':
+        preview(d, 'nippousenx_')
+    # 開発者用の「版」：部品の中身から作った短い番号と、いちばん新しい保存の日付
+    import hashlib, subprocess
+    h = hashlib.sha1(d.s.encode('utf-8')).hexdigest()[:7]
+    try:
+        day = subprocess.run(['git', 'log', '-1', '--format=%cd', '--date=format:%Y-%m-%d'], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    except OSError:
+        day = ''
+    d.rep("const V2_BUILD='__V2_BUILD__';", f"const V2_BUILD='{h}（{day}の版をもとに）';")
+    # 保存場所の名前：試作は nippov2_、六本木の本番は今の六本木の日報と同じ nippousen_、確認版は nippousenx_
+    prefix = {'proto': None, 'roppongi': 'nippousen_', 'roppongi-preview': 'nippousenx_'}[target]
+    if prefix:
+        d.s = d.s.replace('nippov2_', prefix)
+    return d.s
+
+
+TARGETS = {'proto': 'nippo2.html', 'roppongi-preview': 'nippo-usen-next.html', 'roppongi': 'nippo-usen.html'}
+
+
+def main():
+    """python3 tools/make_v2.py                   … 試作版 nippo2.html
+       python3 tools/make_v2.py roppongi-preview  … 六本木の切り替え前の確認版 nippo-usen-next.html
+       python3 tools/make_v2.py roppongi          … 六本木の本番 nippo-usen.html（2026-12-16 から新しい形。前の版は nippo-usen-old.html）"""
+    targets = sys.argv[1:] or ['proto']
+    for t in targets:
+        out = build(t)
+        with open(os.path.join(ROOT, TARGETS[t]), 'w', encoding='utf-8') as f:
+            f.write(out)
+        print('wrote', TARGETS[t])
 
 
 if __name__ == '__main__':

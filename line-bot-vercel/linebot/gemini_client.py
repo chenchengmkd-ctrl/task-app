@@ -19,7 +19,7 @@ def _is_transient(err):
 LAST_ERROR = None
 
 
-def call_gemini_raw(system_prompt, user_text, tools=None, max_tokens=800, tool_config=None, model=None, api_key=None):
+def call_gemini_raw(system_prompt, user_text, tools=None, max_tokens=800, tool_config=None, model=None, api_key=None, temperature=None):
     """user_text は文字列、または動画等を渡す場合はparts配列（例：[{'file_data':{'file_uri':url}},{'text':'...'}]）。
     tool_config: 例えばFORCE_ANY_TOOLを渡すと、モデルが「ツールを呼ばず文章だけで済ませる」ことを禁止できる
     （AIが実行せずに「やりました」と口先だけで答えてしまう不具合の対策）。
@@ -32,6 +32,8 @@ def call_gemini_raw(system_prompt, user_text, tools=None, max_tokens=800, tool_c
         'contents': [{'role': 'user', 'parts': parts}],
         'generationConfig': {'maxOutputTokens': max_tokens or 800},
     }
+    if temperature is not None:  # 書き起こしなど、作り話をさせたくないときは 0
+        payload['generationConfig']['temperature'] = temperature
     if tools:
         payload['tools'] = tools
         if tool_config:
@@ -55,12 +57,12 @@ def call_gemini_raw(system_prompt, user_text, tools=None, max_tokens=800, tool_c
     return res.json()
 
 
-def call_gemini(system_prompt, user_text, max_tokens=800, tools=None, model=None, retries=0, api_key=None):
+def call_gemini(system_prompt, user_text, max_tokens=800, tools=None, model=None, retries=0, api_key=None, temperature=None):
     """応答テキストを返す（失敗時はNone）。
     retries: 一時的なエラー（429/503など）のときに、数秒おいて再試行する回数。
     """
     for attempt in range(retries + 1):
-        data = call_gemini_raw(system_prompt, user_text, tools, max_tokens, model=model, api_key=api_key)
+        data = call_gemini_raw(system_prompt, user_text, tools, max_tokens, model=model, api_key=api_key, temperature=temperature)
         if data:
             parts = (((data.get('candidates') or [{}])[0]).get('content') or {}).get('parts') or []
             for p in parts:
