@@ -250,7 +250,8 @@ def ui(d):
     d.rep('  <div class="card">\n    <h2>在庫：発注先', '  <div class="grp">在庫</div>\n  <div class="card">\n    <h2>在庫：発注先')
     # 下のタブ・浮かぶ記録ボタン・読み込み中
     d.rep('<div id="toast"></div>', """<nav class="tabbar" id="tabbar">
-  <button data-tab="today"><svg viewBox="0 0 24 24"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M13.5 6.5l3 3"/></svg>今日の日報</button>
+  <button data-tab="today"><svg viewBox="0 0 24 24"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M13.5 6.5l3 3"/></svg>記録</button>
+  <button data-tab="close"><svg viewBox="0 0 24 24"><path d="M7 3.5h7.5L19 8v12.5H7z"/><path d="M14.5 3.5V8H19"/><path d="M10 14l2.2 2.2L16.5 12"/></svg>締め</button>
   <button data-tab="reg"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>常連</button>
   <button data-tab="stock"><svg viewBox="0 0 24 24"><path d="M3.5 7.5L12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5L12 12l8.5-4.5M12 12v9"/></svg>在庫</button>
   <button data-tab="hist"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>履歴</button>
@@ -263,7 +264,7 @@ def ui(d):
     d.rep("  $('bar').style.display=(p==='form'||p==='end'||p==='prev')?'flex':'none';",
           """  const showBar=(p==='end'||p==='prev');$('bar').style.display=showBar?'flex':'none';document.body.classList.toggle('has-bar',showBar);
   $('flowWrap').style.display=['start','form','end','prev'].includes(p)?'block':'none';
-  const tab=['start','form','end','prev'].includes(p)?'today':p;
+  const tab=(p==='start'||p==='form'||(p==='prev'&&lastMain==='form'))?'today':(p==='end'||p==='prev')?'close':p; // 12/19 下のタブを「記録」「締め」に分けた
   document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
   renderFlow();""")
     d.rep("  document.querySelectorAll('[data-go]').forEach(b=>b.textContent=b.dataset.go===p?'戻る':({hist:'履歴',reg:'常連',stock:'在庫',set:'設定'}[b.dataset.go]));\n", "")

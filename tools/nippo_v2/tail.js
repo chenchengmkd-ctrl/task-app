@@ -11,8 +11,8 @@ addEventListener('resize',moveTabPill);
 let tabPillT=0;function moveTabPillSoon(){clearTimeout(tabPillT);tabPillT=setTimeout(moveTabPill,340)}
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{b.classList.remove('bounce');void b.offsetWidth;b.classList.add('bounce')}));
 // 画面の切り替え：ふわっと出す（タブを横に移るときは、その向きにすべらせる）
-const TAB_ORDER=['today','reg','stock','hist','set'];
-const tabOf=p=>['start','form','end','prev'].includes(p)?'today':p;
+const TAB_ORDER=['today','close','reg','stock','hist','set'];
+const tabOf=p=>(p==='start'||p==='form'||(p==='prev'&&lastMain==='form'))?'today':(p==='end'||p==='prev')?'close':p;
 let prevPage=page,slideDir='';
 {const _go=go;go=function(p){const from=page;_go.apply(this,arguments);
   const el=$('p-'+p);if(el&&from!==p){el.classList.remove('enter','enter-l','enter-r');void el.offsetWidth;

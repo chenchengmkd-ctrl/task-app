@@ -1,4 +1,6 @@
-document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{const t=b.dataset.tab;go(t==='today'?(R.started?lastMain:'start'):t)});
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{const t=b.dataset.tab;
+  if(t==='close'&&!R.started){toast('先に「① 開始」で記入者と天気を選んでください');go('start');return}
+  go(t==='today'?(R.started?'form':'start'):t==='close'?'end':t)});
 document.querySelectorAll('#flow [data-step]').forEach(b=>b.onclick=()=>{const s=b.dataset.step;if(s!=='start'&&!R.started){toast('先に「① 開始」で記入者と天気を選んでください');go('start');return}go(s)});
 // 上の流れ（① 開始 → ② 会計を記録 → ③ 締め・送信）：済んだところに ✓、今いるところを強調
 function renderFlow(){
