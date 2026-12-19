@@ -158,7 +158,10 @@ def probe_tables():
     from collections import Counter
     return {'ok': True, 'sent_keys': sent, 'count': len(rows), 'keys': sorted({k for x in rows if isinstance(x, dict) for k in x}),
             'vacancy': dict(Counter(str(x.get('vacancy')) for x in rows if isinstance(x, dict))),
-            'rows_masked': [{k: (bool(v) if k == 'customer' else mask(v)) for k, v in x.items()} for x in rows if isinstance(x, dict)][:40]}
+            'rows_masked': [{k: (bool(v) if k == 'customer' else mask(v)) for k, v in x.items()} for x in rows if isinstance(x, dict)][:40],
+            # 反映の遅れを見るため、卓・着席かどうか・人数・入店の時刻・最後に変わった時刻だけはそのまま返す（金額・お客さんの名前は返さない）
+            'times': [{'table': x.get('table'), 'vacancy': x.get('vacancy'), 'ninzu': x.get('ninzu'), 'in': x.get('voucherDate'), 'last': x.get('last_time')}
+                      for x in rows if isinstance(x, dict)][:40]}
 
 
 # ---------- 伝票明細の検索 ----------
