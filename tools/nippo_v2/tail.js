@@ -28,6 +28,7 @@ function hScroller(el){for(;el&&el!==document.body;el=el.parentElement){const o=
     const el=e.target.closest('#deep,.scroll-row,#sqBox,#slipList,input,textarea,select,.flow,.tabbar,.bar')||hScroller(e.target);x0=el?null:e.touches[0].clientX;y0=e.touches[0].clientY;t0=Date.now()},{passive:true});
   addEventListener('touchend',e=>{if(x0==null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;
     if(Math.abs(dx)<70||Math.abs(dy)>Math.abs(dx)*.6||Date.now()-t0>600)return;
+    if(page==='form'&&dx<0){go('end');return}if(page==='end'&&dx>0){go('form');return} // 12/19 記録⇄締めはスワイプでも移れる
     const i=TAB_ORDER.indexOf(tabOf(page)),j=i+(dx<0?1:-1);if(j<0||j>=TAB_ORDER.length)return;
     document.querySelector(`[data-tab="${TAB_ORDER[j]}"]`).click()},{passive:true});
 })();

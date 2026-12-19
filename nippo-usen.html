@@ -841,6 +841,12 @@ header .peek-btn:disabled{opacity:.5}
 .ed-lost{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
 .ed-lost .ed-l{font-size:13px;line-height:1.5;white-space:pre-wrap}
 .ed-lost .ed-l s{color:var(--muted);margin-right:6px}
+
+/* 記録 → 締め の浮かぶボタン（下のタブのすぐ上・右） */
+.to-end-fab{position:fixed;z-index:8;right:max(16px,calc((100vw - 560px)/2 + 4px));bottom:calc(92px + env(safe-area-inset-bottom,0px));width:62px;height:62px;border-radius:50%;border:0;background:var(--tab-on,#2563eb);color:var(--tab-on-ink,#fff);font-size:14px;font-weight:800;line-height:1.1;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(37,99,235,.4);opacity:0;transform:scale(.6);pointer-events:none;transition:opacity .2s,transform .25s cubic-bezier(.3,1.4,.5,1)}
+.to-end-fab i{font-style:normal;font-size:16px}
+.to-end-fab.show{opacity:1;transform:none;pointer-events:auto}
+body.tab-hide .to-end-fab{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 </style>
 </head>
 <body>
@@ -2871,6 +2877,7 @@ function hScroller(el){for(;el&&el!==document.body;el=el.parentElement){const o=
     const el=e.target.closest('#deep,.scroll-row,#sqBox,#slipList,input,textarea,select,.flow,.tabbar,.bar')||hScroller(e.target);x0=el?null:e.touches[0].clientX;y0=e.touches[0].clientY;t0=Date.now()},{passive:true});
   addEventListener('touchend',e=>{if(x0==null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;
     if(Math.abs(dx)<70||Math.abs(dy)>Math.abs(dx)*.6||Date.now()-t0>600)return;
+    if(page==='form'&&dx<0){go('end');return}if(page==='end'&&dx>0){go('form');return} // 12/19 記録⇄締めはスワイプでも移れる
     const i=TAB_ORDER.indexOf(tabOf(page)),j=i+(dx<0?1:-1);if(j<0||j>=TAB_ORDER.length)return;
     document.querySelector(`[data-tab="${TAB_ORDER[j]}"]`).click()},{passive:true});
 })();
@@ -3907,7 +3914,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='50b2c4a（2026-12-19の版をもとに）';
+const V2_BUILD='670501f（2026-12-19の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippousen_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippousen_errlog',l.slice(0,20))};
@@ -5071,6 +5078,16 @@ const edLostNow=()=>{const e=R.edit;if(!e||!e.text)return [];const g=genReport()
     d.innerHTML='<b>前に直したところのうち、入力が変わったので入れられなかった所があります。もう一度直してください</b>'+lost.map(x=>`<div class="ed-l"><s>${esc(x.was||'（なし）')}</s><span>→ ${esc(x.to||'（消した）')}</span></div>`).join('')+'<button class="chip" id="edLostOk">わかった</button>';
     box.prepend(d);$('edLostOk').onclick=()=>{R.edit.lostOk=JSON.stringify(lost);save();renderPrevEdit()}}
   return r}}
+/* ===== 記録 → 締め を親指で（12/19） =====
+   記録の画面だけ、下のタブのすぐ上の右に「締め ›」の丸いボタンを浮かべる（スクロールしても残る）。
+   入力中（キーボード）・1組を入れる画面・シートを開いているあいだは隠す。左スワイプで締めへ移るのは tail.js */
+(()=>{const f=document.createElement('button');f.id='toEndFab';f.className='to-end-fab';f.innerHTML='締め<i>›</i>';f.setAttribute('aria-label','締め・送信へ');
+  f.onclick=()=>go('end');document.body.appendChild(f);
+  const upd=()=>{const a=document.activeElement,typing=a&&/^(TEXTAREA|INPUT|SELECT)$/.test(a.tagName);
+    const show=page==='form'&&R.started&&!typing&&!($('deep')&&$('deep').classList.contains('on'))&&!document.querySelector('.sheet-bg,#peSheet,#newBuildLock');
+    f.classList.toggle('show',show)};
+  {const _go=go;go=function(){const r=_go.apply(this,arguments);upd();return r}}
+  addEventListener('focusin',upd);addEventListener('focusout',()=>setTimeout(upd,50));setInterval(upd,500);upd()})();
 /* ===== 合言葉で開く（2026-12-17） =====
    リンクを知っているだけでは使えないように、この端末に合言葉（NIPPO_TOKEN）が無ければ、最初に合言葉の画面を出す。
    合言葉はサーバーに聞いて確かめる（違えば開かない）。一度入れればこの端末では次から聞かない。

@@ -662,3 +662,9 @@ header .peek-btn:disabled{opacity:.5}
 .ed-lost{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
 .ed-lost .ed-l{font-size:13px;line-height:1.5;white-space:pre-wrap}
 .ed-lost .ed-l s{color:var(--muted);margin-right:6px}
+
+/* 記録 → 締め の浮かぶボタン（下のタブのすぐ上・右） */
+.to-end-fab{position:fixed;z-index:8;right:max(16px,calc((100vw - 560px)/2 + 4px));bottom:calc(92px + env(safe-area-inset-bottom,0px));width:62px;height:62px;border-radius:50%;border:0;background:var(--tab-on,#2563eb);color:var(--tab-on-ink,#fff);font-size:14px;font-weight:800;line-height:1.1;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(37,99,235,.4);opacity:0;transform:scale(.6);pointer-events:none;transition:opacity .2s,transform .25s cubic-bezier(.3,1.4,.5,1)}
+.to-end-fab i{font-style:normal;font-size:16px}
+.to-end-fab.show{opacity:1;transform:none;pointer-events:auto}
+body.tab-hide .to-end-fab{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
