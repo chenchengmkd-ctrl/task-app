@@ -3980,7 +3980,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='9681a8b（2026-12-20の版をもとに）';
+const V2_BUILD='7f9861a（2026-12-20の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippov2_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippov2_errlog',l.slice(0,20))};
@@ -4637,6 +4637,13 @@ setInterval(()=>{try{if($('deep').classList.contains('on'))secDone()}catch(e){}}
    AIで整えた日報の文を、プレビューで手で直せる。直した文は R.edit={base:直す前の文,text:直した文} に持ち、コピー・送信にも使う。
    直したあとに入力（組・売上・申し送りなど）が変わったら、直した文は使わず、新しい内容で作り直した文に戻る
    （プレビューで知らせる。「前に直した文を使う」で戻すこともできる。送るときも確認する） */
+/* ---------- 日報の並び：お客さんの情報（▼営業報告）をいちばん下に（2026-12-20） ----------
+   実績 → 来店経緯 → 申し送り事項 → インバウンド → 口コミ → 営業報告（お客様の反応）の順。
+   ほかの部品は前の並びを前提に文を作るので、全部できあがったあとの文で場所だけ入れかえる */
+{const _rtB=reportText;reportText=function(){const t=_rtB.apply(this,arguments),m=/\n(＝+)\n▼営業報告/.exec(t);if(!m)return t;
+  const i=m.index+1,j=t.indexOf('\n\n▼申し送り事項',i);if(j<0)return t;
+  const rest=t.slice(j+2).replace(/\s+$/,'');if(/▼営業報告/.test(rest))return t;
+  return t.slice(0,i)+m[1]+'\n'+rest+'\n'+t.slice(i,j).replace(/\s+$/,'')}}
 const genReport=reportText; // 入力から作った文（AIで整えたあと）
 // 12/19：直したあとに入力が変わっても、直したところ（行ごと）を新しい文に当てて使う（edMerge・保存してある直しは書きかえない）。
 // 1か所も当てられないときだけ、今までどおり「作り直した文」（stale）にする
