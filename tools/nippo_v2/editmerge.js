@@ -28,6 +28,6 @@ const edLostNow=()=>{const e=R.edit;if(!e||!e.text)return [];const g=genReport()
 // 当てられなかったところを、プレビューに出す（「わかった」で消す）
 {const _rp=renderPrevEdit;renderPrevEdit=function(){const r=_rp.apply(this,arguments);const box=$('prevEditBar'),lost=edLostNow();
   if(box&&!prevEditing&&lost.length){const d=document.createElement('div');d.className='pe-note warn ed-lost';
-    d.innerHTML='<b>前に直したところのうち、入力が変わったので入れられなかった所があります。もう一度直してください</b>'+lost.map(x=>`<div class="ed-l"><s>${esc(x.was||'（なし）')}</s><span>→ ${esc(x.to||'（消した）')}</span></div>`).join('')+'<button class="chip" id="edLostOk">わかった</button>';
+    d.innerHTML='<b>前に直したところのうち、入力が変わったので入れられなかった所があります。もう一度直してください</b>'+lost.map(x=>`<div class="ed-l"><s>${esc(x.was||'（なし）')}</s><span>→ ${esc(x.to||'（消した）')}</span></div>`).join('')+'<button class="chip" id="edLostOk">分かった</button>';
     box.prepend(d);$('edLostOk').onclick=()=>{R.edit.lostOk=JSON.stringify(lost);save();renderPrevEdit()}}
   return r}}

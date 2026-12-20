@@ -2,7 +2,7 @@
 // ===== 入力の途中で閉じても、続きから入れられる（12/18） =====
 // 1組を入れる画面で何か入れてから閉じた（×・外側を押した・下にスワイプ・ほかの画面へ移った・アプリが閉じた）とき、
 // 入れた中身をこの端末に残す。同じ伝票（同じ組）を開き直すと戻す。記録したら消す。日付が変わったら消える。
-// ほかの端末には送らない（途中の中身なので）。
+// 他の端末には送らない（途中の中身なので）。
 const DRAFT_KEY='nippov2_draft';
 let dfKey=null,dfBase='',dfSaving=false,dfArgs=null;
 const dfAll=()=>{const d=ls.get(DRAFT_KEY,null);return d&&d.date===R.date&&d.items?d.items:{}};
@@ -22,7 +22,7 @@ function dfStash(){if(!dfKey)return false;const it=dfAll(),now=dfSnap();
   if(dfKey[0]==='c'&&!R.customers.some(c=>'c'+c.id===dfKey)){delete it[dfKey];dfPut(it);return false} // 消した組
   if(now!==dfBase){it[dfKey]={s:now,b:dfBase,t:Date.now()};dfPut(it);return true}
   if(it[dfKey]){delete it[dfKey];dfPut(it)}return false}
-// 戻してよいか：記録した組は、開いたときの中身が同じとき（ほかの端末で直されていないとき）だけ。伝票は、まだ記録されていないとき
+// 戻してよいか：記録した組は、開いたときの中身が同じとき（他の端末で直されていないとき）だけ。伝票は、まだ記録されていないとき
 function dfOk(key,d){try{if(key[0]==='c')return d.b===dfBase;
   const ids=JSON.parse(d.s).qSqs||[];if(!ids.length)return true;if(!SQ)return false;
   const free=new Set(unassigned().map(o=>o.id));return ids.every(id=>free.has(id))}catch(e){return false}}

@@ -24,7 +24,7 @@ function migrateReport(r){let ch=false;if(r&&Array.isArray(r.customers))r.custom
 (()=>{const a=allReports();let n=0;Object.values(a).forEach(r=>{if(migrateReport(r))n++});
   if(n){ls.set('nippov2_all',a);console.info('データの版をそろえました：'+n+'日分')}
   if(typeof R!=='undefined')migrateReport(R)})();
-// 同期でほかの端末から前の形の日が届いても、読むときにそろえる
+// 同期で他の端末から前の形の日が届いても、読むときにそろえる
 {const f=allReports;allReports=function(){const a=f.apply(this,arguments);Object.values(a).forEach(migrateReport);return a}}
 // 新しく記録した組・直した組にも版を付ける
 {const f=doRecord;doRecord=function(){const eid=editId;f.apply(this,arguments);const c=eid!=null?R.customers.find(x=>x.id===eid):R.customers[0];if(c&&!c.v){c.v=SCHEMA_V;save(true)}}}

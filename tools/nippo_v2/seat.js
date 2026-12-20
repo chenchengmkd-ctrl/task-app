@@ -60,7 +60,7 @@ let seatHide=false; // 送る前の「未記録の会計が○件」には、会
 // 札の見た目：「会計前」・卓・人数・入店の時刻
 {const _rs=renderSlips;renderSlips=function(){_rs.apply(this,arguments);const L=$('slipList');if(!L||!SQ||editId)return;const list=unassigned();
   [...L.querySelectorAll('.slip')].forEach((b,i)=>{const o=list[i];if(!o||!o.prov)return;b.classList.add('prov');
-    b.innerHTML=`<span class="t">${esc(o.in)}<small>入店</small></span><span class="m"><b>${esc(o.table)}・${o.guests?o.guests+'名':'人数？'}</b><small>${o.cur?'いま ¥'+o.cur.toLocaleString()+'（会計前）':'まだ会計していません'}</small></span><span class="y"><em class="prov-tag">会計前</em><i>記録 ›</i></span>`});
+    b.innerHTML=`<span class="t">${esc(o.in)}<small>入店</small></span><span class="m"><b>${esc(o.table)}・${o.guests?o.guests+'名':'人数？'}</b><small>${o.cur?'現在 ¥'+o.cur.toLocaleString()+'（会計前）':'まだ会計していません'}</small></span><span class="y"><em class="prov-tag">会計前</em><i>記録 ›</i></span>`});
   const n=list.filter(o=>o.prov).length;if(n&&$('slipCnt'))$('slipCnt').textContent+=`・会計前 ${n}卓`}}
 // 記録した組の札にも「会計前」と出す（会計が済むと自動で消える）。札は来店の新しい順に並んでいる
 {const _rc=renderCustomers;renderCustomers=function(){const r=_rc.apply(this,arguments);

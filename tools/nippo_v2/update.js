@@ -25,7 +25,7 @@ function showLock(){if($('newBuildLock'))return;const bar=$('newBuildBar');if(ba
 let nbWait=null;
 function showNewBuild(){if(updTried()){showBar();return}
   if(!busyNow()){showLock();return}
-  showBar();const bar=$('newBuildBar');if(bar)bar.textContent='新しい版があります。いまの入力が終わったら更新します';
+  showBar();const bar=$('newBuildBar');if(bar)bar.textContent='新しい版があります。今の入力が終わったら更新します';
   if(!nbWait)nbWait=setInterval(()=>{if(busyNow())return;clearInterval(nbWait);nbWait=null;showLock()},2000)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(newBuild&&!busyNow()){reloadNew();return}checkBuild()});
 setInterval(checkBuild,20*60*1000);setTimeout(checkBuild,15000);

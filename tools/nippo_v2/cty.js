@@ -23,7 +23,7 @@ drawCountry=function(){const box=$('ctyBox');box.style.display='';const l=box.qu
     if(add.length===1&&!(add[0] in qCtys)){qCtys[add[0]]=Object.keys(qCtys).length?1:qN;ctyFix();ctyChanged()}else drawCountry()});
   // 国が分からないとき：だいたいの地域
   let rg=$('ctyRough');if(!rg){rg=document.createElement('div');rg.id='ctyRough';rg.className='cty-rough';row.after(rg)}
-  rg.innerHTML='<div class="cty-rough-l">国が分からないとき（だいたい）</div>';
+  rg.innerHTML='<div class="cty-rough-l">国が分からないとき（大まかに）</div>';
   CTY_ROUGH_ROWS.forEach(line=>{const rr=document.createElement('div');rr.className='cty-rough-row';
     line.forEach(t=>{const b=document.createElement('button');b.className='chip rough'+(t in qCtys?' on':'');b.textContent=t;
       b.onclick=()=>{if(t in qCtys)delete qCtys[t];else{const ks=Object.keys(qCtys);qCtys[t]=ks.length?1:qN}ctyFix();ctyChanged()};rr.appendChild(b)});
@@ -34,7 +34,7 @@ drawCountry=function(){const box=$('ctyBox');box.style.display='';const l=box.qu
   ks.forEach(k=>{const r=document.createElement('div');r.className='cty-n';r.innerHTML=`<span>${esc(k)}</span>`;const s=document.createElement('div');s.className='step';
     stepper(s,()=>qCtys[k],v=>{qCtys[k]=v;ctyFix();ctyChanged()},1);r.appendChild(s);st.appendChild(r)});
   const sum=ks.reduce((a,k)=>a+qCtys[k],0);
-  if(ks.length){const h=document.createElement('div');h.className='hint';h.textContent=sum<qN?`残り${qN-sum}名は日本の方として数えます`:`${qN}名すべて海外の方`;st.appendChild(h)}};
+  if(ks.length){const h=document.createElement('div');h.className='hint';h.textContent=sum<qN?`残り${qN-sum}名は日本の方として数えます`:`${qN}名全員が海外の方`;st.appendChild(h)}};
 function ctyChanged(){drawCountry();drawRegTx();drawInb();drawNew()}
 {const _rp=resetPanel;resetPanel=function(){_rp.apply(this,arguments);qCtys={}}}
 {const _as=applySq;applySq=function(){_as.apply(this,arguments);if(qSqs.length)ctyFromOrders()}}

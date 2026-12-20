@@ -137,7 +137,7 @@ function drawDeep(){
   const sr=$('dpSubRow');sr.innerHTML='';const subs=(REL.find(x=>x[0]===dRel)||[,[]])[1];
   subs.forEach(k=>{const b=document.createElement('button');b.className='chip sm'+(dSub===k?' on':'');b.textContent=k;b.onclick=()=>{dSub=dSub===k?'':k;drawDeep()};sr.appendChild(b)});
   if(subs.length){const b=document.createElement('button');b.className='chip sm add';b.textContent=dSub&&!subs.includes(dSub)?dSub:'＋書く';
-    b.onclick=()=>{const w=(prompt('くわしく（例：IT企業の役員を接待）',dSub)||'').trim();dSub=w;drawDeep()};sr.appendChild(b)}
+    b.onclick=()=>{const w=(prompt('詳しく（例：IT企業の役員を接待）',dSub)||'').trim();dSub=w;drawDeep()};sr.appendChild(b)}
   sr.style.display=subs.length?'':'none';
   const dh=$('dpDohan');dh.innerHTML='';
   dh.className=''; // 同伴の「お客さん○・キャスト○」の入力はやめた（男女の人数で分かる。12/18）
@@ -204,7 +204,7 @@ function openDeep(orderId,custId){
   stripInbound();renderQuick();drawDeep();drawRegTx();drawRsv();
   const s=selOrders();
   $('dpTitle').textContent=c?(c.time||'')+' の組を直す':s.length?s[0].time+(s[0].table?' '+s[0].table:'')+' の組':'伝票なしで記録';
-  $('dpSub').textContent=c?'変えたら下の「直す」を押します':LAYOUT()==='new'?'①②を選べば記録できます。ほかは分かる範囲で':'来店経緯だけ選べば記録できます。ほかは分かるときだけ';
+  $('dpSub').textContent=c?'変えたら下の「直す」を押します':LAYOUT()==='new'?'①②を選べば記録できます。他は分かる範囲で':'来店経緯だけ選べば記録できます。ほかは分かるときだけ';
   $('dpDel').style.display=c?'':'none';
   const fx=document.querySelector('.dp-fix');fx.classList.toggle('on',!s.length);$('dpFixBtn').textContent=fx.classList.contains('on')?'閉じる':'直す・まとめる';
   $('dpOpt').open=!!(qWho.length||qReact.length||qWhoText||qReactText);$('dpMemBox').open=dMem.some(m=>m._t&&(m.role||(m.ate||[]).length));
@@ -319,7 +319,7 @@ function drawNew(){if(LAYOUT()!=='new'||!$('nvFirst'))return;applyLayout();
   const pb=$('nvPurBox');if(dWith==='同伴'){if(pb.parentNode!==$('nvRel'))$('nvRel').appendChild(pb)}else if(pb.nextElementSibling!==$('nvRel'))$('nvRel').before(pb);
   subs.forEach(k=>{const b=document.createElement('button');b.className='chip sm'+(dPSub===k?' on':'');b.textContent=k;b.onclick=()=>{dPSub=dPSub===k?'':k;drawDeep()};ps.appendChild(b)});
   if(subs.length){const b=document.createElement('button');b.className='chip sm add';b.textContent=dPSub&&!subs.includes(dPSub)?dPSub:'＋書く';
-    b.onclick=()=>{const w=(prompt('くわしく（例：IT企業の役員を接待）',dPSub)||'').trim();dPSub=w;drawDeep()};ps.appendChild(b)}}
+    b.onclick=()=>{const w=(prompt('詳しく（例：IT企業の役員を接待）',dPSub)||'').trim();dPSub=w;drawDeep()};ps.appendChild(b)}}
 // 記録ボタンの文：新しい並びでは、まだ選んでいない所を言う
 {const _rs=renderSrc;renderSrc=function(){_rs.apply(this,arguments);if(LAYOUT()!=='new'||!$('deep')||!$('deep').classList.contains('on'))return;
   const b=$('btnCommit');if(Object.keys(qSrcs).length)return;

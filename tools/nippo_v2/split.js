@@ -1,6 +1,6 @@
 /* ===== 営業中と締めで、入れることを分ける =====
    ・営業中（伝票から記録）：①〜⑦・口コミまで全部その場で入れられる
-   ・締め：「くわしく入っていない組」の一覧から、④〜⑦・口コミを1組ずつ入れる（保存すると次の組へ）
+   ・締め：「詳しく入っていない組」の一覧から、④〜⑦・口コミを1組ずつ入れる（保存すると次の組へ）
    ・記録した組を直すときは、全部を出す */
 let dMode='full',laterSeen=new Set();
 (()=>{const B=$('dpBody'),start=$('nvLock').closest('.dp-sec'),end=$('memSec');if(!start||!end)return;
@@ -28,16 +28,16 @@ updCommitText=function(){const b=$('btnCommit');if(editId==null||b.classList.con
   const w=dMode==='later'?(laterNext()!=null?'保存して次の組へ ›':'保存して終わる'):'直す';if(b.textContent!==w)b.textContent=w};
 // 締めで入れているとき、保存したら次の組を開く
 {const f=doRecord;doRecord=function(){const later=dMode==='later',nx=later?laterNext():null;f.apply(this,arguments);
-  if(!later)return;if(nx!=null)setTimeout(()=>openDeep(null,nx,'later'),280);else{laterSeen=new Set();toast('くわしく入れ終わりました')}}}
+  if(!later)return;if(nx!=null)setTimeout(()=>openDeep(null,nx,'later'),280);else{laterSeen=new Set();toast('詳しく入れ終わりました')}}}
 // 「次の組」：保存せずに飛ばす
 (()=>{const s=document.createElement('button');s.id='dpSkip';s.className='dp-skip';s.textContent='次の組 ›';$('btnCommit').before(s);
   s.onclick=()=>{const nx=laterNext();closeDeep();if(nx!=null)setTimeout(()=>openDeep(null,nx,'later'),280);else laterSeen=new Set()}})();
 // 自動で隠したときの細い行：締めで入れているときは、上の①〜③の分は出さない
 {const f=applyRules;applyRules=function(){const r=f.apply(this,arguments);
   if(dMode==='later')document.querySelectorAll('#dpBody .rule-note').forEach(n=>{if(!n.closest('#dpMore'))n.remove()});return r}}
-// 締めの画面：くわしく入っていない組（いちばん上。全部入ったら消える）
+// 締めの画面：詳しく入っていない組（いちばん上。全部入ったら消える）
 (()=>{const P=$('p-end'),ck=$('handover')&&$('handover').closest('.card');if(!P||!ck)return;const c=document.createElement('div');c.className='card';c.id='laterCard';
-  c.innerHTML='<h2>くわしく入っていない組<span class="sub">どんなお客さん・どなたと一緒・反応・内訳・口コミ。思い出せる組だけで大丈夫です</span></h2><div id="laterList"></div>';
+  c.innerHTML='<h2>詳しく入っていない組<span class="sub">どんなお客さん・どなたと一緒・反応・内訳・口コミ。思い出せる組だけで大丈夫です</span></h2><div id="laterList"></div>';
   P.insertBefore(c,ck)})();
 function drawLater(){const box=$('laterList');if(!box)return;const card=$('laterCard'),l=laterList();
   card.style.display=l.length?'':'none';box.innerHTML='';if(!l.length)return;

@@ -3194,7 +3194,7 @@ function drawDeep(){
   const sr=$('dpSubRow');sr.innerHTML='';const subs=(REL.find(x=>x[0]===dRel)||[,[]])[1];
   subs.forEach(k=>{const b=document.createElement('button');b.className='chip sm'+(dSub===k?' on':'');b.textContent=k;b.onclick=()=>{dSub=dSub===k?'':k;drawDeep()};sr.appendChild(b)});
   if(subs.length){const b=document.createElement('button');b.className='chip sm add';b.textContent=dSub&&!subs.includes(dSub)?dSub:'＋書く';
-    b.onclick=()=>{const w=(prompt('くわしく（例：IT企業の役員を接待）',dSub)||'').trim();dSub=w;drawDeep()};sr.appendChild(b)}
+    b.onclick=()=>{const w=(prompt('詳しく（例：IT企業の役員を接待）',dSub)||'').trim();dSub=w;drawDeep()};sr.appendChild(b)}
   sr.style.display=subs.length?'':'none';
   const dh=$('dpDohan');dh.innerHTML='';
   dh.className=''; // 同伴の「お客さん○・キャスト○」の入力はやめた（男女の人数で分かる。12/18）
@@ -3261,7 +3261,7 @@ function openDeep(orderId,custId){
   stripInbound();renderQuick();drawDeep();drawRegTx();drawRsv();
   const s=selOrders();
   $('dpTitle').textContent=c?(c.time||'')+' の組を直す':s.length?s[0].time+(s[0].table?' '+s[0].table:'')+' の組':'伝票なしで記録';
-  $('dpSub').textContent=c?'変えたら下の「直す」を押します':LAYOUT()==='new'?'①②を選べば記録できます。ほかは分かる範囲で':'来店経緯だけ選べば記録できます。ほかは分かるときだけ';
+  $('dpSub').textContent=c?'変えたら下の「直す」を押します':LAYOUT()==='new'?'①②を選べば記録できます。他は分かる範囲で':'来店経緯だけ選べば記録できます。ほかは分かるときだけ';
   $('dpDel').style.display=c?'':'none';
   const fx=document.querySelector('.dp-fix');fx.classList.toggle('on',!s.length);$('dpFixBtn').textContent=fx.classList.contains('on')?'閉じる':'直す・まとめる';
   $('dpOpt').open=!!(qWho.length||qReact.length||qWhoText||qReactText);$('dpMemBox').open=dMem.some(m=>m._t&&(m.role||(m.ate||[]).length));
@@ -3376,7 +3376,7 @@ function drawNew(){if(LAYOUT()!=='new'||!$('nvFirst'))return;applyLayout();
   const pb=$('nvPurBox');if(dWith==='同伴'){if(pb.parentNode!==$('nvRel'))$('nvRel').appendChild(pb)}else if(pb.nextElementSibling!==$('nvRel'))$('nvRel').before(pb);
   subs.forEach(k=>{const b=document.createElement('button');b.className='chip sm'+(dPSub===k?' on':'');b.textContent=k;b.onclick=()=>{dPSub=dPSub===k?'':k;drawDeep()};ps.appendChild(b)});
   if(subs.length){const b=document.createElement('button');b.className='chip sm add';b.textContent=dPSub&&!subs.includes(dPSub)?dPSub:'＋書く';
-    b.onclick=()=>{const w=(prompt('くわしく（例：IT企業の役員を接待）',dPSub)||'').trim();dPSub=w;drawDeep()};ps.appendChild(b)}}
+    b.onclick=()=>{const w=(prompt('詳しく（例：IT企業の役員を接待）',dPSub)||'').trim();dPSub=w;drawDeep()};ps.appendChild(b)}}
 // 記録ボタンの文：新しい並びでは、まだ選んでいない所を言う
 {const _rs=renderSrc;renderSrc=function(){_rs.apply(this,arguments);if(LAYOUT()!=='new'||!$('deep')||!$('deep').classList.contains('on'))return;
   const b=$('btnCommit');if(Object.keys(qSrcs).length)return;
@@ -3825,7 +3825,7 @@ drawCountry=function(){const box=$('ctyBox');box.style.display='';const l=box.qu
     if(add.length===1&&!(add[0] in qCtys)){qCtys[add[0]]=Object.keys(qCtys).length?1:qN;ctyFix();ctyChanged()}else drawCountry()});
   // 国が分からないとき：だいたいの地域
   let rg=$('ctyRough');if(!rg){rg=document.createElement('div');rg.id='ctyRough';rg.className='cty-rough';row.after(rg)}
-  rg.innerHTML='<div class="cty-rough-l">国が分からないとき（だいたい）</div>';
+  rg.innerHTML='<div class="cty-rough-l">国が分からないとき（大まかに）</div>';
   CTY_ROUGH_ROWS.forEach(line=>{const rr=document.createElement('div');rr.className='cty-rough-row';
     line.forEach(t=>{const b=document.createElement('button');b.className='chip rough'+(t in qCtys?' on':'');b.textContent=t;
       b.onclick=()=>{if(t in qCtys)delete qCtys[t];else{const ks=Object.keys(qCtys);qCtys[t]=ks.length?1:qN}ctyFix();ctyChanged()};rr.appendChild(b)});
@@ -3836,7 +3836,7 @@ drawCountry=function(){const box=$('ctyBox');box.style.display='';const l=box.qu
   ks.forEach(k=>{const r=document.createElement('div');r.className='cty-n';r.innerHTML=`<span>${esc(k)}</span>`;const s=document.createElement('div');s.className='step';
     stepper(s,()=>qCtys[k],v=>{qCtys[k]=v;ctyFix();ctyChanged()},1);r.appendChild(s);st.appendChild(r)});
   const sum=ks.reduce((a,k)=>a+qCtys[k],0);
-  if(ks.length){const h=document.createElement('div');h.className='hint';h.textContent=sum<qN?`残り${qN-sum}名は日本の方として数えます`:`${qN}名すべて海外の方`;st.appendChild(h)}};
+  if(ks.length){const h=document.createElement('div');h.className='hint';h.textContent=sum<qN?`残り${qN-sum}名は日本の方として数えます`:`${qN}名全員が海外の方`;st.appendChild(h)}};
 function ctyChanged(){drawCountry();drawRegTx();drawInb();drawNew()}
 {const _rp=resetPanel;resetPanel=function(){_rp.apply(this,arguments);qCtys={}}}
 {const _as=applySq;applySq=function(){_as.apply(this,arguments);if(qSqs.length)ctyFromOrders()}}
@@ -3898,7 +3898,7 @@ drawRepSort();
   return t.replace(/(▼来店経緯\n)((?:[^\n＝▼]*：\d+人\n)+)/,(m,h,b)=>h+b.replace(/^([^\n：]*?)(　*)：(\d+)人$/gm,(l,name,pad,n)=>`${name}${pad}：${gz[name]||0}組${n}人`))}}
 /* ===== 営業中と締めで、入れることを分ける =====
    ・営業中（伝票から記録）：①〜⑦・口コミまで全部その場で入れられる
-   ・締め：「くわしく入っていない組」の一覧から、④〜⑦・口コミを1組ずつ入れる（保存すると次の組へ）
+   ・締め：「詳しく入っていない組」の一覧から、④〜⑦・口コミを1組ずつ入れる（保存すると次の組へ）
    ・記録した組を直すときは、全部を出す */
 let dMode='full',laterSeen=new Set();
 (()=>{const B=$('dpBody'),start=$('nvLock').closest('.dp-sec'),end=$('memSec');if(!start||!end)return;
@@ -3926,16 +3926,16 @@ updCommitText=function(){const b=$('btnCommit');if(editId==null||b.classList.con
   const w=dMode==='later'?(laterNext()!=null?'保存して次の組へ ›':'保存して終わる'):'直す';if(b.textContent!==w)b.textContent=w};
 // 締めで入れているとき、保存したら次の組を開く
 {const f=doRecord;doRecord=function(){const later=dMode==='later',nx=later?laterNext():null;f.apply(this,arguments);
-  if(!later)return;if(nx!=null)setTimeout(()=>openDeep(null,nx,'later'),280);else{laterSeen=new Set();toast('くわしく入れ終わりました')}}}
+  if(!later)return;if(nx!=null)setTimeout(()=>openDeep(null,nx,'later'),280);else{laterSeen=new Set();toast('詳しく入れ終わりました')}}}
 // 「次の組」：保存せずに飛ばす
 (()=>{const s=document.createElement('button');s.id='dpSkip';s.className='dp-skip';s.textContent='次の組 ›';$('btnCommit').before(s);
   s.onclick=()=>{const nx=laterNext();closeDeep();if(nx!=null)setTimeout(()=>openDeep(null,nx,'later'),280);else laterSeen=new Set()}})();
 // 自動で隠したときの細い行：締めで入れているときは、上の①〜③の分は出さない
 {const f=applyRules;applyRules=function(){const r=f.apply(this,arguments);
   if(dMode==='later')document.querySelectorAll('#dpBody .rule-note').forEach(n=>{if(!n.closest('#dpMore'))n.remove()});return r}}
-// 締めの画面：くわしく入っていない組（いちばん上。全部入ったら消える）
+// 締めの画面：詳しく入っていない組（いちばん上。全部入ったら消える）
 (()=>{const P=$('p-end'),ck=$('handover')&&$('handover').closest('.card');if(!P||!ck)return;const c=document.createElement('div');c.className='card';c.id='laterCard';
-  c.innerHTML='<h2>くわしく入っていない組<span class="sub">どんなお客さん・どなたと一緒・反応・内訳・口コミ。思い出せる組だけで大丈夫です</span></h2><div id="laterList"></div>';
+  c.innerHTML='<h2>詳しく入っていない組<span class="sub">どんなお客さん・どなたと一緒・反応・内訳・口コミ。思い出せる組だけで大丈夫です</span></h2><div id="laterList"></div>';
   P.insertBefore(c,ck)})();
 function drawLater(){const box=$('laterList');if(!box)return;const card=$('laterCard'),l=laterList();
   card.style.display=l.length?'':'none';box.innerHTML='';if(!l.length)return;
@@ -3964,7 +3964,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='2b0af7e（2026-12-20の版をもとに）';
+const V2_BUILD='2465116（2026-12-20の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippov2_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippov2_errlog',l.slice(0,20))};
@@ -4055,7 +4055,7 @@ drawLocks();
   ['閉店時に数えて入れます。日報と','閉店時に数えて入れます']];
   document.querySelectorAll('.sub,.hint').forEach(e=>{const t=e.textContent.trim(),m=SHORT.find(([a])=>t.startsWith(a));if(m)e.textContent=m[1]});
   const rh=document.querySelector('#p-reg .pagehead small');if(rh)rh.remove()})();
-// 締めの画面の並び：くわしく入っていない組 → 申し送り → インバウンド・口コミ → 売上 → レジ金 → 送信前のチェック（いちばん最後）
+// 締めの画面の並び：詳しく入っていない組 → 申し送り → インバウンド・口コミ → 売上 → レジ金 → 送信前のチェック（いちばん最後）
 (()=>{const P=$('p-end'),hc=$('handover')&&$('handover').closest('.card'),rv=$('revSum')&&$('revSum').closest('.card'),ck=$('chkCard');if(!P||!hc||!ck)return;
   if(rv)hc.after(rv);
   const last=[...P.children].filter(e=>e.classList.contains('card')&&e!==ck).pop();if(last)last.after(ck)})();
@@ -4085,7 +4085,7 @@ function migrateReport(r){let ch=false;if(r&&Array.isArray(r.customers))r.custom
 (()=>{const a=allReports();let n=0;Object.values(a).forEach(r=>{if(migrateReport(r))n++});
   if(n){ls.set('nippov2_all',a);console.info('データの版をそろえました：'+n+'日分')}
   if(typeof R!=='undefined')migrateReport(R)})();
-// 同期でほかの端末から前の形の日が届いても、読むときにそろえる
+// 同期で他の端末から前の形の日が届いても、読むときにそろえる
 {const f=allReports;allReports=function(){const a=f.apply(this,arguments);Object.values(a).forEach(migrateReport);return a}}
 // 新しく記録した組・直した組にも版を付ける
 {const f=doRecord;doRecord=function(){const eid=editId;f.apply(this,arguments);const c=eid!=null?R.customers.find(x=>x.id===eid):R.customers[0];if(c&&!c.v){c.v=SCHEMA_V;save(true)}}}
@@ -4403,7 +4403,7 @@ function showLock(){if($('newBuildLock'))return;const bar=$('newBuildBar');if(ba
 let nbWait=null;
 function showNewBuild(){if(updTried()){showBar();return}
   if(!busyNow()){showLock();return}
-  showBar();const bar=$('newBuildBar');if(bar)bar.textContent='新しい版があります。いまの入力が終わったら更新します';
+  showBar();const bar=$('newBuildBar');if(bar)bar.textContent='新しい版があります。今の入力が終わったら更新します';
   if(!nbWait)nbWait=setInterval(()=>{if(busyNow())return;clearInterval(nbWait);nbWait=null;showLock()},2000)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(newBuild&&!busyNow()){reloadNew();return}checkBuild()});
 setInterval(checkBuild,20*60*1000);setTimeout(checkBuild,15000);
@@ -4518,15 +4518,15 @@ const cardLine=c=>{const w=inReport;inReport=true;try{return repLine(c,'')[0].re
   if(y>y0+8)b.classList.add('tab-hide');else if(y<y0-24)b.classList.remove('tab-hide');else return;y0=y},{passive:true});
   const _g=go;go=function(){document.body.classList.remove('tab-hide');return _g.apply(this,arguments)}})();
 
-/* ---------- その場のひとことメモ ----------
-   まだ記録していない伝票の「🎤 メモ」を押して、帰られた直後にひとこと話す（書いてもよい）。
-   メモは R.memos={伝票ID:文} に持つ（日報と一緒に保存・ほかの端末にも届く）。
+/* ---------- その場の一言メモ ----------
+   まだ記録していない伝票の「🎤 メモ」を押して、帰られた直後に一言話す（書いてもよい）。
+   メモは R.memos={伝票ID:文} に持つ（日報と一緒に保存・他の端末にも届く）。
    あとでその伝票を記録するとき、「お客さんの反応」の欄に入った状態で始まる。記録したらメモは消す */
 const memoOf=id=>((R.memos||{})[id]||'').trim();
 function memoSet(id,t){const m=Object.assign({},R.memos);t=(t||'').trim();if(t)m[id]=t;else delete m[id];R.memos=m;save();renderSlips()}
 function memoClose(){const s=$('memoSheet');if(s)s.remove()}
 function memoOpen(o){memoClose();const s=document.createElement('div');s.id='memoSheet';s.className='memo-sheet';
-  s.innerHTML=`<div class="memo-bg"></div><div class="memo-box"><b>${esc(o.time||'')} の伝票にメモ</b><small>帰られた直後に、ひとことだけ。「新規、グーグルで、近所」のように区切って入れると、記録するときに自動で項目に入ります</small>
+  s.innerHTML=`<div class="memo-bg"></div><div class="memo-box"><b>${esc(o.time||'')} の伝票にメモ</b><small>帰られた直後に、一言だけ。「新規、グーグルで、近所」のように区切って入れると、記録するときに自動で項目に入ります</small>
     <textarea id="memoTa" placeholder="例：新規、グーグルで。ご夫婦、5丁目在住。「味もよかった」とのこと。名刺を渡した"></textarea>
     <div class="memo-row"><button class="link danger" id="memoDel">メモを消す</button><span></span><button id="memoNo">やめる</button><button class="commit" id="memoOk">保存</button></div></div>`;
   document.body.appendChild(s);const ta=$('memoTa');ta.value=memoOf(o.id);if(typeof addMic==='function')try{addMic(ta)}catch(e){}
@@ -4534,13 +4534,13 @@ function memoOpen(o){memoClose();const s=document.createElement('div');s.id='mem
   const stop=async()=>{if(typeof micOn==='function'&&micOn(ta))await micStop()};
   s.querySelector('.memo-bg').onclick=$('memoNo').onclick=async()=>{await stop();memoClose()};
   $('memoDel').onclick=async()=>{await stop();memoSet(o.id,'');memoClose();toast('メモを消しました')};
-  $('memoOk').onclick=async()=>{const b=$('memoOk');b.disabled=true;b.textContent='保存しています…';await stop();memoSet(o.id,ta.value);memoClose();toast(ta.value.trim()?'メモを残しました。あとで記録するときに入ります':'メモは空でした')};
+  $('memoOk').onclick=async()=>{const b=$('memoOk');b.disabled=true;b.textContent='保存しています…';await stop();memoSet(o.id,ta.value);memoClose();toast(ta.value.trim()?'メモを残しました。後で記録するときに入ります':'メモは空でした')};
   // 押したらすぐ話せるように、録音を始める（マイクが使えないときは、そのまま書ける）
   const mb=s.querySelector('.mic-btn');if(mb&&!ta.value&&typeof micUse==='function'&&(micUse()==='live'||(ls.get('nippov2_sqkey','')&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)))mb.click();else ta.focus()}
 {const _rs=renderSlips;renderSlips=function(){_rs.apply(this,arguments);const L=$('slipList');if(!L||!SQ)return;const list=unassigned();
   [...L.querySelectorAll('.slip')].forEach((b,i)=>{const o=list[i];if(!o||b.parentNode.classList.contains('slip-w'))return;
     const w=document.createElement('div');w.className='slip-w';b.parentNode.insertBefore(w,b);w.appendChild(b);
-    const m=document.createElement('button');m.className='slip-memo'+(memoOf(o.id)?' has':'');m.textContent=memoOf(o.id)?'📝 '+memoOf(o.id):'🎤 ひとことメモ';if(memoOf(o.id)){const sp=document.createElement('span');sp.textContent=m.textContent;m.textContent='';m.appendChild(sp)}
+    const m=document.createElement('button');m.className='slip-memo'+(memoOf(o.id)?' has':'');m.textContent=memoOf(o.id)?'📝 '+memoOf(o.id):'🎤 一言メモ';if(memoOf(o.id)){const sp=document.createElement('span');sp.textContent=m.textContent;m.textContent='';m.appendChild(sp)}
     m.onclick=e=>{e.stopPropagation();memoOpen(o)};w.appendChild(m)})}}
 // 伝票を開いたとき：メモを「お客さんの反応」に入れる
 let memoUsed=new Set(); // メモの中身を項目に分けて入れた伝票（記録するときに、メモをもう一度足さない）
@@ -4763,7 +4763,7 @@ function drawRep(){const box=$('nvRep');if(!box)return;const on=LAYOUT()==='new'
   stepper($('regBaseN'),()=>repBase(regById(r.id)),v=>{const a=regs(),x=a.find(y=>y.id===r.id);if(x){x.base=Math.max(0,v);saveRegs(a)}txt();
     const tag=document.querySelector('#regList .cust.open .reg-tag');if(tag)tag.textContent=regStats(r.id).count+'回'},0);txt()}}
 
-/* ===== ひとことメモから、記録の項目を自動で入れる（12/18） =====
+/* ===== 一言メモから、記録の項目を自動で入れる（12/18） =====
    伝票に残したメモ（例：「新規、グーグルで。ご夫婦、5丁目在住。『味もよかった』とのこと」）から、
    記録するときに「新規かリピーターか・知ったきっかけ・予約・国・年代・どんなお客さん・どなたと・どんな集まり・何回目・どのくらいぶり」を入れておく。
    ・読み取りは2通り：①メモを保存したときにAIで読む（サーバー /api/nippo_fill。結果は R.memoFill に持つ）
@@ -4881,7 +4881,7 @@ async function sheetFillAsk(){if(mfOff||!mfSheetOn())return;const text=qReactTex
 // ===== 入力の途中で閉じても、続きから入れられる（12/18） =====
 // 1組を入れる画面で何か入れてから閉じた（×・外側を押した・下にスワイプ・ほかの画面へ移った・アプリが閉じた）とき、
 // 入れた中身をこの端末に残す。同じ伝票（同じ組）を開き直すと戻す。記録したら消す。日付が変わったら消える。
-// ほかの端末には送らない（途中の中身なので）。
+// 他の端末には送らない（途中の中身なので）。
 const DRAFT_KEY='nippov2_draft';
 let dfKey=null,dfBase='',dfSaving=false,dfArgs=null;
 const dfAll=()=>{const d=ls.get(DRAFT_KEY,null);return d&&d.date===R.date&&d.items?d.items:{}};
@@ -4901,7 +4901,7 @@ function dfStash(){if(!dfKey)return false;const it=dfAll(),now=dfSnap();
   if(dfKey[0]==='c'&&!R.customers.some(c=>'c'+c.id===dfKey)){delete it[dfKey];dfPut(it);return false} // 消した組
   if(now!==dfBase){it[dfKey]={s:now,b:dfBase,t:Date.now()};dfPut(it);return true}
   if(it[dfKey]){delete it[dfKey];dfPut(it)}return false}
-// 戻してよいか：記録した組は、開いたときの中身が同じとき（ほかの端末で直されていないとき）だけ。伝票は、まだ記録されていないとき
+// 戻してよいか：記録した組は、開いたときの中身が同じとき（他の端末で直されていないとき）だけ。伝票は、まだ記録されていないとき
 function dfOk(key,d){try{if(key[0]==='c')return d.b===dfBase;
   const ids=JSON.parse(d.s).qSqs||[];if(!ids.length)return true;if(!SQ)return false;
   const free=new Set(unassigned().map(o=>o.id));return ids.every(id=>free.has(id))}catch(e){return false}}
@@ -4993,7 +4993,7 @@ let seatHide=false; // 送る前の「未記録の会計が○件」には、会
 // 札の見た目：「会計前」・卓・人数・入店の時刻
 {const _rs=renderSlips;renderSlips=function(){_rs.apply(this,arguments);const L=$('slipList');if(!L||!SQ||editId)return;const list=unassigned();
   [...L.querySelectorAll('.slip')].forEach((b,i)=>{const o=list[i];if(!o||!o.prov)return;b.classList.add('prov');
-    b.innerHTML=`<span class="t">${esc(o.in)}<small>入店</small></span><span class="m"><b>${esc(o.table)}・${o.guests?o.guests+'名':'人数？'}</b><small>${o.cur?'いま ¥'+o.cur.toLocaleString()+'（会計前）':'まだ会計していません'}</small></span><span class="y"><em class="prov-tag">会計前</em><i>記録 ›</i></span>`});
+    b.innerHTML=`<span class="t">${esc(o.in)}<small>入店</small></span><span class="m"><b>${esc(o.table)}・${o.guests?o.guests+'名':'人数？'}</b><small>${o.cur?'現在 ¥'+o.cur.toLocaleString()+'（会計前）':'まだ会計していません'}</small></span><span class="y"><em class="prov-tag">会計前</em><i>記録 ›</i></span>`});
   const n=list.filter(o=>o.prov).length;if(n&&$('slipCnt'))$('slipCnt').textContent+=`・会計前 ${n}卓`}}
 // 記録した組の札にも「会計前」と出す（会計が済むと自動で消える）。札は来店の新しい順に並んでいる
 {const _rc=renderCustomers;renderCustomers=function(){const r=_rc.apply(this,arguments);
@@ -5028,7 +5028,7 @@ function drawReview(){const pg=$('p-prev');if(!pg)return;let n=$('reviewNote');
     pre.onclick=()=>{if(prevEditing||$('peSheet'))return;if(editState()==='stale')R.edit=null;prevEditing=true;renderPrevEdit()}}
   n.classList.toggle('peek',peek);
   if(peek){n.innerHTML=`<b>途中の日報です（まだ確定しません）</b><span>今の時点の記録で、アームズに送る形の文にしています。違うところは<em>文をタップ</em>して、今のうちに直せます。このあと記録を足しても、直したところはそのまま残ります。</span><small>下の「入力に戻る」で戻ります</small>`;return}
-  n.innerHTML=`<b>${R.sent?'確定済みの日報です':'確定する前に、ひと通り見てください'}</b><span>AIが読みやすく整えた文です。名前・数字・言い回しが違うところは、<em>文をタップ</em>して直します。${st==='on'?'（手で直した文になっています）':''}</span><small>直し終わったら、下の「この内容で確定」を押します。入力に戻って直したいときは「入力に戻る」</small>`;}
+  n.innerHTML=`<b>${R.sent?'確定済みの日報です':'確定する前に、一通り見てください'}</b><span>AIが読みやすく整えた文です。名前・数字・言い回しが違うところは、<em>文をタップ</em>して直します。${st==='on'?'（手で直した文になっています）':''}</span><small>直し終わったら、下の「この内容で確定」を押します。入力に戻って直したいときは「入力に戻る」</small>`;}
 
 {const _go=go;go=function(p){if(p!=='prev')peek=false;const r=_go.apply(this,arguments);if(p==='prev')drawReview();peekShow();return r}}
 {const _rp=renderPrevEdit;renderPrevEdit=function(){const r=_rp.apply(this,arguments);if(page==='prev')drawReview();return r}}
@@ -5125,7 +5125,7 @@ const edLostNow=()=>{const e=R.edit;if(!e||!e.text)return [];const g=genReport()
 // 当てられなかったところを、プレビューに出す（「わかった」で消す）
 {const _rp=renderPrevEdit;renderPrevEdit=function(){const r=_rp.apply(this,arguments);const box=$('prevEditBar'),lost=edLostNow();
   if(box&&!prevEditing&&lost.length){const d=document.createElement('div');d.className='pe-note warn ed-lost';
-    d.innerHTML='<b>前に直したところのうち、入力が変わったので入れられなかった所があります。もう一度直してください</b>'+lost.map(x=>`<div class="ed-l"><s>${esc(x.was||'（なし）')}</s><span>→ ${esc(x.to||'（消した）')}</span></div>`).join('')+'<button class="chip" id="edLostOk">わかった</button>';
+    d.innerHTML='<b>前に直したところのうち、入力が変わったので入れられなかった所があります。もう一度直してください</b>'+lost.map(x=>`<div class="ed-l"><s>${esc(x.was||'（なし）')}</s><span>→ ${esc(x.to||'（消した）')}</span></div>`).join('')+'<button class="chip" id="edLostOk">分かった</button>';
     box.prepend(d);$('edLostOk').onclick=()=>{R.edit.lostOk=JSON.stringify(lost);save();renderPrevEdit()}}
   return r}}
 /* ===== 記録 → 締め を親指で（12/19） =====

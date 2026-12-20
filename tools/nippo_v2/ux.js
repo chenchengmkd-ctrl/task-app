@@ -30,15 +30,15 @@ const cardLine=c=>{const w=inReport;inReport=true;try{return repLine(c,'')[0].re
   if(y>y0+8)b.classList.add('tab-hide');else if(y<y0-24)b.classList.remove('tab-hide');else return;y0=y},{passive:true});
   const _g=go;go=function(){document.body.classList.remove('tab-hide');return _g.apply(this,arguments)}})();
 
-/* ---------- その場のひとことメモ ----------
-   まだ記録していない伝票の「🎤 メモ」を押して、帰られた直後にひとこと話す（書いてもよい）。
-   メモは R.memos={伝票ID:文} に持つ（日報と一緒に保存・ほかの端末にも届く）。
+/* ---------- その場の一言メモ ----------
+   まだ記録していない伝票の「🎤 メモ」を押して、帰られた直後に一言話す（書いてもよい）。
+   メモは R.memos={伝票ID:文} に持つ（日報と一緒に保存・他の端末にも届く）。
    あとでその伝票を記録するとき、「お客さんの反応」の欄に入った状態で始まる。記録したらメモは消す */
 const memoOf=id=>((R.memos||{})[id]||'').trim();
 function memoSet(id,t){const m=Object.assign({},R.memos);t=(t||'').trim();if(t)m[id]=t;else delete m[id];R.memos=m;save();renderSlips()}
 function memoClose(){const s=$('memoSheet');if(s)s.remove()}
 function memoOpen(o){memoClose();const s=document.createElement('div');s.id='memoSheet';s.className='memo-sheet';
-  s.innerHTML=`<div class="memo-bg"></div><div class="memo-box"><b>${esc(o.time||'')} の伝票にメモ</b><small>帰られた直後に、ひとことだけ。「新規、グーグルで、近所」のように区切って入れると、記録するときに自動で項目に入ります</small>
+  s.innerHTML=`<div class="memo-bg"></div><div class="memo-box"><b>${esc(o.time||'')} の伝票にメモ</b><small>帰られた直後に、一言だけ。「新規、グーグルで、近所」のように区切って入れると、記録するときに自動で項目に入ります</small>
     <textarea id="memoTa" placeholder="例：新規、グーグルで。ご夫婦、5丁目在住。「味もよかった」とのこと。名刺を渡した"></textarea>
     <div class="memo-row"><button class="link danger" id="memoDel">メモを消す</button><span></span><button id="memoNo">やめる</button><button class="commit" id="memoOk">保存</button></div></div>`;
   document.body.appendChild(s);const ta=$('memoTa');ta.value=memoOf(o.id);if(typeof addMic==='function')try{addMic(ta)}catch(e){}
@@ -46,13 +46,13 @@ function memoOpen(o){memoClose();const s=document.createElement('div');s.id='mem
   const stop=async()=>{if(typeof micOn==='function'&&micOn(ta))await micStop()};
   s.querySelector('.memo-bg').onclick=$('memoNo').onclick=async()=>{await stop();memoClose()};
   $('memoDel').onclick=async()=>{await stop();memoSet(o.id,'');memoClose();toast('メモを消しました')};
-  $('memoOk').onclick=async()=>{const b=$('memoOk');b.disabled=true;b.textContent='保存しています…';await stop();memoSet(o.id,ta.value);memoClose();toast(ta.value.trim()?'メモを残しました。あとで記録するときに入ります':'メモは空でした')};
+  $('memoOk').onclick=async()=>{const b=$('memoOk');b.disabled=true;b.textContent='保存しています…';await stop();memoSet(o.id,ta.value);memoClose();toast(ta.value.trim()?'メモを残しました。後で記録するときに入ります':'メモは空でした')};
   // 押したらすぐ話せるように、録音を始める（マイクが使えないときは、そのまま書ける）
   const mb=s.querySelector('.mic-btn');if(mb&&!ta.value&&typeof micUse==='function'&&(micUse()==='live'||(ls.get('nippov2_sqkey','')&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)))mb.click();else ta.focus()}
 {const _rs=renderSlips;renderSlips=function(){_rs.apply(this,arguments);const L=$('slipList');if(!L||!SQ)return;const list=unassigned();
   [...L.querySelectorAll('.slip')].forEach((b,i)=>{const o=list[i];if(!o||b.parentNode.classList.contains('slip-w'))return;
     const w=document.createElement('div');w.className='slip-w';b.parentNode.insertBefore(w,b);w.appendChild(b);
-    const m=document.createElement('button');m.className='slip-memo'+(memoOf(o.id)?' has':'');m.textContent=memoOf(o.id)?'📝 '+memoOf(o.id):'🎤 ひとことメモ';if(memoOf(o.id)){const sp=document.createElement('span');sp.textContent=m.textContent;m.textContent='';m.appendChild(sp)}
+    const m=document.createElement('button');m.className='slip-memo'+(memoOf(o.id)?' has':'');m.textContent=memoOf(o.id)?'📝 '+memoOf(o.id):'🎤 一言メモ';if(memoOf(o.id)){const sp=document.createElement('span');sp.textContent=m.textContent;m.textContent='';m.appendChild(sp)}
     m.onclick=e=>{e.stopPropagation();memoOpen(o)};w.appendChild(m)})}}
 // 伝票を開いたとき：メモを「お客さんの反応」に入れる
 let memoUsed=new Set(); // メモの中身を項目に分けて入れた伝票（記録するときに、メモをもう一度足さない）
