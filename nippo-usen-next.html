@@ -853,7 +853,7 @@ body.tab-hide .to-end-fab{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 /* 国が分からないとき（だいたいの地域） */
 .cty-rough{margin-top:10px}
 .cty-rough-l{font-size:12px;font-weight:700;color:var(--muted);margin:0 2px 6px}
-.cty-rough-row{display:flex;flex-wrap:wrap;gap:8px}.cty-rough-row+.cty-rough-row{margin-top:8px}
+.cty-rough-row{display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:2px}.cty-rough-row::-webkit-scrollbar{display:none}.cty-rough-row .chip{flex:0 0 auto;white-space:nowrap}
 .chip.rough:not(.on){border-style:dashed}
 </style>
 </head>
@@ -3789,8 +3789,9 @@ rsvHint=function(){const h=$('dpRsvHint');if(!h)return;const k=nmKey(dRsvName);h
    レジの伝票に国が複数入っていれば、全部選んだ状態にする（人数は分からないので、1人ずつ割り振って残りを最初の国へ） */
 let qCtys={};
 // 12/20 国がはっきり分からないときの、ざっくりした選び方（日報には国と同じように「ヨーロッパ系 2組4名」と出る）
-const CTY_ROUGH_ROWS=[['ヨーロッパ系','アメリカ系'],['中国系','韓国系','東南アジア系']]; // 2行：欧米 / アジア（数は増やさない）
-const CTY_ROUGH=CTY_ROUGH_ROWS.flat();
+const CTY_ROUGH=['ヨーロッパ系','アメリカ系','中国系','韓国系','東南アジア系'];
+// 1行目＝はっきりした国、2行目＝ざっくりしたもの。お店で足した「欧米」「欧米系」「その他アジア」のような言葉も2行目に出す
+const ctyRough=k=>CTY_ROUGH.includes(k)||/系$|^欧米|^その他/.test(k);
 function ctyOf(c){return c.countries&&Object.keys(c.countries).length?c.countries:(c.country?{[c.country]:+c.n||1}:{})}
 const ctyText=m=>Object.entries(m).map(([k,n])=>k+n).join('・');
 function ctyFix(){const ks=Object.keys(qCtys);ks.forEach(k=>{qCtys[k]=Math.max(1,+qCtys[k]||1)});
@@ -3800,7 +3801,7 @@ function ctyFromOrders(){const os=selOrders(),list=[...new Set(os.flatMap(o=>o.c
   qCtys={};list.forEach(k=>qCtys[k]=1);qCtys[list[0]]+=Math.max(0,qN-list.length);ctyFix()}
 drawCountry=function(){const box=$('ctyBox');box.style.display='';const l=box.querySelector('.q-label');if(l)l.textContent='国（レジに入っていれば自動・いくつでも選べます）';
   const row=$('ctyRow');row.innerHTML='';
-  kwList(COUNTRIES,'nippousenx_countries').map(d=>d[0]).concat(Object.keys(qCtys).filter(k=>!CTY_ROUGH.includes(k)&&!kwList(COUNTRIES,'nippousenx_countries').some(d=>d[0]===k))).forEach(t=>{
+  kwList(COUNTRIES,'nippousenx_countries').map(d=>d[0]).filter(k=>!ctyRough(k)).concat(Object.keys(qCtys).filter(k=>!ctyRough(k)&&!kwList(COUNTRIES,'nippousenx_countries').some(d=>d[0]===k))).forEach(t=>{
     const b=document.createElement('button');b.className='chip'+(t in qCtys?' on':'');b.textContent=t;
     b.onclick=()=>{if(t in qCtys)delete qCtys[t];else{const ks=Object.keys(qCtys);qCtys[t]=ks.length?1:qN}ctyFix();ctyChanged()};row.appendChild(b)});
   const before=kwList(COUNTRIES,'nippousenx_countries').map(d=>d[0]);
@@ -3809,10 +3810,11 @@ drawCountry=function(){const box=$('ctyBox');box.style.display='';const l=box.qu
   // 国が分からないとき：だいたいの地域
   let rg=$('ctyRough');if(!rg){rg=document.createElement('div');rg.id='ctyRough';rg.className='cty-rough';row.after(rg)}
   rg.innerHTML='<div class="cty-rough-l">国が分からないとき（大まかに）</div>';
-  CTY_ROUGH_ROWS.forEach(line=>{const rr=document.createElement('div');rr.className='cty-rough-row';
-    line.forEach(t=>{const b=document.createElement('button');b.className='chip rough'+(t in qCtys?' on':'');b.textContent=t;
+  {const rr=document.createElement('div');rr.className='cty-rough-row';
+    const extra=kwList(COUNTRIES,'nippousenx_countries').map(d=>d[0]).concat(Object.keys(qCtys)).filter(k=>ctyRough(k)&&!CTY_ROUGH.includes(k));
+    [...new Set(CTY_ROUGH.concat(extra))].forEach(t=>{const b=document.createElement('button');b.className='chip rough'+(t in qCtys?' on':'');b.textContent=t;
       b.onclick=()=>{if(t in qCtys)delete qCtys[t];else{const ks=Object.keys(qCtys);qCtys[t]=ks.length?1:qN}ctyFix();ctyChanged()};rr.appendChild(b)});
-    rg.appendChild(rr)});
+    rg.appendChild(rr)}
   // 2か国以上、または人数を減らしたいときの人数
   let st=$('ctyNums');if(!st){st=document.createElement('div');st.id='ctyNums';st.className='cty-nums';rg.after(st)}
   const ks=Object.keys(qCtys);st.innerHTML='';st.style.display=ks.length?'':'none';
@@ -3831,7 +3833,7 @@ function ctyChanged(){drawCountry();drawRegTx();drawInb();drawNew()}
 // 日報の文の「ご来店：」を、国ごとの人数で数え直す
 {const _rt3=reportText;reportText=function(){const t=_rt3.apply(this,arguments),ib={},ig={}; // ib：国ごとの人数／ig：国ごとの組数（1組に2つの国があれば、それぞれで1組）
   R.customers.forEach(c=>{const m=ctyOf(c);if(Object.keys(m).length)Object.entries(m).forEach(([k,n])=>{ib[k]=(ib[k]||0)+n;ig[k]=(ig[k]||0)+1});else if(isInbound([c.label])){ib['国不明']=(ib['国不明']||0)+(+c.n||1);ig['国不明']=(ig['国不明']||0)+1}});
-  const rk=k=>k==='国不明'?2:CTY_ROUGH.includes(k)?1:0;const ks=Object.keys(ib).sort((a,b)=>rk(a)-rk(b)||ib[b]-ib[a]); // はっきりした国 → だいたいの地域 → 国不明
+  const rk=k=>k==='国不明'?2:ctyRough(k)?1:0;const ks=Object.keys(ib).sort((a,b)=>rk(a)-rk(b)||ib[b]-ib[a]); // はっきりした国 → だいたいの地域 → 国不明
   // 12/17：インバウンドの合計（何組・何名）を一番上に
   const gs=R.customers.filter(c=>Object.keys(ctyOf(c)).length||isInbound([c.label])).length,pn=Object.values(ib).reduce((a,b)=>a+b,0);
   return t.replace(/^ご来店：.*$/m,ks.length?'ご来店：'+ks.map(k=>k+' '+ig[k]+'組'+ib[k]+'名').join('・'):'').replace(/^(▼インバウンド[^\n]*)$/m,`$1\nインバウンド合計：${gs}組${pn}名`)}} // 国ごとも「何組何名」、間の「・」はなし（12/19）
@@ -3947,7 +3949,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='73e31c4（2026-12-20の版をもとに）';
+const V2_BUILD='8be8052（2026-12-20の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippousenx_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippousenx_errlog',l.slice(0,20))};
