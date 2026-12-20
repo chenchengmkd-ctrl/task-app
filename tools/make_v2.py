@@ -59,7 +59,7 @@ def usen_register(d):
     d.rep("const API='https://task-app-nine-liard.vercel.app/api/nippo_sales';",
           "const API='https://task-app-nine-liard.vercel.app/api/nippo_usen_sales'; // USENレジの伝票明細から取る")
     d.rep('<button class="link" id="btnSq">Square更新</button>',
-          '<button class="link" id="btnSq">USEN更新</button><button class="link" id="btnCsv">読込</button><input type="file" id="csvFile" style="display:none">')
+          '<button class="link" id="btnSq">USEN更新</button><button class="link" id="btnCsv" style="display:none">読込</button><input type="file" id="csvFile" style="display:none">')
     d.rep("sqBusy=false;$('btnSq').textContent='Square更新';", "sqBusy=false;$('btnSq').textContent='USEN更新';")
     d.rep("toast('Squareから更新しました')", "toast('USENレジから更新しました')")
     d.rep("async function fetchSquare(manual){",
@@ -73,7 +73,7 @@ def usen_register(d):
           "if(!SQ||SQ.date!==R.date){const st=csvStore()[R.date];if(st)SQ=st}}")
     d.rep("Squareの会計がここに並びます", "USENレジの会計がここに並びます")
     d.rep("⚠️ Squareを読めませんでした（", "⚠️ USENレジを読めませんでした（")
-    d.rep("。合言葉を確認してください。会計なしでも記録はできます", "。右上の「読込」で伝票明細のPDF・CSVを読み込むこともできます。会計なしでも記録はできます")
+    d.rep("。合言葉を確認してください。会計なしでも記録はできます", "。しばらくしてから「USEN更新」を押してください。会計なしでも記録はできます")
     d.rep("'Squareを読み込み中…'", "'まだ読み込んでいません。右上の「USEN更新」を押すと、USENレジの会計がここに並びます'")
     d.rep("<br>Squareと結びつけない", "<br>USENレジと結びつけない")
     d.rep("（Square ${SQ.orders.length}件・${SQ.at}更新）", "（USENレジ ${SQ.orders.length}件・${SQ.at}更新）", 2)

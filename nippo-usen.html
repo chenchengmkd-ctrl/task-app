@@ -881,7 +881,7 @@ body.tab-hide .to-end-fab{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 
   <div class="card quick">
     <h2>1組ずつ記録<span class="sub">上から順に選んで、「記録する」を押します</span>
-      <span class="r"><button class="link" id="panelReset">選んだ内容をクリア</button><button class="link" id="btnSq">USEN更新</button><button class="link" id="btnCsv">読込</button><input type="file" id="csvFile" style="display:none"></span></h2>
+      <span class="r"><button class="link" id="panelReset">選んだ内容をクリア</button><button class="link" id="btnSq">USEN更新</button><button class="link" id="btnCsv" style="display:none">読込</button><input type="file" id="csvFile" style="display:none"></span></h2>
     <div id="sqBox"></div>
     <div class="sec"><span class="no">1</span>人数</div>
     <div class="n-row" id="nRow"></div>
@@ -1553,7 +1553,7 @@ function renderSqBox(){
   renderNow();
   const box=$('sqBox');box.innerHTML='';
   if(!ls.get('nippousen_sqkey','')){box.innerHTML='<div class="hint" style="margin:-4px 0 10px">設定で合言葉を入れると、USENレジの会計がここに並びます</div>';return}
-  if(!SQ){box.innerHTML='<div class="hint" style="margin:-4px 0 10px">'+(sqErr?'⚠️ USENレジを読めませんでした（'+esc(sqErr)+'）。右上の「読込」で伝票明細のPDF・CSVを読み込むこともできます。会計なしでも記録はできます':'まだ読み込んでいません。右上の「USEN更新」を押すと、USENレジの会計がここに並びます')+'</div>';return}
+  if(!SQ){box.innerHTML='<div class="hint" style="margin:-4px 0 10px">'+(sqErr?'⚠️ USENレジを読めませんでした（'+esc(sqErr)+'）。しばらくしてから「USEN更新」を押してください。会計なしでも記録はできます':'まだ読み込んでいません。右上の「USEN更新」を押すと、USENレジの会計がここに並びます')+'</div>';return}
   const list=unassigned();
   qSqs=qSqs.filter(id=>list.some(o=>o.id===id));
   if(qAuto&&!qNone&&!qSqs.length&&list.length&&!Object.keys(qOrd).length){qSqs=[list[0].id];applySq()}
@@ -3261,7 +3261,7 @@ function renderSlips(){const L=$('slipList');if(!L)return;L.innerHTML='';L.class
   const has=ls.get('nippousen_sqkey',''),list=SQ&&!editId?unassigned():[];
   $('slipCnt').textContent=SQ?`${list.length}件（USENレジ ${SQ.orders.length}件・${SQ.at}更新）`:'';
   if(!has){L.innerHTML='<div class="hint">設定で合言葉を入れると、USENレジの伝票がここに並びます</div>';return}
-  if(!SQ){L.innerHTML=`<div class="hint">${sqErr?'⚠️ USENレジを読めませんでした（'+esc(sqErr)+'）。右上の「読込」で伝票明細を読み込むこともできます':'右上の「USEN更新」を押すと、USENレジの伝票がここに並びます'}</div>`;return}
+  if(!SQ){L.innerHTML=`<div class="hint">${sqErr?'⚠️ USENレジを読めませんでした（'+esc(sqErr)+'）。しばらくしてから右上の「USEN更新」を押してください':'右上の「USEN更新」を押すと、USENレジの伝票がここに並びます'}</div>`;return}
   if(!list.length){L.innerHTML='<div class="empty sm"><b>全部記録しました 🎉</b>新しい会計があると、ここに出ます</div>';return}
   L.classList.add('hs');
   list.forEach(o=>{const l=slipLine(o),b=document.createElement('button');b.className='slip';
@@ -3930,7 +3930,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='d5bf87f（2026-12-19の版をもとに）';
+const V2_BUILD='a5babc2（2026-12-20の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippousen_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippousen_errlog',l.slice(0,20))};

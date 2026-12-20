@@ -236,7 +236,7 @@ function renderSlips(){const L=$('slipList');if(!L)return;L.innerHTML='';L.class
   const has=ls.get('nippov2_sqkey',''),list=SQ&&!editId?unassigned():[];
   $('slipCnt').textContent=SQ?`${list.length}件（USENレジ ${SQ.orders.length}件・${SQ.at}更新）`:'';
   if(!has){L.innerHTML='<div class="hint">設定で合言葉を入れると、USENレジの伝票がここに並びます</div>';return}
-  if(!SQ){L.innerHTML=`<div class="hint">${sqErr?'⚠️ USENレジを読めませんでした（'+esc(sqErr)+'）。右上の「読込」で伝票明細を読み込むこともできます':'右上の「USEN更新」を押すと、USENレジの伝票がここに並びます'}</div>`;return}
+  if(!SQ){L.innerHTML=`<div class="hint">${sqErr?'⚠️ USENレジを読めませんでした（'+esc(sqErr)+'）。しばらくしてから右上の「USEN更新」を押してください':'右上の「USEN更新」を押すと、USENレジの伝票がここに並びます'}</div>`;return}
   if(!list.length){L.innerHTML='<div class="empty sm"><b>全部記録しました 🎉</b>新しい会計があると、ここに出ます</div>';return}
   L.classList.add('hs');
   list.forEach(o=>{const l=slipLine(o),b=document.createElement('button');b.className='slip';
