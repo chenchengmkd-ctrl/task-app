@@ -3966,7 +3966,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='18824f1（2026-12-20の版をもとに）';
+const V2_BUILD='9df492f（2026-12-20の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippov2_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippov2_errlog',l.slice(0,20))};
@@ -4879,15 +4879,19 @@ async function sheetFillAsk(){if(mfOff||!mfSheetOn())return;const text=qReactTex
 // 記録したら、読み取った結果も消す
 {const _dr=doRecord;doRecord=function(){const ids=qSqs.slice(),r=_dr.apply(this,arguments);
   if(R.memoFill&&ids.some(id=>R.memoFill[id])){const m=Object.assign({},R.memoFill);ids.forEach(id=>delete m[id]);R.memoFill=m;save()}return r}}
-
 // ===== 入力の途中で閉じても、続きから入れられる（12/18） =====
 // 1組を入れる画面で何か入れてから閉じた（×・外側を押した・下にスワイプ・ほかの画面へ移った・アプリが閉じた）とき、
-// 入れた中身をこの端末に残す。同じ伝票（同じ組）を開き直すと戻す。記録したら消す。日付が変わったら消える。
-// 他の端末には送らない（途中の中身なので）。
+// 入れた中身を残す。同じ伝票（同じ組）を開き直すと戻す。記録したら消す。日付が変わったら消える。
+// 12/20：途中の中身を、もう片方の端末にも届ける。日報と一緒に R.drafts={鍵:{s,b,t}} に持つ（閉じた・ほかへ移ったときに保存して同期）。
+//   開いている間の2秒ごとの控えは、この端末の中だけ（アプリが落ちても続きから入れられるように。同期はしない）
 const DRAFT_KEY='nippov2_draft';
 let dfKey=null,dfBase='',dfSaving=false,dfArgs=null;
-const dfAll=()=>{const d=ls.get(DRAFT_KEY,null);return d&&d.date===R.date&&d.items?d.items:{}};
-const dfPut=items=>{try{if(Object.keys(items).length)localStorage.setItem(DRAFT_KEY,JSON.stringify({date:R.date,items}));else localStorage.removeItem(DRAFT_KEY)}catch(e){}};
+const dfLocal=()=>{const d=ls.get(DRAFT_KEY,null);return d&&d.date===R.date&&d.items?d.items:{}};
+const dfAll=()=>{const out=Object.assign({},R.drafts||{}),lo=dfLocal();Object.keys(lo).forEach(k=>{if(!out[k]||(+lo[k].t||0)>=(+out[k].t||0))out[k]=lo[k]});return out};
+// share=true（閉じたとき・消したとき）は日報にも入れて、他の端末へ送る
+function dfPut(items,share=true){try{if(Object.keys(items).length)localStorage.setItem(DRAFT_KEY,JSON.stringify({date:R.date,items}));else localStorage.removeItem(DRAFT_KEY)}catch(e){}
+  if(!share)return;const had=JSON.stringify(R.drafts||{}),now=JSON.stringify(items);if(had===now)return;
+  if(Object.keys(items).length)R.drafts=JSON.parse(now);else delete R.drafts;save()}
 const dfHas=key=>!!dfAll()[key];
 function dfDrop(key){const it=dfAll();if(it[key]){delete it[key];dfPut(it)}}
 // 画面で選んだもの全部（1組ぶん）
@@ -4899,9 +4903,9 @@ function dfLoad(s){const v=JSON.parse(s),arr=(a,b)=>{a.length=0;a.push(...(b||[]
   dRel=v.dRel||'';dSub=v.dSub||'';dDohan=v.dDohan||{g:1,c:1};dMem=v.dMem||[];dRsv=v.dRsv||'';dRsvName=v.dRsvName||'';dFirst=v.dFirst||'';dWith=v.dWith||'';dPurpose=v.dPurpose||'';dPSub=v.dPSub||'';
   dMix=v.dMix||[];dLang=v.dLang||[];dTalk=!!v.dTalk;dAsk=!!v.dAsk;dGot=v.dGot||[];dAskN=+v.dAskN||0;dGotN=+v.dGotN||0;dNoAsk=!!v.dNoAsk;dShow=v.dShow||{};dRepN=+v.dRepN||0;dRepGap=v.dRepGap||'';dRepHand=!!v.dRepHand}
 // 残すか決める：開いたときから何か変わっていれば残す。元に戻っていれば消す
-function dfStash(){if(!dfKey)return false;const it=dfAll(),now=dfSnap();
+function dfStash(share=true){if(!dfKey)return false;const it=dfAll(),now=dfSnap();
   if(dfKey[0]==='c'&&!R.customers.some(c=>'c'+c.id===dfKey)){delete it[dfKey];dfPut(it);return false} // 消した組
-  if(now!==dfBase){it[dfKey]={s:now,b:dfBase,t:Date.now()};dfPut(it);return true}
+  if(now!==dfBase){if(!it[dfKey]||it[dfKey].s!==now)it[dfKey]={s:now,b:dfBase,t:Date.now()};dfPut(it,share);return true}
   if(it[dfKey]){delete it[dfKey];dfPut(it)}return false}
 // 戻してよいか：記録した組は、開いたときの中身が同じとき（他の端末で直されていないとき）だけ。伝票は、まだ記録されていないとき
 function dfOk(key,d){try{if(key[0]==='c')return d.b===dfBase;
@@ -4909,7 +4913,7 @@ function dfOk(key,d){try{if(key[0]==='c')return d.b===dfBase;
   const free=new Set(unassigned().map(o=>o.id));return ids.every(id=>free.has(id))}catch(e){return false}}
 function dfRedraw(){applyLayout();renderQuick();drawDeep();drawRegTx();drawRsv();ctyFix();drawCountry();drawInb();drawNew();drawRev();applyFeats();applyRules();
   $('dpOpt').open=!!(qWho.length||qReact.length||qWhoText||qReactText);$('dpMemBox').open=dMem.some(m=>m._t&&(m.role||(m.ate||[]).length));updCommitText()}
-function dfNote(){const mn=$('mfNote');if(mn)mn.remove();const s=$('dpSub');if(!s)return;s.textContent='さっき途中まで入れた内容を戻しました';
+function dfNote(){const mn=$('mfNote');if(mn)mn.remove();const s=$('dpSub');if(!s)return;s.textContent='途中まで入れた内容を戻しました';
   const b=document.createElement('button');b.type='button';b.className='df-reset';b.textContent='最初から入れ直す';
   b.onclick=e=>{e.stopPropagation();const a=dfArgs,k=dfKey;dfKey=null;dfDrop(k);openDeep.apply(null,a);toast('最初の状態に戻しました')};s.appendChild(b)}
 {const _od=openDeep;openDeep=function(orderId,custId){
@@ -4927,7 +4931,7 @@ function dfNote(){const mn=$('mfNote');if(mn)mn.remove();const s=$('dpSub');if(!
 {const _dr=doRecord;doRecord=function(){dfSaving=true;try{return _dr.apply(this,arguments)}finally{dfSaving=false}}}
 {const _go=go;go=function(){if(dfKey&&$('deep').classList.contains('on')){dfStash();dfKey=null}return _go.apply(this,arguments)}}
 // 開いている間も、ときどき残す（アプリが閉じられても続きから入れられるように）
-setInterval(()=>{const d=$('deep');if(dfKey&&d&&d.classList.contains('on')&&!d.classList.contains('closing'))dfStash()},2000);
+setInterval(()=>{const d=$('deep');if(dfKey&&d&&d.classList.contains('on')&&!d.classList.contains('closing'))dfStash(false)},2000);
 // 「記録まだの伝票」に、途中まで入れた伝票の印を出す
 {const _rs=renderSlips;renderSlips=function(){const r=_rs.apply(this,arguments);
   const it=dfAll();if(!Object.keys(it).length||!SQ||editId)return r;
@@ -5146,6 +5150,68 @@ const edLostNow=()=>{const e=R.edit;if(!e||!e.text)return [];const g=genReport()
     g.classList.toggle('show',back)};
   {const _go=go;go=function(){const r=_go.apply(this,arguments);upd();return r}}
   addEventListener('focusin',upd);addEventListener('focusout',()=>setTimeout(upd,50));setInterval(upd,300);upd()})();
+/* ===== 2台で同時に変えたときに、片方の変更が消えないようにする（12/20） =====
+   今までは、日報1日分を丸ごと「新しい方が勝ち」で入れ替えていた。
+   2台のiPadで30秒以内に別々の変更（片方で組を記録、もう片方でメモや途中の入力）をすると、後から保存した方が、相手の変更ごと上書きしていた。
+   これからは、この端末にまだ送っていない変更があるときに相手の変更が届いたら、
+   「前に揃っていた中身（base）」と見比べて、変えた所どうしを合わせる（組は1組ずつ、メモ・途中の入力などは1件ずつ）。
+   同じ所を両方で変えたときだけ、保存が新しい方を使う */
+const SB_KEY='nippov2_syncbase';
+const sbAll=()=>ls.get(SB_KEY,{});
+function sbSet(d,rep){try{const b=sbAll();b[d]=rep;const ks=Object.keys(b).sort();while(ks.length>3)delete b[ks.shift()];localStorage.setItem(SB_KEY,JSON.stringify(b))}
+  catch(e){try{localStorage.removeItem(SB_KEY)}catch(e2){}}} // 書けなかったら base を捨てる（古い base のまま送り続けないように）
+const smJit=()=>1+Math.floor(Math.random()*997); // 2台が同じ時刻を付けないように、少しずらす
+const smEq=(x,y)=>JSON.stringify(x===undefined?null:x)===JSON.stringify(y===undefined?null:y);
+const smObj=x=>x&&typeof x==='object'&&!Array.isArray(x);
+// base から見て、変えた方を使う。両方が変えていたら remNewer（相手の保存が新しい）で決める
+const smPick=(b,l,r,remNewer)=>smEq(l,r)?l:smEq(l,b)?r:smEq(r,b)?l:(remNewer?r:l);
+function smMerge(base,loc,rem){base=base||{};const remNewer=uOf(rem)>uOf(loc),out={};
+  new Set(Object.keys(loc).concat(Object.keys(rem))).forEach(k=>{if(k==='_u'||k==='customers')return;
+    const b=base[k],l=loc[k],r=rem[k];let v;
+    if(k!=='edit'&&(smObj(l)||smObj(r))&&(l===undefined||smObj(l))&&(r===undefined||smObj(r))&&!smEq(l,r)){ // メモ・途中の入力・在庫など：1件ずつ合わせる
+      const L=l||{},Rm=r||{},B=smObj(b)?b:{};v={};
+      new Set(Object.keys(L).concat(Object.keys(Rm))).forEach(q=>{const x=smPick(B[q],L[q],Rm[q],remNewer);if(x!==undefined)v[q]=x});
+      if(!Object.keys(v).length&&l===undefined)v=r===undefined?undefined:v}
+    else v=smPick(b,l,r,remNewer);
+    if(v!==undefined)out[k]=v});
+  // 組：1組ずつ。片方にしか無い組は、base にあれば「相手が消した」、無ければ「新しく足した」
+  const bm=new Map((base.customers||[]).map(c=>[c.id,c])),lm=new Map((loc.customers||[]).map(c=>[c.id,c])),rm=new Map((rem.customers||[]).map(c=>[c.id,c]));
+  const cs=[];
+  (rem.customers||[]).forEach(c=>{if(lm.has(c.id))return;const b=bm.get(c.id);if(!b||!smEq(c,b))cs.push(c)}); // 相手が足した（または、こちらが消したが相手が直した）組は前に
+  (loc.customers||[]).forEach(c=>{const b=bm.get(c.id);
+    if(rm.has(c.id))cs.push(smPick(b,c,rm.get(c.id),remNewer));
+    else if(!b||!smEq(c,b))cs.push(c)}); // 相手が消した組は、こちらで直していなければ消す
+  out.customers=cs;out._u=Math.max(Date.now(),uOf(rem)+smJit(),uOf(loc)+smJit());return out} // 端末の時計がずれていても、合わせた結果がいちばん新しくなるように
+{const _ar=applyRemote;applyRemote=function(reports,shared){let merged=[],bumped=false;
+  if(reports){const a=ls.get('nippov2_all',{}),dirty=ls.get('nippov2_dirty',[]),base=sbAll(),dels=ls.get('nippov2_dels',{});const pass={};
+    Object.entries(reports).forEach(([d,rem])=>{const loc=a[d];
+      const rej=smRejected.has(d);smRejected.delete(d);
+      const can=rem&&!rem._del&&loc&&(rej||dirty.includes(d))&&hasContent(loc)&&hasContent(rem)&&!(dels[d]&&uOf(dels[d])>=uOf(rem))&&(rej||uOf(rem)!==uOf(base[d]))&&!sameRep(rem,loc);
+      // 相手の中身が前に揃えたときのまま（＝相手は何も変えていない）なのに、時計のずれで相手の方が「新しい」と見えるとき：こちらの未送信の変更を守る
+      if(rem&&!rem._del&&loc&&dirty.includes(d)&&uOf(rem)===uOf(base[d])&&uOf(rem)>=uOf(loc)&&!sameRep(rem,loc)){loc._u=uOf(rem)+smJit();if(d===R.date)R._u=loc._u;bumped=true;return}
+      if(!can){pass[d]=rem;return}
+      try{const m=smMerge(base[d],loc,rem);a[d]=m;merged.push(d);sbSet(d,rem)}catch(e){pass[d]=rem}});
+    if(merged.length||bumped){syncApplying=true;ls.set('nippov2_all',a);syncApplying=false;merged.forEach(d=>markDirty(d))}
+    reports=pass}
+  const before=ls.get('nippov2_all',{});
+  const r=_ar.call(this,reports,shared);
+  // 相手の中身をそのまま取り込んだ日は、それを base にする
+  if(reports){const a=ls.get('nippov2_all',{});Object.entries(reports).forEach(([d,rem])=>{if(rem&&!rem._del&&a[d]&&uOf(a[d])===uOf(rem))sbSet(d,rem)})}
+  if(merged.length&&onRemote)onRemote(merged,false);
+  return r}}
+// 送るとき：「前に揃えたときの時刻」（_b）を付ける。サーバーは、そのときから中身が変わっていれば受け取らずに返してくる（別の端末が先に変えた）。
+// 返ってきた日は、こちらの変更を捨てずに合わせ直す（smRejected）。受け取ってもらえた日は、送った中身を base にする
+const smRejected=new Set();
+{const _sp=syncPost;syncPost=async function(body){
+  if(!(body&&body.op==='push'&&body.reports))return _sp.apply(this,arguments);
+  const base=sbAll(),sent={};Object.entries(body.reports).forEach(([d,rep])=>{sent[d]=rep&&!rep._del&&base[d]?Object.assign({},rep,{_b:uOf(base[d])}):rep});
+  const j=await _sp.call(this,Object.assign({},body,{reports:sent}));
+  try{Object.entries(body.reports).forEach(([d,rep])=>{if(j.reports&&j.reports[d])smRejected.add(d);else if(rep&&!rep._del)sbSet(d,rep)})}catch(e){}
+  return j}}
+// 保存の時刻は、前の保存より必ず後にする（端末の時計が相手より遅れていても、新しい変更が「古い」と見なされて消えないように）
+{const _sv=save;save=function(auto){const d=R.date,old=d?uOf(allReports()[d]):0;const r=_sv.apply(this,arguments);
+  if(d&&R._u&&R._u!==old&&R._u<old){R._u=old+smJit();const a=allReports();a[d]=R;syncApplying=true;ls.set('nippov2_all',a);syncApplying=false}
+  return r}}
 /* ===== 合言葉で開く（2026-12-17） =====
    リンクを知っているだけでは使えないように、この端末に合言葉（NIPPO_TOKEN）が無ければ、最初に合言葉の画面を出す。
    合言葉はサーバーに聞いて確かめる（違えば開かない）。一度入れればこの端末では次から聞かない。

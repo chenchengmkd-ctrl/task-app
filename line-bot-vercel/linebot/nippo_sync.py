@@ -98,6 +98,13 @@ def push(reports, shared, store=''):
         if not isinstance(rep, dict) or not _entry_ok(d):
             continue
         old = cur.get(PREFIX + d)
+        # 端末が「前に揃えたときの時刻」（_b）を付けてきたら、サーバーの中身がそのときから変わっていないかを確かめる。
+        # 変わっていれば（別の端末が先に変えた）保存せずに返し、端末側で両方の変更を合わせてから送り直させる。_b は保存しない
+        base = rep.pop('_b', None)
+        if (old and base is not None and not rep.get('_del') and not old.get('_del')
+                and _u(old) != base and old != rep):
+            newer[d] = old
+            continue
         if _has_content(old) and not _has_content(rep) and not rep.get('_del'):
             newer[d] = old  # 空の日報で、中身のある日報を上書きしない
             continue
