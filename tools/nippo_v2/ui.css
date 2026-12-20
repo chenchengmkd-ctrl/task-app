@@ -685,6 +685,10 @@ body.tab-hide .to-end-fab{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 .cty-n-row .cty-n .step button{width:30px;height:30px;border-radius:50%;font-size:16px;background:var(--card,#fff)}
 .cty-hint{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 2px 0}
 .cty-hint .link{font-size:12px}
-/* 無償のご招待（free.js） */
-.free-row{margin-top:10px}
-.free-row .hint{margin-top:6px}
+/* 無償のご招待（free.js）：きっかけの見出しの右 */
+.sec{flex-wrap:wrap}
+.free-row{margin-left:auto}
+.free-btn{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:7px 14px;border-radius:12px;border:2px solid var(--warn,#b45309);background:var(--warn-bg,#fef3c7);color:var(--warn,#b45309);font:inherit;line-height:1.25;cursor:pointer;animation:freePop .35s ease}
+.free-btn b{font-size:14px;font-weight:800}.free-btn small{font-size:11px;font-weight:600}
+.free-btn.on{background:var(--warn,#b45309);color:#fff}
+@keyframes freePop{0%{transform:scale(.85);opacity:0}60%{transform:scale(1.06)}100%{transform:scale(1);opacity:1}}

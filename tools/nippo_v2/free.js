@@ -14,13 +14,13 @@ function applyFree(){const sq=SQ&&SQ.date===R.date?SQ:null;if(!sq)return;const f
   R.sales=String((+sq.total||0)-f);if(f)R.freeAmt=f;else delete R.freeAmt;if($('sales'))$('sales').value=R.sales;autoCum();
   if(typeof renderSales==='function')renderSales()}
 {const _sv=save;save=function(){try{applyFree()}catch(e){}return _sv.apply(this,arguments)}}
-// 記録の画面：きっかけの下にボタン
-function drawFree(){const S=$('nvSrc');if(!S)return;let r=$('freeRow');
-  if(!r){r=document.createElement('div');r.id='freeRow';r.className='free-row';S.after(r)}
-  const show=FREE_SRC in qSrcs;if(!show)dFree=false;r.style.display=show?'':'none';if(!show){r.innerHTML='';return}
-  r.innerHTML='';const b=document.createElement('button');b.type='button';b.className='chip'+(dFree?' on':'');b.id='freeBtn';b.textContent='無償のご招待（売上に入れない）';
-  b.onclick=()=>{dFree=!dFree;drawFree()};r.appendChild(b);
-  if(dFree){const h=document.createElement('div');h.className='hint';h.textContent='この組の伝票の金額は、本日売上・累計売上に入りません（客数には入ります）';r.appendChild(h)}}
+// 記録の画面：「お店を知ったきっかけ」の見出しの右に、目立つ色のボタン（12/20：一覧の下は気づきにくかった）
+function drawFree(){const S=$('nvSrc');if(!S)return;const H=S.previousElementSibling;let r=$('freeRow');
+  if(!r){r=document.createElement('div');r.id='freeRow';r.className='free-row';(H&&H.classList.contains('sec')?H:S).appendChild(r);if(r.parentNode===S)S.before(r)}
+  const show=FREE_SRC in qSrcs;if(!show)dFree=false;r.style.display=show?'':'none';r.innerHTML='';if(!show)return;
+  const b=document.createElement('button');b.type='button';b.className='free-btn'+(dFree?' on':'');b.id='freeBtn';
+  b.innerHTML=dFree?'<b>無償のご招待</b><small>売上に入れません（押すと戻す）</small>':'<b>無償のご招待？</b><small>押すと売上に入れない</small>';
+  b.onclick=()=>{dFree=!dFree;drawFree()};r.appendChild(b)}
 {const _dn=drawNew;drawNew=function(){_dn.apply(this,arguments);drawFree()}}
 {const _rs=renderSrc;renderSrc=function(){_rs.apply(this,arguments);drawFree()}}
 {const _rp=resetPanel;resetPanel=function(){_rp.apply(this,arguments);dFree=false}}
