@@ -674,5 +674,5 @@ body.tab-hide .to-end-fab{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 /* 国が分からないとき（だいたいの地域） */
 .cty-rough{margin-top:10px}
 .cty-rough-l{font-size:12px;font-weight:700;color:var(--muted);margin:0 2px 6px}
-.cty-rough-row{display:flex;flex-wrap:wrap;gap:8px}
+.cty-rough-row{display:flex;flex-wrap:wrap;gap:8px}.cty-rough-row+.cty-rough-row{margin-top:8px}
 .chip.rough:not(.on){border-style:dashed}

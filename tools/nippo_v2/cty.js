@@ -4,7 +4,8 @@
    レジの伝票に国が複数入っていれば、全部選んだ状態にする（人数は分からないので、1人ずつ割り振って残りを最初の国へ） */
 let qCtys={};
 // 12/20 国がはっきり分からないときの、ざっくりした選び方（日報には国と同じように「ヨーロッパ系 2組4名」と出る）
-const CTY_ROUGH=['ヨーロッパ系','アメリカ系','中国系','韓国系','東南アジア系'];
+const CTY_ROUGH_ROWS=[['ヨーロッパ系','アメリカ系'],['中国系','韓国系','東南アジア系']]; // 2行：欧米 / アジア（数は増やさない）
+const CTY_ROUGH=CTY_ROUGH_ROWS.flat();
 function ctyOf(c){return c.countries&&Object.keys(c.countries).length?c.countries:(c.country?{[c.country]:+c.n||1}:{})}
 const ctyText=m=>Object.entries(m).map(([k,n])=>k+n).join('・');
 function ctyFix(){const ks=Object.keys(qCtys);ks.forEach(k=>{qCtys[k]=Math.max(1,+qCtys[k]||1)});
@@ -22,10 +23,11 @@ drawCountry=function(){const box=$('ctyBox');box.style.display='';const l=box.qu
     if(add.length===1&&!(add[0] in qCtys)){qCtys[add[0]]=Object.keys(qCtys).length?1:qN;ctyFix();ctyChanged()}else drawCountry()});
   // 国が分からないとき：だいたいの地域
   let rg=$('ctyRough');if(!rg){rg=document.createElement('div');rg.id='ctyRough';rg.className='cty-rough';row.after(rg)}
-  rg.innerHTML='<div class="cty-rough-l">国が分からないとき（だいたい）</div>';const rr=document.createElement('div');rr.className='cty-rough-row';
-  CTY_ROUGH.forEach(t=>{const b=document.createElement('button');b.className='chip rough'+(t in qCtys?' on':'');b.textContent=t;
-    b.onclick=()=>{if(t in qCtys)delete qCtys[t];else{const ks=Object.keys(qCtys);qCtys[t]=ks.length?1:qN}ctyFix();ctyChanged()};rr.appendChild(b)});
-  rg.appendChild(rr);
+  rg.innerHTML='<div class="cty-rough-l">国が分からないとき（だいたい）</div>';
+  CTY_ROUGH_ROWS.forEach(line=>{const rr=document.createElement('div');rr.className='cty-rough-row';
+    line.forEach(t=>{const b=document.createElement('button');b.className='chip rough'+(t in qCtys?' on':'');b.textContent=t;
+      b.onclick=()=>{if(t in qCtys)delete qCtys[t];else{const ks=Object.keys(qCtys);qCtys[t]=ks.length?1:qN}ctyFix();ctyChanged()};rr.appendChild(b)});
+    rg.appendChild(rr)});
   // 2か国以上、または人数を減らしたいときの人数
   let st=$('ctyNums');if(!st){st=document.createElement('div');st.id='ctyNums';st.className='cty-nums';rg.after(st)}
   const ks=Object.keys(qCtys);st.innerHTML='';st.style.display=ks.length?'':'none';
