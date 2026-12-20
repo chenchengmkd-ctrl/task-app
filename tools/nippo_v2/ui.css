@@ -676,3 +676,12 @@ body.tab-hide .to-end-fab{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 .cty-rough-l{font-size:12px;font-weight:700;color:var(--muted);margin:0 2px 6px}
 .cty-rough-row{display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:2px}.cty-rough-row::-webkit-scrollbar{display:none}.cty-rough-row .chip{flex:0 0 auto;white-space:nowrap}
 .chip.rough:not(.on){border-style:dashed}
+
+/* 国ごとの人数：小さく横に並べる */
+.cty-nums{margin-top:8px;gap:4px}
+.cty-n-row{display:flex;flex-wrap:wrap;gap:6px}
+.cty-n-row .cty-n{padding:3px 4px 3px 10px;border-radius:999px;gap:6px;font-size:14px}
+.cty-n-row .cty-n .step{gap:2px}.cty-n-row .cty-n .step b{min-width:22px;font-size:15px}
+.cty-n-row .cty-n .step button{width:30px;height:30px;border-radius:50%;font-size:16px;background:var(--card,#fff)}
+.cty-hint{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 2px 0}
+.cty-hint .link{font-size:12px}

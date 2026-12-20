@@ -2,7 +2,7 @@
    例：4名で 中国2・香港1・アメリカ1。1つだけ選んだときは、その組の全員（人数を減らせば、残りは日本の方）
    保存：c.countries = {国:人数}。前からある c.country には一番多い国を入れておく（今までの表示・集計がそのまま動くように）
    レジの伝票に国が複数入っていれば、全部選んだ状態にする（人数は分からないので、1人ずつ割り振って残りを最初の国へ） */
-let qCtys={};
+let qCtys={},ctyOpenN=false;
 // 12/20 国がはっきり分からないときの、ざっくりした選び方（日報には国と同じように「ヨーロッパ系 2組4名」と出る）
 const CTY_ROUGH=['ヨーロッパ系','アメリカ系','中国系','韓国系','東南アジア系'];
 // 1行目＝はっきりした国、2行目＝ざっくりしたもの。お店で足した「欧米」「欧米系」「その他アジア」のような言葉も2行目に出す
@@ -32,13 +32,18 @@ drawCountry=function(){const box=$('ctyBox');box.style.display='';const l=box.qu
     rg.appendChild(rr)}
   // 2か国以上、または人数を減らしたいときの人数
   let st=$('ctyNums');if(!st){st=document.createElement('div');st.id='ctyNums';st.className='cty-nums';rg.after(st)}
+  // 12/20 場所を取らないように：1つの国で全員のときは1行の文だけ（「人数を変える」で出す）。2つ以上のときは、小さな人数ボタンを横に並べる
   const ks=Object.keys(qCtys);st.innerHTML='';st.style.display=ks.length?'':'none';
-  ks.forEach(k=>{const r=document.createElement('div');r.className='cty-n';r.innerHTML=`<span>${esc(k)}</span>`;const s=document.createElement('div');s.className='step';
-    stepper(s,()=>qCtys[k],v=>{qCtys[k]=v;ctyFix();ctyChanged()},1);r.appendChild(s);st.appendChild(r)});
-  const sum=ks.reduce((a,k)=>a+qCtys[k],0);
-  if(ks.length){const h=document.createElement('div');h.className='hint';h.textContent=sum<qN?`残り${qN-sum}名は日本の方として数えます`:`${qN}名全員が海外の方`;st.appendChild(h)}};
+  const sum=ks.reduce((a,k)=>a+qCtys[k],0),simple=ks.length===1&&sum>=qN&&!ctyOpenN;
+  if(ks.length<1)ctyOpenN=false;
+  if(!simple&&ks.length){const row=document.createElement('div');row.className='cty-n-row';
+    ks.forEach(k=>{const r=document.createElement('div');r.className='cty-n';r.innerHTML=`<span>${esc(k)}</span>`;const s2=document.createElement('div');s2.className='step';
+      stepper(s2,()=>qCtys[k],v=>{qCtys[k]=v;ctyFix();ctyChanged()},1);r.appendChild(s2);row.appendChild(r)});st.appendChild(row)}
+  if(ks.length){const h=document.createElement('div');h.className='hint cty-hint';h.textContent=sum<qN?`残り${qN-sum}名は日本の方として数えます`:simple?`${qN}名全員が${ks[0]}の方`:`${qN}名全員が海外の方`;
+    if(simple&&qN>1){const a2=document.createElement('button');a2.type='button';a2.className='link';a2.textContent='人数を変える';a2.onclick=()=>{ctyOpenN=true;drawCountry()};h.appendChild(a2)}
+    st.appendChild(h)}};
 function ctyChanged(){drawCountry();drawRegTx();drawInb();drawNew()}
-{const _rp=resetPanel;resetPanel=function(){_rp.apply(this,arguments);qCtys={}}}
+{const _rp=resetPanel;resetPanel=function(){_rp.apply(this,arguments);qCtys={};ctyOpenN=false}}
 {const _as=applySq;applySq=function(){_as.apply(this,arguments);if(qSqs.length)ctyFromOrders()}}
 {const _od4=openDeep;openDeep=function(orderId,custId){_od4.apply(this,arguments);const c=custId!=null?R.customers.find(x=>x.id===custId):null;
   if(c)qCtys=Object.assign({},ctyOf(c));ctyFix();drawCountry();drawInb();drawNew()}}
