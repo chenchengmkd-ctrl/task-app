@@ -11,7 +11,7 @@ const normSl=s=>Array.isArray(s)?[...new Set(s.filter(i=>i>=0&&i<SL_N))].sort():
 window.repSlots=()=>{const s=normSl(R.slots);return s&&s.length&&s.length<SL_N?s:null};
 const inSl=(t,sl)=>{const k=slotOfT(t);return k<0||sl.includes(k)};
 const slName=sl=>sl.map(i=>SLOTS[i][0]).join('・');
-const regOrders=()=>{const sq=SQ&&SQ.date===R.date?SQ:(typeof csvStore==='function'?csvStore()[R.date]:null);const os=sq&&sq.orders||null;if(!os)return os;const f=freeIds();return f.size?os.map(o=>f.has(o.id)?Object.assign({},o,{total:0}):o):os}; // 無償のご招待の伝票は金額0で数える（free.js）
+const regOrders=()=>{const sq=SQ&&SQ.date===R.date?SQ:(typeof csvStore==='function'?csvStore()[R.date]:null);const os=sq&&sq.orders||null;if(!os)return os;return freeOrders(os)}; // 無償のご招待の伝票は金額0で数える（free.js）
 // 日報の文
 // 客数はレジの人数に合わせる（12/17）。1日分の【日報】の③もレジの合計客数。レジを読めていない日は記録した組の人数
 // 実績の内訳（12/18）：ランチ／ディナー／21時以降 の売上・客数・組数。組数はレジの伝票の数（まとめて1組にした伝票は1組）

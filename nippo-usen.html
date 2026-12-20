@@ -864,22 +864,26 @@ body.tab-hide .to-end-fab{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 .cty-n-row .cty-n .step button{width:30px;height:30px;border-radius:50%;font-size:16px;background:var(--card,#fff)}
 .cty-hint{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 2px 0}
 .cty-hint .link{font-size:12px}
-/* 無償のご招待（free.js）：きっかけの見出しの右 */
+/* ご招待（free.js）：きっかけの見出しの右。小さな画面で聞くので、色は控えめ */
 .sec{flex-wrap:wrap}
 .free-row{margin-left:auto}
-.free-btn{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:7px 14px;border-radius:12px;border:2px solid var(--warn,#b45309);background:var(--warn-bg,#fef3c7);color:var(--warn,#b45309);font:inherit;line-height:1.25;cursor:pointer;animation:freePop .35s ease}
-.free-btn b{font-size:14px;font-weight:800}.free-btn small{font-size:11px;font-weight:600}
-.free-btn.on{background:var(--warn,#b45309);color:#fff}
-@keyframes freePop{0%{transform:scale(.85);opacity:0}60%{transform:scale(1.06)}100%{transform:scale(1);opacity:1}}
-/* 無償のご招待：インフルエンサーを押したときの小さな画面（free.js） */
+.free-btn{padding:5px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card,#fff);color:var(--muted);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.free-btn.on{color:var(--ink);border-color:var(--ink)}
+/* 小さな画面 */
 .free-ask{position:fixed;inset:0;z-index:700;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:16px;animation:faIn .15s ease}
-.fa-card{width:100%;max-width:380px;background:var(--card,#fff);border-radius:18px;padding:20px 18px 16px;box-shadow:0 20px 50px rgba(0,0,0,.25);animation:freePop .25s ease}
+.fa-card{width:100%;max-width:400px;background:var(--card,#fff);border-radius:18px;padding:20px 18px 16px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
 .fa-t{font-size:12px;color:var(--muted);font-weight:700}
 .fa-q{font-size:19px;font-weight:800;margin:4px 0 14px;color:var(--ink)}
-.fa-yes,.fa-no{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;padding:13px 16px;border-radius:14px;font:inherit;cursor:pointer;text-align:left}
-.fa-yes b,.fa-no b{font-size:16px;font-weight:800}.fa-yes small,.fa-no small{font-size:12px;font-weight:600}
-.fa-yes{border:2px solid var(--warn,#b45309);background:var(--warn,#b45309);color:#fff;margin-bottom:10px}
-.fa-no{border:1.5px solid var(--line);background:var(--card,#fff);color:var(--ink)}
+.fa-opt{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;padding:12px 16px;margin-bottom:8px;border-radius:14px;border:1.5px solid var(--line);background:var(--card,#fff);color:var(--ink);font:inherit;cursor:pointer;text-align:left}
+.fa-opt b{font-size:16px;font-weight:800}.fa-opt small{font-size:12px;color:var(--muted);font-weight:600}
+.fa-opt.on{border-color:var(--ink)}
+.fa-pay{margin:-2px 0 10px;padding:12px;border-radius:14px;background:var(--soft)}
+.fa-pay label{font-size:12px;font-weight:700;color:var(--muted)}
+.fa-in{display:flex;align-items:center;gap:6px;margin-top:6px}
+.fa-in span{font-weight:800;font-size:18px}
+.fa-in input{flex:1;min-width:0;font:inherit;font-size:20px;font-weight:800;padding:8px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--card,#fff);color:var(--ink)}
+.fa-in button{padding:10px 16px;border-radius:10px;border:0;background:var(--send,#2563eb);color:var(--send-ink,#fff);font:inherit;font-weight:800;cursor:pointer}
+.fa-hint{font-size:12px;color:var(--muted);margin-top:6px}
 @keyframes faIn{from{opacity:0}to{opacity:1}}
 </style>
 </head>
@@ -3965,7 +3969,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='3dd734a（2026-12-20の版をもとに）';
+const V2_BUILD='8b20a22（2026-12-20の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippousen_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippousen_errlog',l.slice(0,20))};
@@ -4103,7 +4107,7 @@ const normSl=s=>Array.isArray(s)?[...new Set(s.filter(i=>i>=0&&i<SL_N))].sort():
 window.repSlots=()=>{const s=normSl(R.slots);return s&&s.length&&s.length<SL_N?s:null};
 const inSl=(t,sl)=>{const k=slotOfT(t);return k<0||sl.includes(k)};
 const slName=sl=>sl.map(i=>SLOTS[i][0]).join('・');
-const regOrders=()=>{const sq=SQ&&SQ.date===R.date?SQ:(typeof csvStore==='function'?csvStore()[R.date]:null);const os=sq&&sq.orders||null;if(!os)return os;const f=freeIds();return f.size?os.map(o=>f.has(o.id)?Object.assign({},o,{total:0}):o):os}; // 無償のご招待の伝票は金額0で数える（free.js）
+const regOrders=()=>{const sq=SQ&&SQ.date===R.date?SQ:(typeof csvStore==='function'?csvStore()[R.date]:null);const os=sq&&sq.orders||null;if(!os)return os;return freeOrders(os)}; // 無償のご招待の伝票は金額0で数える（free.js）
 // 日報の文
 // 客数はレジの人数に合わせる（12/17）。1日分の【日報】の③もレジの合計客数。レジを読めていない日は記録した組の人数
 // 実績の内訳（12/18）：ランチ／ディナー／21時以降 の売上・客数・組数。組数はレジの伝票の数（まとめて1組にした伝票は1組）
@@ -4623,50 +4627,70 @@ setInterval(()=>{try{if($('deep').classList.contains('on'))secDone()}catch(e){}}
    その組のレジの伝票（c.sqIds）の金額を、本日売上・累計売上・時間帯ごとの売上から引く。客数・組数はそのまま数える。
    引いた金額は R.freeAmt に持ち、今月の累計（レジの月の合計）からは、今月の日報の R.freeAmt を足した分を引く。
    レジ金・現金の計算は変えない */
-var dFree=false;
+var dFree=false,dPaid=null; // dPaid：一部だけお支払いのとき、いただいた金額（円）。null なら全部無償
 const FREE_SRC='インフルエンサー';
 function freeIds(){const s=new Set();R.customers.forEach(c=>{if(c.free)(c.sqIds||[]).forEach(id=>s.add(id))});return s}
-function freeAmt(){const f=freeIds();if(!f.size)return 0;const sq=SQ&&SQ.date===R.date?SQ:(typeof csvStore==='function'?csvStore()[R.date]:null);
-  return ((sq&&sq.orders)||[]).reduce((a,o)=>a+(f.has(o.id)?(+o.total||0):0),0)}
+const freeSq=()=>SQ&&SQ.date===R.date?SQ:(typeof csvStore==='function'?csvStore()[R.date]:null);
+// レジの伝票を、ご招待の分を引いた金額にする（全部無償は0円、一部お支払いはいただいた金額まで）
+function freeOrders(os){if(!os)return os;const by={};R.customers.forEach(c=>{if(c.free)(c.sqIds||[]).forEach(id=>{by[id]=c})});if(!Object.keys(by).length)return os;
+  const left=new Map();
+  return os.map(o=>{const c=by[o.id];if(!c)return o;if(c.paid==null)return Object.assign({},o,{total:0});
+    if(!left.has(c))left.set(c,Math.max(0,+c.paid||0));const t=Math.min(+o.total||0,left.get(c));left.set(c,left.get(c)-t);return Object.assign({},o,{total:t})})}
+function freeAmt(){const os=(freeSq()||{}).orders;if(!os||!freeIds().size)return 0;const a=freeOrders(os);return os.reduce((s,o,i)=>s+(+o.total||0)-(+a[i].total||0),0)}
 function freeMonth(){const m=R.date.slice(0,7),a=allReports();let s=freeAmt();
   Object.keys(a).forEach(d=>{if(d.slice(0,7)===m&&d<R.date)s+=+a[d].freeAmt||0});return s}
 function applyFree(){const sq=SQ&&SQ.date===R.date?SQ:null;if(!sq)return;const f=freeAmt();if((+R.freeAmt||0)===f)return;
   R.sales=String((+sq.total||0)-f);if(f)R.freeAmt=f;else delete R.freeAmt;if($('sales'))$('sales').value=R.sales;autoCum();
   if(typeof renderSales==='function')renderSales()}
 {const _sv=save;save=function(){try{applyFree()}catch(e){}return _sv.apply(this,arguments)}}
-// インフルエンサーを押したとき、まず小さな画面で「無償のご招待？／お支払いあり」を聞く（12/20）。あとから見出しの右のボタンで変えられる
+// いま選んでいる伝票の金額（会計前は「現在」の金額）
+function freeSlipTotal(){const os=(SQ&&SQ.orders||[]).concat(SQ&&SQ.seated||[]);let t=0,has=false;
+  qSqs.forEach(id=>{const o=os.find(x=>x.id===id);if(o){const v=+o.total||+o.cur||0;if(v){t+=v;has=true}}});return has?t:null}
+// インフルエンサーを押したとき、まず小さな画面で聞く（12/20）。見出しの右のボタンを押すと、もう一度開く
 var freeHad=false,freeQuiet=false;
-function freeAsk(){if($('freeAsk')||!(FREE_SRC in qSrcs))return;const n=qN||1;
+function freeAsk(){if($('freeAsk')||!(FREE_SRC in qSrcs))return;const n=qN||1,tot=freeSlipTotal();
   const w=document.createElement('div');w.id='freeAsk';w.className='free-ask';
-  w.innerHTML=`<div class="fa-card" role="dialog" aria-label="無償のご招待か"><div class="fa-t">インフルエンサーのお客さま（${n}名）</div><div class="fa-q">無償のご招待ですか？</div>
-    <button type="button" class="fa-yes" id="faYes"><b>無償のご招待</b><small>この組の金額は売上に入れません</small></button>
-    <button type="button" class="fa-no" id="faNo"><b>お支払いあり</b><small>いつも通り売上に入れます</small></button></div>`;
+  w.innerHTML=`<div class="fa-card" role="dialog" aria-label="ご招待か"><div class="fa-t">インフルエンサーのお客さま（${n}名）${tot?'・伝票 '+yen(tot):''}</div><div class="fa-q">ご招待ですか？</div>
+    <button type="button" class="fa-opt" id="faYes"><b>無償のご招待</b><small>この組の金額は、全部売上に入れません</small></button>
+    <button type="button" class="fa-opt" id="faPart"><b>一部だけお支払い</b><small>いただいた金額だけ売上に入れます</small></button>
+    <div class="fa-pay" id="faPay" style="display:none"><label>いただいた金額</label><div class="fa-in"><span>¥</span><input id="faAmt" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="例：5000"><button type="button" id="faOk">決定</button></div><div class="fa-hint" id="faHint"></div></div>
+    <button type="button" class="fa-opt" id="faNo"><b>お支払いあり（ご招待ではない）</b><small>いつも通り、全部売上に入れます</small></button></div>`;
   document.body.appendChild(w);
-  const done=v=>{dFree=v;w.remove();drawFree()};
-  $('faYes').onclick=()=>done(true);$('faNo').onclick=()=>done(false);w.onclick=e=>{if(e.target===w)done(false)}}
-// 記録の画面：「お店を知ったきっかけ」の見出しの右に、目立つ色のボタン（12/20：一覧の下は気づきにくかった）
+  const done=(v,p)=>{dFree=v;dPaid=v&&p!=null?p:null;w.remove();drawFree()};
+  const num=()=>{const v=$('faAmt').value.replace(/[^\d]/g,'');return v===''?null:+v};
+  const hint=()=>{const v=num();$('faHint').textContent=v==null?(tot?'伝票は '+yen(tot)+'。いただいた分を入れてください':'いただいた分を入れてください'):(tot&&v>=tot?'伝票の金額以上です（ご招待ではない場合は下の「お支払いあり」）':'売上に入るのは '+yen(v)+(tot?'（'+yen(tot-v)+' は入れません）':''))};
+  $('faYes').onclick=()=>done(true);$('faNo').onclick=()=>done(false);
+  $('faPart').onclick=()=>{$('faPart').classList.add('on');$('faPay').style.display='';if(dPaid!=null)$('faAmt').value=dPaid;hint();setTimeout(()=>$('faAmt').focus(),50)};
+  $('faAmt').oninput=hint;$('faAmt').onkeydown=e=>{if(e.key==='Enter')$('faOk').click()};
+  $('faOk').onclick=()=>{const v=num();if(v==null){$('faAmt').focus();return}done(true,v)};
+  w.onclick=e=>{if(e.target===w)w.remove()}; // 外側：何も変えずに閉じる
+  if(dFree&&dPaid!=null)$('faPart').click()}
+// 記録の画面：「お店を知ったきっかけ」の見出しの右に、いま選んでいる内容（押すと小さな画面を開き直す）
 function drawFree(){const S=$('nvSrc');if(!S)return;const H=S.previousElementSibling;let r=$('freeRow');
   if(!r){r=document.createElement('div');r.id='freeRow';r.className='free-row';(H&&H.classList.contains('sec')?H:S).appendChild(r);if(r.parentNode===S)S.before(r)}
-  const show=FREE_SRC in qSrcs;if(!show)dFree=false;if(show&&!freeHad&&!freeQuiet)setTimeout(freeAsk,0);freeHad=show;r.style.display=show?'':'none';r.innerHTML='';if(!show)return;
+  const show=FREE_SRC in qSrcs;if(!show){dFree=false;dPaid=null}if(show&&!freeHad&&!freeQuiet)setTimeout(freeAsk,0);freeHad=show;r.style.display=show?'':'none';r.innerHTML='';if(!show)return;
   const b=document.createElement('button');b.type='button';b.className='free-btn'+(dFree?' on':'');b.id='freeBtn';
-  b.innerHTML=dFree?'<b>無償のご招待</b><small>売上に入れません（押すと戻す）</small>':'<b>無償のご招待？</b><small>押すと売上に入れない</small>';
-  b.onclick=()=>{dFree=!dFree;drawFree()};r.appendChild(b)}
+  b.textContent=dFree?(dPaid!=null?'一部お支払い '+yen(dPaid)+' ›':'無償のご招待 ›'):'お支払いあり ›';
+  b.onclick=()=>freeAsk();r.appendChild(b)}
 {const _dn=drawNew;drawNew=function(){_dn.apply(this,arguments);drawFree()}}
 {const _rs=renderSrc;renderSrc=function(){_rs.apply(this,arguments);drawFree()}}
-{const _rp=resetPanel;resetPanel=function(){_rp.apply(this,arguments);dFree=false;freeHad=false;if($('freeAsk'))$('freeAsk').remove()}}
+{const _rp=resetPanel;resetPanel=function(){_rp.apply(this,arguments);dFree=false;dPaid=null;freeHad=false;if($('freeAsk'))$('freeAsk').remove()}}
 // 下書きから戻したときは聞かない
 {const _dl=dfLoad;dfLoad=function(){freeQuiet=true;try{return _dl.apply(this,arguments)}finally{freeQuiet=false;freeHad=FREE_SRC in qSrcs}}}
 {const _od=openDeep;openDeep=function(orderId,custId){freeQuiet=true;try{_od.apply(this,arguments)}finally{freeQuiet=false}freeHad=FREE_SRC in qSrcs;const c=custId!=null?R.customers.find(x=>x.id===custId):null;
-  if(c)dFree=!!c.free;drawFree()}}
-{const _dr=doRecord;doRecord=function(){const fr=dFree&&(FREE_SRC in qSrcs),ids=qSqs.slice(),eid=editId;_dr.apply(this,arguments);
+  if(c){dFree=!!c.free;dPaid=c.free&&c.paid!=null?+c.paid:null}drawFree()}}
+{const _dr=doRecord;doRecord=function(){const fr=dFree&&(FREE_SRC in qSrcs),pd=dPaid,ids=qSqs.slice(),eid=editId;_dr.apply(this,arguments);
   const c=(eid!=null&&R.customers.find(x=>x.id===eid))||R.customers.find(x=>ids.length&&(x.sqIds||[]).length===ids.length&&ids.every(i=>(x.sqIds||[]).includes(i)))||R.customers[0];if(!c)return;
-  if(!fr&&!c.free)return;if(fr)c.free=true;else delete c.free;save();if(typeof renderCustomers==='function')renderCustomers();
-  if(fr){const f=freeAmt();toast(f?`無償のご招待：${yen(f)}を売上から外しました`:'無償のご招待として記録しました')}}}
+  if(!fr&&!c.free)return;if(fr){c.free=true;if(pd!=null)c.paid=pd;else delete c.paid}else{delete c.free;delete c.paid}save();if(typeof renderCustomers==='function')renderCustomers();
+  if(fr){const f=freeAmt();toast(f?`ご招待：${yen(f)}を売上から外しました`:pd!=null?`一部お支払い（${yen(pd)}）として記録しました`:'無償のご招待として記録しました')}}}
 // 日報の文：実績の下に、外した金額を1行で書く（外した金額があるときだけ）
 {const _rtF=reportText;reportText=function(){const t=_rtF.apply(this,arguments),f=freeAmt();if(!f)return t;
   const cs=R.customers.filter(c=>c.free&&(c.sqIds||[]).length),n=cs.reduce((a,c)=>a+(+c.n||1),0);
   const i=t.indexOf('▼実績'),j=i<0?-1:t.indexOf('\n＝',i);if(j<0)return t;
-  return t.slice(0,j)+`\n※無償のご招待 ${cs.length}組${n}名（${yen(f)}）は売上に入れていません`+t.slice(j)}}
+  const pa=cs.filter(c=>c.paid!=null);
+  const line=pa.length?`※ご招待 ${cs.length}組${n}名（${[cs.length-pa.length?'無償'+(cs.length-pa.length)+'組':'','一部お支払い'+pa.length+'組'].filter(Boolean).join('・')}）の ${yen(f)} は売上に入れていません`
+    :`※無償のご招待 ${cs.length}組${n}名（${yen(f)}）は売上に入れていません`;
+  return t.slice(0,j)+'\n'+line+t.slice(j)}}
 /* ---------- プレビューで文を直す（2026-12-16） ----------
    AIで整えた日報の文を、プレビューで手で直せる。直した文は R.edit={base:直す前の文,text:直した文} に持ち、コピー・送信にも使う。
    直したあとに入力（組・売上・申し送りなど）が変わったら、直した文は使わず、新しい内容で作り直した文に戻る
@@ -4951,12 +4975,12 @@ const dfHas=key=>!!dfAll()[key];
 function dfDrop(key){const it=dfAll();if(it[key]){delete it[key];dfPut(it)}}
 // 画面で選んだもの全部（1組ぶん）
 function dfSnap(){return JSON.stringify({qN,qTake,qSqs,qNone,qOrd,qOther,qWho,qReact,qSex,qAge,qSrcs,qReg,qWhoText,qReactText,qCountry,qCtys,
-  dRel,dSub,dDohan,dMem,dRsv,dRsvName,dFirst,dWith,dPurpose,dPSub,dMix,dLang,dTalk,dAsk,dGot,dAskN,dGotN,dNoAsk,dShow,dRepN,dRepGap,dRepHand,dFree})}
+  dRel,dSub,dDohan,dMem,dRsv,dRsvName,dFirst,dWith,dPurpose,dPSub,dMix,dLang,dTalk,dAsk,dGot,dAskN,dGotN,dNoAsk,dShow,dRepN,dRepGap,dRepHand,dFree,dPaid})}
 function dfLoad(s){const v=JSON.parse(s),arr=(a,b)=>{a.length=0;a.push(...(b||[]))};
   qN=v.qN;qTake=v.qTake;qSqs=v.qSqs||[];qNone=v.qNone;qOrd=v.qOrd||{};qOther=v.qOther||'';arr(qWho,v.qWho);arr(qReact,v.qReact);arr(qSex,v.qSex);arr(qAge,v.qAge);
   qSrcs=v.qSrcs||{};qReg=v.qReg||null;qWhoText=v.qWhoText||'';qReactText=v.qReactText||'';qCountry=v.qCountry||'';qCtys=v.qCtys||{};
   dRel=v.dRel||'';dSub=v.dSub||'';dDohan=v.dDohan||{g:1,c:1};dMem=v.dMem||[];dRsv=v.dRsv||'';dRsvName=v.dRsvName||'';dFirst=v.dFirst||'';dWith=v.dWith||'';dPurpose=v.dPurpose||'';dPSub=v.dPSub||'';
-  dMix=v.dMix||[];dLang=v.dLang||[];dTalk=!!v.dTalk;dAsk=!!v.dAsk;dGot=v.dGot||[];dAskN=+v.dAskN||0;dGotN=+v.dGotN||0;dNoAsk=!!v.dNoAsk;dShow=v.dShow||{};dRepN=+v.dRepN||0;dRepGap=v.dRepGap||'';dRepHand=!!v.dRepHand;dFree=!!v.dFree}
+  dMix=v.dMix||[];dLang=v.dLang||[];dTalk=!!v.dTalk;dAsk=!!v.dAsk;dGot=v.dGot||[];dAskN=+v.dAskN||0;dGotN=+v.dGotN||0;dNoAsk=!!v.dNoAsk;dShow=v.dShow||{};dRepN=+v.dRepN||0;dRepGap=v.dRepGap||'';dRepHand=!!v.dRepHand;dFree=!!v.dFree;dPaid=v.dPaid!=null?+v.dPaid:null}
 // 残すか決める：開いたときから何か変わっていれば残す。元に戻っていれば消す
 function dfStash(share=true){if(!dfKey)return false;const it=dfAll(),now=dfSnap();
   if(dfKey[0]==='c'&&!R.customers.some(c=>'c'+c.id===dfKey)){delete it[dfKey];dfPut(it);return false} // 消した組

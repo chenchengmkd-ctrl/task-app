@@ -685,20 +685,24 @@ body.tab-hide .to-end-fab{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 .cty-n-row .cty-n .step button{width:30px;height:30px;border-radius:50%;font-size:16px;background:var(--card,#fff)}
 .cty-hint{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 2px 0}
 .cty-hint .link{font-size:12px}
-/* 無償のご招待（free.js）：きっかけの見出しの右 */
+/* ご招待（free.js）：きっかけの見出しの右。小さな画面で聞くので、色は控えめ */
 .sec{flex-wrap:wrap}
 .free-row{margin-left:auto}
-.free-btn{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:7px 14px;border-radius:12px;border:2px solid var(--warn,#b45309);background:var(--warn-bg,#fef3c7);color:var(--warn,#b45309);font:inherit;line-height:1.25;cursor:pointer;animation:freePop .35s ease}
-.free-btn b{font-size:14px;font-weight:800}.free-btn small{font-size:11px;font-weight:600}
-.free-btn.on{background:var(--warn,#b45309);color:#fff}
-@keyframes freePop{0%{transform:scale(.85);opacity:0}60%{transform:scale(1.06)}100%{transform:scale(1);opacity:1}}
-/* 無償のご招待：インフルエンサーを押したときの小さな画面（free.js） */
+.free-btn{padding:5px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card,#fff);color:var(--muted);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.free-btn.on{color:var(--ink);border-color:var(--ink)}
+/* 小さな画面 */
 .free-ask{position:fixed;inset:0;z-index:700;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:16px;animation:faIn .15s ease}
-.fa-card{width:100%;max-width:380px;background:var(--card,#fff);border-radius:18px;padding:20px 18px 16px;box-shadow:0 20px 50px rgba(0,0,0,.25);animation:freePop .25s ease}
+.fa-card{width:100%;max-width:400px;background:var(--card,#fff);border-radius:18px;padding:20px 18px 16px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
 .fa-t{font-size:12px;color:var(--muted);font-weight:700}
 .fa-q{font-size:19px;font-weight:800;margin:4px 0 14px;color:var(--ink)}
-.fa-yes,.fa-no{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;padding:13px 16px;border-radius:14px;font:inherit;cursor:pointer;text-align:left}
-.fa-yes b,.fa-no b{font-size:16px;font-weight:800}.fa-yes small,.fa-no small{font-size:12px;font-weight:600}
-.fa-yes{border:2px solid var(--warn,#b45309);background:var(--warn,#b45309);color:#fff;margin-bottom:10px}
-.fa-no{border:1.5px solid var(--line);background:var(--card,#fff);color:var(--ink)}
+.fa-opt{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;padding:12px 16px;margin-bottom:8px;border-radius:14px;border:1.5px solid var(--line);background:var(--card,#fff);color:var(--ink);font:inherit;cursor:pointer;text-align:left}
+.fa-opt b{font-size:16px;font-weight:800}.fa-opt small{font-size:12px;color:var(--muted);font-weight:600}
+.fa-opt.on{border-color:var(--ink)}
+.fa-pay{margin:-2px 0 10px;padding:12px;border-radius:14px;background:var(--soft)}
+.fa-pay label{font-size:12px;font-weight:700;color:var(--muted)}
+.fa-in{display:flex;align-items:center;gap:6px;margin-top:6px}
+.fa-in span{font-weight:800;font-size:18px}
+.fa-in input{flex:1;min-width:0;font:inherit;font-size:20px;font-weight:800;padding:8px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--card,#fff);color:var(--ink)}
+.fa-in button{padding:10px 16px;border-radius:10px;border:0;background:var(--send,#2563eb);color:var(--send-ink,#fff);font:inherit;font-weight:800;cursor:pointer}
+.fa-hint{font-size:12px;color:var(--muted);margin-top:6px}
 @keyframes faIn{from{opacity:0}to{opacity:1}}
