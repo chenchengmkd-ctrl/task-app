@@ -30,6 +30,9 @@ def base(d):
     d.s = d.s.replace("'nippo_", "'nippov2_")  # 本番の日報と、端末内の保存場所を分ける
     d.rep("'▼実績',`① 本日売上", "'▼実績（税込）',`① 本日売上")  # 12/19：売上は税込みと分かるように
     d.rep('<title>日報</title>', '<title>日報 新UI（試作）</title>')
+    # 無償のご招待（free.js）：レジの合計から、その組の伝票の金額を引く
+    d.rep("R.sales=String(j.total);$('sales').value=R.sales;autoCum();save(true);", "R.sales=String(j.total-freeAmt());{const f=freeAmt();if(f)R.freeAmt=f;else delete R.freeAmt}$('sales').value=R.sales;autoCum();save(true);")
+    d.rep("SQ.month!=null?+SQ.month:null", "SQ.month!=null?+SQ.month-freeMonth():null")
     d.rep('texts:need})', "texts:need,style:typeof repStyle==='function'&&repStyle()==='short'?'short':''})")  # 文の整え方（短い形）をサーバーへ伝える（short.js）
     d.rep('<meta name="theme-color" content="#ff7a50">', '<meta name="theme-color" content="#eef5fc">')
     d.rep('<h1>日報<small id="hDate"></small></h1>', '<h1>日報<small>新UI試作</small><small id="hDate"></small></h1>')
@@ -276,7 +279,7 @@ def ui(d):
     d.rep("function renderSettings(){", part('themes.js') + "function renderSettings(){renderThemes();")
     # 最後に、動き・タイミー風・UX
     i = d.s.rindex("</script>")
-    d.s = d.s[:i] + part('tail.js') + part('deep.js') + part('demo.js') + part('feat.js') + part('rules.js') + part('end.js') + part('regs.js') + part('cty.js') + part('report.js') + part('split.js') + part('tidy.js') + part('admin.js') + part('polish.js') + part('schema.js') + part('shift.js') + part('notes.js') + part('voice.js') + part('update.js') + part('forecast.js') + part('short.js') + part('ux.js') + part('color.js') + part('prevedit.js') + part('repeat.js') + part('memofill.js') + part('draft.js') + part('seat.js') + part('review.js') + part('closecheck.js') + part('editmerge.js') + part('nav.js') + part('syncmerge.js') + part('gate.js') + d.s[i:]
+    d.s = d.s[:i] + part('tail.js') + part('deep.js') + part('demo.js') + part('feat.js') + part('rules.js') + part('end.js') + part('regs.js') + part('cty.js') + part('report.js') + part('split.js') + part('tidy.js') + part('admin.js') + part('polish.js') + part('schema.js') + part('shift.js') + part('notes.js') + part('voice.js') + part('update.js') + part('forecast.js') + part('short.js') + part('ux.js') + part('color.js') + part('free.js') + part('prevedit.js') + part('repeat.js') + part('memofill.js') + part('draft.js') + part('seat.js') + part('review.js') + part('closecheck.js') + part('editmerge.js') + part('nav.js') + part('syncmerge.js') + part('gate.js') + d.s[i:]
 
 
 def roppongi(d):

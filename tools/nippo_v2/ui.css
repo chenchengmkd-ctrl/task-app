@@ -685,3 +685,6 @@ body.tab-hide .to-end-fab{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 .cty-n-row .cty-n .step button{width:30px;height:30px;border-radius:50%;font-size:16px;background:var(--card,#fff)}
 .cty-hint{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 2px 0}
 .cty-hint .link{font-size:12px}
+/* 無償のご招待（free.js） */
+.free-row{margin-top:10px}
+.free-row .hint{margin-top:6px}

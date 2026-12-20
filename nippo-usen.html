@@ -864,6 +864,9 @@ body.tab-hide .to-end-fab{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 .cty-n-row .cty-n .step button{width:30px;height:30px;border-radius:50%;font-size:16px;background:var(--card,#fff)}
 .cty-hint{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 2px 0}
 .cty-hint .link{font-size:12px}
+/* 無償のご招待（free.js） */
+.free-row{margin-top:10px}
+.free-row .hint{margin-top:6px}
 </style>
 </head>
 <body>
@@ -1365,7 +1368,7 @@ function prevCum(){
   return +p.cum;
 }
 // 「月ごと」のときは、Squareの今月1日からの合計をそのまま使う（前日の日報に足していくと、送信後に入った会計の分がずれたまま残るため）
-const sqMonth=()=>ls.get('nippousen_cummode','month')==='month'&&SQ&&SQ.date===R.date&&SQ.month!=null?+SQ.month:null;
+const sqMonth=()=>ls.get('nippousen_cummode','month')==='month'&&SQ&&SQ.date===R.date&&SQ.month!=null?+SQ.month-freeMonth():null;
 function autoCum(){if(cumTouched)return;const m=sqMonth();
   if(m!=null){R.cum=String(m);R.cumReg=true;$('cum').value=R.cum;return}
   // レジの今月の合計から出した累計は、レジを読んでいない端末（スマホなど）で前回の日報からの計算に書き換えない
@@ -2297,7 +2300,7 @@ async function fetchSquare(manual,auto){
     if(!res.ok||!j.ok)throw new Error(j.error||res.status);
     SQ={total:j.total,count:j.count,month:j.month_total,orders:byIn(j.orders),at:new Date().toTimeString().slice(0,5),ts:Date.now(),date:R.date};csvSave(R.date,SQ);
     if(j.cash!=null){SQ.cash=+j.cash;R.cash=String(j.cash)} // 現金売上（1行の表示・レジ金の報告に使う）
-    R.sales=String(j.total);$('sales').value=R.sales;autoCum();save(true);
+    R.sales=String(j.total-freeAmt());{const f=freeAmt();if(f)R.freeAmt=f;else delete R.freeAmt}$('sales').value=R.sales;autoCum();save(true);
     sqErr='';if(manual)toast('USENレジから更新しました');
   }catch(e){sqErr=e.message||'通信エラー';if(manual)toast('USENレジを読めませんでした：'+sqErr);if(!SQ||SQ.date!==R.date){const st=csvStore()[R.date];if(st)SQ=st}}
   sqBusy=false;$('btnSq').textContent='USEN更新';
@@ -3948,7 +3951,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='10a74b0（2026-12-20の版をもとに）';
+const V2_BUILD='f15a967（2026-12-20の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippousen_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippousen_errlog',l.slice(0,20))};
@@ -4086,7 +4089,7 @@ const normSl=s=>Array.isArray(s)?[...new Set(s.filter(i=>i>=0&&i<SL_N))].sort():
 window.repSlots=()=>{const s=normSl(R.slots);return s&&s.length&&s.length<SL_N?s:null};
 const inSl=(t,sl)=>{const k=slotOfT(t);return k<0||sl.includes(k)};
 const slName=sl=>sl.map(i=>SLOTS[i][0]).join('・');
-const regOrders=()=>{const sq=SQ&&SQ.date===R.date?SQ:(typeof csvStore==='function'?csvStore()[R.date]:null);return sq&&sq.orders||null};
+const regOrders=()=>{const sq=SQ&&SQ.date===R.date?SQ:(typeof csvStore==='function'?csvStore()[R.date]:null);const os=sq&&sq.orders||null;if(!os)return os;const f=freeIds();return f.size?os.map(o=>f.has(o.id)?Object.assign({},o,{total:0}):o):os}; // 無償のご招待の伝票は金額0で数える（free.js）
 // 日報の文
 // 客数はレジの人数に合わせる（12/17）。1日分の【日報】の③もレジの合計客数。レジを読めていない日は記録した組の人数
 // 実績の内訳（12/18）：ランチ／ディナー／21時以降 の売上・客数・組数。組数はレジの伝票の数（まとめて1組にした伝票は1組）
@@ -4601,6 +4604,43 @@ function secDone(){const vis=e=>e.getClientRects().length>0;
     if(done&&sec.parentElement&&sec.parentElement.id==='nvA'&&typeof dFirst!=='undefined'&&dFirst==='mix')done=dMix.length>0&&dMix.every(x=>x.t==='rep'||(x.t==='new'&&x.src));
     sec.classList.toggle('done',!!done)})}
 setInterval(()=>{try{if($('deep').classList.contains('on'))secDone()}catch(e){}},300);
+/* ---------- 無償のご招待（インフルエンサー）：売上に入れない（2026-12-20） ----------
+   きっかけが「インフルエンサー」の組に「無償のご招待（売上に入れない）」のボタン。押して記録すると c.free=true。
+   その組のレジの伝票（c.sqIds）の金額を、本日売上・累計売上・時間帯ごとの売上から引く。客数・組数はそのまま数える。
+   引いた金額は R.freeAmt に持ち、今月の累計（レジの月の合計）からは、今月の日報の R.freeAmt を足した分を引く。
+   レジ金・現金の計算は変えない */
+var dFree=false;
+const FREE_SRC='インフルエンサー';
+function freeIds(){const s=new Set();R.customers.forEach(c=>{if(c.free)(c.sqIds||[]).forEach(id=>s.add(id))});return s}
+function freeAmt(){const f=freeIds();if(!f.size)return 0;const sq=SQ&&SQ.date===R.date?SQ:(typeof csvStore==='function'?csvStore()[R.date]:null);
+  return ((sq&&sq.orders)||[]).reduce((a,o)=>a+(f.has(o.id)?(+o.total||0):0),0)}
+function freeMonth(){const m=R.date.slice(0,7),a=allReports();let s=freeAmt();
+  Object.keys(a).forEach(d=>{if(d.slice(0,7)===m&&d<R.date)s+=+a[d].freeAmt||0});return s}
+function applyFree(){const sq=SQ&&SQ.date===R.date?SQ:null;if(!sq)return;const f=freeAmt();if((+R.freeAmt||0)===f)return;
+  R.sales=String((+sq.total||0)-f);if(f)R.freeAmt=f;else delete R.freeAmt;if($('sales'))$('sales').value=R.sales;autoCum();
+  if(typeof renderSales==='function')renderSales()}
+{const _sv=save;save=function(){try{applyFree()}catch(e){}return _sv.apply(this,arguments)}}
+// 記録の画面：きっかけの下にボタン
+function drawFree(){const S=$('nvSrc');if(!S)return;let r=$('freeRow');
+  if(!r){r=document.createElement('div');r.id='freeRow';r.className='free-row';S.after(r)}
+  const show=FREE_SRC in qSrcs;if(!show)dFree=false;r.style.display=show?'':'none';if(!show){r.innerHTML='';return}
+  r.innerHTML='';const b=document.createElement('button');b.type='button';b.className='chip'+(dFree?' on':'');b.id='freeBtn';b.textContent='無償のご招待（売上に入れない）';
+  b.onclick=()=>{dFree=!dFree;drawFree()};r.appendChild(b);
+  if(dFree){const h=document.createElement('div');h.className='hint';h.textContent='この組の伝票の金額は、本日売上・累計売上に入りません（客数には入ります）';r.appendChild(h)}}
+{const _dn=drawNew;drawNew=function(){_dn.apply(this,arguments);drawFree()}}
+{const _rs=renderSrc;renderSrc=function(){_rs.apply(this,arguments);drawFree()}}
+{const _rp=resetPanel;resetPanel=function(){_rp.apply(this,arguments);dFree=false}}
+{const _od=openDeep;openDeep=function(orderId,custId){_od.apply(this,arguments);const c=custId!=null?R.customers.find(x=>x.id===custId):null;
+  if(c)dFree=!!c.free;drawFree()}}
+{const _dr=doRecord;doRecord=function(){const fr=dFree&&(FREE_SRC in qSrcs),ids=qSqs.slice(),eid=editId;_dr.apply(this,arguments);
+  const c=(eid!=null&&R.customers.find(x=>x.id===eid))||R.customers.find(x=>ids.length&&(x.sqIds||[]).length===ids.length&&ids.every(i=>(x.sqIds||[]).includes(i)))||R.customers[0];if(!c)return;
+  if(!fr&&!c.free)return;if(fr)c.free=true;else delete c.free;save();if(typeof renderCustomers==='function')renderCustomers();
+  if(fr){const f=freeAmt();toast(f?`無償のご招待：${yen(f)}を売上から外しました`:'無償のご招待として記録しました')}}}
+// 日報の文：実績の下に、外した金額を1行で書く（外した金額があるときだけ）
+{const _rtF=reportText;reportText=function(){const t=_rtF.apply(this,arguments),f=freeAmt();if(!f)return t;
+  const cs=R.customers.filter(c=>c.free&&(c.sqIds||[]).length),n=cs.reduce((a,c)=>a+(+c.n||1),0);
+  const i=t.indexOf('▼実績'),j=i<0?-1:t.indexOf('\n＝',i);if(j<0)return t;
+  return t.slice(0,j)+`\n※無償のご招待 ${cs.length}組${n}名（${yen(f)}）は売上に入れていません`+t.slice(j)}}
 /* ---------- プレビューで文を直す（2026-12-16） ----------
    AIで整えた日報の文を、プレビューで手で直せる。直した文は R.edit={base:直す前の文,text:直した文} に持ち、コピー・送信にも使う。
    直したあとに入力（組・売上・申し送りなど）が変わったら、直した文は使わず、新しい内容で作り直した文に戻る
@@ -4885,12 +4925,12 @@ const dfHas=key=>!!dfAll()[key];
 function dfDrop(key){const it=dfAll();if(it[key]){delete it[key];dfPut(it)}}
 // 画面で選んだもの全部（1組ぶん）
 function dfSnap(){return JSON.stringify({qN,qTake,qSqs,qNone,qOrd,qOther,qWho,qReact,qSex,qAge,qSrcs,qReg,qWhoText,qReactText,qCountry,qCtys,
-  dRel,dSub,dDohan,dMem,dRsv,dRsvName,dFirst,dWith,dPurpose,dPSub,dMix,dLang,dTalk,dAsk,dGot,dAskN,dGotN,dNoAsk,dShow,dRepN,dRepGap,dRepHand})}
+  dRel,dSub,dDohan,dMem,dRsv,dRsvName,dFirst,dWith,dPurpose,dPSub,dMix,dLang,dTalk,dAsk,dGot,dAskN,dGotN,dNoAsk,dShow,dRepN,dRepGap,dRepHand,dFree})}
 function dfLoad(s){const v=JSON.parse(s),arr=(a,b)=>{a.length=0;a.push(...(b||[]))};
   qN=v.qN;qTake=v.qTake;qSqs=v.qSqs||[];qNone=v.qNone;qOrd=v.qOrd||{};qOther=v.qOther||'';arr(qWho,v.qWho);arr(qReact,v.qReact);arr(qSex,v.qSex);arr(qAge,v.qAge);
   qSrcs=v.qSrcs||{};qReg=v.qReg||null;qWhoText=v.qWhoText||'';qReactText=v.qReactText||'';qCountry=v.qCountry||'';qCtys=v.qCtys||{};
   dRel=v.dRel||'';dSub=v.dSub||'';dDohan=v.dDohan||{g:1,c:1};dMem=v.dMem||[];dRsv=v.dRsv||'';dRsvName=v.dRsvName||'';dFirst=v.dFirst||'';dWith=v.dWith||'';dPurpose=v.dPurpose||'';dPSub=v.dPSub||'';
-  dMix=v.dMix||[];dLang=v.dLang||[];dTalk=!!v.dTalk;dAsk=!!v.dAsk;dGot=v.dGot||[];dAskN=+v.dAskN||0;dGotN=+v.dGotN||0;dNoAsk=!!v.dNoAsk;dShow=v.dShow||{};dRepN=+v.dRepN||0;dRepGap=v.dRepGap||'';dRepHand=!!v.dRepHand}
+  dMix=v.dMix||[];dLang=v.dLang||[];dTalk=!!v.dTalk;dAsk=!!v.dAsk;dGot=v.dGot||[];dAskN=+v.dAskN||0;dGotN=+v.dGotN||0;dNoAsk=!!v.dNoAsk;dShow=v.dShow||{};dRepN=+v.dRepN||0;dRepGap=v.dRepGap||'';dRepHand=!!v.dRepHand;dFree=!!v.dFree}
 // 残すか決める：開いたときから何か変わっていれば残す。元に戻っていれば消す
 function dfStash(share=true){if(!dfKey)return false;const it=dfAll(),now=dfSnap();
   if(dfKey[0]==='c'&&!R.customers.some(c=>'c'+c.id===dfKey)){delete it[dfKey];dfPut(it);return false} // 消した組
