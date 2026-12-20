@@ -4,7 +4,7 @@
    レジの伝票に国が複数入っていれば、全部選んだ状態にする（人数は分からないので、1人ずつ割り振って残りを最初の国へ） */
 let qCtys={};
 // 12/20 国がはっきり分からないときの、ざっくりした選び方（日報には国と同じように「ヨーロッパ系 2組4名」と出る）
-const CTY_ROUGH=['ヨーロッパ系','アメリカ系','中華系','東南アジア系'];
+const CTY_ROUGH=['ヨーロッパ系','アメリカ系','中国系','韓国系','東南アジア系'];
 function ctyOf(c){return c.countries&&Object.keys(c.countries).length?c.countries:(c.country?{[c.country]:+c.n||1}:{})}
 const ctyText=m=>Object.entries(m).map(([k,n])=>k+n).join('・');
 function ctyFix(){const ks=Object.keys(qCtys);ks.forEach(k=>{qCtys[k]=Math.max(1,+qCtys[k]||1)});
