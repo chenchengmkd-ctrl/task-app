@@ -10,7 +10,7 @@
 var FILL_API=TIDY_API.replace('nippo_tidy','nippo_fill');
 let mfGen=0,mfSet=null,mfOff=false,mfDid=[],mfLog=[],mfAsked='';
 const mfOpts=()=>({src:sources().filter(x=>x!=='リピーター'&&x!=='出前'&&x!==SRC_UNKNOWN),rsv:['予約'].concat(rsvList().filter(k=>k!=='予約'&&k!=='出前')),
-  country:kwList(COUNTRIES,'nippov2_countries').map(d=>d[0]),age:AGES.slice(),who:kwList(KW_WHO,'nippov2_kw_who').map(d=>d[1]),
+  country:kwList(COUNTRIES,'nippov2_countries').map(d=>d[0]).concat(CTY_ROUGH),age:AGES.slice(),who:kwList(KW_WHO,'nippov2_kw_who').map(d=>d[1]),
   with:withList().map(d=>d[0]).filter(x=>x!=='同伴'),purpose:kwList(PURPOSE.map(x=>x[0]),'nippov2_pur').map(d=>d[0]).filter(x=>x!=='同伴')});
 const mfEmpty=()=>({first:'',src:'',rsv:'',rsvName:'',country:'',ages:[],who:[],whoText:'',with:'',purpose:'',repN:0,repGap:'',react:''});
 // ② アプリの中で照らし合わせる：「、」「。」「・」や空白で区切った短い言葉だけを見る（長い文の中の言葉は見ない）
