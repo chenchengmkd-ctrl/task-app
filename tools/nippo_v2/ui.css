@@ -686,10 +686,7 @@ body.tab-hide .to-end-fab{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 .cty-hint{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 2px 0}
 .cty-hint .link{font-size:12px}
 /* ご招待（free.js）：きっかけの見出しの右。小さな画面で聞くので、色は控えめ */
-.sec{flex-wrap:wrap}
-.free-row{margin-left:auto}
-.free-btn{padding:5px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card,#fff);color:var(--muted);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
-.free-btn.on{color:var(--ink);border-color:var(--ink)}
+.src-btns button .free-sub{display:block;font-size:11px;font-weight:600;line-height:1.2;margin-top:1px;opacity:.85}
 /* 小さな画面 */
 .free-ask{position:fixed;inset:0;z-index:700;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:16px;animation:faIn .15s ease}
 .fa-card{width:100%;max-width:400px;background:var(--card,#fff);border-radius:18px;padding:20px 18px 16px;box-shadow:0 20px 50px rgba(0,0,0,.25)}

@@ -41,13 +41,13 @@ function freeAsk(){if($('freeAsk')||!(FREE_SRC in qSrcs))return;const n=qN||1,to
   $('faOk').onclick=()=>{const v=num();if(v==null){$('faAmt').focus();return}done(true,v)};
   w.onclick=e=>{if(e.target===w)w.remove()}; // 外側：何も変えずに閉じる
   if(dFree&&dPaid!=null)$('faPart').click()}
-// 記録の画面：「お店を知ったきっかけ」の見出しの右に、いま選んでいる内容（押すと小さな画面を開き直す）
-function drawFree(){const S=$('nvSrc');if(!S)return;const H=S.previousElementSibling;let r=$('freeRow');
-  if(!r){r=document.createElement('div');r.id='freeRow';r.className='free-row';(H&&H.classList.contains('sec')?H:S).appendChild(r);if(r.parentNode===S)S.before(r)}
-  const show=FREE_SRC in qSrcs;if(!show){dFree=false;dPaid=null}if(show&&!freeHad&&!freeQuiet)setTimeout(freeAsk,0);freeHad=show;r.style.display=show?'':'none';r.innerHTML='';if(!show)return;
-  const b=document.createElement('button');b.type='button';b.className='free-btn'+(dFree?' on':'');b.id='freeBtn';
-  b.textContent=dFree?(dPaid!=null?'一部お支払い '+yen(dPaid)+' ›':'無償のご招待 ›'):'お支払いあり ›';
-  b.onclick=()=>freeAsk();r.appendChild(b)}
+// 記録の画面：見出しの右のボタンはやめた（12/20：閉じたあとも残って気になる）。選んだ内容は「インフルエンサー」のボタンの中に小さく出す。
+// 変えたいときは、インフルエンサーをもう一度押して外し、押し直すと、また聞く
+function drawFree(){const S=$('nvSrc');if(!S)return;const old=$('freeRow');if(old)old.remove();
+  const show=FREE_SRC in qSrcs;if(!show){dFree=false;dPaid=null}if(show&&!freeHad&&!freeQuiet)setTimeout(freeAsk,0);freeHad=show;
+  const b=[...S.querySelectorAll('button')].find(x=>x.firstChild&&x.firstChild.nodeType===3&&x.firstChild.nodeValue===FREE_SRC);if(!b)return;
+  const sm=b.querySelector('.free-sub');if(sm)sm.remove();
+  if(show&&dFree){const t=document.createElement('small');t.className='free-sub';t.textContent=dPaid!=null?'一部お支払い '+yen(dPaid):'無償のご招待';b.appendChild(t)}}
 {const _dn=drawNew;drawNew=function(){_dn.apply(this,arguments);drawFree()}}
 {const _rs=renderSrc;renderSrc=function(){_rs.apply(this,arguments);drawFree()}}
 {const _rp=resetPanel;resetPanel=function(){_rp.apply(this,arguments);dFree=false;dPaid=null;freeHad=false;if($('freeAsk'))$('freeAsk').remove()}}
