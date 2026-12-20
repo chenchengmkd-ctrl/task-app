@@ -692,3 +692,13 @@ body.tab-hide .to-end-fab{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 .free-btn b{font-size:14px;font-weight:800}.free-btn small{font-size:11px;font-weight:600}
 .free-btn.on{background:var(--warn,#b45309);color:#fff}
 @keyframes freePop{0%{transform:scale(.85);opacity:0}60%{transform:scale(1.06)}100%{transform:scale(1);opacity:1}}
+/* 無償のご招待：インフルエンサーを押したときの小さな画面（free.js） */
+.free-ask{position:fixed;inset:0;z-index:700;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:16px;animation:faIn .15s ease}
+.fa-card{width:100%;max-width:380px;background:var(--card,#fff);border-radius:18px;padding:20px 18px 16px;box-shadow:0 20px 50px rgba(0,0,0,.25);animation:freePop .25s ease}
+.fa-t{font-size:12px;color:var(--muted);font-weight:700}
+.fa-q{font-size:19px;font-weight:800;margin:4px 0 14px;color:var(--ink)}
+.fa-yes,.fa-no{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;padding:13px 16px;border-radius:14px;font:inherit;cursor:pointer;text-align:left}
+.fa-yes b,.fa-no b{font-size:16px;font-weight:800}.fa-yes small,.fa-no small{font-size:12px;font-weight:600}
+.fa-yes{border:2px solid var(--warn,#b45309);background:var(--warn,#b45309);color:#fff;margin-bottom:10px}
+.fa-no{border:1.5px solid var(--line);background:var(--card,#fff);color:var(--ink)}
+@keyframes faIn{from{opacity:0}to{opacity:1}}
