@@ -71,4 +71,4 @@ async function tempFetch(manual){if(tempBusy)return;if(!manual&&(R.temp!==''&&R.
   finally{tempBusy=false}}
 {const _rw=renderWeather;renderWeather=function(){const r=_rw.apply(this,arguments);try{tempBox();tempFetch(false)}catch(e){}return r}}
 {const _rtT=reportText;reportText=function(){const t=_rtT.apply(this,arguments);if(R.temp===''||R.temp==null)return t;
-  return t.replace(/^天気：(.*)$/m,(m,w)=>`天気：${w}${w?'（':''}${R.temp}℃${w?'）':''}`)}}
+  return t.replace(/^天気：(.*)$/m,(m,w)=>/\d+\s*(℃|°C)/.test(w)?m:`天気：${w}${w?'（':''}${R.temp}℃${w?'）':''}`)}} // 12/22 すでに気温が入っている行には足さない（二重に出ていた）
