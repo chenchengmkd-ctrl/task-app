@@ -653,6 +653,12 @@ body::after{content:'';position:fixed;left:0;right:0;bottom:0;height:calc(56px +
 .newbuild-lock .nb-s{font-size:14px;color:var(--sub,#5b6b7d);line-height:1.6}
 .newbuild-lock .nb-go{margin-top:8px;width:100%;padding:16px;border:0;border-radius:14px;background:var(--send);color:var(--send-ink);font-size:18px;font-weight:800}
 html.nb-locked,html.nb-locked body{overflow:hidden}
+.newbuild-lock .nb-news{width:100%;text-align:left;background:var(--g-soft,#eef4ff);border-radius:14px;padding:12px 14px;max-height:42vh;overflow:auto}
+.newbuild-lock .nb-news b{display:block;font-size:13px;color:var(--sub,#5b6b7d);margin-bottom:6px}
+.newbuild-lock .nb-news ul{margin:0;padding-left:1.1em;font-size:14px;line-height:1.55;color:var(--ink)}
+.newbuild-lock .nb-news li+li{margin-top:3px}
+.news-done{z-index:590}
+.news-done .nb-box{width:min(440px,100%)}
 
 /* 途中で日報を見る */
 header .peek-btn{margin-left:auto;margin-right:2px;display:flex;align-items:center;gap:4px;padding:7px 12px;border-radius:999px;border:1.5px solid var(--line,#cfdbe8);background:var(--card,#fff);color:var(--ink);font-size:13px;font-weight:700;white-space:nowrap}
