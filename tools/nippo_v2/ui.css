@@ -671,11 +671,11 @@ header .peek-btn:disabled{opacity:.5}
 .ed-lost .ed-l s{color:var(--muted);margin-right:6px}
 
 /* 記録 → 締め の浮かぶボタン（下のタブのすぐ上・右） */
-.to-end-fab{position:fixed;z-index:8;right:max(16px,calc((100vw - 560px)/2 + 4px));bottom:calc(92px + env(safe-area-inset-bottom,0px));width:62px;height:62px;border-radius:50%;border:0;background:var(--tab-on,#2563eb);color:var(--tab-on-ink,#fff);font-size:14px;font-weight:800;line-height:1.1;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(37,99,235,.4);opacity:0;transform:scale(.6);pointer-events:none;transition:opacity .2s,transform .25s cubic-bezier(.3,1.4,.5,1)}
+.to-end-fab{position:fixed;z-index:8;right:max(16px,calc(50vw - 442px)); /* 12/22 中身（幅732px）のすぐ外の余白に。余白が無い画面では端から16px */bottom:calc(92px + env(safe-area-inset-bottom,0px));width:62px;height:62px;border-radius:50%;border:0;background:var(--tab-on,#2563eb);color:var(--tab-on-ink,#fff);font-size:14px;font-weight:800;line-height:1.1;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(37,99,235,.4);opacity:0;transform:scale(.6);pointer-events:none;transition:opacity .2s,transform .25s cubic-bezier(.3,1.4,.5,1)}
 .to-end-fab i{font-style:normal;font-size:16px}
 .to-end-fab.show{opacity:1;transform:none;pointer-events:auto}
 body.tab-hide .to-end-fab{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
-.to-form-fab{right:auto;left:calc(16px + env(safe-area-inset-left,0px)); /* 12/22 iPadでは中身にかぶらないよう、左の余白に */background:var(--card,#fff);color:var(--tab-on,#2563eb);border:1.5px solid var(--tab-on,#2563eb);box-shadow:0 6px 18px rgba(0,0,0,.15)}
+.to-form-fab{right:auto;left:max(calc(16px + env(safe-area-inset-left,0px)),calc(50vw - 442px)); /* 12/22 中身のすぐ左の余白に（端に寄りすぎない） */background:var(--card,#fff);color:var(--tab-on,#2563eb);border:1.5px solid var(--tab-on,#2563eb);box-shadow:0 6px 18px rgba(0,0,0,.15)}
 
 /* 国が分からないとき（だいたいの地域） */
 .cty-rough{margin-top:10px}
@@ -750,7 +750,7 @@ body.tab-hide .to-end-fab{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 /* 12/21（fix1221.js） */
 .slip-other{display:block;margin:8px 2px 0;font-size:13px}
 .wsub-row{margin-top:8px;align-items:center}.wsub-l{font-size:12px;font-weight:700;color:var(--muted);margin-right:4px;white-space:nowrap;align-self:center}
-.peek-fab{right:auto;left:calc(16px + env(safe-area-inset-left,0px)); /* 12/22 iPadでは中身にかぶらないよう、左の余白に */font-size:12px;gap:1px}
+.peek-fab{right:auto;left:max(calc(16px + env(safe-area-inset-left,0px)),calc(50vw - 442px)); /* 12/22 中身のすぐ左の余白に（端に寄りすぎない） */font-size:12px;gap:1px}
 .peek-fab svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
 body.tab-hide .peek-fab{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 .temp-box{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px}

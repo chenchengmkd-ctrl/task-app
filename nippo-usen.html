@@ -850,11 +850,11 @@ header .peek-btn:disabled{opacity:.5}
 .ed-lost .ed-l s{color:var(--muted);margin-right:6px}
 
 /* 記録 → 締め の浮かぶボタン（下のタブのすぐ上・右） */
-.to-end-fab{position:fixed;z-index:8;right:max(16px,calc((100vw - 560px)/2 + 4px));bottom:calc(92px + env(safe-area-inset-bottom,0px));width:62px;height:62px;border-radius:50%;border:0;background:var(--tab-on,#2563eb);color:var(--tab-on-ink,#fff);font-size:14px;font-weight:800;line-height:1.1;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(37,99,235,.4);opacity:0;transform:scale(.6);pointer-events:none;transition:opacity .2s,transform .25s cubic-bezier(.3,1.4,.5,1)}
+.to-end-fab{position:fixed;z-index:8;right:max(16px,calc(50vw - 442px)); /* 12/22 中身（幅732px）のすぐ外の余白に。余白が無い画面では端から16px */bottom:calc(92px + env(safe-area-inset-bottom,0px));width:62px;height:62px;border-radius:50%;border:0;background:var(--tab-on,#2563eb);color:var(--tab-on-ink,#fff);font-size:14px;font-weight:800;line-height:1.1;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(37,99,235,.4);opacity:0;transform:scale(.6);pointer-events:none;transition:opacity .2s,transform .25s cubic-bezier(.3,1.4,.5,1)}
 .to-end-fab i{font-style:normal;font-size:16px}
 .to-end-fab.show{opacity:1;transform:none;pointer-events:auto}
 body.tab-hide .to-end-fab{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
-.to-form-fab{right:auto;left:calc(16px + env(safe-area-inset-left,0px)); /* 12/22 iPadでは中身にかぶらないよう、左の余白に */background:var(--card,#fff);color:var(--tab-on,#2563eb);border:1.5px solid var(--tab-on,#2563eb);box-shadow:0 6px 18px rgba(0,0,0,.15)}
+.to-form-fab{right:auto;left:max(calc(16px + env(safe-area-inset-left,0px)),calc(50vw - 442px)); /* 12/22 中身のすぐ左の余白に（端に寄りすぎない） */background:var(--card,#fff);color:var(--tab-on,#2563eb);border:1.5px solid var(--tab-on,#2563eb);box-shadow:0 6px 18px rgba(0,0,0,.15)}
 
 /* 国が分からないとき（だいたいの地域） */
 .cty-rough{margin-top:10px}
@@ -929,7 +929,7 @@ body.tab-hide .to-end-fab{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 /* 12/21（fix1221.js） */
 .slip-other{display:block;margin:8px 2px 0;font-size:13px}
 .wsub-row{margin-top:8px;align-items:center}.wsub-l{font-size:12px;font-weight:700;color:var(--muted);margin-right:4px;white-space:nowrap;align-self:center}
-.peek-fab{right:auto;left:calc(16px + env(safe-area-inset-left,0px)); /* 12/22 iPadでは中身にかぶらないよう、左の余白に */font-size:12px;gap:1px}
+.peek-fab{right:auto;left:max(calc(16px + env(safe-area-inset-left,0px)),calc(50vw - 442px)); /* 12/22 中身のすぐ左の余白に（端に寄りすぎない） */font-size:12px;gap:1px}
 .peek-fab svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
 body.tab-hide .peek-fab{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 .temp-box{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px}
@@ -4038,7 +4038,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='580fd6a（2026-12-21の版をもとに）';
+const V2_BUILD='9138fae（2026-12-21の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippousen_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippousen_errlog',l.slice(0,20))};
@@ -4457,7 +4457,7 @@ drawMicMode();
    新しい版の画面・更新したあとに「今回の変更」として短く出す。新しいものを上に足す。1行は短く（スマホで1行に収まるくらい）。
    形：[日付, [変更, 変更, …]]。下の「//NEWS_END」までが新しい版から読み取られるので、JSONの形のままにする */
 var V2_NEWS=[
-["2026-12-22",["「日報」「‹ 記録」ボタンを左の余白へ（かぶらないように）","来店経緯：英字の行のずれと、組数が0になるのを直した","ご予約：【予約】と【直前電話】に分けて表示","「来店なし」→「キャンセル（連絡なし）」","自動の更新は10分ごと（2台で結果を分け合う）"]],
+["2026-12-22",["「日報」「‹ 記録」「締め ›」ボタンを、中身のすぐ横の余白へ（かぶらないように）","来店経緯：英字の行の「：」のずれと、組数が0になるのを直した","ご予約：【予約】と【直前電話】に分けて表示","「来店なし」→「キャンセル（連絡なし）」","自動の更新は10分ごと（2台で結果を分け合う）"]],
 ["2026-12-21",["開いたままでも5分ごとに自動で更新","予約名は苗字だけ（山田様）","ほかの方の時間帯の伝票は隠す（押すと出る）","日付・履歴に曜日","家族の内訳（親子・兄弟・姉妹など）","左下に「日報」ボタン","来店経緯の英字は半角のまま","天気の横に気温","予約に「キャンセル（連絡あり）」「来店なし（連絡なし）」","🎤：開いただけでは始めない・途中で止まらない","更新の画面に「今回の変更」を表示"]],
 ["2026-12-21",["今日の予約：TimeTreeから取り込む","記録のとき予約から選べる・日報に「ご予約」","直前の電話を「直前電話」として予約と分ける"]],
 ["2026-12-20",["インフルエンサーの無償のご招待は売上に入れない（一部お支払いも）","国のボタンの中に人数（押すと＋1・「−」で減る）","日報のお客さんの情報をいちばん下に","途中の入力をもう1台のiPadにも届ける"]],
@@ -5618,20 +5618,23 @@ async function tempFetch(manual){if(tempBusy)return;if(!manual&&(R.temp!==''&&R.
 {const _rtT=reportText;reportText=function(){const t=_rtT.apply(this,arguments);if(R.temp===''||R.temp==null)return t;
   return t.replace(/^天気：(.*)$/m,(m,w)=>`天気：${w}${w?'（':''}${R.temp}℃${w?'）':''}`)}}
 /* ===== 12/22 の直し =====
-   来店経緯のそろえ：半角の英字（CHATGPT・Redbook など）は文字ごとに幅が違うので、画面の文字（iPad・iPhoneと同じヒラギノ）で実際の幅を測り、
-   全角の空白・半角幅の空白（U+2002）・細い空白（U+2009）を組み合わせて「：」の位置をそろえる */
-var _emC=null,_emK={};
-// 全角の文字はちょうど1文字分として数え、半角の部分だけ測る（全角だけの行に細い空白が入らないように）
-function emW(s){s=String(s||'');let w=0;for(const r of s.match(/[ -~｡-ﾟ]+|[^ -~｡-ﾟ]+/g)||[])w+=/^[ -~｡-ﾟ]/.test(r)?emA(r):[...r].length;return w}
-function emA(s){s=String(s||'');if(s in _emK)return _emK[s];let w;
-  try{if(!_emC){_emC=document.createElement('canvas').getContext('2d');_emC.font='100px -apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN",sans-serif'}w=_emC.measureText(s).width/100}catch(e){w=0}
-  if(!(w>0)&&s){w=0;for(const ch of s)w+=/[ -~｡-ﾟ]/.test(ch)?0.55:1}
-  return _emK[s]=w}
-function padEm(g){if(!(g>0.04))return '';const full=1,en=emA('\u2002'),thin=emA('\u2009');
-  let n=Math.floor((g+0.04)/full),rem=g-n*full,out='　'.repeat(Math.max(0,n));
-  if(en>0.3&&rem>=en-0.04){out+='\u2002';rem-=en}
-  if(thin>0.05&&rem>thin/2)out+='\u2009'.repeat(Math.round(rem/thin));
-  return out}
+   来店経緯のそろえ：半角の英字（CHATGPT・Redbook など）は文字ごとに幅が違うので、実際の幅を測って「：」の位置をそろえる。
+   ・測るのは日報と同じ書式（pre.prev）の見えない行。canvas で測ると、iPadの画面に出る幅と合わないことがあった
+   ・埋めるのは全角の空白とふつうの半角の空白だけ。U+2002・U+2009 は端末によって別の書体の幅で出て、ずれるので使わない */
+var _emP=null,_emK={};
+// 文字の幅（全角の空白1つを1とする）
+function emPx(s){if(!_emP||!_emP.isConnected){const p=document.createElement('pre');p.className='prev';p.setAttribute('aria-hidden','true');
+    p.style.cssText='position:absolute;left:0;top:0;margin:0;padding:0;border:0;visibility:hidden;pointer-events:none;white-space:pre;height:0;overflow:hidden';
+    _emP=document.createElement('span');p.appendChild(_emP);document.body.appendChild(p)}
+  _emP.textContent=s;const w=_emP.getBoundingClientRect().width;_emP.textContent='';return w}
+function emW(s){s=String(s||'');if(!s)return 0;if(s in _emK)return _emK[s];
+  const z=emPx('　'.repeat(10))/10,w=z>0?emPx(s)/z:0;
+  if(w>0)return _emK[s]=w;
+  let n=0;for(const ch of s)n+=/[ -~｡-ﾟ]/.test(ch)?0.55:1;return n}
+// すき間 g を、全角の空白と半角の空白（0〜6個）の組み合わせのうち、いちばん近いもので埋める（同じくらいなら半角が少ない方）
+function padEm(g){if(!(g>0.04))return '';const sp=emW(' '.repeat(10))/10;let best=null;
+  for(let k=0;k<=6;k++){const n=Math.max(0,Math.round(g-k*sp)),e=Math.abs(g-k*sp-n);if(!best||e<best.e-0.03)best={k,n,e}}
+  return '　'.repeat(best.n)+' '.repeat(best.k)}
 /* ===== 合言葉で開く（2026-12-17） =====
    リンクを知っているだけでは使えないように、この端末に合言葉（NIPPO_TOKEN）が無ければ、最初に合言葉の画面を出す。
    合言葉はサーバーに聞いて確かめる（違えば開かない）。一度入れればこの端末では次から聞かない。
