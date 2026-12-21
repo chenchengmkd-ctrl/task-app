@@ -386,7 +386,7 @@ def lineqr(d):
 def build(target):
     src = open(os.path.join(ROOT, 'nippo.html'), encoding='utf-8').read()
     d = Doc(src)
-    d.trial = target in ('proto', 'roppongi-preview')  # 確認版だけ：日報の追加案（trial.js）
+    d.trial = False  # 日報の追加案（trial.js・前週比・客単価・取りこぼし・週報月報など）。12/22 いったん全部なし。また試すときは target in ('proto', 'roppongi-preview')
     base(d)
     usen_register(d)
     if target != 'roppongi':
