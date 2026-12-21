@@ -16,13 +16,3 @@ function emW(s){s=String(s||'');if(!s)return 0;if(s in _emK)return _emK[s];
 function padEm(g){if(!(g>0.04))return '';const sp=emW(' '.repeat(10))/10;let best=null;
   for(let k=0;k<=6;k++){const n=Math.max(0,Math.round(g-k*sp)),e=Math.abs(g-k*sp-n);if(!best||e<best.e-0.03)best={k,n,e}}
   return '　'.repeat(best.n)+' '.repeat(best.k)}
-
-/* 12/22 実績に「⑤ 客単価」（売上 ÷ 人数）。日報の①の売上と③の人数から出すので、時間帯だけの日報ではその時間帯の客単価になる。
-   無償のご招待（全額）の組の人数は、売上に入っていないので人数からも外す（1日分の日報のとき） */
-{const _rtK=reportText;reportText=function(){const t=_rtK.apply(this,arguments);
-  try{const s=t.match(/^① [^\n]*?：¥([\d,]+)/m),g=t.match(/^③ [^\n]*?：(?:\d+組)?(\d+)人/m);if(!s||!g||/^⑤ 客単価/m.test(t))return t;
-    let n=+g[1];if(!(typeof repSlots==='function'&&repSlots()))n-=R.customers.filter(c=>c.free&&!(+c.paid>0)).reduce((a,c)=>a+(+c.n||0),0);
-    const v=+s[1].replace(/,/g,'');if(!(n>0)||!(v>0))return t;
-    const line=`⑤ 客単価：¥${Math.round(v/n).toLocaleString()}`;
-    const re=/^④ [^\n]*$/m.test(t)?/^(④ [^\n]*)$/m:/^(③ [^\n]*(?:\n　[^\n①-⑨＝▼]*)*)/m;
-    return t.replace(re,`$1\n${line}`)}catch(e){return t}}}
