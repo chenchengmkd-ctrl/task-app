@@ -3169,7 +3169,9 @@ const rsvList=()=>kwList(RSV_BASE,'nippov2_rsv_custom').map(d=>d[0]); // 「✏�
 // 予約元の名前がもともと「〜予約」なら、もう「予約」を付けない（「予約」というボタンを足したとき「予約予約」になっていた）
 // 予約名には「様」を付ける（もう「様・さん・さま・殿」が付いていれば付けない）
 const rsvNm=n=>{n=(n||'').trim();return n?(/(様|さん|さま|殿)$/.test(n)?n:n+'様'):''};
-const rsvText=c=>c.rsv&&c.rsv!=='出前'?c.rsv+(/予約$/.test(c.rsv)?'':'予約')+(c.rsvName?'・'+rsvNm(c.rsvName):''):'';
+// 直前電話（12/21）：来店の直前（1時間以内）に「今から行けますか」と電話があった組。予約とは別に数える
+const RSV_NOW='直前電話';
+const rsvText=c=>c.rsv===RSV_NOW?RSV_NOW:c.rsv&&c.rsv!=='出前'?c.rsv+(/予約$/.test(c.rsv)?'':'予約')+(c.rsvName?'・'+rsvNm(c.rsvName):''):'';
 const relText=c=>{if(!c.rel)return'';let t=c.rel+(c.relSub?'（'+c.relSub+'）':'');
   return t};
 const memText=c=>(c.members||[]).filter(m=>m.sex||m.age||m.role||(m.ate||[]).length)
@@ -3290,8 +3292,9 @@ function drawRsv(){const el=$('dpRsv');if(!el)return;el.innerHTML='';
   const nv=LAYOUT()==='new';
   const after=v=>{if(nv){renderSrc();drawNew()}drawRsv();if(v&&v!=='出前'&&!dRsvName)setTimeout(()=>$('dpRsvName').focus({preventScroll:true}),50)};
   if(nv){ // 12/17：何も押さなければ予約なし。「予約あり」を押したら、どこから（分かれば）と予約名。どこからか分からなければ「予約」のまま
-    const on=!!dRsv&&dRsv!=='出前',mk=(t,cls,fn)=>{const b=document.createElement('button');b.className='chip'+(cls?' on':'');b.textContent=t;b.onclick=fn;el.appendChild(b)};
+    const on=!!dRsv&&dRsv!=='出前'&&dRsv!==RSV_NOW,mk=(t,cls,fn)=>{const b=document.createElement('button');b.className='chip'+(cls?' on':'');b.textContent=t;b.onclick=fn;el.appendChild(b)};
     mk('予約あり',on,()=>{const was=dRsv;dRsv=on?'':'予約';if(was==='出前'&&Object.keys(qSrcs).join()==='出前')qSrcs={};after(dRsv)});
+    mk(RSV_NOW,dRsv===RSV_NOW,()=>{const was=dRsv;dRsv=dRsv===RSV_NOW?'':RSV_NOW;dRsvName='';if(typeof dRsvPick!=='undefined')dRsvPick=null;if(was==='出前'&&Object.keys(qSrcs).join()==='出前')qSrcs={};after('')});
     mk('出前',dRsv==='出前',()=>{if(dRsv==='出前'){dRsv='';if(Object.keys(qSrcs).join()==='出前')qSrcs={}}else{dRsv='出前';qSrcs={'出前':qN};qReg=null;dFirst=''}after(dRsv)});
     const sb=$('dpRsvSrcBox'),S=$('dpRsvSrc');sb.style.display=on?'':'none';S.innerHTML='';
     if(on){rsvList().filter(k=>k!=='予約'&&k!=='出前').forEach(k=>{const b=document.createElement('button');b.className='chip'+(dRsv===k?' on':'');b.textContent=k;
@@ -3301,7 +3304,7 @@ function drawRsv(){const el=$('dpRsv');if(!el)return;el.innerHTML='';
   ['なし'].concat(rsvList()).forEach(k=>{const v=k==='なし'?'':k,b=document.createElement('button');b.className='chip'+(dRsv===v?' on':'');b.textContent=k;
     b.onclick=()=>{dRsv=v;after(v)};el.appendChild(b)});
   kwTail(el,RSV_BASE,'nippov2_rsv_custom','ご予約',drawRsv);if($('dpRsvSrcBox'))$('dpRsvSrcBox').style.display='none'}
-  $('dpRsvNameBox').style.display=dRsv&&dRsv!=='出前'?'':'none';$('dpRsvName').value=dRsvName;
+  $('dpRsvNameBox').style.display=dRsv&&dRsv!=='出前'&&dRsv!==RSV_NOW?'':'none';$('dpRsvName').value=dRsvName;
   $('dpRsvList').innerHTML=regs().map(r=>`<option value="${esc(san(r.name))}">`).join('');rsvHint()}
 // 予約名が常連さんと同じなら、来店経緯を「リピーター」にすると結びつくことを知らせる
 function rsvHint(){const h=$('dpRsvHint');if(!h)return;const n=dRsvName.trim(),r=n&&regs().find(x=>san(x.name)===n);
@@ -3408,7 +3411,7 @@ function applyLayout(){const nv=LAYOUT()==='new';
   if(!nv)$('nvPurBox').style.display='none';$('nvWR').style.display=nv?'':'none';$('nvWho').style.display=nv?'':'none';$('nvLock').style.display=nv?'':'none';$('dpOpt').closest('.dp-sec').style.display=nv?'none':'';
   $('memNo').innerHTML=nv?'<span class="no">7</span>':'';
   const rn=document.querySelector('#dpRsv')&&document.querySelector('#dpRsv').previousElementSibling;
-  if(rn)rn.innerHTML=nv?'<span class="no">3</span>ご予約<small class="opt-t">予約のときだけ「予約あり」を押す</small>':'<span class="no">2</span>予約<small class="opt-t">任意（どこから予約したか）</small>'}
+  if(rn)rn.innerHTML=nv?'<span class="no">3</span>ご予約<small class="opt-t">予約・直前の電話のときだけ押す</small>':'<span class="no">2</span>予約<small class="opt-t">任意（どこから予約したか）</small>'}
 function drawNew(){if(LAYOUT()!=='new'||!$('nvFirst'))return;applyLayout();
   const del=Object.keys(qSrcs).join()==='出前'&&dRsv==='出前';
   const F=$('nvFirst');F.innerHTML='';F.style.display=del||dFirst==='mix'?'none':'';
@@ -4043,7 +4046,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='0554e10（2026-12-21の版をもとに）';
+const V2_BUILD='6c5182a（2026-12-21の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippov2_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippov2_errlog',l.slice(0,20))};
@@ -4702,7 +4705,7 @@ setInterval(()=>{try{if($('deep').classList.contains('on'))secDone()}catch(e){}}
    読んだ一覧は人が確かめてから取り込む。手で足す・直すこともできる。あとで TableCheck から入れられるようになったら、取り込み口だけ替える。
    持ち方：R.rsvs={id:{t:'19:00',name:'山田',n:4,src:'TableCheck',memo:'',cid:記録した組のid,no:来店なし,_del:消した}}（日報と一緒に2台の端末で同期）
    ・記録の画面の「ご予約」に、今日の予約から選ぶボタン（時間の近い順）。入店の時間の前後40分に予約が1件だけなら、はじめから選んでおく
-   ・日報：来店経緯の下に「▼ご予約」（予約の組数・人数、来店／来店なし、予約元） */
+   ・日報：来店経緯の下に「▼ご予約」（予約の組数・人数、来店／来店なし、予約元、直前電話の組数） */
 var RSV_API=TIDY_API.replace('nippo_tidy','nippo_rsv'),TT_API=TIDY_API.replace('nippo_tidy','nippo_timetree');
 var dRsvPick=null,rsvAuto=false,rsvShowAll=false;
 const rsvAll=()=>R.rsvs&&typeof R.rsvs==='object'&&!Array.isArray(R.rsvs)?R.rsvs:{};
@@ -4820,17 +4823,18 @@ function drawRsvPick(){const el=$('dpRsv');if(!el)return;let p=$('rsvPick');
 {const _dr2=doRecord;doRecord=function(){const pick=dRsvPick,ids=qSqs.slice(),eid=editId;_dr2.apply(this,arguments);
   const c=(eid!=null&&R.customers.find(x=>x.id===eid))||R.customers.find(x=>ids.length&&(x.sqIds||[]).length===ids.length&&ids.every(i=>(x.sqIds||[]).includes(i)))||R.customers[0];if(!c)return;
   let ch=false;Object.entries(rsvAll()).forEach(([id,v])=>{if(v&&v.cid===c.id&&id!==pick){delete v.cid;ch=true}});
-  if(pick&&rsvAll()[pick]&&c.rsv&&c.rsv!=='出前'){const v=rsvAll()[pick];v.cid=c.id;delete v.no;ch=true}
+  if(pick&&rsvAll()[pick]&&c.rsv&&c.rsv!=='出前'&&c.rsv!==RSV_NOW){const v=rsvAll()[pick];v.cid=c.id;delete v.no;ch=true}
   if(ch){save();drawRsvCard()}}}
 
 // ---- 日報の文：来店経緯の下に「▼ご予約」 ----
-{const _rtR=reportText;reportText=function(){const t=_rtR.apply(this,arguments);if(!feat('rsv'))return t;const a=rsvArr();if(!a.length)return t;
+{const _rtR=reportText;reportText=function(){const t=_rtR.apply(this,arguments);if(!feat('rsv'))return t;const a=rsvArr(),nw=R.customers.filter(c=>c.rsv===RSV_NOW);if(!a.length&&!nw.length)return t;
   const i=t.indexOf('▼来店経緯'),j=i<0?-1:t.indexOf('\n＝',i);if(j<0)return t;
   const done=a.filter(rsvDone),no=a.filter(v=>v.no&&!rsvDone(v)),wait=a.length-done.length-no.length,np=x=>x.reduce((s,v)=>s+(+v.n||0),0);
-  const L=['▼ご予約',`予約：${a.length}組${np(a)?np(a)+'名':''}（${[`来店${done.length}組`,no.length?`来店なし${no.length}組`:'',wait?`未確認${wait}組`:''].filter(Boolean).join('・')}）`];
+  const L=['▼ご予約'];if(a.length)L.push(`予約：${a.length}組${np(a)?np(a)+'名':''}（${[`来店${done.length}組`,no.length?`来店なし${no.length}組`:'',wait?`未確認${wait}組`:''].filter(Boolean).join('・')}）`);
   const bs={};a.forEach(v=>{if(v.src)bs[v.src]=(bs[v.src]||0)+1});const bk=Object.keys(bs).sort((x,y)=>bs[y]-bs[x]);
   if(bk.length)L.push('予約元：'+bk.map(k=>k+' '+bs[k]+'組').join('・'));
   if(no.length)L.push('来店なし：'+no.map(rsvLabel).join('、'));
+  if(nw.length)L.push(`${RSV_NOW}：${nw.length}組${nw.reduce((s,c)=>s+(+c.n||0),0)}名`); // 来店の直前に「今から行けますか」と電話があった組（予約には数えない）
   return t.slice(0,j)+'\n＝＝＝＝＝＝＝＝＝＝＝＝＝\n'+L.join('\n')+t.slice(j)}}
 
 // 画面を描くたびにカードも

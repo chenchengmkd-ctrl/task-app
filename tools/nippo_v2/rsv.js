@@ -4,7 +4,7 @@
    読んだ一覧は人が確かめてから取り込む。手で足す・直すこともできる。あとで TableCheck から入れられるようになったら、取り込み口だけ替える。
    持ち方：R.rsvs={id:{t:'19:00',name:'山田',n:4,src:'TableCheck',memo:'',cid:記録した組のid,no:来店なし,_del:消した}}（日報と一緒に2台の端末で同期）
    ・記録の画面の「ご予約」に、今日の予約から選ぶボタン（時間の近い順）。入店の時間の前後40分に予約が1件だけなら、はじめから選んでおく
-   ・日報：来店経緯の下に「▼ご予約」（予約の組数・人数、来店／来店なし、予約元） */
+   ・日報：来店経緯の下に「▼ご予約」（予約の組数・人数、来店／来店なし、予約元、直前電話の組数） */
 var RSV_API=TIDY_API.replace('nippo_tidy','nippo_rsv'),TT_API=TIDY_API.replace('nippo_tidy','nippo_timetree');
 var dRsvPick=null,rsvAuto=false,rsvShowAll=false;
 const rsvAll=()=>R.rsvs&&typeof R.rsvs==='object'&&!Array.isArray(R.rsvs)?R.rsvs:{};
@@ -122,17 +122,18 @@ function drawRsvPick(){const el=$('dpRsv');if(!el)return;let p=$('rsvPick');
 {const _dr2=doRecord;doRecord=function(){const pick=dRsvPick,ids=qSqs.slice(),eid=editId;_dr2.apply(this,arguments);
   const c=(eid!=null&&R.customers.find(x=>x.id===eid))||R.customers.find(x=>ids.length&&(x.sqIds||[]).length===ids.length&&ids.every(i=>(x.sqIds||[]).includes(i)))||R.customers[0];if(!c)return;
   let ch=false;Object.entries(rsvAll()).forEach(([id,v])=>{if(v&&v.cid===c.id&&id!==pick){delete v.cid;ch=true}});
-  if(pick&&rsvAll()[pick]&&c.rsv&&c.rsv!=='出前'){const v=rsvAll()[pick];v.cid=c.id;delete v.no;ch=true}
+  if(pick&&rsvAll()[pick]&&c.rsv&&c.rsv!=='出前'&&c.rsv!==RSV_NOW){const v=rsvAll()[pick];v.cid=c.id;delete v.no;ch=true}
   if(ch){save();drawRsvCard()}}}
 
 // ---- 日報の文：来店経緯の下に「▼ご予約」 ----
-{const _rtR=reportText;reportText=function(){const t=_rtR.apply(this,arguments);if(!feat('rsv'))return t;const a=rsvArr();if(!a.length)return t;
+{const _rtR=reportText;reportText=function(){const t=_rtR.apply(this,arguments);if(!feat('rsv'))return t;const a=rsvArr(),nw=R.customers.filter(c=>c.rsv===RSV_NOW);if(!a.length&&!nw.length)return t;
   const i=t.indexOf('▼来店経緯'),j=i<0?-1:t.indexOf('\n＝',i);if(j<0)return t;
   const done=a.filter(rsvDone),no=a.filter(v=>v.no&&!rsvDone(v)),wait=a.length-done.length-no.length,np=x=>x.reduce((s,v)=>s+(+v.n||0),0);
-  const L=['▼ご予約',`予約：${a.length}組${np(a)?np(a)+'名':''}（${[`来店${done.length}組`,no.length?`来店なし${no.length}組`:'',wait?`未確認${wait}組`:''].filter(Boolean).join('・')}）`];
+  const L=['▼ご予約'];if(a.length)L.push(`予約：${a.length}組${np(a)?np(a)+'名':''}（${[`来店${done.length}組`,no.length?`来店なし${no.length}組`:'',wait?`未確認${wait}組`:''].filter(Boolean).join('・')}）`);
   const bs={};a.forEach(v=>{if(v.src)bs[v.src]=(bs[v.src]||0)+1});const bk=Object.keys(bs).sort((x,y)=>bs[y]-bs[x]);
   if(bk.length)L.push('予約元：'+bk.map(k=>k+' '+bs[k]+'組').join('・'));
   if(no.length)L.push('来店なし：'+no.map(rsvLabel).join('、'));
+  if(nw.length)L.push(`${RSV_NOW}：${nw.length}組${nw.reduce((s,c)=>s+(+c.n||0),0)}名`); // 来店の直前に「今から行けますか」と電話があった組（予約には数えない）
   return t.slice(0,j)+'\n＝＝＝＝＝＝＝＝＝＝＝＝＝\n'+L.join('\n')+t.slice(j)}}
 
 // 画面を描くたびにカードも

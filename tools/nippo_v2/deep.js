@@ -47,7 +47,9 @@ const rsvList=()=>kwList(RSV_BASE,'nippov2_rsv_custom').map(d=>d[0]); // 「✏�
 // 予約元の名前がもともと「〜予約」なら、もう「予約」を付けない（「予約」というボタンを足したとき「予約予約」になっていた）
 // 予約名には「様」を付ける（もう「様・さん・さま・殿」が付いていれば付けない）
 const rsvNm=n=>{n=(n||'').trim();return n?(/(様|さん|さま|殿)$/.test(n)?n:n+'様'):''};
-const rsvText=c=>c.rsv&&c.rsv!=='出前'?c.rsv+(/予約$/.test(c.rsv)?'':'予約')+(c.rsvName?'・'+rsvNm(c.rsvName):''):'';
+// 直前電話（12/21）：来店の直前（1時間以内）に「今から行けますか」と電話があった組。予約とは別に数える
+const RSV_NOW='直前電話';
+const rsvText=c=>c.rsv===RSV_NOW?RSV_NOW:c.rsv&&c.rsv!=='出前'?c.rsv+(/予約$/.test(c.rsv)?'':'予約')+(c.rsvName?'・'+rsvNm(c.rsvName):''):'';
 const relText=c=>{if(!c.rel)return'';let t=c.rel+(c.relSub?'（'+c.relSub+'）':'');
   return t};
 const memText=c=>(c.members||[]).filter(m=>m.sex||m.age||m.role||(m.ate||[]).length)
@@ -168,8 +170,9 @@ function drawRsv(){const el=$('dpRsv');if(!el)return;el.innerHTML='';
   const nv=LAYOUT()==='new';
   const after=v=>{if(nv){renderSrc();drawNew()}drawRsv();if(v&&v!=='出前'&&!dRsvName)setTimeout(()=>$('dpRsvName').focus({preventScroll:true}),50)};
   if(nv){ // 12/17：何も押さなければ予約なし。「予約あり」を押したら、どこから（分かれば）と予約名。どこからか分からなければ「予約」のまま
-    const on=!!dRsv&&dRsv!=='出前',mk=(t,cls,fn)=>{const b=document.createElement('button');b.className='chip'+(cls?' on':'');b.textContent=t;b.onclick=fn;el.appendChild(b)};
+    const on=!!dRsv&&dRsv!=='出前'&&dRsv!==RSV_NOW,mk=(t,cls,fn)=>{const b=document.createElement('button');b.className='chip'+(cls?' on':'');b.textContent=t;b.onclick=fn;el.appendChild(b)};
     mk('予約あり',on,()=>{const was=dRsv;dRsv=on?'':'予約';if(was==='出前'&&Object.keys(qSrcs).join()==='出前')qSrcs={};after(dRsv)});
+    mk(RSV_NOW,dRsv===RSV_NOW,()=>{const was=dRsv;dRsv=dRsv===RSV_NOW?'':RSV_NOW;dRsvName='';if(typeof dRsvPick!=='undefined')dRsvPick=null;if(was==='出前'&&Object.keys(qSrcs).join()==='出前')qSrcs={};after('')});
     mk('出前',dRsv==='出前',()=>{if(dRsv==='出前'){dRsv='';if(Object.keys(qSrcs).join()==='出前')qSrcs={}}else{dRsv='出前';qSrcs={'出前':qN};qReg=null;dFirst=''}after(dRsv)});
     const sb=$('dpRsvSrcBox'),S=$('dpRsvSrc');sb.style.display=on?'':'none';S.innerHTML='';
     if(on){rsvList().filter(k=>k!=='予約'&&k!=='出前').forEach(k=>{const b=document.createElement('button');b.className='chip'+(dRsv===k?' on':'');b.textContent=k;
@@ -179,7 +182,7 @@ function drawRsv(){const el=$('dpRsv');if(!el)return;el.innerHTML='';
   ['なし'].concat(rsvList()).forEach(k=>{const v=k==='なし'?'':k,b=document.createElement('button');b.className='chip'+(dRsv===v?' on':'');b.textContent=k;
     b.onclick=()=>{dRsv=v;after(v)};el.appendChild(b)});
   kwTail(el,RSV_BASE,'nippov2_rsv_custom','ご予約',drawRsv);if($('dpRsvSrcBox'))$('dpRsvSrcBox').style.display='none'}
-  $('dpRsvNameBox').style.display=dRsv&&dRsv!=='出前'?'':'none';$('dpRsvName').value=dRsvName;
+  $('dpRsvNameBox').style.display=dRsv&&dRsv!=='出前'&&dRsv!==RSV_NOW?'':'none';$('dpRsvName').value=dRsvName;
   $('dpRsvList').innerHTML=regs().map(r=>`<option value="${esc(san(r.name))}">`).join('');rsvHint()}
 // 予約名が常連さんと同じなら、来店経緯を「リピーター」にすると結びつくことを知らせる
 function rsvHint(){const h=$('dpRsvHint');if(!h)return;const n=dRsvName.trim(),r=n&&regs().find(x=>san(x.name)===n);
@@ -286,7 +289,7 @@ function applyLayout(){const nv=LAYOUT()==='new';
   if(!nv)$('nvPurBox').style.display='none';$('nvWR').style.display=nv?'':'none';$('nvWho').style.display=nv?'':'none';$('nvLock').style.display=nv?'':'none';$('dpOpt').closest('.dp-sec').style.display=nv?'none':'';
   $('memNo').innerHTML=nv?'<span class="no">7</span>':'';
   const rn=document.querySelector('#dpRsv')&&document.querySelector('#dpRsv').previousElementSibling;
-  if(rn)rn.innerHTML=nv?'<span class="no">3</span>ご予約<small class="opt-t">予約のときだけ「予約あり」を押す</small>':'<span class="no">2</span>予約<small class="opt-t">任意（どこから予約したか）</small>'}
+  if(rn)rn.innerHTML=nv?'<span class="no">3</span>ご予約<small class="opt-t">予約・直前の電話のときだけ押す</small>':'<span class="no">2</span>予約<small class="opt-t">任意（どこから予約したか）</small>'}
 function drawNew(){if(LAYOUT()!=='new'||!$('nvFirst'))return;applyLayout();
   const del=Object.keys(qSrcs).join()==='出前'&&dRsv==='出前';
   const F=$('nvFirst');F.innerHTML='';F.style.display=del||dFirst==='mix'?'none':'';
