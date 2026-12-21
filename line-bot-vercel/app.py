@@ -692,6 +692,26 @@ def _handle_nippo_rsv(environ, start_response):
     return _respond(start_response, '200 OK' if result.get('ok') else '502 Bad Gateway', result, cors=True)
 
 
+def _handle_nippo_timetree(environ, start_response):
+    """日報アプリ（六本木）：TimeTree の予約カレンダーから、その日の予約を読む（linebot/timetree.py）。合言葉は日報の同期と同じ。"""
+    body = _read_json_body(environ)
+    if body is None:
+        return _respond(start_response, '400 Bad Request', {'ok': False, 'error': 'JSONが読めません'}, cors=True)
+    store = body.get('store') or ''
+    if not _token_ok(environ, store):
+        return _respond(start_response, '401 Unauthorized', {'ok': False, 'error': '合言葉が違います'}, cors=True)
+    if store != 'usen':
+        return _respond(start_response, '400 Bad Request', {'ok': False, 'error': 'TimeTreeの取り込みは六本木だけです'}, cors=True)
+    if not config.GEMINI_API_KEY_USEN:
+        return _respond(start_response, '503 Service Unavailable', {'ok': False, 'error': 'GEMINI_API_KEY_USEN が未設定です'}, cors=True)
+    from linebot import timetree
+    try:
+        result = timetree.read_day(body.get('date'), srcs=body.get('srcs'), api_key=config.GEMINI_API_KEY_USEN)
+    except Exception as e:
+        return _respond(start_response, '500 Internal Server Error', {'ok': False, 'error': repr(e)[:200]}, cors=True)
+    return _respond(start_response, '200 OK' if result.get('ok') else '502 Bad Gateway', result, cors=True)
+
+
 def _handle_teiki_sync(environ, start_response):
     """定期報告アプリ（teiki.html）のスマホ・iPad同期。日報とは別の、自分で決めた合言葉で使う。
     Vercelの設定は不要。合言葉ごとに保存場所が分かれる（合言葉そのものは保存しない）。"""
@@ -927,6 +947,12 @@ def app(environ, start_response):
             return _respond(start_response, '204 No Content', {}, cors=True)
         if method == 'POST':
             return _handle_nippo_voice(environ, start_response)
+
+    if path == '/api/nippo_timetree':
+        if method == 'OPTIONS':
+            return _respond(start_response, '204 No Content', {}, cors=True)
+        if method == 'POST':
+            return _handle_nippo_timetree(environ, start_response)
 
     if path == '/api/nippo_rsv':
         if method == 'OPTIONS':

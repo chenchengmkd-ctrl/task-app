@@ -58,6 +58,11 @@ AIRREGI_LOGIN_PASSWORD = _env('AIRREGI_LOGIN_PASSWORD')
 USEN_COMPANY_CODE = _env('USEN_COMPANY_CODE')
 USEN_USER_ID = _env('USEN_USER_ID')
 USEN_PASSWORD = _env('USEN_PASSWORD')
+# TimeTree（六本木の予約カレンダー）。公式APIは終わっているので、アカウントでログインして予定を読む（オーナーの判断・TableCheck連携までのつなぎ）
+# この連携専用のTimeTreeアカウントを作り、予約のカレンダーだけに招待して使うのがおすすめ。CALENDAR はカレンダーの名前（一部でよい）
+TIMETREE_EMAIL_USEN = _raw_env('TIMETREE_EMAIL_USEN')
+TIMETREE_PASSWORD_USEN = _raw_env('TIMETREE_PASSWORD_USEN')
+TIMETREE_CALENDAR_USEN = _raw_env('TIMETREE_CALENDAR_USEN')
 
 # 「思考トレース」Webアプリ（study.html）用。
 # MENTOR_APP_TOKEN … 設定するとAPIの呼び出しにこのトークン（HTTPヘッダ X-App-Token）が必須になる。
