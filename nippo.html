@@ -443,7 +443,8 @@ async function syncNow(){
     const since=first?0:Math.max(0,+ls.get('nippo_sync_since',0)-600000);
     const p=await syncPost({op:'pull',since});
     applyRemote(p.reports,p.shared);
-    if(p.prices&&typeof p.prices==='object'&&JSON.stringify(p.prices)!==JSON.stringify(ls.get('nippo_prices',{}))){ls.set('nippo_prices',p.prices);if(onRemote)onRemote([],true)} // 在庫の単価（レシートから。見るだけ。変わった時だけ描き直す）
+    if(p.prices&&typeof p.prices==='object'&&JSON.stringify(p.prices)!==JSON.stringify(ls.get('nippo_prices',{}))){ls.set('nippo_prices',p.prices);if(onRemote)onRemote([],true)}
+    if(p.homeadj&&typeof p.homeadj==='object'&&JSON.stringify(p.homeadj)!==JSON.stringify(ls.get('nippo_homeadj',{}))){ls.set('nippo_homeadj',p.homeadj);if(onRemote)onRemote([],true)} // 家に届いた分（レシート・納品書から。家の数の推定に足す。見るだけ） // 在庫の単価（レシートから。見るだけ。変わった時だけ描き直す）
     const mx=Math.max(+ls.get('nippo_sync_since',0),...Object.values(p.reports||{}).map(uOf));
     ls.set('nippo_sync_since',mx);
     if(first){
@@ -1027,7 +1028,16 @@ const curCount=it=>{const v=(R.inv||{})[it.id];return v!=null?{date:R.date,n:v}:
 // 家の数（家にも置いている品目だけ）。今日入れていれば今日の数、無ければ最後に入れた数
 function lastHome(id,before){const a=allReports();
   const d=Object.keys(a).filter(x=>x<before&&a[x].invh&&a[x].invh[id]!=null).sort().pop();return d?{date:d,n:a[d].invh[id]}:null}
-const curHome=it=>{if(!it.home)return null;const v=(R.invh||{})[it.id];return v!=null?{date:R.date,n:v}:lastHome(it.id,R.date)};
+// 家の数は10日・25日にオーナーが数える（2026-12-21 オーナーの指定）。その間は、最後に数えた数＋家に届いた分（勤怠Botがレシート・
+// 納品書から記録する nippo_homeadj）で推定する。「持ってきた」を押すと、その日の家の数として記録される（家が減り、お店が増える）
+const homeAdj=id=>(ls.get('nippo_homeadj',{})||{})[String(id)]||[];
+const curHome=it=>{if(!it.home)return null;const v=(R.invh||{})[it.id];const b=v!=null?{date:R.date,n:v}:lastHome(it.id,R.date);
+  const add=homeAdj(it.id).filter(a=>!b||a.date>b.date).reduce((s,a)=>s+(+a.n||0),0);
+  if(!b&&!add)return null;return {date:b?b.date:'',n:r2((b?+b.n:0)+add),est:add!==0,base:b}};
+// 家の在庫を数える日（月ごとの品目と同じ「数える日」の設定の日。日曜・祝日なら前日）
+const homeDue=()=>{const d=new Date(R.date+'T00:00');return dueOn({freq:'monthly'},d)};
+const homeItems=()=>stockItems().filter(it=>it.name&&it.home);
+const homeLeft=()=>homeDue()?homeItems().filter(it=>(R.invh||{})[it.id]==null):[];
 // 発注の判断に使う数：家にも置いている品目は お店＋家 の合計
 const totalCount=it=>{const c=curCount(it);if(!c)return null;const h=curHome(it);return h?r2(+c.n+(+h.n)):+c.n};
 const needOrder=it=>{const t=totalCount(it);return hasPar(it)&&t!=null&&t<=+it.par};
@@ -1119,7 +1129,7 @@ function renderStock(){
     doneBtn('stockSend','stockCard',R.stockSent,n?null:JSON.stringify(stockSnap()),'在庫')}
   const tabs=$('stockTabs');tabs.innerHTML='';
   const l1=document.createElement('span');l1.className='tabl';l1.textContent='表示';tabs.appendChild(l1);
-  [['due','今日数えるもの'],['all','全部']].forEach(([k,l])=>{const b=document.createElement('button');b.className='chip'+(stockTab===k?' on':'');b.textContent=l;
+  [['due','今日数えるもの'],['all','全部'],['home','家の在庫'+(homeLeft().length?'（今日数える日）':'')]].forEach(([k,l])=>{const b=document.createElement('button');b.className='chip'+(stockTab===k?' on':'');b.textContent=l;
     b.onclick=()=>{stockTab=k;renderStock()};tabs.appendChild(b)});
   // 並べ方：数える日ごと／置き場所ごと（この端末だけの設定）
   const grpBy=ls.get('nippo_stock_group','freq');
@@ -1128,6 +1138,9 @@ function renderStock(){
   [['freq','数える日ごと'],['place','置き場所ごと']].forEach(([k,l])=>{const b=document.createElement('button');b.className='chip'+(grpBy===k?' on':'');b.textContent=l;
     b.onclick=()=>{ls.set('nippo_stock_group',k);renderStock()};tabs.appendChild(b)});
   const box=$('stockCount');box.innerHTML='';
+  if(stockTab==='home'){renderHomeCount(box);renderStockSettings();return}
+  if(homeLeft().length){const hb=document.createElement('div');hb.className='hint warn';hb.style.margin='0 0 10px';
+    hb.textContent=`今日は家の在庫を数える日です（${homeLeft().length}品目）。上の「家の在庫」で数えてください`;box.appendChild(hb)}
   const list=items.filter(it=>stockTab==='all'||stockDue(it));
   if(!items.length)box.innerHTML='<div class="hint" style="margin-top:10px">下の「品目リスト」から、数えたいものを登録してください</div>';
   else if(!list.length)box.innerHTML='<div class="hint" style="margin-top:10px">今日数えるものはありません（週ごと・月ごとの品目は、数える日に出ます）</div>';
@@ -1150,21 +1163,35 @@ function renderStock(){
       const off=!stockDue(it)&&v==null&&(R.invh||{})[it.id]==null;
       if(off){const x=document.createElement('span');x.className='hint';x.style.cssText='margin:0;white-space:nowrap';x.textContent=nextDueText(it);row.querySelector('.sum').append(x);grid.appendChild(row);return}
       row.querySelector('.sum').append(countSelect(it,'inv',v,lc,'の数（お店）'),u());
-      // 家にも置いている品目は、家の数と「持ってきた」
-      if(it.home){const hv=(R.invh||{})[it.id],hl=lastHome(it.id,R.date);
+      // 家にも置いている品目は、家の数（推定。数えるのは「家の在庫」で10日・25日）と「持ってきた」
+      if(it.home){const h=curHome(it);
         const line=document.createElement('div');line.className='sum home-line';
-        line.innerHTML=`<div class="tx"><small>🏠 家${hl?'（前回 '+md(hl.date)+'：'+hl.n+esc(it.unit||'')+'）':''}</small></div>`;
+        line.innerHTML=`<div class="tx"><small>🏠 家 ${h?(h.est?'推定 ':'')+h.n+esc(it.unit||''):'まだ数えていません'}${h&&h.base?'（'+md(h.base.date)+'に数えた'+(h.est?'分＋届いた分':'')+'）':''}</small></div>`;
         const mv=document.createElement('button');mv.className='small-btn';mv.textContent='持ってきた';
         mv.onclick=()=>{const w=prompt(`${it.name}を家から何${it.unit||''}持ってきましたか？\n（家の数が減って、お店の数が増えます）`,it.bring||'');
           if(w==null||w.trim()===''||isNaN(+w)||+w<=0)return;
           const c=curCount(it),h=curHome(it);setCount('inv',it,r2((c?+c.n:0)+(+w)));setCount('invh',it,r2(Math.max(0,(h?+h.n:0)-(+w))));
           save();renderStock();toast(`${it.name}：家から${+w}${it.unit||''}持ってきました`)};
-        line.append(mv,countSelect(it,'invh',hv,hl,'の数（家）'),u());row.appendChild(line)}
+        line.append(mv);row.appendChild(line)}
       grid.appendChild(row)});
   });
   if(!items.length)$('stockCount').innerHTML='<div class="hint">まだ品目がありません。上の「設定」の「在庫：品目リスト」で登録してください</div>';
   renderStockSettings()}
 // 設定ページの在庫の部分（数える日・発注先・品目リスト）。品目・発注先を直すと renderStock から描き直す
+// 「家の在庫」：家に置いている品目だけを数える（10日・25日。数えた数はその日の日報と一緒に保存される）
+function renderHomeCount(box){
+  const hs=homeItems();
+  const hint=document.createElement('div');hint.className='hint';hint.style.margin='0 0 10px';
+  hint.textContent=(homeDue()?'今日は家の在庫を数える日です。':'家の在庫は、毎月'+mdaysOf({}).join('日・')+'日（日曜・祝日なら前日）に数えます。')
+    +'家にある数を入れてください。数えた日の間は、レシート・納品書で家に届いた分を足して推定します';
+  box.appendChild(hint);
+  if(!hs.length){const x=document.createElement('div');x.className='hint';x.textContent='家に置いている品目がありません（品目の設定の「家にも置いている」）';box.appendChild(x);return}
+  const grid=document.createElement('div');grid.className='stock-grid';box.appendChild(grid);
+  hs.forEach(it=>{const hv=(R.invh||{})[it.id],hl=lastHome(it.id,R.date),h=curHome(it);
+    const row=document.createElement('div');row.className='cust';
+    row.innerHTML=`<div class="sum"><div class="tx"><b>${esc(it.name)}</b><small>${hl?'前回 '+md(hl.date)+'：'+hl.n+esc(it.unit||''):'まだ数えていません'}${h&&h.est?'・今の推定 '+h.n+esc(it.unit||''):''}</small></div></div>`;
+    const u=document.createElement('span');u.textContent=it.unit||'';u.style.cssText='min-width:28px;font-size:14px';
+    row.querySelector('.sum').append(countSelect(it,'invh',hv,hl,'の数（家）'),u);grid.appendChild(row)})}
 function renderStockSettings(){
   renderCountRule();
   renderVendors();

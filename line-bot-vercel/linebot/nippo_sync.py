@@ -145,4 +145,8 @@ def pull(since=0, store=''):
         price_rows = get_supabase('bot_state', f'key=eq.{quote(SHARED_KEY[:-len("shared")] + "prices")}&select=value')
         if price_rows and isinstance(price_rows[0].get('value'), dict):
             out['prices'] = price_rows[0]['value'].get('items') or {}
+        # 家に届いた分(勤怠Botがレシート・納品書から記録する。キー nippo:home-adj。家の数の推定に足す。見るだけ)
+        adj_rows = get_supabase('bot_state', f'key=eq.{quote(SHARED_KEY[:-len("shared")] + "home-adj")}&select=value')
+        if adj_rows and isinstance(adj_rows[0].get('value'), dict):
+            out['homeadj'] = adj_rows[0]['value'].get('items') or {}
     return out
