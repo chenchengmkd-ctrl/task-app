@@ -26,13 +26,13 @@ function drawRsvCard(){const sc=$('slipCard');if(!sc)return;let c=$('rsvCard');
     $('rsvFile').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)rsvImport(fs)}}
   c.style.display=feat('rsv')?'':'none';
   const a=rsvArr(),L=$('rsvList'),done=a.filter(rsvDone).length,no=a.filter(v=>v.no&&!rsvDone(v)).length,cx=a.filter(v=>v.cx&&!v.no&&!rsvDone(v)).length;
-  $('rsvCnt').textContent=a.length?`${a.length}組${a.reduce((s,v)=>s+(+v.n||0),0)}名`+(done?`・来店${done}`:'')+(cx?`・キャンセル${cx}`:'')+(no?`・連絡なし${no}`:''):'';
+  $('rsvCnt').textContent=a.length?`${a.length}組${a.reduce((s,v)=>s+(+v.n||0),0)}名`+(done?`・来店${done}`:'')+(cx?`・キャンセル（連絡あり）${cx}`:'')+(no?`・キャンセル（連絡なし）${no}`:''):'';
   if(!a.length){L.innerHTML='<div class="hint rsv-empty">「TimeTreeから取り込む」を押すと、TimeTreeの予約カレンダーから今日の予約を読んで、ここに並べます（スクショは「画像から」）</div>';return}
   // 来店した・来店なしの予約は、たたんでおく（伝票の一覧が下に押し出されないように）
   const open=a.filter(v=>!rsvDone(v)&&!rsvOff(v)),fin=a.length-open.length;
   L.innerHTML='';(rsvShowAll?a:open).forEach(v=>{const d=document.createElement('button');d.type='button';const ok=rsvDone(v);d.className='rsv-row'+(ok?' done':rsvOff(v)?' no':'');
     const sub=[v.src,v.memo].filter(Boolean).join('・');
-    d.innerHTML=`<b class="rt">${esc(v.t||'—')}</b><span class="rn">${esc(rsvName(v))}<small>${esc(sub)}</small></span><span class="rp">${v.n?v.n+'名':''}</span><em class="rs">${ok?'来店 ✓':v.no?'連絡なし':v.cx?'キャンセル':''}</em>`;
+    d.innerHTML=`<b class="rt">${esc(v.t||'—')}</b><span class="rn">${esc(rsvName(v))}<small>${esc(sub)}</small></span><span class="rp">${v.n?v.n+'名':''}</span><em class="rs">${ok?'来店 ✓':v.no?'キャンセル（連絡なし）':v.cx?'キャンセル（連絡あり）':''}</em>`;
     d.onclick=()=>rsvEdit(v.id);L.appendChild(d)});
   if(!open.length&&!rsvShowAll){const h=document.createElement('div');h.className='hint rsv-empty';h.textContent='まだ来店していない予約はありません';L.appendChild(h)}
   if(fin){const t=document.createElement('button');t.type='button';t.className='link rsv-more';t.textContent=rsvShowAll?'来店した・キャンセルの予約をたたむ':`来店した・キャンセルの予約 ${fin}組を見る`;
@@ -48,7 +48,7 @@ function rsvEdit(id){const v=id?Object.assign({},rsvAll()[id]):{t:'',name:'',n:0
     <label class="rsv-l">予約元<select id="rsS"><option value="">（分からない）</option>${[...new Set(rsvList().filter(k=>k!=='予約'&&k!=='出前').concat(v.src?[v.src]:[]))].map(k=>`<option${k===v.src?' selected':''}>${esc(k)}</option>`).join('')}</select></label>
     <label class="rsv-l">メモ<input id="rsM" type="text" value="${esc(v.memo||'')}" placeholder="コース・お祝い・席の希望など"></label>
     ${cu?`<div class="hint">記録した組：${esc(cu.time||'')} ${esc(custTitle?custTitle(cu).replace(/^【|】$/g,''):'')} <button type="button" class="link" id="rsUn">つながりを外す</button></div>`:''}
-    ${id&&!ok?`<div class="rsv-l">この予約は</div><div class="rsv-st" id="rsSt">${[['','来店予定'],['cx','キャンセル（連絡あり）'],['no','来店なし（連絡なし）']].map(([k,t])=>`<button type="button" class="chip${(v.no?'no':v.cx?'cx':'')===k?' on':''}" data-k="${k}">${t}</button>`).join('')}</div>`:''}
+    ${id&&!ok?`<div class="rsv-l">この予約は</div><div class="rsv-st" id="rsSt">${[['','来店予定'],['cx','キャンセル（連絡あり）'],['no','キャンセル（連絡なし）']].map(([k,t])=>`<button type="button" class="chip${(v.no?'no':v.cx?'cx':'')===k?' on':''}" data-k="${k}">${t}</button>`).join('')}</div>`:''}
     <div class="rsv-btns">${id?'<button type="button" class="rsv-del" id="rsDel">消す</button>':''}<button type="button" class="rsv-cancel" id="rsX">閉じる</button><button type="button" class="rsv-ok" id="rsOk">${id?'保存':'足す'}</button></div>`);
   $('rsX').onclick=()=>w.remove();
   if($('rsUn'))$('rsUn').onclick=()=>{const x=rsvAll()[id];delete x.cid;rsvPut(id,x);w.remove();toast('記録した組とのつながりを外しました')};
@@ -131,12 +131,15 @@ function drawRsvPick(){const el=$('dpRsv');if(!el)return;let p=$('rsvPick');
 {const _rtR=reportText;reportText=function(){const t=_rtR.apply(this,arguments);if(!feat('rsv'))return t;const a=rsvArr(),nw=R.customers.filter(c=>c.rsv===RSV_NOW);if(!a.length&&!nw.length)return t;
   const i=t.indexOf('▼来店経緯'),j=i<0?-1:t.indexOf('\n＝',i);if(j<0)return t;
   const done=a.filter(rsvDone),no=a.filter(v=>v.no&&!rsvDone(v)),cx=a.filter(v=>v.cx&&!v.no&&!rsvDone(v)),wait=a.length-done.length-no.length-cx.length,np=x=>x.reduce((s,v)=>s+(+v.n||0),0);
-  const L=['▼ご予約'];if(a.length)L.push(`予約：${a.length}組${np(a)?np(a)+'名':''}（${[`来店${done.length}組`,cx.length?`キャンセル${cx.length}組`:'',no.length?`連絡なし${no.length}組`:'',wait?`未確認${wait}組`:''].filter(Boolean).join('・')}）`);
-  const bs={};a.forEach(v=>{if(v.src)bs[v.src]=(bs[v.src]||0)+1});const bk=Object.keys(bs).sort((x,y)=>bs[y]-bs[x]);
-  if(bk.length)L.push('予約元：'+bk.map(k=>k+' '+bs[k]+'組').join('・'));
-  if(cx.length)L.push('キャンセル（連絡あり）：'+cx.map(rsvLabel).join('、'));
-  if(no.length)L.push('来店なし（連絡なし）：'+no.map(rsvLabel).join('、'));
-  if(nw.length)L.push(`${RSV_NOW}：${nw.length}組${nw.reduce((s,c)=>s+(+c.n||0),0)}名`); // 来店の直前に「今から行けますか」と電話があった組（予約には数えない）
+  // 12/22 予約と直前電話を【】で分けて、パッと見で区別できるように。連絡なしも「キャンセル（連絡なし）」と書く
+  const L=['▼ご予約'];
+  if(a.length){L.push(`【予約】${a.length}組${np(a)?np(a)+'名':''}`);
+    L.push('　'+[`来店${done.length}組`,cx.length?`キャンセル（連絡あり）${cx.length}組`:'',no.length?`キャンセル（連絡なし）${no.length}組`:'',wait?`未確認${wait}組`:''].filter(Boolean).join('・'));
+    const bs={};a.forEach(v=>{if(v.src)bs[v.src]=(bs[v.src]||0)+1});const bk=Object.keys(bs).sort((x,y)=>bs[y]-bs[x]);
+    if(bk.length)L.push('　予約元：'+bk.map(k=>k+' '+bs[k]+'組').join('・'));
+    if(cx.length)L.push('　キャンセル（連絡あり）：'+cx.map(rsvLabel).join('、'));
+    if(no.length)L.push('　キャンセル（連絡なし）：'+no.map(rsvLabel).join('、'))}
+  if(nw.length)L.push(`【${RSV_NOW}】${nw.length}組${nw.reduce((s,c)=>s+(+c.n||0),0)}名`); // 来店の直前に「今から行けますか」と電話があった組（予約には数えない）
   return t.slice(0,j)+'\n＝＝＝＝＝＝＝＝＝＝＝＝＝\n'+L.join('\n')+t.slice(j)}}
 
 // 画面を描くたびにカードも

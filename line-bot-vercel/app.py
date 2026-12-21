@@ -503,8 +503,24 @@ def _handle_nippo_usen_sales(environ, start_response):
     if not body or not body.get('date'):
         return _respond(start_response, '400 Bad Request', {'ok': False, 'error': 'date がありません'}, cors=True)
     from linebot import usen
+    # 12/22：自動の読み込み（開いたままのiPad）は、4分以内にほかの端末が読んだ結果があればそれを返す（USENレジに何度も行かない）
+    import time
+    from linebot.supabase_client import get_state, set_state
+    ck = f"usen:day:{body['date']}"
+    if body.get('auto'):
+        try:
+            c = get_state(ck)
+            if c and time.time() - (c.get('ts') or 0) < 240 and c.get('r'):
+                return _respond(start_response, '200 OK', {**c['r'], 'cached': True}, cors=True)
+        except Exception:
+            pass
     try:
         result = usen.day_sales(body['date'])
+        if result.get('ok'):
+            try:
+                set_state(ck, {'ts': time.time(), 'r': result})
+            except Exception:
+                pass
     except Exception as e:
         return _respond(start_response, '502 Bad Gateway', {'ok': False, 'error': str(e)[:200]}, cors=True)
     return _respond(start_response, '200 OK' if result.get('ok') else '502 Bad Gateway', result, cors=True)

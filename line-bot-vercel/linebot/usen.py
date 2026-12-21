@@ -237,17 +237,71 @@ def probe_search(date_iso, find=None, status=None):
 
 
 # ---------- 日報アプリ向け：その日の会計の一覧 ----------
-# 続けて呼ばれたときのために、ログインしたセッションを少しの間使い回す（毎回ログインしない）
-_SESSION = {'s': None, 'at': 0, 'top': ''}
+# 続けて呼ばれたときのために、ログインしたセッションを使い回す（毎回ログインしない）。
+# 12/22：サーバーは呼ばれるたびに別の入れ物で動くことがあるので、ログインの合言葉（クッキー）を bot_state にも保存して、
+# USENレジ側で切れる（ログイン画面に戻される）まで使い続ける。切れたときは、ログインから何分もったかを記録する（usen:sesslife）。
+_SESSION = {'s': None, 'at': 0, 'top': '', 'ck': None}
+SESS_KEY = 'usen:session'
+
+
+def _top_min(html):
+    """ログイン直後の画面から、テーブル状況に要る部分（会社コード・年・月・税の選択）だけを残す。"""
+    parts = re.findall(r'var\s+search_company_code_\d+_\d+\s*=\s*"[^"]*"', html or '')
+    for idre in (r'top_search_year_\d+_\d+', r'top_search_month_\d+_\d+', r'change_tax'):
+        m = re.search(r'<select[^>]*id=["\'](%s)["\'][^>]*>.*?</select>' % idre, html or '', re.S)
+        if m:
+            parts.append(m.group(0))
+    return '\n'.join(parts)
+
+
+def _save_session():
+    try:
+        from .supabase_client import set_state
+        ck = requests.utils.dict_from_cookiejar(_SESSION['s'].cookies)
+        if ck != _SESSION.get('ck'):
+            set_state(SESS_KEY, {'cookies': ck, 'top': _SESSION['top'], 'at': _SESSION['at']})
+            _SESSION['ck'] = ck
+    except Exception as e:
+        print('usen session save failed:', e)
 
 
 def _session():
     import time
-    if _SESSION['s'] is None or time.time() - _SESSION['at'] > 600:
-        _SESSION['s'], r = login()
-        _SESSION['top'] = r.text  # ログインした直後の画面（テーブル状況に要る会社コードがある。あとから開き直すとログイン画面に戻される）
-        _SESSION['at'] = time.time()
+    if _SESSION['s'] is not None:
+        return _SESSION['s']
+    try:
+        from .supabase_client import get_state
+        st = get_state(SESS_KEY)
+    except Exception:
+        st = None
+    if st and st.get('cookies'):
+        s = requests.Session()
+        s.headers['User-Agent'] = UA
+        s.cookies.update(st['cookies'])
+        _SESSION.update(s=s, top=st.get('top') or '', at=st.get('at') or 0, ck=st['cookies'])
+        return s
+    _SESSION['s'], r = login()
+    _SESSION['top'] = _top_min(r.text)  # ログインした直後の画面（テーブル状況に要る会社コードがある。あとから開き直すとログイン画面に戻される）
+    _SESSION['at'] = time.time()
+    _SESSION['ck'] = None
+    _save_session()
     return _SESSION['s']
+
+
+def _drop_session():
+    """USENレジ側でログインが切れていた。何分もったかを残して、次はログインし直す。"""
+    import time
+    at = _SESSION.get('at') or 0
+    _SESSION.update(s=None, at=0, top='', ck=None)
+    try:
+        from .supabase_client import get_state, set_state
+        set_state(SESS_KEY, None)
+        if at:
+            life = (get_state('usen:sesslife') or [])[-19:]
+            life.append({'min': round((time.time() - at) / 60), 'at': time.strftime('%m-%d %H:%M', time.gmtime(time.time() + 9 * 3600))})
+            set_state('usen:sesslife', life)
+    except Exception as e:
+        print('usen session drop failed:', e)
 
 
 def _search(date_from, date_to):
@@ -256,15 +310,16 @@ def _search(date_from, date_to):
         s = _session()
         page = s.get(urljoin(BASE, SLIP_LIST), timeout=30).text
         if 'name="company_code"' in page:  # ログイン画面に戻された
-            _SESSION['s'] = None
+            _drop_session()
             continue
         data = [(k, v) for k, v in _form_defaults(page) if k not in ('mode', 'search_sum_target_date_from', 'search_sum_target_date_to')]
         data += [('mode', 'search'), ('search_sum_target_date_from', date_from.replace('-', '')),
                  ('search_sum_target_date_to', date_to.replace('-', ''))]
         html = s.post(urljoin(BASE, SLIP_LIST), data=data, timeout=60).text
         if 'name="company_code"' in html:
-            _SESSION['s'] = None
+            _drop_session()
             continue
+        _save_session()  # USENレジがクッキーを新しくしていたら保存し直す
         return html
     raise RuntimeError('USENレジにログインできませんでした')
 
@@ -429,8 +484,9 @@ def seated_tables():
         except Exception:
             if attempt:
                 raise
-            _SESSION['s'] = None  # ログインし直して、もう一度
+            _drop_session()  # ログインし直して、もう一度
             continue
+        _save_session()
         out = []
         for x in rows:
             if not isinstance(x, dict) or str(x.get('vacancy') or '').strip() == '空席':
