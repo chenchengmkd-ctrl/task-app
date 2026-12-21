@@ -807,7 +807,12 @@ async function syPost(body){const r=await fetch(SYNC_API,{method:'POST',headers:
 // サーバーから来た分を入れる（この端末の方が新しいものはそのまま）
 function syApply(entries){const u=ls.get('teiki_sync_u',{}),dirty=new Set(ls.get('teiki_sync_dirty',[]));let changed=false;syApplying=true;
   try{const a=ls.get('teiki_all',{});let aCh=false;
-    Object.entries(entries||{}).forEach(([e,v])=>{if(!v||typeof v!=='object')return;const vu=+v._u||0;if((u[e]||0)>=vu)return;
+    Object.entries(entries||{}).forEach(([e,v])=>{if(!v||typeof v!=='object')return;const vu=+v._u||0;
+      const isRep=!e.startsWith('k.');
+      // 空の報告が届いても、この端末に中身があれば残して送り返す（別の端末で空の報告に上書きされた日を戻す）
+      if(isRep&&!v._del&&a[e]&&hasContent(a[e])&&!hasContent(v)){if(!dirty.has(e)){dirty.add(e);u[e]=Math.max(Date.now(),vu+1)}return}
+      // 中身のある報告が届いたら、この端末の空の報告より優先する
+      if(isRep&&!v._del&&hasContent(v)&&(!a[e]||!hasContent(a[e]))){}else if((u[e]||0)>=vu)return;
       if(e.startsWith('k.')){const k=e.slice(2);if(!SYNC_KEYS.includes(k))return;_lsSet(k,v.v)}
       else if(v._del){if(!a[e])return;delete a[e];aCh=true}else{const o=Object.assign({},v);delete o._u;a[e]=o;aCh=true}
       u[e]=vu;dirty.delete(e);changed=true});
@@ -820,7 +825,9 @@ async function syncNow(){if(syKey().length<8||syBusy)return;genbaImport();makoto
     if(!ls.get('teiki_sync_init',false)){const j=await syPost({op:'pull',since:0});changed=syApply(j.reports)||changed;const have=new Set(Object.keys(j.reports||{}));
       Object.keys(ls.get('teiki_all',{})).forEach(d=>{if(!have.has(d))syMark(d)});SYNC_KEYS.forEach(k=>{if(localStorage.getItem(k)!=null&&!have.has('k.'+k))syMark('k.'+k)});
       lsRaw('teiki_sync_init',true);lsRaw('teiki_sync_pull',Date.now())}
-    const q=ls.get('teiki_sync_dirty',[]);
+    // 空の報告は送らない（中身のある報告を、別の端末で空にしてしまわないように）
+    const all0=ls.get('teiki_all',{}),q=ls.get('teiki_sync_dirty',[]).filter(e=>e.startsWith('k.')||!all0[e]||hasContent(all0[e]));
+    lsRaw('teiki_sync_dirty',q);
     if(q.length){const body={};q.forEach(e=>body[e]=syVal(e));const j=await syPost({op:'push',reports:body});const uu=ls.get('teiki_sync_u',{});
       lsRaw('teiki_sync_dirty',ls.get('teiki_sync_dirty',[]).filter(e=>!(e in body)||(uu[e]||0)>(body[e]._u||0)));changed=syApply(j.reports)||changed}
     // 端末どうしの時計のずれを見込んで、少し前からの分を受け取る
@@ -887,7 +894,10 @@ let R;
 let CACHE=null;
 function allReports(){if(!CACHE)CACHE=ls.get('teiki_all',{});return JSON.parse(JSON.stringify(CACHE))}
 function putAll(a){CACHE=null;ls.set('teiki_all',a)}
-function save(){if(!R.date)return;const a=CACHE||ls.get('teiki_all',{});a[R.date]=JSON.parse(JSON.stringify(R));CACHE=a;ls.set('teiki_all',a)}
+// 中身があるか（自動で引き継ぐ入出金予定・未入金分は数えない）。空の報告は保存も同期もしない
+function hasContent(o){if(!o||!o.date)return false;if(o.sent||(o.note||'').trim()||(o.sched||[]).some(x=>x.s||x.e||(x.t||'').trim()))return true;
+  return ['corp','pers','cash'].some(id=>{const a=o[id]||{};return (a.prev!==''&&a.prev!=null)||[...(a.ins||[]),...(a.outs||[])].some(x=>(x.k||'').trim()||num(x.v))||num(a.sales)||num(a.bank)})}
+function save(){if(!R.date)return;const a=CACHE||ls.get('teiki_all',{});if(!a[R.date]&&!hasContent(R))return;a[R.date]=JSON.parse(JSON.stringify(R));CACHE=a;ls.set('teiki_all',a)}
 function latestBefore(date){if(!CACHE)CACHE=ls.get('teiki_all',{});const a=CACHE;const k=Object.keys(a).filter(x=>x<date).sort().pop();return k?a[k]:null}
 function blank(date){
   const p=latestBefore(date);
