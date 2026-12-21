@@ -9,7 +9,7 @@ const SL_N=SLOTS.length;
 const slotOfT=t=>{const b=bizT(t||'');if(!b)return -1;let k=0;for(let i=SL_N-1;i>=0;i--)if(b>=SLOTS[i][1]){k=i;break}return k};
 const normSl=s=>Array.isArray(s)?[...new Set(s.filter(i=>i>=0&&i<SL_N))].sort():null;
 window.repSlots=()=>{const s=normSl(R.slots);return s&&s.length&&s.length<SL_N?s:null};
-const inSl=(t,sl)=>{const k=slotOfT(t);return k<0||sl.includes(k)};
+const inSl=window.inSl=(t,sl)=>{const k=slotOfT(t);return k<0||sl.includes(k)};
 const slName=sl=>sl.map(i=>SLOTS[i][0]).join('・');
 const regOrders=()=>{const sq=SQ&&SQ.date===R.date?SQ:(typeof csvStore==='function'?csvStore()[R.date]:null);const os=sq&&sq.orders||null;if(!os)return os;return freeOrders(os)}; // 無償のご招待の伝票は金額0で数える（free.js）
 // 日報の文

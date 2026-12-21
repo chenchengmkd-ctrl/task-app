@@ -88,7 +88,7 @@ let liveRec=null; // {btn,el,live,r,fin,tmp,got,t0,done,resolve}
 function liveBad(why){if(micMode()!=='auto')return false;localStorage.setItem(MIC_BAD,why||'1');if(typeof drawMicMode==='function')drawMicMode();return true}
 function liveFinish(x,forced){if(x.done)return;x.done=true;clearTimeout(x.tm);clearTimeout(x.tm2);if(liveRec===x)liveRec=null;
   x.btn.classList.remove('on');if(x.live){x.live.style.display='none';x.live.textContent=''}
-  const text=(x.fin+x.tmp).trim(),sec=(Date.now()-x.t0)/1000;if(text)voicePut(x.el,text);
+  const text=(x.base+x.fin+x.tmp).trim(),sec=(Date.now()-x.t0)/1000;if(text)voicePut(x.el,text);
   if(forced){try{x.r.onend=null;x.r.onresult=null;x.r.abort()}catch(e){}
     if(liveBad('stuck'))toast('この端末では聞き取りが動かないので、録音の方式に切り替えました。もう一度🎤を押してください')}
   else if(!text&&!x.err&&sec>=3){ // 話したのに何も入らなかった：ホーム画面のアプリは1回、ほかは2回続いたら録音の方式へ
@@ -97,13 +97,13 @@ function liveFinish(x,forced){if(x.done)return;x.done=true;clearTimeout(x.tm);cl
     else toast('声が聞き取れませんでした。もう一度🎤を押して、すぐに話してください')}
   else if(text)sessionStorage.removeItem('nippov2_micmiss');
   if(x.resolve)x.resolve()}
-function liveStop(){const x=liveRec;if(!x)return Promise.resolve();return new Promise(res=>{x.resolve=res;try{x.r.stop()}catch(e){}
+function liveStop(){const x=liveRec;if(!x)return Promise.resolve();x.user=true;return new Promise(res=>{x.resolve=res;try{x.r.stop()}catch(e){}
   x.tm2=setTimeout(()=>liveFinish(x,true),1500)})} // 止めても終わらない端末がある（12/16のiPad）
 function liveStart(btn){const wrap=btn.closest('.mic-wrap'),el=wrap&&wrap.querySelector('textarea,input');if(!el)return;
   const live=wrap.nextElementSibling&&wrap.nextElementSibling.classList.contains('mic-live')?wrap.nextElementSibling:null;
   const r=new LiveRec();r.lang='ja-JP';r.interimResults=true;r.continuous=true;
-  const x={btn,el,live,r,fin:'',tmp:'',got:false,t0:Date.now(),done:false,err:''};liveRec=x;btn.classList.add('on');
-  const show=()=>{if(!live||x.done)return;const t=x.fin+x.tmp;live.innerHTML=`<span class="v-rec">🔴</span>${t?esc(t):'<span class="v-dim">話すと、ここに文字が出ます</span>'}<small class="v-hint">話し終わったら🎤をもう一度押す</small>`;live.style.display='block'};show();
+  const x={btn,el,live,r,base:'',fin:'',tmp:'',got:false,t0:Date.now(),done:false,err:'',user:false,again:0};liveRec=x;btn.classList.add('on');
+  const show=()=>{if(!live||x.done)return;const t=x.base+x.fin+x.tmp;live.innerHTML=`<span class="v-rec">🔴</span>${t?esc(t):'<span class="v-dim">話すと、ここに文字が出ます</span>'}<small class="v-hint">話し終わったら🎤をもう一度押す</small>`;live.style.display='block'};show();
   r.onstart=r.onaudiostart=()=>{x.started=true};
   r.onresult=e=>{x.started=true;x.fin='';x.tmp='';for(let i=0;i<e.results.length;i++){const y=e.results[i];if(y.isFinal)x.fin+=y[0].transcript;else x.tmp+=y[0].transcript}x.got=true;show()};
   r.onerror=e=>{x.err=e.error||'error';if(e.error==='aborted')return;
@@ -112,7 +112,10 @@ function liveStart(btn){const wrap=btn.closest('.mic-wrap'),el=wrap&&wrap.queryS
         :({'not-allowed':'マイクの使用を許可してください（設定→Safari→マイク）','service-not-allowed':'音声入力がオフです（設定→一般→キーボード→音声入力）','audio-capture':'マイクが使えません','network':'通信できず、聞き取れませんでした'}[e.error]||'音声入力のエラー：'+e.error))}
     else if(e.error==='no-speech'){x.err='';} // 下の「何も入らなかった」で知らせる
     else toast('音声入力のエラー：'+e.error)};
-  r.onend=()=>liveFinish(x,false);
+  // 12/21 iPadでは、少し黙ると聞き取りが勝手に終わる（押していないのに🔴が消える）。🎤を押して止めるまでは、続けて聞き取り直す（文字はつなげる）
+  r.onend=()=>{if(!x.done&&!x.user&&!x.err&&x.started&&x.again<30&&Date.now()-x.t0<VOICE_MAX*1000){x.base+=x.fin+x.tmp;x.fin='';x.tmp='';x.again++;
+      try{r.start();return}catch(e){}}
+    liveFinish(x,false)};
   try{r.start()}catch(e){x.err='start';liveFinish(x,false);if(liveBad('start'))toast('端末の聞き取りを始められないので、録音の方式に切り替えました。もう一度🎤を押してください');else toast('音声入力を始められませんでした');return}
   x.tm=setTimeout(()=>{if(!x.done&&!x.started)liveFinish(x,true)},4000)} // 4秒たっても始まらない
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.mic-btn');if(!b)return;

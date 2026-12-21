@@ -33,7 +33,7 @@ const PURPOSE=[['普段使い',[]],['接待',['取引先','社内','会食・打
   ['お祝い・誕生日',['誕生日','記念日','昇進・合格']],['デート',[]],['同伴',['キャバクラ','クラブ','ラウンジ']],['観光・出張',['観光','出張']]];
 // お店の中だけの情報（DMの提案には使わない）。あとでAIに渡すときは、これ以外だけを渡す
 const PRIVATE_KEYS=['with','purpose','purposeSub','dohan','members','rel','relSub','comment','label'];
-const ctxText=c=>{const a=[];const w=normW(c.with),WS={'上司・先輩・取引先':'目上の方','恋人・夫婦':'パートナー','同期・同僚':'同僚','部下・後輩':'部下・後輩'};if(w&&w!=='同伴')a.push(w==='おひとり'?w:w==='夫婦'?'ご夫婦':(WS[w]||w)+'と');if(c.purpose)a.push(c.purpose+(c.purposeSub?'（'+c.purposeSub+'）':''));
+const ctxText=c=>{const a=[];const w=normW(c.with),WS={'上司・先輩・取引先':'目上の方','恋人・夫婦':'パートナー','同期・同僚':'同僚','部下・後輩':'部下・後輩'};if(w&&w!=='同伴')a.push(w==='おひとり'?w:w==='夫婦'?'ご夫婦':(WS[w]||w)+(w==='家族'&&c.withSub?'（'+c.withSub+'）':'')+'と');if(c.purpose)a.push(c.purpose+(c.purposeSub?'（'+c.purposeSub+'）':''));
   return a.length?a.join('、'):relText(c)}; // 同伴の「お客さん○・キャスト○」は出さない（男女の人数を見れば分かるので、入力もやめた。12/18）
 const isDohan=()=>LAYOUT()==='new'?dPurpose==='同伴':dRel==='同伴';
 function roleList(){if(LAYOUT()==='old')return ROLE[dRel]||[];
@@ -46,7 +46,12 @@ const RSV_BASE=['公式LINE','食べログ','TableCheck','一休','電話','Goog
 const rsvList=()=>kwList(RSV_BASE,'nippov2_rsv_custom').map(d=>d[0]); // 「✏️編集」で並べ替え・削除できる
 // 予約元の名前がもともと「〜予約」なら、もう「予約」を付けない（「予約」というボタンを足したとき「予約予約」になっていた）
 // 予約名には「様」を付ける（もう「様・さん・さま・殿」が付いていれば付けない）
-const rsvNm=n=>{n=(n||'').trim();return n?(/(様|さん|さま|殿)$/.test(n)?n:n+'様'):''};
+// 12/21 予約名は苗字だけにする（フルネームで書かれていることがある）。「山田 太郎」「山田太郎」「山田たろう」→「山田」。英字の名前はそのまま
+const rsvShort=n=>{n=String(n||'').trim().replace(/\s*(様|さん|さま|殿)$/,'');if(!n)return '';const cj=/[\u3040-\u30ff\u3400-\u9fff々]/;
+  if(/[\s\u3000]/.test(n)&&cj.test(n))return n.split(/[\s\u3000]+/)[0];
+  let m=n.match(/^([\u3400-\u9fff々]{1,3})[\u3040-\u30ff]+$/);if(m)return m[1];
+  if(/^[\u3400-\u9fff々]{4,}$/.test(n))return n.slice(0,2);return n};
+const rsvNm=n=>{const s=rsvShort(n);return s?s+'様':''};
 // 直前電話（12/21）：来店の直前（1時間以内）に「今から行けますか」と電話があった組。予約とは別に数える
 const RSV_NOW='直前電話';
 const rsvText=c=>c.rsv===RSV_NOW?RSV_NOW:c.rsv&&c.rsv!=='出前'?c.rsv+(/予約$/.test(c.rsv)?'':'予約')+(c.rsvName?'・'+rsvNm(c.rsvName):''):'';

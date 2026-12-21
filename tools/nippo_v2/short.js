@@ -22,7 +22,7 @@ function shortLabel(l){let ps=oneLine(TT(l)).split('・').map(s=>s.trim()).filte
 function shortWho(c){const n=+c.n||1,sx=[...new Set(c.sex||[])],ag=[...new Set(c.age||[])];
   return (sx.length>=2?'男女':sx[0]||'')+n+'名'+(ag.length?'（'+ag.join('・')+'）':'')}
 function shortCtx(c){const w=normW(c.with),WS={'上司・先輩・取引先':'目上の方','恋人・夫婦':'パートナー','同期・同僚':'同僚'};
-  let wt=!w||w==='同伴'||(w==='おひとり'&&(+c.n||1)<=1)?'':w==='おひとり'?w:w==='夫婦'?'ご夫婦':(WS[w]||w).replace(/、/g,'・')+'と';
+  let wt=!w||w==='同伴'||(w==='おひとり'&&(+c.n||1)<=1)?'':w==='おひとり'?w:w==='夫婦'?'ご夫婦':(WS[w]||w).replace(/、/g,'・')+(w==='家族'&&c.withSub?'（'+c.withSub+'）':'')+'と';
   const p=c.purpose?c.purpose+(c.purposeSub?'（'+c.purposeSub+'）':''):'';
   if(p&&c.purpose==='デート'&&/^(恋人|パートナー)と$/.test(wt))wt='';
   return (wt+p)||relText(c)}

@@ -11,8 +11,9 @@ const rsvAll=()=>R.rsvs&&typeof R.rsvs==='object'&&!Array.isArray(R.rsvs)?R.rsvs
 const rsvKey=t=>t?(t<DAY_START?'1':'0')+t:'2';
 const rsvMin=t=>{const b=bizT(t||'');if(!b)return null;const [h,m]=b.split(':');return +h*60+(+m)};
 const rsvDone=v=>v.cid!=null&&R.customers.some(c=>c.id===v.cid);
+const rsvOff=v=>!rsvDone(v)&&(v.no||v.cx); // 12/21 キャンセル：v.cx＝事前に連絡あり、v.no＝連絡なし（来店なし）
 const rsvArr=()=>Object.entries(rsvAll()).filter(([,v])=>v&&!v._del).map(([id,v])=>Object.assign({},v,{id})).sort((a,b)=>rsvKey(a.t).localeCompare(rsvKey(b.t))||(a.name||'').localeCompare(b.name||''));
-const rsvName=v=>v.name?String(v.name).trim().replace(/\s*(様|さま|さん)$/,'')+'様':'お名前なし';
+const rsvName=v=>v.name?rsvNm(v.name):'お名前なし'; // 苗字だけ（deep.js の rsvShort）
 const rsvLabel=v=>[v.t||'時間なし',rsvName(v),v.n?v.n+'名':''].filter(Boolean).join(' ');
 function rsvPut(id,v){if(!R.rsvs||typeof R.rsvs!=='object'||Array.isArray(R.rsvs))R.rsvs={};R.rsvs[id]=v;save();drawRsvCard()}
 const rsvNewId=()=>'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -24,17 +25,17 @@ function drawRsvCard(){const sc=$('slipCard');if(!sc)return;let c=$('rsvCard');
     sc.before(c);$('rsvImp').onclick=()=>rsvFromTT();$('rsvImg').onclick=()=>$('rsvFile').click();$('rsvAdd').onclick=()=>rsvEdit(null);
     $('rsvFile').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)rsvImport(fs)}}
   c.style.display=feat('rsv')?'':'none';
-  const a=rsvArr(),L=$('rsvList'),done=a.filter(rsvDone).length,no=a.filter(v=>v.no&&!rsvDone(v)).length;
-  $('rsvCnt').textContent=a.length?`${a.length}組${a.reduce((s,v)=>s+(+v.n||0),0)}名`+(done?`・来店${done}`:'')+(no?`・来店なし${no}`:''):'';
+  const a=rsvArr(),L=$('rsvList'),done=a.filter(rsvDone).length,no=a.filter(v=>v.no&&!rsvDone(v)).length,cx=a.filter(v=>v.cx&&!v.no&&!rsvDone(v)).length;
+  $('rsvCnt').textContent=a.length?`${a.length}組${a.reduce((s,v)=>s+(+v.n||0),0)}名`+(done?`・来店${done}`:'')+(cx?`・キャンセル${cx}`:'')+(no?`・連絡なし${no}`:''):'';
   if(!a.length){L.innerHTML='<div class="hint rsv-empty">「TimeTreeから取り込む」を押すと、TimeTreeの予約カレンダーから今日の予約を読んで、ここに並べます（スクショは「画像から」）</div>';return}
   // 来店した・来店なしの予約は、たたんでおく（伝票の一覧が下に押し出されないように）
-  const open=a.filter(v=>!rsvDone(v)&&!v.no),fin=a.length-open.length;
-  L.innerHTML='';(rsvShowAll?a:open).forEach(v=>{const d=document.createElement('button');d.type='button';const ok=rsvDone(v);d.className='rsv-row'+(ok?' done':v.no?' no':'');
+  const open=a.filter(v=>!rsvDone(v)&&!rsvOff(v)),fin=a.length-open.length;
+  L.innerHTML='';(rsvShowAll?a:open).forEach(v=>{const d=document.createElement('button');d.type='button';const ok=rsvDone(v);d.className='rsv-row'+(ok?' done':rsvOff(v)?' no':'');
     const sub=[v.src,v.memo].filter(Boolean).join('・');
-    d.innerHTML=`<b class="rt">${esc(v.t||'—')}</b><span class="rn">${esc(rsvName(v))}<small>${esc(sub)}</small></span><span class="rp">${v.n?v.n+'名':''}</span><em class="rs">${ok?'来店 ✓':v.no?'来店なし':''}</em>`;
+    d.innerHTML=`<b class="rt">${esc(v.t||'—')}</b><span class="rn">${esc(rsvName(v))}<small>${esc(sub)}</small></span><span class="rp">${v.n?v.n+'名':''}</span><em class="rs">${ok?'来店 ✓':v.no?'連絡なし':v.cx?'キャンセル':''}</em>`;
     d.onclick=()=>rsvEdit(v.id);L.appendChild(d)});
   if(!open.length&&!rsvShowAll){const h=document.createElement('div');h.className='hint rsv-empty';h.textContent='まだ来店していない予約はありません';L.appendChild(h)}
-  if(fin){const t=document.createElement('button');t.type='button';t.className='link rsv-more';t.textContent=rsvShowAll?'来店した・来店なしの予約をたたむ':`来店した・来店なしの予約 ${fin}組を見る`;
+  if(fin){const t=document.createElement('button');t.type='button';t.className='link rsv-more';t.textContent=rsvShowAll?'来店した・キャンセルの予約をたたむ':`来店した・キャンセルの予約 ${fin}組を見る`;
     t.onclick=()=>{rsvShowAll=!rsvShowAll;drawRsvCard()};L.appendChild(t)}}
 
 // ---- 1件を直す・足す ----
@@ -47,14 +48,15 @@ function rsvEdit(id){const v=id?Object.assign({},rsvAll()[id]):{t:'',name:'',n:0
     <label class="rsv-l">予約元<select id="rsS"><option value="">（分からない）</option>${[...new Set(rsvList().filter(k=>k!=='予約'&&k!=='出前').concat(v.src?[v.src]:[]))].map(k=>`<option${k===v.src?' selected':''}>${esc(k)}</option>`).join('')}</select></label>
     <label class="rsv-l">メモ<input id="rsM" type="text" value="${esc(v.memo||'')}" placeholder="コース・お祝い・席の希望など"></label>
     ${cu?`<div class="hint">記録した組：${esc(cu.time||'')} ${esc(custTitle?custTitle(cu).replace(/^【|】$/g,''):'')} <button type="button" class="link" id="rsUn">つながりを外す</button></div>`:''}
-    ${id&&!ok?`<label class="rsv-chk"><input type="checkbox" id="rsNo"${v.no?' checked':''}> 来店なし（連絡なしのキャンセルなど）</label>`:''}
+    ${id&&!ok?`<div class="rsv-l">この予約は</div><div class="rsv-st" id="rsSt">${[['','来店予定'],['cx','キャンセル（連絡あり）'],['no','来店なし（連絡なし）']].map(([k,t])=>`<button type="button" class="chip${(v.no?'no':v.cx?'cx':'')===k?' on':''}" data-k="${k}">${t}</button>`).join('')}</div>`:''}
     <div class="rsv-btns">${id?'<button type="button" class="rsv-del" id="rsDel">消す</button>':''}<button type="button" class="rsv-cancel" id="rsX">閉じる</button><button type="button" class="rsv-ok" id="rsOk">${id?'保存':'足す'}</button></div>`);
   $('rsX').onclick=()=>w.remove();
   if($('rsUn'))$('rsUn').onclick=()=>{const x=rsvAll()[id];delete x.cid;rsvPut(id,x);w.remove();toast('記録した組とのつながりを外しました')};
   if($('rsDel'))$('rsDel').onclick=()=>{if(!confirm(`${rsvLabel(v)} の予約を消します。よろしいですか？`))return;rsvPut(id,{_del:true});w.remove()};
   $('rsOk').onclick=()=>{const n=+($('rsN').value.replace(/[^\d]/g,''))||0,x=Object.assign({},id?rsvAll()[id]:{},{t:$('rsT').value,name:$('rsNm').value.trim().replace(/\s*(様|さま|さん)$/,''),n,src:$('rsS').value,memo:$('rsM').value.trim()});
     if(!x.t&&!x.name&&!x.n){toast('時間・お名前・人数のどれかを入れてください');return}
-    if($('rsNo'))x.no=$('rsNo').checked;if(!x.no)delete x.no;rsvPut(id||rsvNewId(),x);w.remove()}}
+    const sb=w.querySelector('#rsSt .chip.on');if(sb){const k=sb.dataset.k;delete x.no;delete x.cx;if(k)x[k]=true}rsvPut(id||rsvNewId(),x);w.remove()}
+  w.querySelectorAll('#rsSt .chip').forEach(b=>b.onclick=()=>{w.querySelectorAll('#rsSt .chip').forEach(y=>y.classList.toggle('on',y===b))})}
 
 // ---- TimeTreeのスクショから取り込む ----
 function rsvShrink(f){return new Promise((ok,ng)=>{const img=new Image(),u=URL.createObjectURL(f);
@@ -102,15 +104,15 @@ function rsvSlipT(){if(editId!=null){const c=R.customers.find(x=>x.id===editId);
   const os=((SQ&&SQ.orders)||[]).concat(typeof seatList==='function'?seatList():[]);
   return qSqs.map(id=>os.find(o=>o.id===id)).filter(Boolean).map(o=>o.time||o.in||'').filter(Boolean).sort((a,b)=>rsvKey(a).localeCompare(rsvKey(b)))[0]||''}
 function rsvCands(){const st=rsvMin(rsvSlipT());
-  return rsvArr().filter(v=>!v.no&&(!rsvDone(v)||v.cid===editId||v.id===dRsvPick)).map(v=>Object.assign(v,{d:st==null||rsvMin(v.t)==null?9999:Math.abs(rsvMin(v.t)-st)})).sort((a,b)=>a.d-b.d)}
-function rsvPickSet(v){if(!v){dRsvPick=null;rsvAuto=false;return}dRsvPick=v.id;dRsv=v.src&&rsvList().includes(v.src)?v.src:'予約';dRsvName=v.name||''}
+  return rsvArr().filter(v=>!v.no&&!v.cx&&(!rsvDone(v)||v.cid===editId||v.id===dRsvPick)).map(v=>Object.assign(v,{d:st==null||rsvMin(v.t)==null?9999:Math.abs(rsvMin(v.t)-st)})).sort((a,b)=>a.d-b.d)}
+function rsvPickSet(v){if(!v){dRsvPick=null;rsvAuto=false;return}dRsvPick=v.id;dRsv=v.src&&rsvList().includes(v.src)?v.src:'予約';dRsvName=rsvShort(v.name)}
 function drawRsvPick(){const el=$('dpRsv');if(!el)return;let p=$('rsvPick');
   if(!p){p=document.createElement('div');p.id='rsvPick';p.className='rsv-pickrow';el.after(p)} // 見出しの直前に入れると、見出しの番号を書く処理（deep.js）に上書きされるので、ボタンの下に
   const cs=rsvCands().slice(0,8);p.style.display=cs.length&&feat('rsv')?'':'none';if(!cs.length){p.innerHTML='';return}
   p.innerHTML='<div class="q-label">今日の予約から選ぶ<small>（時間の近い順）</small></div><div class="scroll-row" id="rsvPickRow"></div>';
   const row=$('rsvPickRow');cs.forEach(v=>{const b=document.createElement('button');b.type='button';const on=dRsvPick===v.id;b.className='chip rsv-chip'+(on?' on':'');
     b.innerHTML=`${esc(rsvLabel(v))}${v.src?`<small>${esc(v.src)}</small>`:''}${on&&rsvAuto?'<small>時間から自動</small>':''}`;
-    b.onclick=()=>{if(dRsvPick===v.id){dRsvPick=null;rsvAuto=false;if(dRsvName===(v.name||''))dRsvName='';dRsv=''}else{rsvPickSet(v);rsvAuto=false;if(v.n&&v.n!==qN)toast(`予約は${v.n}名です（この組は${qN}名）`)}
+    b.onclick=()=>{if(dRsvPick===v.id){dRsvPick=null;rsvAuto=false;if(dRsvName===rsvShort(v.name))dRsvName='';dRsv=''}else{rsvPickSet(v);rsvAuto=false;if(v.n&&v.n!==qN)toast(`予約は${v.n}名です（この組は${qN}名）`)}
       drawRsv();if(typeof drawNew==='function')drawNew()};row.appendChild(b)})}
 {const _dr=drawRsv;drawRsv=function(){_dr.apply(this,arguments);try{drawRsvPick()}catch(e){}}}
 {const _rp=resetPanel;resetPanel=function(){_rp.apply(this,arguments);dRsvPick=null;rsvAuto=false}}
@@ -122,17 +124,18 @@ function drawRsvPick(){const el=$('dpRsv');if(!el)return;let p=$('rsvPick');
 {const _dr2=doRecord;doRecord=function(){const pick=dRsvPick,ids=qSqs.slice(),eid=editId;_dr2.apply(this,arguments);
   const c=(eid!=null&&R.customers.find(x=>x.id===eid))||R.customers.find(x=>ids.length&&(x.sqIds||[]).length===ids.length&&ids.every(i=>(x.sqIds||[]).includes(i)))||R.customers[0];if(!c)return;
   let ch=false;Object.entries(rsvAll()).forEach(([id,v])=>{if(v&&v.cid===c.id&&id!==pick){delete v.cid;ch=true}});
-  if(pick&&rsvAll()[pick]&&c.rsv&&c.rsv!=='出前'&&c.rsv!==RSV_NOW){const v=rsvAll()[pick];v.cid=c.id;delete v.no;ch=true}
+  if(pick&&rsvAll()[pick]&&c.rsv&&c.rsv!=='出前'&&c.rsv!==RSV_NOW){const v=rsvAll()[pick];v.cid=c.id;delete v.no;delete v.cx;ch=true}
   if(ch){save();drawRsvCard()}}}
 
 // ---- 日報の文：来店経緯の下に「▼ご予約」 ----
 {const _rtR=reportText;reportText=function(){const t=_rtR.apply(this,arguments);if(!feat('rsv'))return t;const a=rsvArr(),nw=R.customers.filter(c=>c.rsv===RSV_NOW);if(!a.length&&!nw.length)return t;
   const i=t.indexOf('▼来店経緯'),j=i<0?-1:t.indexOf('\n＝',i);if(j<0)return t;
-  const done=a.filter(rsvDone),no=a.filter(v=>v.no&&!rsvDone(v)),wait=a.length-done.length-no.length,np=x=>x.reduce((s,v)=>s+(+v.n||0),0);
-  const L=['▼ご予約'];if(a.length)L.push(`予約：${a.length}組${np(a)?np(a)+'名':''}（${[`来店${done.length}組`,no.length?`来店なし${no.length}組`:'',wait?`未確認${wait}組`:''].filter(Boolean).join('・')}）`);
+  const done=a.filter(rsvDone),no=a.filter(v=>v.no&&!rsvDone(v)),cx=a.filter(v=>v.cx&&!v.no&&!rsvDone(v)),wait=a.length-done.length-no.length-cx.length,np=x=>x.reduce((s,v)=>s+(+v.n||0),0);
+  const L=['▼ご予約'];if(a.length)L.push(`予約：${a.length}組${np(a)?np(a)+'名':''}（${[`来店${done.length}組`,cx.length?`キャンセル${cx.length}組`:'',no.length?`連絡なし${no.length}組`:'',wait?`未確認${wait}組`:''].filter(Boolean).join('・')}）`);
   const bs={};a.forEach(v=>{if(v.src)bs[v.src]=(bs[v.src]||0)+1});const bk=Object.keys(bs).sort((x,y)=>bs[y]-bs[x]);
   if(bk.length)L.push('予約元：'+bk.map(k=>k+' '+bs[k]+'組').join('・'));
-  if(no.length)L.push('来店なし：'+no.map(rsvLabel).join('、'));
+  if(cx.length)L.push('キャンセル（連絡あり）：'+cx.map(rsvLabel).join('、'));
+  if(no.length)L.push('来店なし（連絡なし）：'+no.map(rsvLabel).join('、'));
   if(nw.length)L.push(`${RSV_NOW}：${nw.length}組${nw.reduce((s,c)=>s+(+c.n||0),0)}名`); // 来店の直前に「今から行けますか」と電話があった組（予約には数えない）
   return t.slice(0,j)+'\n＝＝＝＝＝＝＝＝＝＝＝＝＝\n'+L.join('\n')+t.slice(j)}}
 

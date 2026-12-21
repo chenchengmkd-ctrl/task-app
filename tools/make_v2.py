@@ -66,8 +66,12 @@ def usen_register(d):
     d.rep("sqBusy=false;$('btnSq').textContent='Square更新';", "sqBusy=false;$('btnSq').textContent='USEN更新';")
     d.rep("toast('Squareから更新しました')", "toast('USENレジから更新しました')")
     d.rep("async function fetchSquare(manual){",
-          "const AUTO_HOURS=[['11:00','15:00'],['17:00','24:00'],['00:00','04:00']],AUTO_MIN=30;\n"
+          "const AUTO_HOURS=[['10:30','24:00'],['00:00','05:00']],AUTO_MIN=5; // 12/21 開いたままでも5分ごとに読む（前は30分）\n"
           "async function fetchSquare(manual,auto){\n  if(!manual&&!auto){const st=csvStore()[R.date];if(st&&(!SQ||SQ.date!==R.date)){SQ=st;renderSqBox();renderSales()}return} // 自動の読み込みは autoCheck が決める")
+    # 12/21 来店経緯：英字は半角のまま（前は全角にしてそろえていた）。幅は半角を半分として数え、半分の余りは半角の空白でそろえる
+    d.rep("  RS.forEach(s=>{const name=zen(s);L.push(name+'　'.repeat(W-[...name].length)+`：${sc[s]}人`)});",
+          "  {const tw=x=>{let n=0;for(const ch of String(x))n+=/[ -~｡-ﾟ]/.test(ch)?0.5:1;return n},W2=Math.max(...RS.map(tw));"
+          "RS.forEach(s=>{const g=W2-tw(s);L.push(s+'　'.repeat(Math.floor(g))+(g%1?' ':'')+`：${sc[s]}人`)})}")
     d.rep("SQ={total:j.total,count:j.count,month:j.month_total,orders:j.orders||[],at:new Date().toTimeString().slice(0,5),date:R.date};",
           "SQ={total:j.total,count:j.count,month:j.month_total,orders:byIn(j.orders),at:new Date().toTimeString().slice(0,5),ts:Date.now(),date:R.date};csvSave(R.date,SQ);")
     d.rep("  fetchSquare(true);\n});", "  fetchSquare(false); // 日付を変えただけでは読みに行かない\n});")
@@ -279,7 +283,7 @@ def ui(d):
     d.rep("function renderSettings(){", part('themes.js') + "function renderSettings(){renderThemes();")
     # 最後に、動き・タイミー風・UX
     i = d.s.rindex("</script>")
-    d.s = d.s[:i] + part('tail.js') + part('deep.js') + part('demo.js') + part('feat.js') + part('rules.js') + part('end.js') + part('regs.js') + part('cty.js') + part('report.js') + part('split.js') + part('tidy.js') + part('admin.js') + part('polish.js') + part('schema.js') + part('shift.js') + part('notes.js') + part('voice.js') + part('update.js') + part('forecast.js') + part('short.js') + part('ux.js') + part('color.js') + part('rsv.js') + part('free.js') + part('prevedit.js') + part('repeat.js') + part('memofill.js') + part('draft.js') + part('seat.js') + part('review.js') + part('closecheck.js') + part('editmerge.js') + part('nav.js') + part('syncmerge.js') + part('gate.js') + d.s[i:]
+    d.s = d.s[:i] + part('tail.js') + part('deep.js') + part('demo.js') + part('feat.js') + part('rules.js') + part('end.js') + part('regs.js') + part('cty.js') + part('report.js') + part('split.js') + part('tidy.js') + part('admin.js') + part('polish.js') + part('schema.js') + part('shift.js') + part('notes.js') + part('voice.js') + part('update.js') + part('forecast.js') + part('short.js') + part('ux.js') + part('color.js') + part('rsv.js') + part('free.js') + part('prevedit.js') + part('repeat.js') + part('memofill.js') + part('draft.js') + part('seat.js') + part('review.js') + part('closecheck.js') + part('editmerge.js') + part('nav.js') + part('syncmerge.js') + part('fix1221.js') + part('gate.js') + d.s[i:]
 
 
 def roppongi(d):
