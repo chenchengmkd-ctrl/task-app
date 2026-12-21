@@ -68,9 +68,7 @@ def usen_register(d):
     d.rep("async function fetchSquare(manual){",
           "const AUTO_HOURS=[['10:30','24:00'],['00:00','05:00']],AUTO_MIN=10; // 12/22 開いたままでも10分ごとに読む（12/21は5分、前は30分）。サーバーはログインを使い回し、2台で4分以内の結果を分け合う\n"
           "async function fetchSquare(manual,auto){\n  if(!manual&&!auto){const st=csvStore()[R.date];if(st&&(!SQ||SQ.date!==R.date)){SQ=st;renderSqBox();renderSales()}return} // 自動の読み込みは autoCheck が決める")
-    # 12/21 来店経緯：英字は半角のまま（前は全角にしてそろえていた）。12/22 文字の幅を実際に測り（emW）、全角・半角・細い空白を組み合わせてそろえる（padEm、fix1222.js）
-    d.rep("  RS.forEach(s=>{const name=zen(s);L.push(name+'　'.repeat(W-[...name].length)+`：${sc[s]}人`)});",
-          "  {const W2=Math.max(...RS.map(emW));RS.forEach(s=>L.push(s+padEm(W2-emW(s))+`：${sc[s]}人`))}")
+    # 来店経緯：英字は全角にして、全角の空白で「：」をそろえる（12/22 半角だと端末・LINEごとに幅が違ってずれるので、元の形に戻した）
     d.rep("body:JSON.stringify({date:R.date})});", "body:JSON.stringify({date:R.date,auto:!!auto})});")
     d.rep("SQ={total:j.total,count:j.count,month:j.month_total,orders:j.orders||[],at:new Date().toTimeString().slice(0,5),date:R.date};",
           "SQ={total:j.total,count:j.count,month:j.month_total,orders:byIn(j.orders),at:new Date().toTimeString().slice(0,5),ts:Date.now(),date:R.date};csvSave(R.date,SQ);")
