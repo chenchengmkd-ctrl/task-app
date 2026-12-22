@@ -760,3 +760,6 @@ body.tab-hide .peek-fab{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 .rsv-st{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px}
 .memo-sheet .mic-btn.mic-hi:not(.on){animation:micHi 1.6s ease-in-out 2}
 @keyframes micHi{50%{transform:scale(1.15)}}
+
+/* 12/22 Uber Eats（uber.js） */
+.uber-card .rsv-row .rp{font-weight:800;white-space:nowrap}
