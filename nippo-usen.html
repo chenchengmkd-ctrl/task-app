@@ -4041,7 +4041,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='64abc99（2026-12-21の版をもとに）';
+const V2_BUILD='97142ae（2026-12-22の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippousen_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippousen_errlog',l.slice(0,20))};
@@ -4465,7 +4465,7 @@ drawMicMode();
    新しい版の画面・更新したあとに「今回の変更」として短く出す。新しいものを上に足す。1行は短く（スマホで1行に収まるくらい）。
    形：[日付, [変更, 変更, …]]。下の「//NEWS_END」までが新しい版から読み取られるので、JSONの形のままにする */
 var V2_NEWS=[
-["2026-12-22",["Uber Eatsの注文を入れる欄（記録の画面・今日の予約の下）","Uber Eatsの金額は本日の売上・累計に足す（客数には入れない）","日報に「ウーバー：¥…」と「▼Uber Eats」（1件ずつ）"]],
+["2026-12-22",["Uber Eatsの注文を入れる欄（記録の画面・今日の予約の下）","Uber Eatsの金額は本日の売上・累計に足す（客数には入れない）","日報：ランチ／ディナー／21時以降にUber Eatsを入れて、下に「└ウーバー：¥…」","日報の「▼Uber Eats」に1件ずつ"]],
 ["2026-12-22",["「日報」「‹ 記録」「締め ›」ボタンを、中身のすぐ横の余白へ（かぶらないように）","来店経緯：英字は全角にして「：」をそろえる・組数が0になるのを直した","天気の気温が二重に出ないように","🎤（録音の方式）：小さい声を大きくして送る・お店の言葉を教えた","ご予約：【予約】と【直前電話】に分けて表示","「来店なし」→「キャンセル（連絡なし）」","自動の更新は10分ごと（2台で結果を分け合う）"]],
 ["2026-12-21",["開いたままでも5分ごとに自動で更新","予約名は苗字だけ（山田様）","ほかの方の時間帯の伝票は隠す（押すと出る）","日付・履歴に曜日","家族の内訳（親子・兄弟・姉妹など）","左下に「日報」ボタン","来店経緯の英字は半角のまま","天気の横に気温","予約に「キャンセル（連絡あり）」「来店なし（連絡なし）」","🎤：開いただけでは始めない・途中で止まらない","更新の画面に「今回の変更」を表示"]],
 ["2026-12-21",["今日の予約：TimeTreeから取り込む","記録のとき予約から選べる・日報に「ご予約」","直前の電話を「直前電話」として予約と分ける"]],
@@ -4959,7 +4959,7 @@ function drawFree(){const S=$('nvSrc');if(!S)return;const old=$('freeRow');if(ol
    売上：R.sales に Uber Eats の合計を足す（R.uberAmt に足した額を覚えておき、増減した分だけ R.sales を動かす。
          売上を手で直していても、その直しは残る）。レジを読み直したときも「レジの合計 − ご招待 ＋ Uber Eats」。
    累計：今月の前の日の Uber Eats（R.uberAmt）も足す。
-   日報：① の内訳に「ウーバー：¥…」、来店経緯の下に「▼Uber Eats」（1件ずつ：時刻・金額・新規かリピーターか・お名前・注文）。
+   日報：① の内訳（ランチ／ディナー／21時以降）にその時間のUber Eatsを入れて、すぐ下に「└ウーバー：¥…」、来店経緯の下に「▼Uber Eats」（1件ずつ：時刻・金額・新規かリピーターか・お名前・注文）。
    客数（③）には入れない（お店に来た組・人数だけのまま） */
 const ubAll=()=>{if(!R.uber||typeof R.uber!=='object'||Array.isArray(R.uber))R.uber={};return R.uber};
 const ubArr=()=>Object.entries(ubAll()).filter(([k,v])=>v&&!v._del).map(([id,v])=>Object.assign({id},v)).sort((a,b)=>(bizT(a.t||'')||'99').localeCompare(bizT(b.t||'')||'99'));
@@ -4975,6 +4975,10 @@ function applyUber(){const u=uberAmt(),was=+R.uberAmt||0;if(u===was)return false
 function ubPut(id,v){ubAll()[id]=v;save();drawUber()}
 const ubWho=v=>v.who==='新規'||v.who==='リピーター'?v.who:'';
 const ubName=v=>v.name?String(v.name).replace(/\s*(様|さま|さん)$/,'')+'様':'';
+// 時間帯（日報の内訳の名前：ランチ／ディナー／21時以降）
+const ubBands=()=>SLOTS.map(x=>x[0]==='昼'?'ランチ':x[0]==='夜'?'ディナー':x[0]==='深夜'?(+x[1].slice(0,2))+'時以降':x[0]);
+function ubBand(t){const b=bizT(t||'');if(!b)return 0;for(let i=SLOTS.length-1;i>=0;i--)if(b>=SLOTS[i][1])return i;return 0}
+const ubPad=n=>{let w=0;for(const ch of String(n))w+=/[ -~｡-ﾟ]/.test(ch)?0.5:1;return n+'　'.repeat(Math.max(0,Math.round(4-w)))};
 const ubLine=v=>{const h=(v.t||'').match(/^(\d{1,2})/);return `・${h?(+h[1])+'時 ':''}${yen(+v.amt||0)}`+[ubWho(v),ubName(v)].filter(Boolean).map(x=>'／'+x).join('')+(v.items?`（${v.items}）`:'')+(v.memo?'　'+v.memo:'')};
 
 // ---- 記録の画面：「Uber Eats」の欄（今日の予約の下・伝票の上） ----
@@ -5010,9 +5014,20 @@ function ubEdit(id){const v=id?Object.assign({},ubAll()[id]):{t:new Date().toTim
     const whole=m[1]==='本日売上',list=whole||!sl?all:all.filter(v=>inSl(v.t,sl)),u=list.reduce((s,v)=>s+(+v.amt||0),0);
     // ①：時間帯だけの日報は、その時間帯の売上に足す（本日売上はもう足してある）
     if(!whole&&u)t=t.replace(/^(① .+?[　 ]*：)¥([\d,]+)/m,(x,h,n)=>h+yen((+n.replace(/,/g,''))+u));
-    if(u){const blk=t.match(/^① [^\n]*(?:\n　 [^\n]*)*/m)[0],sub=blk.split('\n').length>1;
-      const add=(sub?'':`\n　 店内　　：${yen(Math.max(0,(+R.sales||0)-uberAmt()))}`)+`\n　 ウーバー：${yen(u)}`;
-      t=t.replace(blk,blk+(whole||sub?add:`\n　 ウーバー：${yen(u)}`))}
+    // 12/22 ランチ／ディナー／21時以降の内訳に、その時間のUber Eatsを入れて、すぐ下に「└ウーバー：¥…」
+    if(u){const blk=t.match(/^① [^\n]*(?:\n　 [^\n]*)*/m)[0],lines=blk.split('\n'),bn=ubBands(),by={};
+      list.forEach(v=>{const k=ubBand(v.t);by[k]=(by[k]||0)+(+v.amt||0)});
+      const idx=l=>{const m=l.match(/^　 (.+?)[　 ]*：¥/);return m?bn.indexOf(m[1]):-1};
+      const out=[lines[0]];let has=lines.slice(1).some(l=>idx(l)>=0);
+      if(!has){out.push(`　 　└ウーバー：${yen(u)}`);out.push(...lines.slice(1))}
+      else{const rest=lines.slice(1),done=new Set();
+        const put=k=>{if(by[k])out.push(`　 　└ウーバー：${yen(by[k])}`);done.add(k)};
+        const addMissing=lim=>Object.keys(by).map(Number).filter(k=>!done.has(k)&&k<lim&&!rest.some(l=>idx(l)===k)).sort((a,b)=>a-b).forEach(k=>{out.push(`　 ${ubPad(bn[k])}：${yen(by[k])}`);put(k)});
+        rest.forEach(l=>{const k=idx(l);if(k<0){out.push(l);return}addMissing(k);
+          out.push(by[k]?l.replace(/：¥([\d,]+)/,(x,n)=>'：'+yen((+n.replace(/,/g,''))+by[k])):l);put(k)});
+        // 最後の内訳の行のすぐ後ろに、まだ出していない時間帯（伝票が無くUber Eatsだけの時間帯）
+        const last=out.map(idx).reduce((a,k,i)=>k>=0||/^　 　└/.test(out[i])?i:a,-1),tail=out.splice(last+1);addMissing(99);out.push(...tail)}
+      t=t.replace(blk,out.join('\n'))}
     if(!list.length)return t;
     const L=[`▼Uber Eats：${list.length}件 ${yen(u)}`].concat(list.map(ubLine));
     const i=t.indexOf('▼申し送り事項');if(i<0)return t+'\n＝＝＝＝＝＝＝＝＝＝＝＝＝\n'+L.join('\n');
