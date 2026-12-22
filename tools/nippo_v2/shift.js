@@ -46,7 +46,7 @@ function bandText(t,os,custs,show,hasG,label){const rows=bandRows(os,custs,show)
   const hasG=os&&os.some(o=>+o.guests);
   const sn=hasG?mine.reduce((a,o)=>a+(+o.guests||0),0):recN,dn=hasG?os.reduce((a,o)=>a+(+o.guests||0),0):all.reduce((a,c)=>a+(+c.n||0),0);
   t=t.replace('【日報】',`【${lb}日報】`);
-  if(sl.length>1&&os&&os.length){ // 夜・深夜など2つ以上：本日を一番上に、その下に ランチ／ディナー／21時以降（12/18。前は「21時まで／21時以降」）
+  if(os&&os.length){ // 12/22 深夜だけ・夜だけでも同じ形に（前は「① 深夜売上」が一番上で内訳なし）。夜・深夜など2つ以上：本日を一番上に、その下に ランチ／ディナー／21時以降（12/18。前は「21時まで／21時以降」）
     t=bandText(t,os,all,sl,hasG,'本日客数');if(!hasG)t=t.replace(/^③ 本日客数：(\d+組)/m,(m,g)=>`③ 本日客数：${g}${dn}人`);
   }else{
   const lw=Math.max(4,txtW(lb+'売上'));const sg=os?grpAll(mine,all):R.customers.filter(c=>inSl(c.time,sl)).length,dg=os?grpAll(os,all):all.length;
