@@ -93,6 +93,9 @@ const ubAddCnt=(l,n)=>l.replace(/：(\d+)組(?:(\d+)人)?/,(x,g,p)=>'：'+(+g+n)
       if(!whole)t=t.replace(/^(　 本日客数[　 ]*：\d+組(?:\d+人)?)/m,l=>ubAddCnt(l,all.length));
       t=ubBlock(t,'③',byN,ubAddCnt,n=>`${n}組${n}人`,n=>`${n}組${n}人`)}
     if(!list.length)return t;
+    // 12/22 ▼来店経緯：リピーターの行のすぐ下に「└ウーバー：N組N人」（「：」の位置をほかの行と揃える）（新規・リピーターとは別の区分にしない）
+    t=t.replace(/(▼来店経緯\n)((?:[^\n＝▼]*：[^\n]*人\n?)+)/,(m,h,b)=>{const ls=b.replace(/\n$/,'').split('\n'),n=list.length,ln=`　└ウーバー　　：${n}組${n}人`;
+      const i=ls.findIndex(l=>/^リピーター[　 ]*：/.test(l));if(i>=0)ls.splice(i+1,0,ln);else ls.push(ln);return h+ls.join('\n')+(b.endsWith('\n')?'\n':'')});
     // 営業報告のいちばん下に【Uber Eats】（申し送り事項の前。あとで営業報告ごと日報の最後に移る）
     const L=[`【Uber Eats ${list.length}組${list.length}名】`].concat(list.map(ubLine));
     const j=t.indexOf('\n\n▼申し送り事項'),h=t.indexOf('▼営業報告');
