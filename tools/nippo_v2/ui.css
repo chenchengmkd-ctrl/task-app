@@ -763,3 +763,6 @@ body.tab-hide .peek-fab{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 
 /* 12/22 Uber Eats（uber.js） */
 .uber-card .rsv-row .rp{font-weight:800;white-space:nowrap}
+.ub-mrow{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:6px}
+.ub-mg{min-width:5.5em;font-weight:700;font-size:14px;color:var(--ink)}
+.ub-mchip.on b{color:inherit;margin-left:6px}.ub-mchip .lm{display:inline-block;margin-right:6px;padding:0 6px;border-radius:8px;background:rgba(255,255,255,.28);font-weight:800}

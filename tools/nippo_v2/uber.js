@@ -1,6 +1,6 @@
 /* ===== Uber Eats（2026-12-22） =====
    USENレジに入れるかはまだ決まっていないので、日報アプリで別に1件ずつ入れて、本日の売上に足す。
-   持ち方：R.uber={id:{t:'19:10',amt:3200,items:'うな重 特上',who:'新規'|'リピーター'|'',name:'田中',memo:'',_del:消した}}
+   持ち方：R.uber={id:{t:'19:10',amt:3200,menu:{'うな重 特上':1},items:'肝吸い',who:'新規'|'リピーター'|'',name:'田中',memo:'',_del:消した}}
           （予約と同じく1件ずつの形なので、2台のiPadで別々に足しても同期で消えない）
    売上：R.sales に Uber Eats の合計を足す（R.uberAmt に足した額を覚えておき、増減した分だけ R.sales を動かす。
          売上を手で直していても、その直しは残る）。レジを読み直したときも「レジの合計 − ご招待 ＋ Uber Eats」。
@@ -25,7 +25,11 @@ const ubName=v=>v.name?String(v.name).replace(/\s*(様|さま|さん)$/,'')+'様
 const ubBands=()=>SLOTS.map(x=>x[0]==='昼'?'ランチ':x[0]==='夜'?'ディナー':x[0]==='深夜'?(+x[1].slice(0,2))+'時以降':x[0]);
 function ubBand(t){const b=bizT(t||'');if(!b)return 0;for(let i=SLOTS.length-1;i>=0;i--)if(b>=SLOTS[i][1])return i;return 0}
 const ubPad=n=>{let w=0;for(const ch of String(n))w+=/[ -~｡-ﾟ]/.test(ch)?0.5:1;return n+'　'.repeat(Math.max(0,Math.round(4-w)))};
-const ubLine=v=>{const h=(v.t||'').match(/^(\d{1,2})/);return `・${h?(+h[1])+'時 ':''}${yen(+v.amt||0)}`+[ubWho(v),ubName(v)].filter(Boolean).map(x=>'／'+x).join('')+(v.items?`（${v.items}）`:'')+(v.memo?'　'+v.memo:'')};
+// 12/22 メニューは押して選ぶ（押すと1つ増える・「−」で減る）。持ち方：v.menu={'うな重 特上':2,…}。ほかの品は v.items（手で書く）
+const UB_MENU=[['うな重',['特上','上','並']],['ひつまぶし',['特上','上','並']]];
+const ubMenuText=m=>Object.entries(m||{}).filter(([k,n])=>+n>0).map(([k,n])=>k+(+n>1?'×'+n:'')).join('・');
+const ubItems=v=>[ubMenuText(v.menu),v.items].filter(Boolean).join('・');
+const ubLine=v=>{const h=(v.t||'').match(/^(\d{1,2})/);return `・${h?(+h[1])+'時 ':''}${yen(+v.amt||0)}`+[ubWho(v),ubName(v)].filter(Boolean).map(x=>'／'+x).join('')+(ubItems(v)?`（${ubItems(v)}）`:'')+(v.memo?'　'+v.memo:'')};
 
 // ---- 記録の画面：「Uber Eats」の欄（今日の予約の下・伝票の上） ----
 function drawUber(){let c=$('uberCard');const sc=$('slipCard');if(!sc)return;
@@ -35,23 +39,30 @@ function drawUber(){let c=$('uberCard');const sc=$('slipCard');if(!sc)return;
   const a=ubArr(),L=$('ubList');$('ubCnt').textContent=a.length?`${a.length}件 ${yen(uberAmt())}（本日の売上に入っています）`:'';
   if(!a.length){L.innerHTML='<div class="hint rsv-empty">Uber Eatsの注文があったら「＋注文を足す」で入れます。金額は本日の売上に足されます</div>';return}
   L.innerHTML='';a.forEach(v=>{const d=document.createElement('button');d.type='button';d.className='rsv-row ub-row';
-    d.innerHTML=`<b class="rt">${esc(v.t||'—')}</b><span class="rn">${esc([ubWho(v),ubName(v)].filter(Boolean).join('・')||'Uber Eats')}<small>${esc([v.items,v.memo].filter(Boolean).join('・'))}</small></span><span class="rp">${yen(+v.amt||0)}</span>`;
+    d.innerHTML=`<b class="rt">${esc(v.t||'—')}</b><span class="rn">${esc([ubWho(v),ubName(v)].filter(Boolean).join('・')||'Uber Eats')}<small>${esc([ubItems(v),v.memo].filter(Boolean).join('・'))}</small></span><span class="rp">${yen(+v.amt||0)}</span>`;
     d.onclick=()=>ubEdit(v.id);L.appendChild(d)})}
 function ubEdit(id){const v=id?Object.assign({},ubAll()[id]):{t:new Date().toTimeString().slice(0,5),amt:'',items:'',who:'',name:'',memo:''};
   const w=rsvModal(`<div class="fa-q">${id?'Uber Eatsの注文を直す':'Uber Eatsの注文を足す'}</div>
     <div class="rsv-f"><label>時刻<input id="ubT" type="time" value="${esc(v.t||'')}"></label><label>金額（税込）<input id="ubA" type="text" inputmode="numeric" value="${v.amt||''}" placeholder="例：3200"></label></div>
-    <label class="rsv-l">注文<input id="ubI" type="text" value="${esc(v.items||'')}" placeholder="例：うな重 特上・肝吸い"></label>
+    <div class="rsv-l">注文（押すと1つ増える・「−」で減る）</div><div id="ubMenu" class="ub-menu"></div>
+    <label class="rsv-l">ほかの品（任意）<input id="ubI" type="text" value="${esc(v.items||'')}" placeholder="例：肝吸い・う巻き"></label>
     <div class="rsv-l">お客さん</div><div class="rsv-st" id="ubW">${[['','分からない'],['新規','新規'],['リピーター','リピーター']].map(([k,t])=>`<button type="button" class="chip${(ubWho(v))===k?' on':''}" data-k="${k}">${t}</button>`).join('')}</div>
     <label class="rsv-l">お名前（任意）<input id="ubN" type="text" value="${esc(v.name||'')}" placeholder="例：田中"></label>
     <label class="rsv-l">メモ（任意）<input id="ubM" type="text" value="${esc(v.memo||'')}" placeholder="例：お届け先は近くのオフィス・箸多め・評価コメントなど"></label>
     <div class="rsv-btns">${id?'<button type="button" class="rsv-del" id="ubDel">消す</button>':''}<button type="button" class="rsv-cancel" id="ubX">閉じる</button><button type="button" class="rsv-ok" id="ubOk">保存</button></div>`);
+  const mc=Object.assign({},v.menu||{});
+  const drawMenu=()=>{const box=w.querySelector('#ubMenu');box.innerHTML='';UB_MENU.forEach(([g,ks])=>{const r=document.createElement('div');r.className='ub-mrow';r.innerHTML=`<span class="ub-mg">${g}</span>`;
+    ks.forEach(k=>{const name=g+' '+k,n=+mc[name]||0,b=document.createElement('button');b.type='button';b.className='chip loss-chip ub-mchip'+(n?' on':'');
+      b.innerHTML=(n?'<span class="lm" data-m="1">−</span>':'')+k+(n?`<b>${n}</b>`:'');
+      b.onclick=e=>{if(e.target.dataset.m)mc[name]=Math.max(0,n-1);else mc[name]=n+1;if(!mc[name])delete mc[name];drawMenu()};r.appendChild(b)});box.appendChild(r)})};
+  drawMenu();
   w.querySelectorAll('#ubW .chip').forEach(b=>b.onclick=()=>{w.querySelectorAll('#ubW .chip').forEach(y=>y.classList.toggle('on',y===b))});
   $('ubX').onclick=()=>w.remove();
   if($('ubDel'))$('ubDel').onclick=()=>{if(!confirm(`${v.t||''} ${yen(+v.amt||0)} のUber Eatsの注文を消します。売上からも引きます。よろしいですか？`))return;ubPut(id,{_del:true});w.remove();toast('Uber Eatsの注文を消しました')};
   $('ubOk').onclick=()=>{const amt=+($('ubA').value.replace(/[^\d]/g,''))||0;if(!amt){toast('金額を入れてください');$('ubA').focus();return}
     const wb=w.querySelector('#ubW .chip.on');
-    const x=Object.assign({},id?ubAll()[id]:{},{t:$('ubT').value,amt,items:$('ubI').value.trim(),who:wb?wb.dataset.k:'',name:$('ubN').value.trim().replace(/\s*(様|さま|さん)$/,''),memo:$('ubM').value.trim()});
-    ['items','who','name','memo'].forEach(k=>{if(!x[k])delete x[k]});ubPut(id||ubNewId(),x);w.remove();toast(`Uber Eats ${yen(amt)} を本日の売上に足しました`)};
+    const x=Object.assign({},id?ubAll()[id]:{},{t:$('ubT').value,amt,menu:Object.keys(mc).length?mc:null,items:$('ubI').value.trim(),who:wb?wb.dataset.k:'',name:$('ubN').value.trim().replace(/\s*(様|さま|さん)$/,''),memo:$('ubM').value.trim()});
+    ['menu','items','who','name','memo'].forEach(k=>{if(!x[k])delete x[k]});ubPut(id||ubNewId(),x);w.remove();toast(`Uber Eats ${yen(amt)} を本日の売上に足しました`)};
   if(!id)setTimeout(()=>{try{$('ubA').focus()}catch(e){}},50)}
 
 // ---- 日報の文 ----
