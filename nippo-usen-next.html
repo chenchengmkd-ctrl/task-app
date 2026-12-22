@@ -4059,7 +4059,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='a02545e（2026-12-22の版をもとに）';
+const V2_BUILD='96a5948（2026-12-22の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippousenx_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippousenx_errlog',l.slice(0,20))};
@@ -4483,7 +4483,7 @@ drawMicMode();
    新しい版の画面・更新したあとに「今回の変更」として短く出す。新しいものを上に足す。1行は短く（スマホで1行に収まるくらい）。
    形：[日付, [変更, 変更, …]]。下の「//NEWS_END」までが新しい版から読み取られるので、JSONの形のままにする */
 var V2_NEWS=[
-["2026-12-22",["Uber Eatsの注文を入れる欄（記録の画面・伝票の欄の下）","Uber Eatsの金額は本日の売上・累計に足す。客数は1件を1組1名","日報：ランチ／ディナー／21時以降にUber Eatsを入れて、下に「└ウーバー：¥…」","1件ずつは営業報告のいちばん下に【Uber Eats】","来店経緯：Uber Eatsのリピーターはリピーターに足して下に「└ウーバー」、新規は「ウーバー」の行","Uber Eatsの注文：うな重・ひつまぶし（特上・上・並）を押して選べる"]],
+["2026-12-22",["Uber Eatsの注文を入れる欄（記録の画面・伝票の欄の下）","Uber Eatsの金額は本日の売上・累計に足す。客数は1件を1組1名","日報：ランチ／ディナー／21時以降にUber Eatsを入れて、下に「└ウーバー：¥…」","1件ずつは営業報告のいちばん下に【Uber Eats】","来店経緯：Uber Eatsは「ウーバー：3組3人（新規1・リピーター1）」の1行","Uber Eatsの注文：うな重・ひつまぶし（特上・上・並）を押して選べる"]],
 ["2026-12-22",["「日報」「‹ 記録」「締め ›」ボタンを、中身のすぐ横の余白へ（かぶらないように）","来店経緯：英字は全角にして「：」をそろえる・組数が0になるのを直した","天気の気温が二重に出ないように","🎤（録音の方式）：小さい声を大きくして送る・お店の言葉を教えた","ご予約：【予約】と【直前電話】に分けて表示","「来店なし」→「キャンセル（連絡なし）」","自動の更新は10分ごと（2台で結果を分け合う）"]],
 ["2026-12-21",["開いたままでも5分ごとに自動で更新","予約名は苗字だけ（山田様）","ほかの方の時間帯の伝票は隠す（押すと出る）","日付・履歴に曜日","家族の内訳（親子・兄弟・姉妹など）","左下に「日報」ボタン","来店経緯の英字は半角のまま","天気の横に気温","予約に「キャンセル（連絡あり）」「来店なし（連絡なし）」","🎤：開いただけでは始めない・途中で止まらない","更新の画面に「今回の変更」を表示"]],
 ["2026-12-21",["今日の予約：TimeTreeから取り込む","記録のとき予約から選べる・日報に「ご予約」","直前の電話を「直前電話」として予約と分ける"]],
@@ -5065,17 +5065,12 @@ const ubAddCnt=(l,n)=>l.replace(/：(\d+)組(?:(\d+)人)?/,(x,g,p)=>'：'+(+g+n)
       if(!whole)t=t.replace(/^(　 本日客数[　 ]*：\d+組(?:\d+人)?)/m,l=>ubAddCnt(l,all.length));
       t=ubBlock(t,'③',byN,ubAddCnt,n=>`${n}組${n}人`,n=>`${n}組${n}人`)}
     if(!list.length)return t;
-    // 12/22 ▼来店経緯：ふつうの来店経緯の枠に入れる。リピーターはリピーターの数に足して下に「└ウーバー」、
-    //       分からないは「聞けなかった」に足して下に「└ウーバー」、新規はUber Eatsで知った新しいお客さんとして「ウーバー」の行
-    t=t.replace(/(▼来店経緯\n)((?:[^\n＝▼]*：[^\n]*人\n?)+)/,(m,h,b)=>{const ls=b.replace(/\n$/,'').split('\n'),E=[];let W=0;
-      ls.forEach(l=>{const x=l.match(/^([^\s　：]+)([　 ]*)：(\d+)組(\d+)人$/);if(!x){if(E.length)E[E.length-1].sub.push(l);else E.push({raw:l,sub:[]});return}
-        W=Math.max(W,x[1].length+x[2].length);E.push({n:x[1],g:+x[3],p:+x[4],sub:[]})});
-      const add=(name,k)=>{if(!k)return;let e=E.find(e=>e.n===name);if(!e){e={n:name,g:0,p:0,sub:[]};E.push(e)}e.g+=k;e.p+=k;
-        if(name!=='ウーバー')e.sub.push(`　└ウーバー：${k}組${k}人`)};
-      const c=w=>list.filter(v=>(v.who||'')===w).length;add('リピーター',c('リピーター'));add('聞けなかった',c(''));add('ウーバー',c('新規'));
-      W=Math.max(W,8);const pad=n=>n+'　'.repeat(Math.max(0,W-n.length));
-      const out=E.filter(e=>e.n).sort((a,b)=>b.p-a.p||b.g-a.g);
-      return h+out.map(e=>[`${pad(e.n)}：${e.g}組${e.p}人`].concat(e.sub.map(l=>l.replace(/^(　└ウーバー)[　 ]*：/,(y,a)=>pad(a)+'：'))).join('\n')).join('\n')+(b.endsWith('\n')?'\n':'')});
+    // 12/22 ▼来店経緯：Uber Eatsは独自の1行「ウーバー：N組N人（新規1・リピーター1）」。ほかの行には足さない（└の行は作らない）
+    t=t.replace(/(▼来店経緯\n)((?:[^\n＝▼]*：[^\n]*人\n?)+)/,(m,h,b)=>{const ls=b.replace(/\n$/,'').split('\n'),E=[];let W=8;
+      ls.forEach(l=>{const x=l.match(/^([^\s　：]+)([　 ]*)：(\d+)組(\d+)人/);if(x){W=Math.max(W,x[1].length+x[2].length);E.push({l,p:+x[4]})}else if(E.length)E[E.length-1].l+='\n'+l;else E.push({l,p:1e9})});
+      const n=list.length,c=w=>list.filter(v=>(v.who||'')===w).length,br=[['新規',c('新規')],['リピーター',c('リピーター')]].filter(x=>x[1]).map(x=>x[0]+x[1]).join('・');
+      E.push({l:'ウーバー'+'　'.repeat(W-4)+`：${n}組${n}人`+(br?`（${br}）`:''),p:n});
+      return h+E.sort((a,b)=>b.p-a.p).map(e=>e.l).join('\n')+(b.endsWith('\n')?'\n':'')});
     // 営業報告のいちばん下に【Uber Eats】（申し送り事項の前。あとで営業報告ごと日報の最後に移る）
     const L=[`【Uber Eats ${list.length}組${list.length}名】`].concat(list.map(ubLine));
     const j=t.indexOf('\n\n▼申し送り事項'),h=t.indexOf('▼営業報告');
