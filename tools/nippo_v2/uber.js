@@ -31,11 +31,11 @@ const ubMenuText=m=>Object.entries(m||{}).filter(([k,n])=>+n>0).map(([k,n])=>k+(
 const ubItems=v=>[ubMenuText(v.menu),v.items].filter(Boolean).join('・');
 const ubLine=v=>{const h=(v.t||'').match(/^(\d{1,2})/);return `・${h?(+h[1])+'時 ':''}${yen(+v.amt||0)}`+[ubWho(v),ubName(v)].filter(Boolean).map(x=>'／'+x).join('')+(ubItems(v)?`（${ubItems(v)}）`:'')+(v.memo?'　'+v.memo:'')};
 
-// ---- 記録の画面：「Uber Eats」の欄（今日の予約の下・伝票の上） ----
+// ---- 記録の画面：「Uber Eats」の欄（まだ記録していない伝票の欄のすぐ下。12/22） ----
 function drawUber(){let c=$('uberCard');const sc=$('slipCard');if(!sc)return;
   if(!c){c=document.createElement('div');c.className='card rsv-card uber-card';c.id='uberCard';
     c.innerHTML='<h2>Uber Eats <span class="sub" id="ubCnt"></span><span class="r"><button class="link" id="ubAdd">＋注文を足す</button></span></h2><div id="ubList"></div>';
-    sc.before(c);$('ubAdd').onclick=()=>ubEdit(null)}
+    sc.after(c);$('ubAdd').onclick=()=>ubEdit(null)}
   const a=ubArr(),L=$('ubList');$('ubCnt').textContent=a.length?`${a.length}件 ${yen(uberAmt())}（本日の売上に入っています）`:'';
   if(!a.length){L.innerHTML='<div class="hint rsv-empty">Uber Eatsの注文があったら「＋注文を足す」で入れます。金額は本日の売上に足されます</div>';return}
   L.innerHTML='';a.forEach(v=>{const d=document.createElement('button');d.type='button';d.className='rsv-row ub-row';
