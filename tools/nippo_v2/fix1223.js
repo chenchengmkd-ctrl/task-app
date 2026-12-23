@@ -75,24 +75,32 @@ addSourcePrompt=function(){const w=(prompt('来店経緯に追加する項目（
 {const _dn=drawNew;drawNew=function(){const r=_dn.apply(this,arguments);try{const S=$('nvSrc'),a=S&&[...S.querySelectorAll('.add')].pop();
     if(a){a.textContent='✏️ 追加・編集';a.onclick=()=>openKwEditor('来店経緯',SRC_ED,'nippov2_src_custom',()=>{kwIdx=null;drawNew()})}}catch(e){}return r}}
 
-/* ---------- 常連さん：「領収書」の欄を足す。登録するときにも「よく頼む」「領収書」を書ける。記録の画面からも書ける・直せる ---------- */
-if(!REG_FIELDS.some(f=>f[0]==='receipt'))REG_FIELDS.splice(REG_FIELDS.findIndex(f=>f[0]==='likes')+1,0,['receipt','領収書','input','例：株式会社〇〇 様／但し書き：お食事代']);
-{const _nr=newRegForm;newRegForm=function(box,onDone){_nr.apply(this,arguments);
-  const h=box.querySelector('.hint'),ok=box.querySelector('#nrOk');if(!h||!ok)return;
-  const more=['likes','receipt'].map(k=>REG_FIELDS.find(f=>f[0]===k)).filter(Boolean);
-  h.insertAdjacentHTML('beforebegin',more.map(([k,t,ty,ph])=>`<label class="t" style="margin-top:10px">${t}<small class="opt-t">任意</small></label>`+
-    (ty==='input'?`<input type="text" id="nr_${k}" placeholder="${ph}">`:`<textarea id="nr_${k}" style="min-height:56px" placeholder="${ph}"></textarea>`)).join(''));
-  h.textContent='対応のしかた・その他は、あとから「常連」のページか、記録の画面の「✏️ 書く・直す」で書けます';
-  const o=ok.onclick;ok.onclick=()=>{const ex={};more.forEach(([k])=>{const v=box.querySelector('#nr_'+k).value.trim();if(v)ex[k]=v});
-    const n=regs().length;o();const a=regs();if(a.length>n&&Object.keys(ex).length){Object.assign(a[a.length-1],ex);saveRegs(a);try{drawRegInfo()}catch(e){}}}}}
-// 記録の画面：選んだ常連さんの情報（領収書も）＋「✏️ 書く・直す」
-{const _dri2=drawRegInfo;drawRegInfo=function(){_dri2.apply(this,arguments);const d=$('nvRegInfo');if(!d)return;const r=qReg&&(dFirst==='rep'||dFirst==='mix')?regById(qReg):null;if(!r)return;
-  if(!d.querySelector('b'))d.innerHTML=`<b>📝 ${esc(san(r.name))}</b><div class="hint" style="margin:4px 0 0;display:block">よく頼むもの・領収書の書き方などを書いておくと、次から出ます</div>`;
-  d.style.display='';
-  if(r.receipt&&!d.querySelector('.reg-rc')){const x=document.createElement('div');x.className='reg-rc';x.innerHTML=`<small>領収書</small><span>${esc(r.receipt)}</span>`;
-    const rows=[...d.querySelectorAll(':scope>div')],at=rows.find(e=>/^(対応|メモ)/.test((e.querySelector('small')||{}).textContent||''));if(at)at.before(x);else d.appendChild(x)}
+/* ---------- 常連さん：欄を3つに（お名前・見た目の特徴・メモ）。12/23 見直し ----------
+   ・呼び名はなくす（お名前だけ。前に呼び名だけ入れていた人は、それをお名前にする）
+   ・「よく頼む・よく言われること」「領収書」「こう対応する」はメモ1つにまとめる（前に書いた内容はメモに移す。消えない）
+   ・よく頼むものは伝票から自動で出る（今までどおり）。記録の画面からも「✏️ 書く・直す」 */
+REG_FIELDS.splice(0,REG_FIELDS.length,['real','お名前','input','例：山田 太郎'],['feature','見た目の特徴','input','例：50代・スーツ・メガネ'],
+  ['memo','メモ','area','例：山椒多め。領収書は「株式会社〇〇」。窓側の席が好き。お子さんが受験 など、何でも']);
+function regMigrate(){try{if(typeof syncApplying!=='undefined'&&syncApplying)return;const a=regs();let ch=false;a.forEach(r=>{
+    const nick=r.name&&r.real&&r.name!==r.real?r.name:'';if(!r.real&&r.name){r.real=r.name;ch=true}
+    const add=[nick?'呼び名：'+nick:'',r.likes?'よく頼む・言われる：'+r.likes:'',r.receipt?'領収書：'+r.receipt:'',r.howto?'対応：'+r.howto:''].filter(Boolean);
+    if(add.length){r.memo=add.concat(r.memo?[r.memo]:[]).join('\n');ch=true}
+    ['likes','receipt','howto'].forEach(k=>{if(r[k]){r[k]='';ch=true}});if(r.real&&r.name!==r.real){r.name=r.real;ch=true}});
+  if(ch)saveRegs(a)}catch(e){}}
+regMigrate();
+newRegForm=function(box,onDone){
+  box.innerHTML=REG_FIELDS.map(([k,t,ty,ph],i)=>`<label class="t"${i?' style="margin-top:10px"':''}>${t}${k==='real'?'<span class="req">必須</span>':'<small class="opt-t">任意</small>'}</label>`+
+    (ty==='input'?`<input type="text" id="nr_${k}" placeholder="${ph}">`:`<textarea id="nr_${k}" style="min-height:64px" placeholder="${ph}"></textarea>`)).join('')+
+    '<div class="row" style="margin-top:12px"><button class="del-btn" id="nrCancel">やめる</button><button class="done-btn" id="nrOk">登録する</button></div>';
+  box.querySelector('#nr_real').focus();box.querySelector('#nrCancel').onclick=()=>onDone(null);
+  box.querySelector('#nrOk').onclick=()=>{const g=k=>box.querySelector('#nr_'+k).value.trim(),real=g('real');if(!real){alert('お名前を入れてください');box.querySelector('#nr_real').focus();return}
+    const r={id:'r'+Date.now(),name:real,real,feature:g('feature'),likes:'',howto:'',memo:g('memo'),created:todayStr()};const a=regs();a.push(r);saveRegs(a);onDone(r.id)}};
+{const _rr=renderRegs;renderRegs=function(){regMigrate();return _rr.apply(this,arguments)}}
+{const _dri2=drawRegInfo;drawRegInfo=function(){regMigrate();_dri2.apply(this,arguments);const d=$('nvRegInfo');if(!d)return;const r=qReg&&(dFirst==='rep'||dFirst==='mix')?regById(qReg):null;if(!r)return;
+  if(!d.querySelector('b'))d.innerHTML=`<b>📝 ${esc(san(r.name))}</b><div class="hint" style="margin:4px 0 0;display:block">メモ（好み・領収書の書き方など）を書いておくと、次から出ます</div>`;
+  d.style.display='';d.querySelectorAll(':scope>div').forEach(e=>{const sm=e.querySelector('small');if(sm&&sm.textContent==='お名前')e.remove()}); // 見出しと同じなので出さない
   const b=document.createElement('button');b.type='button';b.className='link reg-ed';b.textContent='✏️ 書く・直す';b.onclick=()=>regQuickEdit(r.id);d.querySelector('b').after(b)}}
-function regQuickEdit(id){const r=regById(id);if(!r)return;const F=REG_FIELDS.filter(f=>['likes','receipt','howto','feature','memo'].includes(f[0]));
+function regQuickEdit(id){const r=regById(id);if(!r)return;const F=REG_FIELDS.filter(f=>['feature','memo'].includes(f[0]));
   const w=document.createElement('div');w.className='sheet-bg';w.innerHTML=`<div class="sheet"><h2>${esc(san(r.name))}<button class="small-btn r" id="rqX">閉じる</button></h2>`+
     F.map(([k,t,ty,ph])=>`<label class="t" style="margin-top:10px">${t}</label>`+(ty==='input'?`<input type="text" data-k="${k}" placeholder="${ph}">`:`<textarea data-k="${k}" style="min-height:56px" placeholder="${ph}"></textarea>`)).join('')+
     `<div class="row" style="margin-top:14px"><button class="done-btn" id="rqOk">保存</button></div></div>`;
@@ -121,7 +129,7 @@ function menuShort(s){s=String(s||'').replace(/[\uFF61-\uFF9F]+/g,m=>m.normalize
   return t.split('・').map(x=>menuShort(x)).filter(x=>x&&!/^\d+円(×\d+)?$/.test(x)).join('・')}}
 (()=>{const pg=$('p-set');if(!pg)return;const g=document.createElement('div');g.className='card';
   g.innerHTML='<h2>メニューの短い名前<span class="sub">日報の（ ）の中のメニューを短くします。例：ひつまぶし → ひつま</span></h2><button type="button" class="small-btn" id="msEdit">✏️ 短い名前を直す・足す</button>';
-  const h=pg.querySelector('.pagehead');(h||pg.firstChild).after(g);
+  const gr=[...pg.querySelectorAll('.grp')].find(x=>x.textContent.trim()==='日報'),nx=gr&&gr.nextElementSibling;if(nx)nx.after(g);else pg.appendChild(g); // 「日報」のまとまりの中へ
   $('msEdit').onclick=()=>{openKwEditor('メニューの短い名前',MENU_SHORT,'nippov2_menushort',()=>{});
     const sh=[...document.querySelectorAll('.sheet-bg .sheet')].pop();if(!sh)return;const ka=sh.querySelector('.kw-auto');if(ka)ka.remove();
     const hi=sh.querySelector('.hint');if(hi)hi.textContent='左が元の名前、下の小さい字が日報での短い名前です。「✏️ 直す」で元の名前→短い名前の順に変えられます。足すときは、元の名前を入れてから「✏️ 直す」で短い名前を入れます';}})();

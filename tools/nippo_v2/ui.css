@@ -777,3 +777,4 @@ body.tab-hide .peek-fab{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 .ref-rows{display:flex;flex-direction:column;gap:6px}.ref-row{display:flex;align-items:center;flex-wrap:wrap;gap:6px 18px;padding:8px 10px;border-radius:12px;background:var(--soft,#f3f6fb)}
 .ref-row.on{outline:2px solid var(--tab-on,#2563eb)}.ref-w{min-width:5.5em;font-weight:700}.ref-pmw{display:flex;align-items:center;gap:8px}.ref-pmw b{min-width:1.6em;text-align:center;font-size:20px}.ref-pmw i{font-style:normal;font-weight:700}
 .ref-row .ref-pm{width:40px;height:40px}#refEdit{margin-top:8px}
+.reg-info span{white-space:pre-line}
