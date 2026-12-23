@@ -770,5 +770,6 @@ body.tab-hide .peek-fab{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 .kw-auto{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 10px}.kw-auto>span{font-size:13px;font-weight:700;color:var(--sub,#667)}
 .reg-info>b{display:inline-block}.reg-info .reg-ed{float:right;font-size:13px}.reg-info div{grid-template-columns:56px 1fr}
 .ke-ren{width:auto!important;padding:0 10px!important;white-space:nowrap;font-size:13px}
-.ref-card .rsv-row .rn{flex:1}
+.ref-nums{display:flex;flex-wrap:wrap;gap:12px 24px;margin-top:6px}.ref-num{display:flex;align-items:center;gap:10px;font-weight:700}
+.ref-num b{min-width:2em;text-align:center;font-size:22px}.ref-pm{width:44px;height:44px;border-radius:12px;border:1.5px solid var(--line,#cfdbe8);background:var(--card,#fff);color:var(--ink);font-size:22px;font-weight:800}
 #kidsBox{margin-top:12px}.kids-l{font-weight:700;font-size:14px;margin-bottom:6px}.kids-l small{display:block;font-weight:400;font-size:12px;color:var(--muted)}

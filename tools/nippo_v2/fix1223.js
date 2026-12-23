@@ -123,45 +123,33 @@ function menuShort(s){s=String(s||'').replace(/[\uFF61-\uFF9F]+/g,m=>m.normalize
     const sh=[...document.querySelectorAll('.sheet-bg .sheet')].pop();if(!sh)return;const ka=sh.querySelector('.kw-auto');if(ka)ka.remove();
     const hi=sh.querySelector('.hint');if(hi)hi.textContent='左が元の名前、下の小さい字が日報での短い名前です。「✏️ 直す」で元の名前→短い名前の順に変えられます。足すときは、元の名前を入れてから「✏️ 直す」で短い名前を入れます';}})();
 
-/* ---------- お断り：組数・人数・理由（記録の画面の Uber Eats の下）。あった日だけ日報に「▼お断り」 ----------
-   持ち方：R.refuse={id:{t:'20:10',n:2,why:'満席',memo:'',_del}}（予約・Uber Eatsと同じ1件ずつの形。2台で入れても消えない） */
+/* ---------- お断り：締め・送信の画面で、組数と人数（なければ0）と理由をまとめて入れる。1組以上あった日だけ日報に「▼お断り」 ----------
+   持ち方：R.refuseDay={g:2,n:6,why:['満席','完売'],memo:''}（12/23：最初は1件ずつ時刻を入れる形だったのを、締めでまとめて入れる形に） */
 const REF_WHY=['満席','完売','閉店間際','大人数','待てない'];
 if(typeof SHARED_KEYS!=='undefined')['nippov2_refwhy','nippov2_refwhy_list'].forEach(k=>{if(!SHARED_KEYS.includes(k))SHARED_KEYS.push(k)});
-const refAll=()=>R.refuse||{};
-const refArr=()=>Object.entries(refAll()).filter(([,v])=>v&&!v._del).map(([id,v])=>Object.assign({},v,{id})).sort((a,b)=>bizT(a.t||'').localeCompare(bizT(b.t||'')));
-function refPut(id,v){R.refuse=Object.assign({},refAll(),{[id]:v});save();drawRefuse()}
-function drawRefuse(){let c=$('refCard');const after=$('uberCard')||$('slipCard');if(!after)return;
-  if(!c){c=document.createElement('div');c.className='card rsv-card ref-card';c.id='refCard';
-    c.innerHTML='<h2>お断り <span class="sub" id="refCnt"></span><span class="r"><button class="link" id="refAdd">＋お断りを足す</button></span></h2><div id="refList"></div>';
-    after.after(c);$('refAdd').onclick=()=>refEdit(null)}else if(c.previousElementSibling!==after)after.after(c);
-  const a=refArr(),L=$('refList'),n=a.reduce((s,v)=>s+(+v.n||0),0);$('refCnt').textContent=a.length?`${a.length}組${n?n+'名':''}`:'';
-  if(!a.length){L.innerHTML='<div class="hint rsv-empty">満席などでお断りしたら「＋お断りを足す」で入れます（あった日だけ日報に出ます）</div>';return}
-  L.innerHTML='';a.forEach(v=>{const d=document.createElement('button');d.type='button';d.className='rsv-row';
-    d.innerHTML=`<b class="rt">${esc(v.t||'—')}</b><span class="rn">${esc((v.n?v.n+'名':'人数不明')+(v.why?'・'+v.why:''))}<small>${esc(v.memo||'')}</small></span>`;d.onclick=()=>refEdit(v.id);L.appendChild(d)})}
-function refEdit(id){const v=id?Object.assign({},refAll()[id]):{t:new Date().toTimeString().slice(0,5),n:0,why:'',memo:''};let why=v.why||'',n=+v.n||0;
-  const w=rsvModal(`<div class="fa-q">${id?'お断りを直す':'お断りを足す'}</div>
-    <label class="rsv-l">時刻<input id="rfT" type="time" value="${esc(v.t||'')}"></label>
-    <div class="rsv-l">人数</div><div class="chips" id="rfN"></div>
-    <div class="rsv-l">理由</div><div class="chips" id="rfW"></div>
-    <label class="rsv-l">メモ（任意）<input id="rfM" type="text" value="${esc(v.memo||'')}" placeholder="例：20時から満席、30分待ちと伝えたら帰られた"></label>
-    <div class="rsv-btns">${id?'<button type="button" class="rsv-del" id="rfDel">消す</button>':''}<button type="button" class="rsv-cancel" id="rfX">閉じる</button><button type="button" class="rsv-ok" id="rfOk">保存</button></div>`);
-  const drawN=()=>{const b=w.querySelector('#rfN');b.innerHTML='';[1,2,3,4,5,6].forEach(k=>{const x=document.createElement('button');x.type='button';x.className='chip'+(n===k?' on':'');x.textContent=k+'名';x.onclick=()=>{n=n===k?0:k;drawN()};b.appendChild(x)});
-    const o=document.createElement('button');o.type='button';o.className='chip'+(n>6?' on':'');o.textContent=n>6?n+'名':'7名以上';o.onclick=()=>{const m=parseInt((prompt('人数',n>6?n:7)||'').replace(/[^\d]/g,''));if(m>0){n=m;drawN()}};b.appendChild(o)};
-  const drawW=()=>{const b=w.querySelector('#rfW');b.innerHTML='';kwList(REF_WHY,'nippov2_refwhy').forEach(([k])=>{const x=document.createElement('button');x.type='button';x.className='chip'+(why===k?' on':'');x.textContent=k;x.onclick=()=>{why=why===k?'':k;drawW()};b.appendChild(x)});
-    kwTail(b,REF_WHY,'nippov2_refwhy','お断りの理由',drawW)};
-  drawN();drawW();
-  w.querySelector('#rfX').onclick=()=>w.remove();
-  if(id)w.querySelector('#rfDel').onclick=()=>{if(!confirm('このお断りを消しますか？'))return;refPut(id,Object.assign({},refAll()[id],{_del:true}));w.remove()};
-  w.querySelector('#rfOk').onclick=()=>{const x=Object.assign({},id?refAll()[id]:{},{t:w.querySelector('#rfT').value,n,why,memo:w.querySelector('#rfM').value.trim()});
-    ['why','memo'].forEach(k=>{if(!x[k])delete x[k]});if(!x.n)delete x.n;refPut(id||('rf'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),x);w.remove();toast('お断りを記録しました')}}
+const refDay=()=>Object.assign({g:0,n:0,why:[],memo:''},R.refuseDay||{});
+function refSet(x){R.refuseDay=x;save();drawRefuse()}
+function drawRefuse(){let c=$('refCard');const hc=$('handover')&&$('handover').closest('.card');if(!hc)return;
+  if(!c){c=document.createElement('div');c.className='card ref-card';c.id='refCard';hc.before(c)}
+  const v=refDay();
+  c.innerHTML=`<h2>お断り<span class="sub">なければ0のまま。1組以上あった日だけ日報に出ます</span></h2>
+    <div class="ref-nums"><div class="ref-num"><span>組数</span><button type="button" class="ref-pm" data-k="g" data-d="-1">−</button><b>${v.g}</b><button type="button" class="ref-pm" data-k="g" data-d="1">＋</button><span>組</span></div>
+    <div class="ref-num"><span>人数</span><button type="button" class="ref-pm" data-k="n" data-d="-1">−</button><b>${v.n}</b><button type="button" class="ref-pm" data-k="n" data-d="1">＋</button><span>名</span></div></div>
+    <div class="q-label" style="margin-top:10px">理由（いくつでも）</div><div class="chips" id="refW"></div>
+    <input type="text" id="refM" style="margin-top:8px" placeholder="メモ（任意）例：20時から満席、30分待ちと伝えたら帰られた">`;
+  c.querySelectorAll('.ref-pm').forEach(b=>b.onclick=()=>{const x=refDay(),k=b.dataset.k;x[k]=Math.max(0,(+x[k]||0)+(+b.dataset.d));
+    if(k==='g'&&x.n<x.g)x.n=x.g;if(k==='n'&&x.n<x.g)x.g=x.n;refSet(x)});
+  const W=c.querySelector('#refW');const drawW=()=>{W.innerHTML='';const cur=refDay().why||[];
+    kwList(REF_WHY,'nippov2_refwhy').forEach(([k])=>{const b=document.createElement('button');b.type='button';b.className='chip'+(cur.includes(k)?' on':'');b.textContent=k;
+      b.onclick=()=>{const x=refDay();x.why=cur.includes(k)?cur.filter(y=>y!==k):cur.concat(k);refSet(x)};W.appendChild(b)});
+    kwTail(W,REF_WHY,'nippov2_refwhy','お断りの理由',drawW)};drawW();
+  const m=c.querySelector('#refM');m.value=v.memo||'';m.onchange=()=>{const x=refDay();x.memo=m.value.trim();R.refuseDay=x;save()}}
 // 日報：▼ご予約（なければ▼来店経緯）のすぐ下に
-{const _rtF=reportText;reportText=function(){let t=_rtF.apply(this,arguments);try{let a=refArr();const sl=typeof repSlots==='function'?repSlots():null;if(sl)a=a.filter(v=>!v.t||inSl(v.t,sl));if(!a.length)return t;
-  const n=a.reduce((s,v)=>s+(+v.n||0),0),ws={};a.forEach(v=>{const k=v.why||'理由なし';ws[k]=(ws[k]||0)+1});
-  const L=[`▼お断り：${a.length}組${n?n+'名':''}`,'　'+Object.keys(ws).sort((x,y)=>ws[y]-ws[x]).map(k=>k+ws[k]+'組').join('・')].concat(a.map(v=>'・'+[shortTime(v.t).trim(),v.n?v.n+'名':'',v.why||''].filter(Boolean).join(' ')+(v.memo?'　'+v.memo:'')));
+{const _rtF=reportText;reportText=function(){let t=_rtF.apply(this,arguments);try{const v=refDay();if(!(+v.g>0))return t;
+  const L=[`▼お断り：${v.g}組${v.n?v.n+'名':''}`+((v.why||[]).length?`（${v.why.join('・')}）`:'')].concat(v.memo?['　'+v.memo]:[]);
   let i=t.indexOf('▼ご予約');if(i<0)i=t.indexOf('▼来店経緯');const j=i<0?-1:t.indexOf('\n＝',i);if(j<0)return t+'\n＝＝＝＝＝＝＝＝＝＝＝＝＝\n'+L.join('\n');
   return t.slice(0,j)+'\n＝＝＝＝＝＝＝＝＝＝＝＝＝\n'+L.join('\n')+t.slice(j)}catch(e){return t}}}
-{const _rc=renderCustomers;renderCustomers=function(){const r=_rc.apply(this,arguments);try{drawRefuse()}catch(e){}return r}}
-{const _go=go;go=function(p){const r=_go.apply(this,arguments);if(p==='form')try{drawRefuse()}catch(e){}return r}}
+{const _go=go;go=function(p){const r=_go.apply(this,arguments);if(p==='end')try{drawRefuse()}catch(e){}return r}}
 {const _ld=load;load=function(){const r=_ld.apply(this,arguments);try{drawRefuse()}catch(e){}return r}}
 setTimeout(()=>{try{drawRefuse()}catch(e){}},0);
 
@@ -169,10 +157,13 @@ setTimeout(()=>{try{drawRefuse()}catch(e){}},0);
    記録：c.kids（人数）。年代の下に「お子さん」のボタン。日報：その組の行「男女2名＋お子さん1名」、③の人数（本日・時間帯）に足す */
 let qKids=0;
 function drawKids(){const ag=$('ageSec');if(!ag)return;let r=$('kidsRow');
-  if(!r){const w=document.createElement('div');w.id='kidsBox';w.innerHTML='<div class="kids-l">お子さん<small>レジの人数に入っていないお子さんがいたら押す（人数に足します）</small></div><div class="chips" id="kidsRow"></div>';ag.appendChild(w);r=$('kidsRow')}
+  if(!r){const w=document.createElement('div');w.id='kidsBox';w.innerHTML='<button type="button" class="link" id="kidsOpen">＋ お子さんがいる</button><div id="kidsIn" style="display:none"><div class="kids-l">お子さん<small>レジの人数に入っていないお子さんの人数（人数に足します）</small></div><div class="chips" id="kidsRow"></div></div>';ag.appendChild(w);r=$('kidsRow');
+    $('kidsOpen').onclick=()=>{$('kidsIn').style.display='';$('kidsOpen').style.display='none'}}
+  // 12/23 ふだんは「＋ お子さんがいる」だけ。押すか、お子さんが入っている組を直すときだけ出す
+  if(qKids>0){$('kidsIn').style.display='';$('kidsOpen').style.display='none'}
   r.innerHTML='';[1,2,3,4].forEach(k=>{const b=document.createElement('button');b.type='button';b.className='chip'+(qKids===k?' on':'');b.textContent=k+'名';
     b.onclick=()=>{qKids=qKids===k?0:k;drawKids();try{if(typeof drawPreview==='function')drawPreview()}catch(e){}};r.appendChild(b)})}
-{const _rp=resetPanel;resetPanel=function(){qKids=0;return _rp.apply(this,arguments)}}
+{const _rp=resetPanel;resetPanel=function(){qKids=0;try{$('kidsIn').style.display='none';$('kidsOpen').style.display=''}catch(e){}return _rp.apply(this,arguments)}}
 {const _od=openDeep;openDeep=function(orderId,custId){const r=_od.apply(this,arguments);try{const c=custId!=null&&R.customers.find(x=>x.id===custId);qKids=c&&+c.kids||0;drawKids()}catch(e){}return r}}
 {const _dr=doRecord;doRecord=function(){const k=qKids,eid=editId,ids=R.customers.map(c=>c.id);const r=_dr.apply(this,arguments);
   try{const c=(eid!=null&&R.customers.find(x=>x.id===eid))||R.customers.find(x=>!ids.includes(x.id));if(c&&(k||c.kids)){if(k)c.kids=k;else delete c.kids;save();try{renderCustomers()}catch(e){}}}catch(e){}return r}}
