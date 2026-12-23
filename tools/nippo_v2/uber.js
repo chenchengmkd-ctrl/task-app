@@ -28,7 +28,7 @@ const ubPad=n=>{let w=0;for(const ch of String(n))w+=/[ -~｡-ﾟ]/.test(ch)?0.5
 // 12/22 メニューは押して選ぶ（押すと1つ増える・「−」で減る）。持ち方：v.menu={'うな重 特上':2,…}。ほかの品は v.items（手で書く）
 const UB_MENU=[['うな重',['特上','上','並']],['ひつまぶし',['特上','上','並']]];
 const ubMenuText=m=>Object.entries(m||{}).filter(([k,n])=>+n>0).map(([k,n])=>k+(+n>1?'×'+n:'')).join('・');
-const ubItems=v=>[ubMenuText(v.menu),v.items].filter(Boolean).join('・');
+const ubItems=v=>[ubMenuText(v.menu),v.items].filter(Boolean).join('・').split('・').map(x=>typeof menuShort==='function'?menuShort(x):x).join('・'); // 12/23 メニュー名は短く（fix1223.js）
 const ubLine=v=>{const h=(v.t||'').match(/^(\d{1,2})/);return `・${h?(+h[1])+'時 ':''}`+['1名',ubWho(v),ubName(v)].filter(Boolean).join('／')+(ubItems(v)?`（${ubItems(v)}）`:'')+(v.memo?'　'+v.memo:'')};
 
 // ---- 記録の画面：「Uber Eats」の欄（まだ記録していない伝票の欄のすぐ下。12/22） ----

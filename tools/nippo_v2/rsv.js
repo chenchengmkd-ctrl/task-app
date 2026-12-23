@@ -128,7 +128,13 @@ function drawRsvPick(){const el=$('dpRsv');if(!el)return;let p=$('rsvPick');
   if(ch){save();drawRsvCard()}}}
 
 // ---- 日報の文：来店経緯の下に「▼ご予約」 ----
-{const _rtR=reportText;reportText=function(){const t=_rtR.apply(this,arguments);if(!feat('rsv'))return t;const a=rsvArr(),nw=R.customers.filter(c=>c.rsv===RSV_NOW);if(!a.length&&!nw.length)return t;
+// 12/23 取り込んでいなくても、記録で「予約あり」（予約元）を押した組は予約に数える（取り込んだ予約と結びついている組は二重にしない）
+function rsvManual(){const tied=new Set(rsvArr().map(v=>v.cid).filter(x=>x!=null));
+  return R.customers.filter(c=>c.rsv&&c.rsv!=='出前'&&c.rsv!==RSV_NOW&&!tied.has(c.id)).map(c=>({t:c.time,n:+c.n||0,src:c.rsv==='予約'||c.rsv==='予約あり'?'':c.rsv,cid:c.id,name:c.rsvName||'',manual:1}))}
+{const _dc=drawRsvCard;drawRsvCard=function(){const r=_dc.apply(this,arguments);try{const m=rsvManual(),e=$('rsvCnt');if(e&&m.length){const a=rsvArr();
+    const all=a.concat(m),done=all.filter(rsvDone).length,no=a.filter(v=>v.no&&!rsvDone(v)).length,cx=a.filter(v=>v.cx&&!v.no&&!rsvDone(v)).length;
+    e.textContent=`${all.length}組${all.reduce((s,v)=>s+(+v.n||0),0)}名`+(done?`・来店${done}`:'')+(cx?`・キャンセル（連絡あり）${cx}`:'')+(no?`・キャンセル（連絡なし）${no}`:'')+`（記録で予約ありにした${m.length}組を含む）`}}catch(e){}return r}}
+{const _rtR=reportText;reportText=function(){const t=_rtR.apply(this,arguments);if(!feat('rsv'))return t;const a=rsvArr().concat(rsvManual()),nw=R.customers.filter(c=>c.rsv===RSV_NOW);if(!a.length&&!nw.length)return t;
   const i=t.indexOf('▼来店経緯'),j=i<0?-1:t.indexOf('\n＝',i);if(j<0)return t;
   const done=a.filter(rsvDone),no=a.filter(v=>v.no&&!rsvDone(v)),cx=a.filter(v=>v.cx&&!v.no&&!rsvDone(v)),wait=a.length-done.length-no.length-cx.length,np=x=>x.reduce((s,v)=>s+(+v.n||0),0);
   // 12/22 予約と直前電話を【】で分けて、パッと見で区別できるように。連絡なしも「キャンセル（連絡なし）」と書く
