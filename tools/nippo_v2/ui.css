@@ -773,3 +773,7 @@ body.tab-hide .peek-fab{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 .ref-nums{display:flex;flex-wrap:wrap;gap:12px 24px;margin-top:6px}.ref-num{display:flex;align-items:center;gap:10px;font-weight:700}
 .ref-num b{min-width:2em;text-align:center;font-size:22px}.ref-pm{width:44px;height:44px;border-radius:12px;border:1.5px solid var(--line,#cfdbe8);background:var(--card,#fff);color:var(--ink);font-size:22px;font-weight:800}
 #kidsBox{margin-top:12px}.kids-l{font-weight:700;font-size:14px;margin-bottom:6px}.kids-l small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
+.ref-tot{margin:4px 0 8px;font-size:14px}.ref-tot b{font-size:18px}
+.ref-rows{display:flex;flex-direction:column;gap:6px}.ref-row{display:flex;align-items:center;flex-wrap:wrap;gap:6px 18px;padding:8px 10px;border-radius:12px;background:var(--soft,#f3f6fb)}
+.ref-row.on{outline:2px solid var(--tab-on,#2563eb)}.ref-w{min-width:5.5em;font-weight:700}.ref-pmw{display:flex;align-items:center;gap:8px}.ref-pmw b{min-width:1.6em;text-align:center;font-size:20px}.ref-pmw i{font-style:normal;font-weight:700}
+.ref-row .ref-pm{width:40px;height:40px}#refEdit{margin-top:8px}

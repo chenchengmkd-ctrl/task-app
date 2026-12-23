@@ -127,29 +127,31 @@ function menuShort(s){s=String(s||'').replace(/[\uFF61-\uFF9F]+/g,m=>m.normalize
     const hi=sh.querySelector('.hint');if(hi)hi.textContent='左が元の名前、下の小さい字が日報での短い名前です。「✏️ 直す」で元の名前→短い名前の順に変えられます。足すときは、元の名前を入れてから「✏️ 直す」で短い名前を入れます';}})();
 
 /* ---------- お断り：締め・送信の画面で、組数と人数（なければ0）と理由をまとめて入れる。1組以上あった日だけ日報に「▼お断り」 ----------
-   持ち方：R.refuseDay={g:2,n:6,why:['満席','完売'],memo:''}（12/23：最初は1件ずつ時刻を入れる形だったのを、締めでまとめて入れる形に） */
+   持ち方：R.refuseDay={by:{満席:{g,n}},memo}（12/23：1件ずつ→締めでまとめて→理由ごとに組数・人数） */
 const REF_WHY=['満席','完売','閉店間際','大人数','待てない'];
 if(typeof SHARED_KEYS!=='undefined')['nippov2_refwhy','nippov2_refwhy_list'].forEach(k=>{if(!SHARED_KEYS.includes(k))SHARED_KEYS.push(k)});
-const refDay=()=>Object.assign({g:0,n:0,why:[],memo:''},R.refuseDay||{});
-function refSet(x){R.refuseDay=x;save();drawRefuse()}
+// 12/23 理由ごとに組数・人数を入れる形（R.refuseDay={by:{満席:{g:2,n:5},完売:{g:1,n:3}},memo}）。前の形（g・n・why）は読みかえる
+function refDay(){const v=Object.assign({by:{},memo:''},JSON.parse(JSON.stringify(R.refuseDay||{})));
+  if(!R.refuseDay||R.refuseDay.by)return v;if(+v.g>0){const k=(v.why||[]).length===1?v.why[0]:'理由なし';v.by[k]={g:+v.g,n:+v.n||0}}delete v.g;delete v.n;delete v.why;return v}
+const refTot=v=>Object.values(v.by||{}).reduce((a,x)=>({g:a.g+(+x.g||0),n:a.n+(+x.n||0)}),{g:0,n:0});
+function refSet(x){Object.keys(x.by).forEach(k=>{if(!(+x.by[k].g>0)&&!(+x.by[k].n>0))delete x.by[k]});R.refuseDay=x;save();drawRefuse()}
 function drawRefuse(){let c=$('refCard');const hc=$('handover')&&$('handover').closest('.card');if(!hc)return;
   if(!c){c=document.createElement('div');c.className='card ref-card';c.id='refCard';hc.before(c)}
-  const v=refDay();
-  c.innerHTML=`<h2>お断り<span class="sub">なければ0のまま。1組以上あった日だけ日報に出ます</span></h2>
-    <div class="ref-nums"><div class="ref-num"><span>組数</span><button type="button" class="ref-pm" data-k="g" data-d="-1">−</button><b>${v.g}</b><button type="button" class="ref-pm" data-k="g" data-d="1">＋</button><span>組</span></div>
-    <div class="ref-num"><span>人数</span><button type="button" class="ref-pm" data-k="n" data-d="-1">−</button><b>${v.n}</b><button type="button" class="ref-pm" data-k="n" data-d="1">＋</button><span>名</span></div></div>
-    <div class="q-label" style="margin-top:10px">理由（いくつでも）</div><div class="chips" id="refW"></div>
+  const v=refDay(),T=refTot(v),ws=kwList(REF_WHY,'nippov2_refwhy').map(d=>d[0]);Object.keys(v.by).forEach(k=>{if(!ws.includes(k))ws.push(k)});
+  const pm=(k,f,val,u)=>`<span class="ref-pmw"><button type="button" class="ref-pm" data-r="${esc(k)}" data-f="${f}" data-d="-1">−</button><b>${val}</b><button type="button" class="ref-pm" data-r="${esc(k)}" data-f="${f}" data-d="1">＋</button><i>${u}</i></span>`;
+  c.innerHTML=`<h2>お断り<span class="sub">理由ごとに組数・人数を入れます。なければ0のまま（1組以上あった日だけ日報に出ます）</span></h2>
+    <div class="ref-tot">合計 <b>${T.g}組${T.n}名</b></div>
+    <div class="ref-rows">${ws.map(k=>{const x=v.by[k]||{g:0,n:0};return `<div class="ref-row${x.g||x.n?' on':''}"><span class="ref-w">${esc(k)}</span>${pm(k,'g',+x.g||0,'組')}${pm(k,'n',+x.n||0,'名')}</div>`}).join('')}</div>
+    <div id="refEdit"></div>
     <input type="text" id="refM" style="margin-top:8px" placeholder="メモ（任意）例：20時から満席、30分待ちと伝えたら帰られた">`;
-  c.querySelectorAll('.ref-pm').forEach(b=>b.onclick=()=>{const x=refDay(),k=b.dataset.k;x[k]=Math.max(0,(+x[k]||0)+(+b.dataset.d));
-    if(k==='g'&&x.n<x.g)x.n=x.g;if(k==='n'&&x.n<x.g)x.g=x.n;refSet(x)});
-  const W=c.querySelector('#refW');const drawW=()=>{W.innerHTML='';const cur=refDay().why||[];
-    kwList(REF_WHY,'nippov2_refwhy').forEach(([k])=>{const b=document.createElement('button');b.type='button';b.className='chip'+(cur.includes(k)?' on':'');b.textContent=k;
-      b.onclick=()=>{const x=refDay();x.why=cur.includes(k)?cur.filter(y=>y!==k):cur.concat(k);refSet(x)};W.appendChild(b)});
-    kwTail(W,REF_WHY,'nippov2_refwhy','お断りの理由',drawW)};drawW();
+  c.querySelectorAll('.ref-pm').forEach(b=>b.onclick=()=>{const x=refDay(),k=b.dataset.r,f=b.dataset.f,o=x.by[k]||{g:0,n:0};o[f]=Math.max(0,(+o[f]||0)+(+b.dataset.d));
+    if(f==='g'&&o.n<o.g)o.n=o.g;if(f==='n'&&o.n<o.g)o.g=o.n;x.by[k]=o;refSet(x)});
+  kwTail(c.querySelector('#refEdit'),REF_WHY,'nippov2_refwhy','お断りの理由',drawRefuse);
   const m=c.querySelector('#refM');m.value=v.memo||'';m.onchange=()=>{const x=refDay();x.memo=m.value.trim();R.refuseDay=x;save()}}
-// 日報：▼ご予約（なければ▼来店経緯）のすぐ下に
-{const _rtF=reportText;reportText=function(){let t=_rtF.apply(this,arguments);try{const v=refDay();if(!(+v.g>0))return t;
-  const L=[`▼お断り：${v.g}組${v.n?v.n+'名':''}`+((v.why||[]).length?`（${v.why.join('・')}）`:'')].concat(v.memo?['　'+v.memo]:[]);
+// 日報：▼ご予約（なければ▼来店経緯）のすぐ下に「▼お断り：3組8名」「満席2組5名・完売1組3名」
+{const _rtF=reportText;reportText=function(){let t=_rtF.apply(this,arguments);try{const v=refDay(),T=refTot(v);if(!(T.g>0))return t;
+  const ks=Object.keys(v.by).filter(k=>+v.by[k].g>0).sort((a,b)=>v.by[b].g-v.by[a].g);
+  const L=[`▼お断り：${T.g}組${T.n?T.n+'名':''}`,'　'+ks.map(k=>k+v.by[k].g+'組'+(+v.by[k].n?v.by[k].n+'名':'')).join('・')].concat(v.memo?['　'+v.memo]:[]);
   let i=t.indexOf('▼ご予約');if(i<0)i=t.indexOf('▼来店経緯');const j=i<0?-1:t.indexOf('\n＝',i);if(j<0)return t+'\n＝＝＝＝＝＝＝＝＝＝＝＝＝\n'+L.join('\n');
   return t.slice(0,j)+'\n＝＝＝＝＝＝＝＝＝＝＝＝＝\n'+L.join('\n')+t.slice(j)}catch(e){return t}}}
 {const _go=go;go=function(p){const r=_go.apply(this,arguments);if(p==='end')try{drawRefuse()}catch(e){}return r}}
