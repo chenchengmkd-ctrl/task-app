@@ -109,10 +109,13 @@ function regQuickEdit(id){const r=regById(id);if(!r)return;const F=REG_FIELDS.fi
   const h=sh.querySelector('.hint');if(h)h.textContent=h.textContent.replace('言葉を押すと名前を変えられます','「✏️ 直す」で言葉を変えられます')}}
 
 /* ---------- メニューの名前を短く（日報の行・Uber Eats）。ひつまぶし→ひつま など。設定の「メニューの短い名前」で直せる ---------- */
-const MENU_SHORT=[['ひつまぶし','ひつま'],['宮崎直送マンゴージュース','マンゴージュース'],['イチローズモルト','イチローズ'],['あらごし梅酒','梅酒'],['凍頂烏龍茶','烏龍茶']];
+const MENU_SHORT=[['ひつまぶし','ひつま'],['イチローズモルト','イチローズ'],['凍頂烏龍茶','烏龍茶'],['角ハイボール','ハイボール']];
+// 12/23 産地・説明の前置きは取る（宮崎直送グアバジュース→グアバジュース、あらごし梅酒→梅酒）。「〇〇入り△△」は△△だけ（抹茶入り緑茶→緑茶）
+const MENU_PRE=['宮崎直送','あらごし'];
 if(typeof SHARED_KEYS!=='undefined')['nippov2_menushort','nippov2_menushort_list'].forEach(k=>{if(!SHARED_KEYS.includes(k))SHARED_KEYS.push(k)});
 function menuShort(s){s=String(s||'').replace(/[\uFF61-\uFF9F]+/g,m=>m.normalize('NFKC')).replace(/※/g,'').trim(); // 半角カナだけ全角に
   const L=kwListRaw(MENU_SHORT,'nippov2_menushort').filter(d=>d[0]&&d[1]!==d[0]).sort((a,b)=>b[0].length-a[0].length);
+  for(const p of MENU_PRE)if(s.startsWith(p)&&s.length>p.length+1)s=s.slice(p.length);s=s.replace(/^(TO\s*)?[^\s・]{1,6}入り(?=\S{2})/,'$1');
   for(const [a,b] of L)s=s.split(a).join(b);return s.replace(/(うな重|ひつま|ひつまぶし)\s+(特上|上|並)/g,'$1$2')}
 {const _so=shortOrd;shortOrd=function(c){const t=_so.apply(this,arguments);if(!t)return t;
   return t.split('・').map(x=>menuShort(x)).filter(x=>x&&!/^\d+円(×\d+)?$/.test(x)).join('・')}}

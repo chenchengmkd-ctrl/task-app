@@ -4066,7 +4066,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='bfbef97（2026-12-23の版をもとに）';
+const V2_BUILD='a9c21f4（2026-12-23の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippousenx_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippousenx_errlog',l.slice(0,20))};
@@ -4490,7 +4490,7 @@ drawMicMode();
    新しい版の画面・更新したあとに「今回の変更」として短く出す。新しいものを上に足す。1行は短く（スマホで1行に収まるくらい）。
    形：[日付, [変更, 変更, …]]。下の「//NEWS_END」までが新しい版から読み取られるので、JSONの形のままにする */
 var V2_NEWS=[
-["2026-12-23",["お子さん：年代の下の「＋ お子さんがいる」を押して人数を入れる（客数に足す）","来店経緯にも「✏️ 追加・編集」。ボタンはよく押す順に自動で並ぶ・「✏️ 直す」で言葉を変えられる・追加は一番上","常連さん：領収書の欄。登録のときや記録の画面（✏️ 書く・直す）からも書ける","予約の数に、記録で「予約あり」にした組も入れる","締め・送信の画面に「お断り」（組数・人数・理由。なければ0）。あった日だけ日報に「▼お断り」","メニュー名を短く（ひつまぶし→ひつま など。設定で直せる）","🎤：止めたらすぐ文字が入る。日報の文は先に整えておく（待ち時間を短く）"]],
+["2026-12-23",["お子さん：年代の下の「＋ お子さんがいる」を押して人数を入れる（客数に足す）","来店経緯にも「✏️ 追加・編集」。ボタンはよく押す順に自動で並ぶ・「✏️ 直す」で言葉を変えられる・追加は一番上","常連さん：領収書の欄。登録のときや記録の画面（✏️ 書く・直す）からも書ける","予約の数に、記録で「予約あり」にした組も入れる。日報の予約は「来店○組」を書かず、キャンセルがあったときだけ書く","締め・送信の画面に「お断り」（組数・人数・理由。なければ0）。あった日だけ日報に「▼お断り」","メニュー名を短く（ひつまぶし→ひつま、宮崎直送グアバジュース→グアバジュース、抹茶入り緑茶→緑茶 など。設定で直せる）","🎤：止めたらすぐ文字が入る。日報の文は先に整えておく（待ち時間を短く）"]],
 ["2026-12-22",["深夜だけ・夜だけで入った日も、日報の実績は本日売上が上・その下にランチ／ディナー／21時以降","Uber Eatsの注文を入れる欄（記録の画面・伝票の欄の下）","Uber Eatsの金額は本日の売上・累計に足す。客数は1件を1組1名","日報：ランチ／ディナー／21時以降にUber Eatsを入れて、下に「└ウーバー：¥…」","1件ずつは営業報告のいちばん下に【Uber Eats】","来店経緯：Uber Eatsは「ウーバー：3組3人（新規1・リピーター1）」の1行","Uber Eatsの注文：うな重・ひつまぶし（特上・上・並）を押して選べる"]],
 ["2026-12-22",["「日報」「‹ 記録」「締め ›」ボタンを、中身のすぐ横の余白へ（かぶらないように）","来店経緯：英字は全角にして「：」をそろえる・組数が0になるのを直した","天気の気温が二重に出ないように","🎤（録音の方式）：小さい声を大きくして送る・お店の言葉を教えた","ご予約：【予約】と【直前電話】に分けて表示","「来店なし」→「キャンセル（連絡なし）」","自動の更新は10分ごと（2台で結果を分け合う）"]],
 ["2026-12-21",["開いたままでも5分ごとに自動で更新","予約名は苗字だけ（山田様）","ほかの方の時間帯の伝票は隠す（押すと出る）","日付・履歴に曜日","家族の内訳（親子・兄弟・姉妹など）","左下に「日報」ボタン","来店経緯の英字は半角のまま","天気の横に気温","予約に「キャンセル（連絡あり）」「来店なし（連絡なし）」","🎤：開いただけでは始めない・途中で止まらない","更新の画面に「今回の変更」を表示"]],
@@ -4902,7 +4902,8 @@ function rsvManual(){const tied=new Set(rsvArr().map(v=>v.cid).filter(x=>x!=null
   // 12/22 予約と直前電話を【】で分けて、パッと見で区別できるように。連絡なしも「キャンセル（連絡なし）」と書く
   const L=['▼ご予約'];
   if(a.length){L.push(`【予約】${a.length}組${np(a)?np(a)+'名':''}`);
-    L.push('　'+[`来店${done.length}組`,cx.length?`キャンセル（連絡あり）${cx.length}組`:'',no.length?`キャンセル（連絡なし）${no.length}組`:'',wait?`未確認${wait}組`:''].filter(Boolean).join('・'));
+    // 12/23 来店の数は書かない。キャンセルがあったときだけ書く
+    {const cl=[cx.length?`キャンセル（連絡あり）${cx.length}組`:'',no.length?`キャンセル（連絡なし）${no.length}組`:''].filter(Boolean);if(cl.length)L.push('　'+cl.join('・'))}
     const bs={};a.forEach(v=>{if(v.src)bs[v.src]=(bs[v.src]||0)+1});const bk=Object.keys(bs).sort((x,y)=>bs[y]-bs[x]);
     if(bk.length)L.push('　予約元：'+bk.map(k=>k+' '+bs[k]+'組').join('・'));
     if(cx.length)L.push('　キャンセル（連絡あり）：'+cx.map(rsvLabel).join('、'));
@@ -5899,10 +5900,13 @@ function regQuickEdit(id){const r=regById(id);if(!r)return;const F=REG_FIELDS.fi
   const h=sh.querySelector('.hint');if(h)h.textContent=h.textContent.replace('言葉を押すと名前を変えられます','「✏️ 直す」で言葉を変えられます')}}
 
 /* ---------- メニューの名前を短く（日報の行・Uber Eats）。ひつまぶし→ひつま など。設定の「メニューの短い名前」で直せる ---------- */
-const MENU_SHORT=[['ひつまぶし','ひつま'],['宮崎直送マンゴージュース','マンゴージュース'],['イチローズモルト','イチローズ'],['あらごし梅酒','梅酒'],['凍頂烏龍茶','烏龍茶']];
+const MENU_SHORT=[['ひつまぶし','ひつま'],['イチローズモルト','イチローズ'],['凍頂烏龍茶','烏龍茶'],['角ハイボール','ハイボール']];
+// 12/23 産地・説明の前置きは取る（宮崎直送グアバジュース→グアバジュース、あらごし梅酒→梅酒）。「〇〇入り△△」は△△だけ（抹茶入り緑茶→緑茶）
+const MENU_PRE=['宮崎直送','あらごし'];
 if(typeof SHARED_KEYS!=='undefined')['nippousenx_menushort','nippousenx_menushort_list'].forEach(k=>{if(!SHARED_KEYS.includes(k))SHARED_KEYS.push(k)});
 function menuShort(s){s=String(s||'').replace(/[\uFF61-\uFF9F]+/g,m=>m.normalize('NFKC')).replace(/※/g,'').trim(); // 半角カナだけ全角に
   const L=kwListRaw(MENU_SHORT,'nippousenx_menushort').filter(d=>d[0]&&d[1]!==d[0]).sort((a,b)=>b[0].length-a[0].length);
+  for(const p of MENU_PRE)if(s.startsWith(p)&&s.length>p.length+1)s=s.slice(p.length);s=s.replace(/^(TO\s*)?[^\s・]{1,6}入り(?=\S{2})/,'$1');
   for(const [a,b] of L)s=s.split(a).join(b);return s.replace(/(うな重|ひつま|ひつまぶし)\s+(特上|上|並)/g,'$1$2')}
 {const _so=shortOrd;shortOrd=function(c){const t=_so.apply(this,arguments);if(!t)return t;
   return t.split('・').map(x=>menuShort(x)).filter(x=>x&&!/^\d+円(×\d+)?$/.test(x)).join('・')}}

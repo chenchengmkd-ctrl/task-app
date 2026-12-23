@@ -140,7 +140,8 @@ function rsvManual(){const tied=new Set(rsvArr().map(v=>v.cid).filter(x=>x!=null
   // 12/22 予約と直前電話を【】で分けて、パッと見で区別できるように。連絡なしも「キャンセル（連絡なし）」と書く
   const L=['▼ご予約'];
   if(a.length){L.push(`【予約】${a.length}組${np(a)?np(a)+'名':''}`);
-    L.push('　'+[`来店${done.length}組`,cx.length?`キャンセル（連絡あり）${cx.length}組`:'',no.length?`キャンセル（連絡なし）${no.length}組`:'',wait?`未確認${wait}組`:''].filter(Boolean).join('・'));
+    // 12/23 来店の数は書かない。キャンセルがあったときだけ書く
+    {const cl=[cx.length?`キャンセル（連絡あり）${cx.length}組`:'',no.length?`キャンセル（連絡なし）${no.length}組`:''].filter(Boolean);if(cl.length)L.push('　'+cl.join('・'))}
     const bs={};a.forEach(v=>{if(v.src)bs[v.src]=(bs[v.src]||0)+1});const bk=Object.keys(bs).sort((x,y)=>bs[y]-bs[x]);
     if(bk.length)L.push('　予約元：'+bk.map(k=>k+' '+bs[k]+'組').join('・'));
     if(cx.length)L.push('　キャンセル（連絡あり）：'+cx.map(rsvLabel).join('、'));
