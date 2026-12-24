@@ -70,5 +70,6 @@ async function tempFetch(manual){if(tempBusy)return;if(!manual&&(R.temp!==''&&R.
   catch(e){if(manual)toast('気温を読めませんでした。手で入れてください')}
   finally{tempBusy=false}}
 {const _rw=renderWeather;renderWeather=function(){const r=_rw.apply(this,arguments);try{tempBox();tempFetch(false)}catch(e){}return r}}
-{const _rtT=reportText;reportText=function(){const t=_rtT.apply(this,arguments);if(R.temp===''||R.temp==null)return t;
+// 12/24 genReport（入力から作る文）の中で足す。前は手で直した文のあとに足していたので、直したあとに気温を変えても古い気温のままだった
+{const _rtT=genReport;genReport=function(){const t=_rtT.apply(this,arguments);if(R.temp===''||R.temp==null)return t;
   return t.replace(/^天気：(.*)$/m,(m,w)=>/\d+\s*(℃|°C)/.test(w)?m:`天気：${w}${w?'（':''}${R.temp}℃${w?'）':''}`)}} // 12/22 すでに気温が入っている行には足さない（二重に出ていた）
