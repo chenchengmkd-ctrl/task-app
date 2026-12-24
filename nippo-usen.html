@@ -957,6 +957,11 @@ body.tab-hide .peek-fab{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 .ref-row.on{outline:2px solid var(--tab-on,#2563eb)}.ref-w{min-width:5.5em;font-weight:700}.ref-pmw{display:flex;align-items:center;gap:8px}.ref-pmw b{min-width:1.6em;text-align:center;font-size:20px}.ref-pmw i{font-style:normal;font-weight:700}
 .ref-row .ref-pm{width:40px;height:40px}#refEdit{margin-top:8px}
 .reg-info span{white-space:pre-line}
+/* 12/24 見直し */
+.uber-card.ub-empty{padding-top:10px;padding-bottom:10px}.uber-card.ub-empty h2{font-size:0;margin:0;display:flex}.uber-card.ub-empty h2 .sub,.uber-card.ub-empty #ubList{display:none}
+.uber-card.ub-empty h2 .r{margin:0}.uber-card.ub-empty #ubAdd{font-size:15px}
+.h-more{min-width:40px;padding-left:0!important;padding-right:0!important;font-weight:800}
+.fold-more{border-style:dashed}
 </style>
 </head>
 <body>
@@ -1112,7 +1117,7 @@ body.tab-hide .peek-fab{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
     <div id="eelEvBox"></div>
     <div style="margin-top:10px"><label class="t">メモ（任意）</label><textarea data-eel="note" style="min-height:60px"></textarea></div>
     <button class="reg new" id="eelSend" style="margin-top:16px">鰻・米を確定</button>
-    <div class="hint" id="eelSendHint">「鰻・米を確定」を押すとアームズが預かり、最後の人の「退勤」への返信で、日報と一緒にスタッフのLINEグループに投稿します（返信なのでLINEの送信数を使いません）。鰻ストッカー・スタート・残り鰻・米の3つが入るまでは押せません</div>
+    <div class="hint" id="eelSendHint">「鰻・米を確定」を押すとアームズが預かり、日報・鰻・米・在庫が全部そろうと、退勤などへの返信でスタッフのLINEグループに投稿します（返信なのでLINEの送信数を使いません）。鰻ストッカー・スタート・残り鰻・米の3つが入るまでは押せません</div>
   </div>
   <div class="card" id="rejiCard">
     <h2>レジ金<span class="sub">お札・硬貨の枚数を選ぶと金額と合計を自動で出します。本日の現金売上は、USENレジの精算画面を見て入れます</span></h2>
@@ -1125,14 +1130,14 @@ body.tab-hide .peek-fab{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
       <div><label class="t">3. 合計（たまっている現金売上・円）</label><input type="number" inputmode="numeric" id="rejiTotal"><div class="hint" id="rejiTotalHint"></div></div>
     </div>
     <button class="reg new" id="rejiSend" style="margin-top:16px">レジ金を確定</button>
-    <div class="hint">「レジ金を確定」を押すとアームズが預かり、最後の人の「退勤」への返信で、日報と一緒にスタッフのLINEグループに投稿します（返信なのでLINEの送信数を使いません）。全部の枚数（0枚も）と2・3が入るまでは押せません</div>
+    <div class="hint">「レジ金を確定」を押すとアームズが預かり、日報・鰻・米・在庫が全部そろうと、退勤などへの返信でスタッフのLINEグループに投稿します（返信なのでLINEの送信数を使いません）。全部の枚数（0枚も）と2・3が入るまでは押せません</div>
   </div>
   <div class="card" id="stockCard">
     <h2><span id="stockDate"></span><span class="sub">数を入れると、この日の日報と一緒に保存・同期されます</span></h2>
     <div class="chips" id="stockTabs"></div>
     <div id="stockCount"></div>
     <button class="reg new" id="stockSend" style="margin-top:16px">在庫を確定</button>
-    <div class="hint" id="stockSendHint">「在庫を確定」を押すとアームズが預かり、最後の人の「退勤」への返信でスタッフのLINEグループに投稿します（家から持ってくるもの・買い出し・発注・棚卸の結果。担当者をメンション。返信なのでLINEの送信数を使いません）。今日数える品目が全部入るまでは押せません</div>
+    <div class="hint" id="stockSendHint">「在庫を確定」を押すとアームズが預かり、日報・鰻・米・在庫が全部そろうと、退勤などへの返信でスタッフのLINEグループに投稿します（家から持ってくるもの・買い出し・発注・棚卸の結果。担当者をメンション。返信なのでLINEの送信数を使いません）。今日数える品目が全部入るまでは押せません</div>
   </div>
   </div>
   <!-- 家から持ってくるもの・発注が必要なもの：iPadの横向きなど広い画面では右に小さく、スマホでは数える欄の下（2026-12-04 オーナーの要望） -->
@@ -1417,6 +1422,14 @@ let toastTimer;
 function toast(m,undo){const t=$('toast');t.innerHTML='';const s=document.createElement('span');s.textContent=m;t.appendChild(s);
   if(undo){const b=document.createElement('button');b.textContent='取り消す';b.onclick=()=>{undo();t.classList.remove('show')};t.appendChild(b)}
   t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),undo?5000:1800)}
+
+// 確定してアームズが預かった後のお知らせ。まだ確定されていないもの（j.missing）があれば、読まないうちに消えないよう画面を止めて出す
+// （2026-12-22 在庫だけ確定して、鰻・米を確定したと思っていた）
+function stashDone(j,msg){
+  if(j.duplicate){toast('同じ内容はもう送ってあります');return}
+  if(!j.stashed){toast('LINEグループに送りました');return}
+  if((j.missing||[]).length)alert(j.message||msg);else toast(msg);
+}
 
 let R;              // 編集中の日報
 let openId=null;    // 開いているお客さんカード
@@ -1773,7 +1786,7 @@ $('regSearch').oninput=renderRegs;
 $('regAdd').onclick=()=>{const box=$('regList');newRegForm(box,id=>{regOpen=id;renderRegs()})};
 
 /* ---------- 在庫・棚卸 ---------- */
-// 「在庫を確定」：アームズが預かり、最後の人の「退勤」への返信でスタッフのグループに投稿する（2026-12-04 から。以前の名前は「LINEで送る」。合言葉は日報と同じ）
+// 「在庫を確定」：アームズが預かり、全部そろったら「退勤」などへの返信でスタッフのグループに投稿する（2026-12-04 から。以前の名前は「LINEで送る」。合言葉は日報と同じ）
 const STOCK_BOT=false;
 const STOCK_API='https://line-kintai-vercel.vercel.app/api/stock_post';
 // 品目リスト（nippo_stock_items。端末間で共有）：
@@ -2168,14 +2181,14 @@ async function sendStock(){
   if(left.length){stockTab='due';renderStock();alert(`まだ数が入っていない品目があるため、送れません（${left.length}品目）\n\n${left.map(it=>'・'+it.name).join('\n')}\n\n「今日数えるもの」で数を入れてから、もう一度押してください。`);return}
   const snap=stockSnap();
   if(!snap.rows.length&&!snap.bring.length&&!snap.orders.length){toast('送るものがありません（今日の数を入れてください）');return}
-  if(!confirm(`アームズに在庫を預けます（最後の人の「退勤」への返信で、スタッフのLINEグループに投稿されます）。\n（今日数えた品目 ${snap.rows.length}・家から ${snap.bring.length}・発注 ${snap.orders.reduce((a,o)=>a+o.items.length,0)}）\nよろしいですか？`))return;
+  if(!confirm(`アームズに在庫を預けます（日報・鰻・米・在庫が全部そろうと、スタッフのLINEグループに投稿されます）。\n（今日数えた品目 ${snap.rows.length}・家から ${snap.bring.length}・発注 ${snap.orders.reduce((a,o)=>a+o.items.length,0)}）\nよろしいですか？`))return;
   const b=$('stockSend');b.disabled=true;b.textContent='送っています…';
   try{
     const res=await fetch(STOCK_API,{method:'POST',headers:{'Content-Type':'application/json','X-App-Token':key},body:JSON.stringify(snap)});
     const j=await res.json().catch(()=>({}));
     if(!res.ok||!j.ok)throw new Error(j.error||res.status);
     R.stockSent=sentNow(JSON.stringify(snap));save();
-    toast(j.duplicate?'同じ内容はもう送ってあります':j.stashed?(j.message||'アームズが在庫を預かりました。最後の人の「退勤」で投稿します'):'LINEグループに送りました');
+    stashDone(j,'アームズが在庫を預かりました');
   }catch(e){toast('送れませんでした：'+(e.message||'通信エラー'))}
   b.disabled=false;renderStock();
 }
@@ -2239,7 +2252,7 @@ $('rejiSend').onclick=async()=>{
   const key=ls.get('nippousen_sqkey','');
   if(!key){toast('設定で合言葉を入れると、LINEに送れます');return}
   const t=rejiText();
-  if(!confirm(`アームズにレジ金の報告を預けます（最後の人の「退勤」への返信で、日報と一緒にスタッフのLINEグループに投稿されます）。\n\n${t}\n\nよろしいですか？`))return;
+  if(!confirm(`アームズにレジ金の報告を預けます（日報・鰻・米・在庫が全部そろうと、スタッフのLINEグループに投稿されます）。\n\n${t}\n\nよろしいですか？`))return;
   rejiSending=true;const b=$('rejiSend');b.disabled=true;b.textContent='送っています…';
   try{
     const res=await fetch(SEND_API,{method:'POST',headers:{'Content-Type':'application/json','X-App-Token':key},body:JSON.stringify({kind:'reji',text:t,date:R.date,writers:whosOf()})});
@@ -2247,7 +2260,7 @@ $('rejiSend').onclick=async()=>{
     if(!res.ok||!j.ok)throw new Error(j.error||res.status);
     R.rejiSent=sentNow(t);
     setReji(r=>{r.sum3=rejiTotal()}); // 次の日の3の合計の計算に使う
-    toast(j.duplicate?'同じ内容はもう送ってあります':j.stashed?(j.message||'アームズがレジ金の報告を預かりました。最後の人の「退勤」で投稿します'):'LINEグループに送りました');
+    stashDone(j,'アームズがレジ金の報告を預かりました');
   }catch(e){toast('送れませんでした：'+(e.message||'通信エラー'))}
   rejiSending=false;b.disabled=false;renderReji();
 };
@@ -2361,14 +2374,14 @@ $('eelSend').onclick=async()=>{
   const key=ls.get('nippousen_sqkey','');
   if(!key){toast('設定で合言葉を入れると、LINEに送れます');return}
   const t=eelText();
-  if(!confirm(`アームズに鰻・米を預けます（最後の人の「退勤」への返信で、日報と一緒にスタッフのLINEグループに投稿されます）。\n\n${t}\n\nよろしいですか？`))return;
+  if(!confirm(`アームズに鰻・米を預けます（日報・鰻・米・在庫が全部そろうと、スタッフのLINEグループに投稿されます）。\n\n${t}\n\nよろしいですか？`))return;
   eelSending=true;const b=$('eelSend');b.disabled=true;b.textContent='送っています…';
   try{
     const res=await fetch(SEND_API,{method:'POST',headers:{'Content-Type':'application/json','X-App-Token':key},body:JSON.stringify({kind:'eel',text:t,date:R.date,writers:whosOf()})});
     const j=await res.json().catch(()=>({}));
     if(!res.ok||!j.ok)throw new Error(j.error||res.status);
     R.eelSent=sentNow(t);save();
-    toast(j.duplicate?'同じ内容はもう送ってあります':j.stashed?(j.message||'アームズが鰻・米を預かりました。最後の人の「退勤」で投稿します'):'LINEグループに送りました');
+    stashDone(j,'アームズが鰻・米を預かりました');
   }catch(e){toast('送れませんでした：'+(e.message||'通信エラー'))}
   eelSending=false;b.disabled=false;renderEel();
 };
@@ -2886,7 +2899,7 @@ function afterSent(){
   load(allReports()[nd]||blank(nd));go('start');
   toast(`送信しました。${+nd.slice(5,7)}/${+nd.slice(8,10)}の開始画面です`);
 }
-// 「日報を確定」：アームズに渡して預け、最後の人の「退勤」への返信でスタッフのグループに投稿する（iPadにLINEが無くても送れる。以前の名前は「LINEで送る」）。
+// 「日報を確定」：アームズに渡して預け、全部そろったら「退勤」などへの返信でスタッフのグループに投稿する（iPadにLINEが無くても送れる。以前の名前は「LINEで送る」）。
 // 合言葉（アームズの NIPPO_TOKEN と同じ）が未設定の端末や、Botで送れなかったときは、これまでどおり共有メニューで送る
 const SEND_API='https://unaichi-bot.vercel.app/api/nippo_post'; // 六本木のアームズ（六本木のスタッフのグループに投稿する）
 async function shareSend(t){
@@ -4056,7 +4069,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='c7e6d8e（2026-12-23の版をもとに）';
+const V2_BUILD='5a817ad（2026-12-24の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippousen_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippousen_errlog',l.slice(0,20))};
@@ -4480,6 +4493,7 @@ drawMicMode();
    新しい版の画面・更新したあとに「今回の変更」として短く出す。新しいものを上に足す。1行は短く（スマホで1行に収まるくらい）。
    形：[日付, [変更, 変更, …]]。下の「//NEWS_END」までが新しい版から読み取られるので、JSONの形のままにする */
 var V2_NEWS=[
+["2026-12-24",["画面をすっきり：年代を上に・反応と天気はよく使う6個だけ（残りは「ほか」）・「任意」の表示を消した","海外の国が分からないときは「欧米系・アジア系・その他」の3つ","今日の予約のボタンは1つ（残りは「ほか」）。Uber Eatsは注文がない日は1行だけ","締め：申し送りの「満席」「お断りあり」ボタンは外した（お断りの欄へ）。口コミの入力を上に","履歴：人数を日報と同じ数に・何も入っていない日は出さない・削除は「︙」の中"]],
 ["2026-12-23",["お子さん：年代の下の「＋ お子さんがいる」を押して人数を入れる（客数に足す）","来店経緯にも「✏️ 追加・編集」。ボタンはよく押す順に自動で並ぶ・「✏️ 直す」で言葉を変えられる・追加は一番上","常連さん：欄を「お名前・見た目の特徴・メモ」の3つに（呼び名・よく頼む・領収書・対応はメモにまとめた。前の内容はメモに移してあります）。記録の画面からも「✏️ 書く・直す」","予約の数に、記録で「予約あり」にした組も入れる。日報の予約は「来店○組」を書かず、キャンセルがあったときだけ書く","締め・送信の画面に「お断り」（組数・人数と、理由は書く。なければ0）。あった日だけ日報に「▼お断り」","メニュー名を短く（ひつまぶし→ひつま、宮崎直送グアバジュース→グアバジュース、抹茶入り緑茶→緑茶 など。設定で直せる）","🎤：止めたらすぐ文字が入る。日報の文は先に整えておく（待ち時間を短く）"]],
 ["2026-12-22",["深夜だけ・夜だけで入った日も、日報の実績は本日売上が上・その下にランチ／ディナー／21時以降","Uber Eatsの注文を入れる欄（記録の画面・伝票の欄の下）","Uber Eatsの金額は本日の売上・累計に足す。客数は1件を1組1名","日報：ランチ／ディナー／21時以降にUber Eatsを入れて、下に「└ウーバー：¥…」","1件ずつは営業報告のいちばん下に【Uber Eats】","来店経緯：Uber Eatsは「ウーバー：3組3人（新規1・リピーター1）」の1行","Uber Eatsの注文：うな重・ひつまぶし（特上・上・並）を押して選べる"]],
 ["2026-12-22",["「日報」「‹ 記録」「締め ›」ボタンを、中身のすぐ横の余白へ（かぶらないように）","来店経緯：英字は全角にして「：」をそろえる・組数が0になるのを直した","天気の気温が二重に出ないように","🎤（録音の方式）：小さい声を大きくして送る・お店の言葉を教えた","ご予約：【予約】と【直前電話】に分けて表示","「来店なし」→「キャンセル（連絡なし）」","自動の更新は10分ごと（2台で結果を分け合う）"]],
@@ -5966,6 +5980,84 @@ function drawKids(){const ag=$('ageSec');if(!ag)return;let r=$('kidsRow');
   t=t.replace(m[0],out.join('\n'));
   return t.replace(/^(③ [^\n]*人)/m,`$1（うちお子さん${all}名）`)}catch(e){return t}}}
 {const _sc=sheetCust;sheetCust=function(){const c=_sc.apply(this,arguments);if(c&&qKids)c.kids=qKids;return c}}
+/* ===== 12/24 画面の見直し（選んでもらった12件） ===== */
+
+// ボタンが多い列：よく使う分だけ出して、残りは「ほか ▾」を押すと出る（選んであるものはいつも出す）
+function foldChips(box,keep,key){if(!box)return;const open=box.dataset.foldOpen==='1';[...box.querySelectorAll('.fold-more')].forEach(x=>x.remove());
+  const cs=[...box.children].filter(c=>!c.classList.contains('add'));let hid=0;
+  cs.forEach((c,i)=>{const show=open||(typeof keep==='function'?keep(c,i):i<keep)||c.classList.contains('on')||c.classList.contains('sel');c.style.display=show?'':'none';if(!show)hid++});
+  if(!hid&&!open)return;const m=document.createElement('button');m.type='button';m.className='chip add fold-more';m.textContent=open?'少なく ▴':`ほか ${hid} ▾`;
+  m.onclick=()=>{box.dataset.foldOpen=open?'':'1';foldChips(box,keep,key)};const tail=[...box.children].find(c=>c.classList.contains('add')&&!c.classList.contains('fold-more'));if(tail)tail.before(m);else box.appendChild(m)}
+
+/* 1 海外：国が分からないときは「欧米系・アジア系・その他」の3つだけ（前に入れた「ヨーロッパ系」などの記録はそのまま残る） */
+CTY_ROUGH.splice(0,CTY_ROUGH.length,'欧米系','アジア系','その他');
+{const _dc=drawCountry;drawCountry=function(){const r=_dc.apply(this,arguments);try{document.querySelectorAll('#ctyRough .chip').forEach(c=>{
+    const t=[...c.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim();if(!CTY_ROUGH.includes(t)&&!c.classList.contains('on'))c.remove()})}catch(e){}return r}}
+
+/* 2 年代を、ご予約・海外より上に */
+function ageUp(){try{const a=$('ageSec'),r=document.querySelector('#dpBody .rsv-sec');if(a&&r&&a.previousElementSibling!==r.previousElementSibling&&r.previousElementSibling!==a)r.before(a);if(typeof renumber==='function')renumber()}catch(e){}}
+
+/* 3 お客さんの反応：よく押す6個だけ出す */
+const foldReact=()=>{try{foldChips($('reactRow'),6)}catch(e){}};
+{const _pc=panelChips;panelChips=function(el){const r=_pc.apply(this,arguments);if(el&&el.id==='reactRow')foldReact();return r}}
+
+/* 13 「任意」の表示は消す（「必須」だけ付ける） */
+function noOpt(){try{document.querySelectorAll('.opt-t, h2 .sub, .sec small, .q-label small').forEach(e=>{const t=e.textContent;if(!/^[（(]?任意/.test(t))return;
+    const n=t.replace(/^[（(]?任意[）)]?[・　 ]*/,'');if(n===t)return;if(e.children.length)return;e.textContent=n;if(!n)e.style.display='none'});
+    document.querySelectorAll('#deep small, #p-end small').forEach(e=>{if(!e.children.length&&/（任意）$/.test(e.textContent))e.textContent=e.textContent.replace(/（任意）$/,'')})}catch(e){}}
+
+{const _od=openDeep;openDeep=function(){const r=_od.apply(this,arguments);ageUp();foldReact();noOpt();return r}}
+{const _dn=drawNew;drawNew=function(){const r=_dn.apply(this,arguments);ageUp();noOpt();return r}}
+{const _go=go;go=function(){const r=_go.apply(this,arguments);noOpt();return r}}
+setTimeout(noOpt,0);
+
+/* 4 今日の予約：ボタンは、前に使った1つだけ出す（はじめは「＋手で足す」）。残りは「ほか ▾」 */
+{const _dc=drawRsvCard;drawRsvCard=function(){const r=_dc.apply(this,arguments);try{const ids=['rsvImp','rsvImg','rsvAdd'],box=$('rsvAdd')&&$('rsvAdd').parentNode;if(!box)return r;if(box._draw){box._draw();return r}
+    const main=()=>{const m=localStorage.getItem('nippousen_rsvbtn');return ids.includes(m)?m:'rsvAdd'};
+    const mo=document.createElement('button');mo.type='button';mo.className='link';mo.id='rsvMore';box.appendChild(mo);
+    const draw=()=>{const open=box.dataset.open==='1',m=main();ids.forEach(i=>{$(i).style.display=open||i===m?'':'none'});mo.textContent=open?'少なく ▴':'ほか ▾';
+      const h=$('rsvCard')&&$('rsvCard').querySelector('.hint');if(h&&/TimeTreeから取り込む/.test(h.textContent)&&!/ほか/.test(h.textContent))h.textContent='予約があれば「＋手で足す」で入れます。「ほか ▾」から、TimeTreeの予約カレンダーやスクショの画像を読み込むこともできます'};
+    ids.forEach(i=>$(i).addEventListener('click',()=>{localStorage.setItem('nippousen_rsvbtn',i);box.dataset.open='';draw()}));
+    mo.onclick=()=>{box.dataset.open=box.dataset.open==='1'?'':'1';draw()};box._draw=draw;draw()}catch(e){}return r}}
+
+/* 5 Uber Eats：注文がない日は「＋ Uber Eatsの注文」の1行だけ */
+{const _du=drawUber;drawUber=function(){const r=_du.apply(this,arguments);try{const c=$('uberCard');if(c){const none=!ubArr().length;c.classList.toggle('ub-empty',none);$('ubAdd').textContent=none?'＋ Uber Eatsの注文':'＋注文を足す'}}catch(e){}return r}}
+
+/* 6 天気：よく使う6個だけ出す（これまでの日報で多い順。まだ少ないときは 晴・曇・雨 など） */
+{const _rw=renderWeather;renderWeather=function(){const r=_rw.apply(this,arguments);try{const cnt={};Object.values(allReports()).forEach(o=>{if(o&&o.weather)cnt[o.weather]=(cnt[o.weather]||0)+1});
+    const base=['晴','曇','雨','快晴','小雨','曇時々晴'],top=WEATHERS.slice().sort((a,b)=>(cnt[b]||0)-(cnt[a]||0)||((base.indexOf(a)+99)%99)-((base.indexOf(b)+99)%99)).slice(0,6);
+    foldChips($('weather'),c=>top.includes(c.textContent))}catch(e){}return r}}
+
+/* 8 申し送り事項のボタン：「満席」「お断りあり」は外す（「お断り」の欄と重なるため） */
+{const cut=['満席','お断りあり'];for(let i=KW_HAND.length-1;i>=0;i--)if(cut.includes(KW_HAND[i][0]))KW_HAND.splice(i,1);
+  const _kl=kwList;kwList=function(defs,key){const L=_kl.apply(this,arguments);return /kw_hand$/.test(key||'')?L.filter(d=>!cut.includes(d[0])):L};
+  setTimeout(()=>{try{document.querySelectorAll('#handKw .chip').forEach(c=>{if(cut.includes(c.textContent))c.remove()})}catch(e){}},0)}
+
+/* 9 口コミ：「今日増えたGoogleの口コミ」の入力を、まとめの数字より上に */
+{const _dr=drawRevSum;drawRevSum=function(){const r=_dr.apply(this,arguments);try{const e=$('revSum'),n=e&&e.querySelector('.rev-new');if(n&&e.firstElementChild!==n)e.prepend(n)}catch(e){}return r}}
+
+/* 10〜12 履歴：人数は日報と同じ数え方（レジの人数＋お子さん＋Uber Eats）・何も入っていない日は出さない・削除は「︙」の中 */
+{const _sv=save;save=function(){try{if(SQ&&SQ.date===R.date&&SQ.orders&&SQ.orders.some(o=>+o.guests)){R.regN=SQ.orders.reduce((s,o)=>s+(+o.guests||0),0)}}catch(e){}return _sv.apply(this,arguments)}}
+function histN(o,k){const x=histN0(o,k);return (x.reg?'':'記録')+x.n+'人'}
+function histN0(o,k){let n=+o.regN||0;if(!n){try{const st=csvStore()[k];if(st&&st.orders&&st.orders.some(x=>+x.guests))n=st.orders.reduce((s,x)=>s+(+x.guests||0),0)}catch(e){}}
+  if(!n)n=(o.customers||[]).reduce((s,c)=>s+(+c.n||0),0);
+  const reg=n>0; // レジの人数が分かる日。分からない前の日は、記録した組の人数だけなので「記録○人」と書く
+  n+=(o.customers||[]).reduce((s,c)=>s+(+c.kids||0),0)+Object.values(o.uber||{}).filter(v=>v&&!v._del).length;return {n,reg}}
+renderHist=function(){const a=allReports();
+  const keys=Object.keys(a).filter(k=>{const o=a[k];return (o.customers||[]).length||+o.sales>0||Object.values(o.uber||{}).some(v=>v&&!v._del)}).sort().reverse();
+  const L=$('histList');L.innerHTML=keys.length?'':'<div class="hint">まだ保存された日報はありません</div>';
+  keys.forEach(k=>{const o=a[k],r=document.createElement('div');r.className='h-item';const dn=`${k.replace(/-/g,'/')}（${wdOf(k)}）`;
+    r.innerHTML=`<div class="d"><b>${dn}</b> ${esc(o.weather||'')}<small>売上 ${yen(o.sales)}・${histN(o,k)}・${esc(o.who||'')}${o.sent?'・送信済み':''}</small></div>`;
+    const b=document.createElement('button');b.className='small-btn';b.textContent='開く';b.onclick=()=>{autoToday=false;SQ=null;load(o);go('form')};
+    const mo=document.createElement('button');mo.className='small-btn h-more';mo.textContent='︙';mo.setAttribute('aria-label','その他');
+    mo.onclick=()=>{const w=rsvModal(`<div class="fa-q">${dn} の日報</div><div class="hint" style="margin:6px 0 14px">削除すると、ほかの端末からも消えます</div>
+        <div class="rsv-btns"><button type="button" class="rsv-del" id="hDel">この日の日報を削除</button><button type="button" class="rsv-cancel" id="hX">やめる</button></div>`);
+      w.querySelector('#hX').onclick=()=>w.remove();
+      w.querySelector('#hDel').onclick=()=>{if(!confirm(dn+' の日報を削除しますか？'))return;w.remove();
+        const all=allReports();delete all[k];ls.set('nippousen_all',all);
+        const dl=ls.get('nippousen_dels',{});dl[k]={date:k,_del:true,_u:Date.now()};ls.set('nippousen_dels',dl);markDirty(k);
+        if(R.date===k)load(blank(k));renderHist();toast('日報を削除しました')}};
+    r.appendChild(b);r.appendChild(mo);L.appendChild(r)})};
 /* ===== 合言葉で開く（2026-12-17） =====
    リンクを知っているだけでは使えないように、この端末に合言葉（NIPPO_TOKEN）が無ければ、最初に合言葉の画面を出す。
    合言葉はサーバーに聞いて確かめる（違えば開かない）。一度入れればこの端末では次から聞かない。

@@ -282,7 +282,7 @@ def ui(d):
     d.rep("function renderSettings(){", part('themes.js') + "function renderSettings(){renderThemes();")
     # 最後に、動き・タイミー風・UX
     i = d.s.rindex("</script>")
-    d.s = d.s[:i] + part('tail.js') + part('deep.js') + part('demo.js') + part('feat.js') + part('rules.js') + part('end.js') + part('regs.js') + part('cty.js') + part('report.js') + part('split.js') + part('tidy.js') + part('admin.js') + part('polish.js') + part('schema.js') + part('shift.js') + part('notes.js') + part('voice.js') + part('news.js') + part('update.js') + part('forecast.js') + part('short.js') + part('ux.js') + part('color.js') + part('rsv.js') + part('free.js') + part('uber.js') + part('prevedit.js') + part('repeat.js') + part('memofill.js') + part('draft.js') + part('seat.js') + part('review.js') + part('closecheck.js') + part('editmerge.js') + part('nav.js') + part('syncmerge.js') + part('fix1221.js') + part('fix1222.js') + part('fix1223.js') + (part('trial.js') if getattr(d, 'trial', False) else '') + part('gate.js') + d.s[i:]
+    d.s = d.s[:i] + part('tail.js') + part('deep.js') + part('demo.js') + part('feat.js') + part('rules.js') + part('end.js') + part('regs.js') + part('cty.js') + part('report.js') + part('split.js') + part('tidy.js') + part('admin.js') + part('polish.js') + part('schema.js') + part('shift.js') + part('notes.js') + part('voice.js') + part('news.js') + part('update.js') + part('forecast.js') + part('short.js') + part('ux.js') + part('color.js') + part('rsv.js') + part('free.js') + part('uber.js') + part('prevedit.js') + part('repeat.js') + part('memofill.js') + part('draft.js') + part('seat.js') + part('review.js') + part('closecheck.js') + part('editmerge.js') + part('nav.js') + part('syncmerge.js') + part('fix1221.js') + part('fix1222.js') + part('fix1223.js') + part('fix1224.js') + (part('trial.js') if getattr(d, 'trial', False) else '') + part('gate.js') + d.s[i:]
 
 
 def roppongi(d):
@@ -299,11 +299,11 @@ def roppongi(d):
     # 来店経緯：六本木はスレッズ・Xのアカウントが無いので外す（2026-12-16）。始めたら「＋追加」で足せる。前の日報で数があった日は、その日の日報にはそのまま出る
     d.rep("const SRC_BASE=['リピーター','インスタ','スレッズ','X','看板',", "const SRC_BASE=['リピーター','インスタ','看板',")
     # 日報は「日報を確定」（2026-12-16 に「LINEで送る」から変えた）：アームズに渡して預け、スタッフのLINEグループで「日報」と送るとアームズが投稿する
-    d.rep('入力できたら下の「日報を確定」を押します。勤怠Botが預かり、最後の人の「退勤」でスタッフのLINEグループに投稿されます。押したあと、明日の開始画面に進みます。',
+    d.rep('入力できたら下の「日報を確定」を押します。勤怠Botが預かり、日報・鰻・米・在庫が全部そろうとスタッフのLINEグループに投稿されます。押したあと、明日の開始画面に進みます。',  # 12/24 元の文が変わったので合わせる
           '入力できたら下の「日報を確定」を押します。アームズが預かり、スタッフのLINEグループで「日報」と送ると投稿されます。押したあと、明日の開始画面に進みます。')
     d.rep("['入力できたら下の「日報を確定」','下の「日報を確定」を押すと、最後の人の「退勤」のときにLINEグループへ送られます'],",
           "['入力できたら下の「日報を確定」','下の「日報を確定」を押すと、アームズが預かります。LINEグループで「日報」と送ると投稿されます'],")
-    d.rep("  if(!confirm('勤怠Botにこの日報を預けます。\\n最後の人の「退勤」への返信で、スタッフのLINEグループに投稿されます（グループで「日報」と送っても投稿されます）。よろしいですか？'))return;",
+    d.rep("  if(!confirm('勤怠Botにこの日報を預けます。\\n日報・鰻・米・在庫が全部そろうと、スタッフのLINEグループに投稿されます（グループで「日報」と送っても投稿されます）。よろしいですか？'))return;",
           "  if(!confirm('アームズにこの日報を渡します。\\nそのあとスタッフのLINEグループで「日報」と送ると、アームズが日報を投稿します。よろしいですか？'))return;")
     d.rep("const SEND_API='https://line-kintai-vercel.vercel.app/api/nippo_post';",
           "const SEND_API='https://unaichi-bot.vercel.app/api/nippo_post'; // 六本木のアームズ（六本木のスタッフのグループに投稿する）")
