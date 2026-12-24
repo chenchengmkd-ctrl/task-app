@@ -4086,7 +4086,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='d96c1e9（2026-12-24の版をもとに）';
+const V2_BUILD='f3c283e（2026-12-24の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippousenx_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippousenx_errlog',l.slice(0,20))};
@@ -4510,7 +4510,7 @@ drawMicMode();
    新しい版の画面・更新したあとに「今回の変更」として短く出す。新しいものを上に足す。1行は短く（スマホで1行に収まるくらい）。
    形：[日付, [変更, 変更, …]]。下の「//NEWS_END」までが新しい版から読み取られるので、JSONの形のままにする */
 var V2_NEWS=[
-["2026-12-24",["新規の方でもお名前が分かれば入れられる（＋ お名前が分かる）","海外の方と日本の方が一緒の組は「ポーランド1名・日本1名」と出る","海外の方がいる組は、口コミの「お願いした／できなかった」が必須に","日報：キャンセルは1行に。予約名と常連さんの名前が同じなら1つだけ","画面をすっきり：年代を上に・反応と天気はよく使う6個だけ（残りは「ほか」）・「任意」の表示を消した","海外の国が分からないときは「欧米系・中国系・韓国系・東南アジア系・インド系・中東系・その他」の7つ","今日の予約のボタンは1つ（残りは「ほか」）。Uber Eatsは注文がない日は1行だけ","締め：申し送りの「満席」「お断りあり」ボタンは外した（お断りの欄へ）。口コミの入力を上に","履歴：人数を日報と同じ数に・何も入っていない日は出さない・削除は「︙」の中"]],
+["2026-12-24",["お子さんは人数に含める形に（「3名（うちお子さん1名）」。客数は増えません）","新規の方でもお名前が分かれば入れられる（＋ お名前が分かる）","海外の方と日本の方が一緒の組は「ポーランド1名・日本1名」と出る","海外の方がいる組は、口コミの「お願いした／できなかった」が必須に","日報：キャンセルは1行に。予約名と常連さんの名前が同じなら1つだけ","画面をすっきり：年代を上に・反応と天気はよく使う6個だけ（残りは「ほか」）・「任意」の表示を消した","海外の国が分からないときは「欧米系・中国系・韓国系・東南アジア系・インド系・中東系・その他」の7つ","今日の予約のボタンは1つ（残りは「ほか」）。Uber Eatsは注文がない日は1行だけ","締め：申し送りの「満席」「お断りあり」ボタンは外した（お断りの欄へ）。口コミの入力を上に","履歴：人数を日報と同じ数に・何も入っていない日は出さない・削除は「︙」の中"]],
 ["2026-12-23",["お子さん：年代の下の「＋ お子さんがいる」を押して人数を入れる（客数に足す）","来店経緯にも「✏️ 追加・編集」。ボタンはよく押す順に自動で並ぶ・「✏️ 直す」で言葉を変えられる・追加は一番上","常連さん：欄を「お名前・見た目の特徴・メモ」の3つに（呼び名・よく頼む・領収書・対応はメモにまとめた。前の内容はメモに移してあります）。記録の画面からも「✏️ 書く・直す」","予約の数に、記録で「予約あり」にした組も入れる。日報の予約は「来店○組」を書かず、キャンセルがあったときだけ書く","締め・送信の画面に「お断り」（組数・人数と、理由は書く。なければ0）。あった日だけ日報に「▼お断り」","メニュー名を短く（ひつまぶし→ひつま、宮崎直送グアバジュース→グアバジュース、抹茶入り緑茶→緑茶 など。設定で直せる）","🎤：止めたらすぐ文字が入る。日報の文は先に整えておく（待ち時間を短く）"]],
 ["2026-12-22",["深夜だけ・夜だけで入った日も、日報の実績は本日売上が上・その下にランチ／ディナー／21時以降","Uber Eatsの注文を入れる欄（記録の画面・伝票の欄の下）","Uber Eatsの金額は本日の売上・累計に足す。客数は1件を1組1名","日報：ランチ／ディナー／21時以降にUber Eatsを入れて、下に「└ウーバー：¥…」","1件ずつは営業報告のいちばん下に【Uber Eats】","来店経緯：Uber Eatsは「ウーバー：3組3人（新規1・リピーター1）」の1行","Uber Eatsの注文：うな重・ひつまぶし（特上・上・並）を押して選べる"]],
 ["2026-12-22",["「日報」「‹ 記録」「締め ›」ボタンを、中身のすぐ横の余白へ（かぶらないように）","来店経緯：英字は全角にして「：」をそろえる・組数が0になるのを直した","天気の気温が二重に出ないように","🎤（録音の方式）：小さい声を大きくして送る・お店の言葉を教えた","ご予約：【予約】と【直前電話】に分けて表示","「来店なし」→「キャンセル（連絡なし）」","自動の更新は10分ごと（2台で結果を分け合う）"]],
@@ -5973,11 +5973,11 @@ function drawRefuse(){let c=$('refCard');const hc=$('handover')&&$('handover').c
 {const _ld=load;load=function(){const r=_ld.apply(this,arguments);try{drawRefuse()}catch(e){}return r}}
 setTimeout(()=>{try{drawRefuse()}catch(e){}},0);
 
-/* ---------- お子さん：レジの人数とは別に、お子さんの人数を入れて客数に足す ----------
+/* ---------- お子さん：その組の人数のうち、お子さんが何名か（12/24 から内数。客数には足さない） ----------
    記録：c.kids（人数）。年代の下に「お子さん」のボタン。日報：その組の行「男女2名＋お子さん1名」、③の人数（本日・時間帯）に足す */
 let qKids=0;
 function drawKids(){const ag=$('ageSec');if(!ag)return;let r=$('kidsRow');
-  if(!r){const w=document.createElement('div');w.id='kidsBox';w.innerHTML='<button type="button" class="link" id="kidsOpen">＋ お子さんがいる</button><div id="kidsIn" style="display:none"><div class="kids-l">お子さん<small>レジの人数に入っていないお子さんの人数（人数に足します）</small></div><div class="chips" id="kidsRow"></div></div>';ag.appendChild(w);r=$('kidsRow');
+  if(!r){const w=document.createElement('div');w.id='kidsBox';w.innerHTML='<button type="button" class="link" id="kidsOpen">＋ お子さんがいる</button><div id="kidsIn" style="display:none"><div class="kids-l">お子さん<small>この組の人数のうち、お子さんは何名か（人数は増えません）</small></div><div class="chips" id="kidsRow"></div></div>';ag.appendChild(w);r=$('kidsRow');
     $('kidsOpen').onclick=()=>{$('kidsIn').style.display='';$('kidsOpen').style.display='none'}}
   // 12/23 ふだんは「＋ お子さんがいる」だけ。押すか、お子さんが入っている組を直すときだけ出す
   if(qKids>0){$('kidsIn').style.display='';$('kidsOpen').style.display='none'}
@@ -5987,14 +5987,9 @@ function drawKids(){const ag=$('ageSec');if(!ag)return;let r=$('kidsRow');
 {const _od=openDeep;openDeep=function(orderId,custId){const r=_od.apply(this,arguments);try{const c=custId!=null&&R.customers.find(x=>x.id===custId);qKids=c&&+c.kids||0;drawKids()}catch(e){}return r}}
 {const _dr=doRecord;doRecord=function(){const k=qKids,eid=editId,ids=R.customers.map(c=>c.id);const r=_dr.apply(this,arguments);
   try{const c=(eid!=null&&R.customers.find(x=>x.id===eid))||R.customers.find(x=>!ids.includes(x.id));if(c&&(k||c.kids)){if(k)c.kids=k;else delete c.kids;save();try{renderCustomers()}catch(e){}}}catch(e){}return r}}
-{const _sw=shortWho;shortWho=function(c){const t=_sw.apply(this,arguments);return c&&+c.kids>0?t.replace(/(\d+名)/,`$1＋お子さん${+c.kids}名`):t}}
-{const _rtK=reportText;reportText=function(){let t=_rtK.apply(this,arguments);try{const cs=R.customers.filter(c=>+c.kids>0);if(!cs.length)return t;
-  const all=cs.reduce((s,c)=>s+(+c.kids),0),bn=ubBands(),by={};cs.forEach(c=>{const k=ubBand(c.time);by[k]=(by[k]||0)+(+c.kids)});
-  const m=t.match(/^③ [^\n]*(?:\n　 [^\n]*)*/m);if(!m)return t;
-  const add=(l,n)=>l.replace(/(\d+組)(\d+)人/,(x,g,p)=>g+(+p+n)+'人');
-  const out=m[0].split('\n').map((l,i)=>{if(i===0)return add(l,all);const x=l.match(/^　 (.+?)[　 ]*：/);const k=x?bn.indexOf(x[1]):-1;
-    if(x&&x[1].startsWith('本日'))return add(l,all);return k>=0&&by[k]?add(l,by[k]):l});
-  t=t.replace(m[0],out.join('\n'));
+{const _sw=shortWho;shortWho=function(c){const t=_sw.apply(this,arguments);if(!(c&&+c.kids>0))return t;const k=`うちお子さん${+c.kids}名`;return /名（/.test(t)?t.replace(/）$/,'・'+k+'）'):t+'（'+k+'）'}} // 12/24 お子さんは人数に含まれる（3名のうち1名がお子さん）
+// 12/24 お子さんは人数の内数。③の客数には足さず、「（うちお子さん2名）」と添えるだけ
+{const _rtK=reportText;reportText=function(){let t=_rtK.apply(this,arguments);try{const all=R.customers.reduce((s,c)=>s+(+c.kids||0),0);if(!all)return t;
   return t.replace(/^(③ [^\n]*人)/m,`$1（うちお子さん${all}名）`)}catch(e){return t}}}
 {const _sc=sheetCust;sheetCust=function(){const c=_sc.apply(this,arguments);if(c&&qKids)c.kids=qKids;return c}}
 /* ===== 12/24 画面の見直し（選んでもらった12件） ===== */
@@ -6053,13 +6048,13 @@ setTimeout(noOpt,0);
 /* 9 口コミ：「今日増えたGoogleの口コミ」の入力を、まとめの数字より上に */
 {const _dr=drawRevSum;drawRevSum=function(){const r=_dr.apply(this,arguments);try{const e=$('revSum'),n=e&&e.querySelector('.rev-new');if(n&&e.firstElementChild!==n)e.prepend(n)}catch(e){}return r}}
 
-/* 10〜12 履歴：人数は日報と同じ数え方（レジの人数＋お子さん＋Uber Eats）・何も入っていない日は出さない・削除は「︙」の中 */
+/* 10〜12 履歴：人数は日報と同じ数え方（レジの人数＋Uber Eats）・何も入っていない日は出さない・削除は「︙」の中 */
 {const _sv=save;save=function(){try{if(SQ&&SQ.date===R.date&&SQ.orders&&SQ.orders.some(o=>+o.guests)){R.regN=SQ.orders.reduce((s,o)=>s+(+o.guests||0),0)}}catch(e){}return _sv.apply(this,arguments)}}
 function histN(o,k){const x=histN0(o,k);return (x.reg?'':'記録')+x.n+'人'}
 function histN0(o,k){let n=+o.regN||0;if(!n){try{const st=csvStore()[k];if(st&&st.orders&&st.orders.some(x=>+x.guests))n=st.orders.reduce((s,x)=>s+(+x.guests||0),0)}catch(e){}}
   if(!n)n=(o.customers||[]).reduce((s,c)=>s+(+c.n||0),0);
   const reg=n>0; // レジの人数が分かる日。分からない前の日は、記録した組の人数だけなので「記録○人」と書く
-  n+=(o.customers||[]).reduce((s,c)=>s+(+c.kids||0),0)+Object.values(o.uber||{}).filter(v=>v&&!v._del).length;return {n,reg}}
+  n+=Object.values(o.uber||{}).filter(v=>v&&!v._del).length;return {n,reg}}
 renderHist=function(){const a=allReports();
   const keys=Object.keys(a).filter(k=>{const o=a[k];return (o.customers||[]).length||+o.sales>0||Object.values(o.uber||{}).some(v=>v&&!v._del)}).sort().reverse();
   const L=$('histList');L.innerHTML=keys.length?'':'<div class="hint">まだ保存された日報はありません</div>';

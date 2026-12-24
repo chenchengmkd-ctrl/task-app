@@ -161,11 +161,11 @@ function drawRefuse(){let c=$('refCard');const hc=$('handover')&&$('handover').c
 {const _ld=load;load=function(){const r=_ld.apply(this,arguments);try{drawRefuse()}catch(e){}return r}}
 setTimeout(()=>{try{drawRefuse()}catch(e){}},0);
 
-/* ---------- お子さん：レジの人数とは別に、お子さんの人数を入れて客数に足す ----------
+/* ---------- お子さん：その組の人数のうち、お子さんが何名か（12/24 から内数。客数には足さない） ----------
    記録：c.kids（人数）。年代の下に「お子さん」のボタン。日報：その組の行「男女2名＋お子さん1名」、③の人数（本日・時間帯）に足す */
 let qKids=0;
 function drawKids(){const ag=$('ageSec');if(!ag)return;let r=$('kidsRow');
-  if(!r){const w=document.createElement('div');w.id='kidsBox';w.innerHTML='<button type="button" class="link" id="kidsOpen">＋ お子さんがいる</button><div id="kidsIn" style="display:none"><div class="kids-l">お子さん<small>レジの人数に入っていないお子さんの人数（人数に足します）</small></div><div class="chips" id="kidsRow"></div></div>';ag.appendChild(w);r=$('kidsRow');
+  if(!r){const w=document.createElement('div');w.id='kidsBox';w.innerHTML='<button type="button" class="link" id="kidsOpen">＋ お子さんがいる</button><div id="kidsIn" style="display:none"><div class="kids-l">お子さん<small>この組の人数のうち、お子さんは何名か（人数は増えません）</small></div><div class="chips" id="kidsRow"></div></div>';ag.appendChild(w);r=$('kidsRow');
     $('kidsOpen').onclick=()=>{$('kidsIn').style.display='';$('kidsOpen').style.display='none'}}
   // 12/23 ふだんは「＋ お子さんがいる」だけ。押すか、お子さんが入っている組を直すときだけ出す
   if(qKids>0){$('kidsIn').style.display='';$('kidsOpen').style.display='none'}
@@ -175,13 +175,8 @@ function drawKids(){const ag=$('ageSec');if(!ag)return;let r=$('kidsRow');
 {const _od=openDeep;openDeep=function(orderId,custId){const r=_od.apply(this,arguments);try{const c=custId!=null&&R.customers.find(x=>x.id===custId);qKids=c&&+c.kids||0;drawKids()}catch(e){}return r}}
 {const _dr=doRecord;doRecord=function(){const k=qKids,eid=editId,ids=R.customers.map(c=>c.id);const r=_dr.apply(this,arguments);
   try{const c=(eid!=null&&R.customers.find(x=>x.id===eid))||R.customers.find(x=>!ids.includes(x.id));if(c&&(k||c.kids)){if(k)c.kids=k;else delete c.kids;save();try{renderCustomers()}catch(e){}}}catch(e){}return r}}
-{const _sw=shortWho;shortWho=function(c){const t=_sw.apply(this,arguments);return c&&+c.kids>0?t.replace(/(\d+名)/,`$1＋お子さん${+c.kids}名`):t}}
-{const _rtK=reportText;reportText=function(){let t=_rtK.apply(this,arguments);try{const cs=R.customers.filter(c=>+c.kids>0);if(!cs.length)return t;
-  const all=cs.reduce((s,c)=>s+(+c.kids),0),bn=ubBands(),by={};cs.forEach(c=>{const k=ubBand(c.time);by[k]=(by[k]||0)+(+c.kids)});
-  const m=t.match(/^③ [^\n]*(?:\n　 [^\n]*)*/m);if(!m)return t;
-  const add=(l,n)=>l.replace(/(\d+組)(\d+)人/,(x,g,p)=>g+(+p+n)+'人');
-  const out=m[0].split('\n').map((l,i)=>{if(i===0)return add(l,all);const x=l.match(/^　 (.+?)[　 ]*：/);const k=x?bn.indexOf(x[1]):-1;
-    if(x&&x[1].startsWith('本日'))return add(l,all);return k>=0&&by[k]?add(l,by[k]):l});
-  t=t.replace(m[0],out.join('\n'));
+{const _sw=shortWho;shortWho=function(c){const t=_sw.apply(this,arguments);if(!(c&&+c.kids>0))return t;const k=`うちお子さん${+c.kids}名`;return /名（/.test(t)?t.replace(/）$/,'・'+k+'）'):t+'（'+k+'）'}} // 12/24 お子さんは人数に含まれる（3名のうち1名がお子さん）
+// 12/24 お子さんは人数の内数。③の客数には足さず、「（うちお子さん2名）」と添えるだけ
+{const _rtK=reportText;reportText=function(){let t=_rtK.apply(this,arguments);try{const all=R.customers.reduce((s,c)=>s+(+c.kids||0),0);if(!all)return t;
   return t.replace(/^(③ [^\n]*人)/m,`$1（うちお子さん${all}名）`)}catch(e){return t}}}
 {const _sc=sheetCust;sheetCust=function(){const c=_sc.apply(this,arguments);if(c&&qKids)c.kids=qKids;return c}}

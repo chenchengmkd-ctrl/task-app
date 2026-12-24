@@ -54,13 +54,13 @@ setTimeout(noOpt,0);
 /* 9 口コミ：「今日増えたGoogleの口コミ」の入力を、まとめの数字より上に */
 {const _dr=drawRevSum;drawRevSum=function(){const r=_dr.apply(this,arguments);try{const e=$('revSum'),n=e&&e.querySelector('.rev-new');if(n&&e.firstElementChild!==n)e.prepend(n)}catch(e){}return r}}
 
-/* 10〜12 履歴：人数は日報と同じ数え方（レジの人数＋お子さん＋Uber Eats）・何も入っていない日は出さない・削除は「︙」の中 */
+/* 10〜12 履歴：人数は日報と同じ数え方（レジの人数＋Uber Eats）・何も入っていない日は出さない・削除は「︙」の中 */
 {const _sv=save;save=function(){try{if(SQ&&SQ.date===R.date&&SQ.orders&&SQ.orders.some(o=>+o.guests)){R.regN=SQ.orders.reduce((s,o)=>s+(+o.guests||0),0)}}catch(e){}return _sv.apply(this,arguments)}}
 function histN(o,k){const x=histN0(o,k);return (x.reg?'':'記録')+x.n+'人'}
 function histN0(o,k){let n=+o.regN||0;if(!n){try{const st=csvStore()[k];if(st&&st.orders&&st.orders.some(x=>+x.guests))n=st.orders.reduce((s,x)=>s+(+x.guests||0),0)}catch(e){}}
   if(!n)n=(o.customers||[]).reduce((s,c)=>s+(+c.n||0),0);
   const reg=n>0; // レジの人数が分かる日。分からない前の日は、記録した組の人数だけなので「記録○人」と書く
-  n+=(o.customers||[]).reduce((s,c)=>s+(+c.kids||0),0)+Object.values(o.uber||{}).filter(v=>v&&!v._del).length;return {n,reg}}
+  n+=Object.values(o.uber||{}).filter(v=>v&&!v._del).length;return {n,reg}}
 renderHist=function(){const a=allReports();
   const keys=Object.keys(a).filter(k=>{const o=a[k];return (o.customers||[]).length||+o.sales>0||Object.values(o.uber||{}).some(v=>v&&!v._del)}).sort().reverse();
   const L=$('histList');L.innerHTML=keys.length?'':'<div class="hint">まだ保存された日報はありません</div>';
