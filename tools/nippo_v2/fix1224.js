@@ -76,3 +76,47 @@ renderHist=function(){const a=allReports();
         const dl=ls.get('nippov2_dels',{});dl[k]={date:k,_del:true,_u:Date.now()};ls.set('nippov2_dels',dl);markDirty(k);
         if(R.date===k)load(blank(k));renderHist();toast('日報を削除しました')}};
     r.appendChild(b);r.appendChild(mo);L.appendChild(r)})};
+
+/* ===== 12/24 追加の5件 ===== */
+/* (1) 新規の方でもお名前が分かれば入れられる（c.gname）。日報の行の頭に「石垣様」と出る */
+let qGName='';
+function drawGName(){try{const F=$('nvFirst');if(!F)return;let b=$('gnBox');
+  if(!b){b=document.createElement('div');b.id='gnBox';b.innerHTML='<button type="button" class="link" id="gnOpen">＋ お名前が分かる</button><input type="text" id="gnIn" placeholder="お名前（例：石垣）" style="display:none;margin-top:8px">';
+    ($('nvMix')?$('nvMix').closest('.nv-mix'):F).after(b);
+    $('gnOpen').onclick=()=>{$('gnOpen').style.display='none';$('gnIn').style.display='';$('gnIn').focus()};
+    $('gnIn').oninput=()=>{qGName=$('gnIn').value.trim();try{if(typeof drawPreview==='function')drawPreview()}catch(e){}}}
+  b.style.display=dFirst==='new'?'':'none';const open=!!qGName||document.activeElement===$('gnIn');
+  $('gnOpen').style.display=open?'none':'';$('gnIn').style.display=open?'':'none';if($('gnIn').value.trim()!==qGName)$('gnIn').value=qGName}catch(e){}}
+{const _rp=resetPanel;resetPanel=function(){qGName='';return _rp.apply(this,arguments)}}
+{const _od=openDeep;openDeep=function(orderId,custId){const r=_od.apply(this,arguments);try{const c=custId!=null&&R.customers.find(x=>x.id===custId);qGName=c&&c.gname||'';drawGName()}catch(e){}return r}}
+{const _dn=drawNew;drawNew=function(){const r=_dn.apply(this,arguments);drawGName();return r}}
+{const _dr=doRecord;doRecord=function(){const g=dFirst==='new'?qGName:'',eid=editId,ids=R.customers.map(c=>c.id);const r=_dr.apply(this,arguments);
+  try{const c=(eid!=null&&R.customers.find(x=>x.id===eid))||R.customers.find(x=>!ids.includes(x.id));if(c&&(g||c.gname)){if(g)c.gname=g;else delete c.gname;save();try{renderCustomers()}catch(e){}}}catch(e){}return r}}
+{const _sc=sheetCust;sheetCust=function(){const c=_sc.apply(this,arguments);if(c){if(qGName&&dFirst==='new')c.gname=qGName;else delete c.gname;
+  try{const ks=Object.keys(qCtys||{});if(ks.length)c.countries=Object.assign({},qCtys);if(dWith==='家族'&&dWSub)c.withSub=dWSub}catch(e){}}return c}} // 「日報ではこう出ます」にも国ごとの人数・家族の内訳を出す
+
+/* (2) 日報の1行：海外の方と日本の方が混ざる組は「ポーランド1名・日本1名」と人数を書く／予約名と常連さんの名前が同じなら1つだけ／新規の方のお名前 */
+{const nm=x=>String(x||'').replace(/\s/g,'').replace(/(様|さん|さま|氏)$/,''),same=(a,b)=>!!a&&!!b&&(a.startsWith(b)||b.startsWith(a)),rx=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  const _rl=repLine;repLine=function(c,src){const L=_rl.apply(this,arguments);try{if(repStyle()!=='short'||!L||!L[0])return L;
+    const rn=c.rsv&&c.rsv!=='出前'&&c.rsvName?nm(rsvNm(c.rsvName)):'',rg=c.regId&&regById(c.regId);
+    if(rg&&rn&&same(nm(rg.name),rn))L[0]=L[0].replace('／'+san(rg.name)+'／','／');
+    if(!rg&&c.gname&&!same(nm(c.gname),rn)){const w=shortWho(c);L[0]=L[0].replace(w,nm(c.gname)+'様／'+w)}
+    if(c.withSub)L[0]=L[0].replace('（'+c.withSub+'）と','（'+c.withSub+'）'); // 「家族（親子）と」→「家族（親子）」
+    const m=ctyOf(c),ks=Object.keys(m),n=+c.n||1,tot=ks.reduce((s,k)=>s+(+m[k]||0),0);
+    if(c.country&&ks.length&&(ks.length>1||tot<n)){const t=ks.slice().sort((a,b)=>m[b]-m[a]).map(k=>k+m[k]+'名').concat(tot<n?['日本'+(n-tot)+'名']:[]).join('・');
+      L[0]=L[0].replace(new RegExp('／'+rx(c.country)+'(?=／|｜|$)'),'／'+t)}}catch(e){}return L}}
+
+/* (3) 海外の方がいる組は、口コミ「お願いした／お願いできなかった」のどちらかを必ず選ぶ */
+const revMust=()=>{try{return feat('rev')&&Object.keys(qCtys||{}).length>0}catch(e){return false}};
+{const _dr=drawRev;drawRev=function(){const r=_dr.apply(this,arguments);try{const s=$('revSec').querySelector('.sec small, .sec .req');if(s){const must=revMust();s.className=must?'req':'opt-t';s.textContent=must?'必須':'海外の方のときだけ'}}catch(e){}return r}}
+{const _cc=ctyChanged;ctyChanged=function(){const r=_cc.apply(this,arguments);try{drawRev()}catch(e){}return r}}
+$('btnCommit').addEventListener('click',e=>{try{if(!revMust()||dAskN>0||dNoAsk||!Object.keys(qSrcs).length)return;e.stopImmediatePropagation();e.preventDefault();
+  const s=$('revSec');let p=s;while(p&&p!==document.body){if(getComputedStyle(p).display==='none')p.style.display='';p=p.parentNode}
+  s.scrollIntoView({block:'center',behavior:'smooth'});s.classList.add('need');setTimeout(()=>s.classList.remove('need'),1600);
+  toast('海外の方です。口コミを「お願いした／お願いできなかった」のどちらか選んでください')}catch(x){}},true);
+
+/* (4) ご予約：キャンセルは1行に（「キャンセル（連絡あり）1組：19:00 Shi様 2名」） */
+{const _rt=reportText;reportText=function(){let t=_rt.apply(this,arguments);try{
+  t=t.replace(/\n　(キャンセル（連絡(?:あり|なし)）\d+組(?:・キャンセル（連絡(?:あり|なし)）\d+組)?)(?=\n)([\s\S]*?)(?=\n＝|\n【|$)/,(m,sum,rest)=>{let r=rest;
+    ['あり','なし'].forEach(k=>{const d=r.match(new RegExp('\\n　キャンセル（連絡'+k+'）：([^\\n]*)'));if(!d)return;r=r.replace(d[0],'');r+='\n　キャンセル（連絡'+k+'）'+(sum.match(new RegExp('連絡'+k+'）(\\d+組)'))||['',''])[1]+'：'+d[1]});
+    return r===rest?m:r})}catch(e){}return t}}

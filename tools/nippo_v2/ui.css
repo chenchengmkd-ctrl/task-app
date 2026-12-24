@@ -783,3 +783,5 @@ body.tab-hide .peek-fab{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 .uber-card.ub-empty h2 .r{margin:0}.uber-card.ub-empty #ubAdd{font-size:15px}
 .h-more{min-width:40px;padding-left:0!important;padding-right:0!important;font-weight:800}
 .fold-more{border-style:dashed}
+#gnBox{margin:8px 0 0}#gnBox .link{padding:6px 2px}
+#revSec.need{outline:3px solid var(--warn,#f59e0b);outline-offset:4px;border-radius:14px}

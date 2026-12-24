@@ -962,6 +962,8 @@ body.tab-hide .peek-fab{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 .uber-card.ub-empty h2 .r{margin:0}.uber-card.ub-empty #ubAdd{font-size:15px}
 .h-more{min-width:40px;padding-left:0!important;padding-right:0!important;font-weight:800}
 .fold-more{border-style:dashed}
+#gnBox{margin:8px 0 0}#gnBox .link{padding:6px 2px}
+#revSec.need{outline:3px solid var(--warn,#f59e0b);outline-offset:4px;border-radius:14px}
 </style>
 </head>
 <body>
@@ -4069,7 +4071,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='5a817ad（2026-12-24の版をもとに）';
+const V2_BUILD='aedeae8（2026-12-24の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippousen_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippousen_errlog',l.slice(0,20))};
@@ -4493,7 +4495,7 @@ drawMicMode();
    新しい版の画面・更新したあとに「今回の変更」として短く出す。新しいものを上に足す。1行は短く（スマホで1行に収まるくらい）。
    形：[日付, [変更, 変更, …]]。下の「//NEWS_END」までが新しい版から読み取られるので、JSONの形のままにする */
 var V2_NEWS=[
-["2026-12-24",["画面をすっきり：年代を上に・反応と天気はよく使う6個だけ（残りは「ほか」）・「任意」の表示を消した","海外の国が分からないときは「欧米系・アジア系・その他」の3つ","今日の予約のボタンは1つ（残りは「ほか」）。Uber Eatsは注文がない日は1行だけ","締め：申し送りの「満席」「お断りあり」ボタンは外した（お断りの欄へ）。口コミの入力を上に","履歴：人数を日報と同じ数に・何も入っていない日は出さない・削除は「︙」の中"]],
+["2026-12-24",["新規の方でもお名前が分かれば入れられる（＋ お名前が分かる）","海外の方と日本の方が一緒の組は「ポーランド1名・日本1名」と出る","海外の方がいる組は、口コミの「お願いした／できなかった」が必須に","日報：キャンセルは1行に。予約名と常連さんの名前が同じなら1つだけ","画面をすっきり：年代を上に・反応と天気はよく使う6個だけ（残りは「ほか」）・「任意」の表示を消した","海外の国が分からないときは「欧米系・アジア系・その他」の3つ","今日の予約のボタンは1つ（残りは「ほか」）。Uber Eatsは注文がない日は1行だけ","締め：申し送りの「満席」「お断りあり」ボタンは外した（お断りの欄へ）。口コミの入力を上に","履歴：人数を日報と同じ数に・何も入っていない日は出さない・削除は「︙」の中"]],
 ["2026-12-23",["お子さん：年代の下の「＋ お子さんがいる」を押して人数を入れる（客数に足す）","来店経緯にも「✏️ 追加・編集」。ボタンはよく押す順に自動で並ぶ・「✏️ 直す」で言葉を変えられる・追加は一番上","常連さん：欄を「お名前・見た目の特徴・メモ」の3つに（呼び名・よく頼む・領収書・対応はメモにまとめた。前の内容はメモに移してあります）。記録の画面からも「✏️ 書く・直す」","予約の数に、記録で「予約あり」にした組も入れる。日報の予約は「来店○組」を書かず、キャンセルがあったときだけ書く","締め・送信の画面に「お断り」（組数・人数と、理由は書く。なければ0）。あった日だけ日報に「▼お断り」","メニュー名を短く（ひつまぶし→ひつま、宮崎直送グアバジュース→グアバジュース、抹茶入り緑茶→緑茶 など。設定で直せる）","🎤：止めたらすぐ文字が入る。日報の文は先に整えておく（待ち時間を短く）"]],
 ["2026-12-22",["深夜だけ・夜だけで入った日も、日報の実績は本日売上が上・その下にランチ／ディナー／21時以降","Uber Eatsの注文を入れる欄（記録の画面・伝票の欄の下）","Uber Eatsの金額は本日の売上・累計に足す。客数は1件を1組1名","日報：ランチ／ディナー／21時以降にUber Eatsを入れて、下に「└ウーバー：¥…」","1件ずつは営業報告のいちばん下に【Uber Eats】","来店経緯：Uber Eatsは「ウーバー：3組3人（新規1・リピーター1）」の1行","Uber Eatsの注文：うな重・ひつまぶし（特上・上・並）を押して選べる"]],
 ["2026-12-22",["「日報」「‹ 記録」「締め ›」ボタンを、中身のすぐ横の余白へ（かぶらないように）","来店経緯：英字は全角にして「：」をそろえる・組数が0になるのを直した","天気の気温が二重に出ないように","🎤（録音の方式）：小さい声を大きくして送る・お店の言葉を教えた","ご予約：【予約】と【直前電話】に分けて表示","「来店なし」→「キャンセル（連絡なし）」","自動の更新は10分ごと（2台で結果を分け合う）"]],
@@ -6058,6 +6060,50 @@ renderHist=function(){const a=allReports();
         const dl=ls.get('nippousen_dels',{});dl[k]={date:k,_del:true,_u:Date.now()};ls.set('nippousen_dels',dl);markDirty(k);
         if(R.date===k)load(blank(k));renderHist();toast('日報を削除しました')}};
     r.appendChild(b);r.appendChild(mo);L.appendChild(r)})};
+
+/* ===== 12/24 追加の5件 ===== */
+/* (1) 新規の方でもお名前が分かれば入れられる（c.gname）。日報の行の頭に「石垣様」と出る */
+let qGName='';
+function drawGName(){try{const F=$('nvFirst');if(!F)return;let b=$('gnBox');
+  if(!b){b=document.createElement('div');b.id='gnBox';b.innerHTML='<button type="button" class="link" id="gnOpen">＋ お名前が分かる</button><input type="text" id="gnIn" placeholder="お名前（例：石垣）" style="display:none;margin-top:8px">';
+    ($('nvMix')?$('nvMix').closest('.nv-mix'):F).after(b);
+    $('gnOpen').onclick=()=>{$('gnOpen').style.display='none';$('gnIn').style.display='';$('gnIn').focus()};
+    $('gnIn').oninput=()=>{qGName=$('gnIn').value.trim();try{if(typeof drawPreview==='function')drawPreview()}catch(e){}}}
+  b.style.display=dFirst==='new'?'':'none';const open=!!qGName||document.activeElement===$('gnIn');
+  $('gnOpen').style.display=open?'none':'';$('gnIn').style.display=open?'':'none';if($('gnIn').value.trim()!==qGName)$('gnIn').value=qGName}catch(e){}}
+{const _rp=resetPanel;resetPanel=function(){qGName='';return _rp.apply(this,arguments)}}
+{const _od=openDeep;openDeep=function(orderId,custId){const r=_od.apply(this,arguments);try{const c=custId!=null&&R.customers.find(x=>x.id===custId);qGName=c&&c.gname||'';drawGName()}catch(e){}return r}}
+{const _dn=drawNew;drawNew=function(){const r=_dn.apply(this,arguments);drawGName();return r}}
+{const _dr=doRecord;doRecord=function(){const g=dFirst==='new'?qGName:'',eid=editId,ids=R.customers.map(c=>c.id);const r=_dr.apply(this,arguments);
+  try{const c=(eid!=null&&R.customers.find(x=>x.id===eid))||R.customers.find(x=>!ids.includes(x.id));if(c&&(g||c.gname)){if(g)c.gname=g;else delete c.gname;save();try{renderCustomers()}catch(e){}}}catch(e){}return r}}
+{const _sc=sheetCust;sheetCust=function(){const c=_sc.apply(this,arguments);if(c){if(qGName&&dFirst==='new')c.gname=qGName;else delete c.gname;
+  try{const ks=Object.keys(qCtys||{});if(ks.length)c.countries=Object.assign({},qCtys);if(dWith==='家族'&&dWSub)c.withSub=dWSub}catch(e){}}return c}} // 「日報ではこう出ます」にも国ごとの人数・家族の内訳を出す
+
+/* (2) 日報の1行：海外の方と日本の方が混ざる組は「ポーランド1名・日本1名」と人数を書く／予約名と常連さんの名前が同じなら1つだけ／新規の方のお名前 */
+{const nm=x=>String(x||'').replace(/\s/g,'').replace(/(様|さん|さま|氏)$/,''),same=(a,b)=>!!a&&!!b&&(a.startsWith(b)||b.startsWith(a)),rx=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  const _rl=repLine;repLine=function(c,src){const L=_rl.apply(this,arguments);try{if(repStyle()!=='short'||!L||!L[0])return L;
+    const rn=c.rsv&&c.rsv!=='出前'&&c.rsvName?nm(rsvNm(c.rsvName)):'',rg=c.regId&&regById(c.regId);
+    if(rg&&rn&&same(nm(rg.name),rn))L[0]=L[0].replace('／'+san(rg.name)+'／','／');
+    if(!rg&&c.gname&&!same(nm(c.gname),rn)){const w=shortWho(c);L[0]=L[0].replace(w,nm(c.gname)+'様／'+w)}
+    if(c.withSub)L[0]=L[0].replace('（'+c.withSub+'）と','（'+c.withSub+'）'); // 「家族（親子）と」→「家族（親子）」
+    const m=ctyOf(c),ks=Object.keys(m),n=+c.n||1,tot=ks.reduce((s,k)=>s+(+m[k]||0),0);
+    if(c.country&&ks.length&&(ks.length>1||tot<n)){const t=ks.slice().sort((a,b)=>m[b]-m[a]).map(k=>k+m[k]+'名').concat(tot<n?['日本'+(n-tot)+'名']:[]).join('・');
+      L[0]=L[0].replace(new RegExp('／'+rx(c.country)+'(?=／|｜|$)'),'／'+t)}}catch(e){}return L}}
+
+/* (3) 海外の方がいる組は、口コミ「お願いした／お願いできなかった」のどちらかを必ず選ぶ */
+const revMust=()=>{try{return feat('rev')&&Object.keys(qCtys||{}).length>0}catch(e){return false}};
+{const _dr=drawRev;drawRev=function(){const r=_dr.apply(this,arguments);try{const s=$('revSec').querySelector('.sec small, .sec .req');if(s){const must=revMust();s.className=must?'req':'opt-t';s.textContent=must?'必須':'海外の方のときだけ'}}catch(e){}return r}}
+{const _cc=ctyChanged;ctyChanged=function(){const r=_cc.apply(this,arguments);try{drawRev()}catch(e){}return r}}
+$('btnCommit').addEventListener('click',e=>{try{if(!revMust()||dAskN>0||dNoAsk||!Object.keys(qSrcs).length)return;e.stopImmediatePropagation();e.preventDefault();
+  const s=$('revSec');let p=s;while(p&&p!==document.body){if(getComputedStyle(p).display==='none')p.style.display='';p=p.parentNode}
+  s.scrollIntoView({block:'center',behavior:'smooth'});s.classList.add('need');setTimeout(()=>s.classList.remove('need'),1600);
+  toast('海外の方です。口コミを「お願いした／お願いできなかった」のどちらか選んでください')}catch(x){}},true);
+
+/* (4) ご予約：キャンセルは1行に（「キャンセル（連絡あり）1組：19:00 Shi様 2名」） */
+{const _rt=reportText;reportText=function(){let t=_rt.apply(this,arguments);try{
+  t=t.replace(/\n　(キャンセル（連絡(?:あり|なし)）\d+組(?:・キャンセル（連絡(?:あり|なし)）\d+組)?)(?=\n)([\s\S]*?)(?=\n＝|\n【|$)/,(m,sum,rest)=>{let r=rest;
+    ['あり','なし'].forEach(k=>{const d=r.match(new RegExp('\\n　キャンセル（連絡'+k+'）：([^\\n]*)'));if(!d)return;r=r.replace(d[0],'');r+='\n　キャンセル（連絡'+k+'）'+(sum.match(new RegExp('連絡'+k+'）(\\d+組)'))||['',''])[1]+'：'+d[1]});
+    return r===rest?m:r})}catch(e){}return t}}
 /* ===== 合言葉で開く（2026-12-17） =====
    リンクを知っているだけでは使えないように、この端末に合言葉（NIPPO_TOKEN）が無ければ、最初に合言葉の画面を出す。
    合言葉はサーバーに聞いて確かめる（違えば開かない）。一度入れればこの端末では次から聞かない。
