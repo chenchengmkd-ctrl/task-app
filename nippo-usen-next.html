@@ -4087,7 +4087,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='df805b0（2026-12-24の版をもとに）';
+const V2_BUILD='4f3d769（2026-12-24の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippousenx_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippousenx_errlog',l.slice(0,20))};
@@ -5130,7 +5130,7 @@ setTimeout(()=>{try{drawUber()}catch(e){}},0);
   const i=m.index+1,j=t.indexOf('\n\n▼申し送り事項',i);if(j<0)return t;
   const rest=t.slice(j+2).replace(/\s+$/,'');if(/▼営業報告/.test(rest))return t;
   return t.slice(0,i)+m[1]+'\n'+rest+'\n'+t.slice(i,j).replace(/\s+$/,'')}}
-const genReport=reportText; // 入力から作った文（AIで整えたあと）
+var genReport=reportText; // 入力から作った文（AIで整えたあと）
 // 12/19：直したあとに入力が変わっても、直したところ（行ごと）を新しい文に当てて使う（edMerge・保存してある直しは書きかえない）。
 // 1か所も当てられないときだけ、今までどおり「作り直した文」（stale）にする
 reportText=function(){const g=genReport.apply(this,arguments),e=R.edit;if(!e||!e.text)return g;if(e.base===g)return e.text;const m=edMerge(e,g);return m.ok?m.text:g};
@@ -5966,7 +5966,8 @@ function drawRefuse(){let c=$('refCard');const hc=$('handover')&&$('handover').c
   const m=c.querySelector('#refM');m.value=v.why||'';m.oninput=()=>{const x=refDay();x.why=m.value.trim();R.refuseDay=x;save()};
   if(typeof addMic==='function')try{addMic(m)}catch(e){}}
 // 日報：▼ご予約（なければ▼来店経緯）のすぐ下に
-{const _rtF=reportText;reportText=function(){let t=_rtF.apply(this,arguments);try{const v=refDay();if(!(v.g>0))return t;
+// 12/24 genReport（入力から作る文）の中で足す。前は「手で直した文」のあとに足していたので、文を直すたびに ▼お断り が1つずつ増えていた
+{const _rtF=genReport;genReport=function(){let t=_rtF.apply(this,arguments);try{const v=refDay();if(!(v.g>0))return t;
   const L=[`▼お断り：${v.g}組${v.n?v.n+'名':''}`].concat(v.why?['　'+v.why]:[]);
   let i=t.indexOf('▼ご予約');if(i<0)i=t.indexOf('▼来店経緯');const j=i<0?-1:t.indexOf('\n＝',i);if(j<0)return t+'\n＝＝＝＝＝＝＝＝＝＝＝＝＝\n'+L.join('\n');
   return t.slice(0,j)+'\n＝＝＝＝＝＝＝＝＝＝＝＝＝\n'+L.join('\n')+t.slice(j)}catch(e){return t}}}
@@ -5990,7 +5991,7 @@ function drawKids(){const ag=$('ageSec');if(!ag)return;let r=$('kidsRow');
   try{const c=(eid!=null&&R.customers.find(x=>x.id===eid))||R.customers.find(x=>!ids.includes(x.id));if(c&&(k||c.kids)){if(k)c.kids=k;else delete c.kids;save();try{renderCustomers()}catch(e){}}}catch(e){}return r}}
 {const _sw=shortWho;shortWho=function(c){const t=_sw.apply(this,arguments);if(!(c&&+c.kids>0))return t;const k=`うちお子さん${+c.kids}名`;return /名（/.test(t)?t.replace(/）$/,'・'+k+'）'):t+'（'+k+'）'}} // 12/24 お子さんは人数に含まれる（3名のうち1名がお子さん）
 // 12/24 お子さんは人数の内数。③の客数には足さず、「（うちお子さん2名）」と添えるだけ
-{const _rtK=reportText;reportText=function(){let t=_rtK.apply(this,arguments);try{const all=R.customers.reduce((s,c)=>s+(+c.kids||0),0);if(!all)return t;
+{const _rtK=genReport;genReport=function(){let t=_rtK.apply(this,arguments);try{const all=R.customers.reduce((s,c)=>s+(+c.kids||0),0);if(!all)return t;
   return t.replace(/^(③ [^\n]*人)/m,`$1（うちお子さん${all}名）`)}catch(e){return t}}}
 {const _sc=sheetCust;sheetCust=function(){const c=_sc.apply(this,arguments);if(c&&qKids)c.kids=qKids;return c}}
 /* ===== 12/24 画面の見直し（選んでもらった12件） ===== */
@@ -6111,7 +6112,7 @@ $('btnCommit').addEventListener('click',e=>{try{if(!revMust()||dAskN>0||dNoAsk||
   toast('海外の方です。口コミを「お願いした／お願いできなかった」のどちらか選んでください')}catch(x){}},true);
 
 /* (4) ご予約：キャンセルは1行に（「キャンセル（連絡あり）1組：19:00 Shi様 2名」） */
-{const _rt=reportText;reportText=function(){let t=_rt.apply(this,arguments);try{
+{const _rt=genReport;genReport=function(){let t=_rt.apply(this,arguments);try{
   t=t.replace(/\n　(キャンセル（連絡(?:あり|なし)）\d+組(?:・キャンセル（連絡(?:あり|なし)）\d+組)?)(?=\n)([\s\S]*?)(?=\n＝|\n【|$)/,(m,sum,rest)=>{let r=rest;
     ['あり','なし'].forEach(k=>{const d=r.match(new RegExp('\\n　キャンセル（連絡'+k+'）：([^\\n]*)'));if(!d)return;r=r.replace(d[0],'');r+='\n　キャンセル（連絡'+k+'）'+(sum.match(new RegExp('連絡'+k+'）(\\d+組)'))||['',''])[1]+'：'+d[1]});
     return r===rest?m:r})}catch(e){}return t}}
@@ -6123,6 +6124,18 @@ function drawSexQuick(){try{const ag=$('ageSec');if(!ag)return;let b=$('sexQuick
   b.style.display=sexMiss?'':'none';if(sexMiss)toggleChips($('sexQRow'),SEXES,qSex,()=>qN)}catch(e){}}
 {const _od=openDeep;openDeep=function(){const r=_od.apply(this,arguments);try{sexMiss=!qSex.length;drawSexQuick();ageUp()}catch(e){}return r}}
 {const _dn=drawNew;drawNew=function(){const r=_dn.apply(this,arguments);drawSexQuick();return r}}
+
+/* ===== 12/24 手で直した文に ▼お断り が何個も重なったのを片づける（原因は上：直した文のあとに足していた） =====
+   直した文（R.edit.text）の中の重なった ▼お断り・（うちお子さん○名）を1つにする。1つも重なっていなければ何もしない */
+function editDedupe(){try{const e=R.edit;if(!e||!e.text)return;let t=e.text;
+  const bl=/\n＝+\n▼お断り：[^\n]*(?:\n(?!＝|▼)[^\n]*)*/g,ms=t.match(bl)||[];
+  if(ms.length>1){let first=true;t=t.replace(bl,m=>{if(first){first=false;return m}return ''})}
+  t=t.replace(/(（うちお子さん\d+名）)(?:（うちお子さん\d+名）)+/g,'$1');
+  if(t===e.text)return;
+  // 重なりを取った文が、いま入力から作る文と同じなら「直した文」は要らない。違えば、今の文を元にして残す
+  const g=genReport();R.edit=t===g?null:{base:g,text:t,at:e.at||Date.now()};save()}catch(x){}}
+{const _ld=load;load=function(){const r=_ld.apply(this,arguments);editDedupe();return r}}
+setTimeout(editDedupe,0);
 /* ===== 合言葉で開く（2026-12-17） =====
    リンクを知っているだけでは使えないように、この端末に合言葉（NIPPO_TOKEN）が無ければ、最初に合言葉の画面を出す。
    合言葉はサーバーに聞いて確かめる（違えば開かない）。一度入れればこの端末では次から聞かない。

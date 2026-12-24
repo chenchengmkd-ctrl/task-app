@@ -116,7 +116,7 @@ $('btnCommit').addEventListener('click',e=>{try{if(!revMust()||dAskN>0||dNoAsk||
   toast('海外の方です。口コミを「お願いした／お願いできなかった」のどちらか選んでください')}catch(x){}},true);
 
 /* (4) ご予約：キャンセルは1行に（「キャンセル（連絡あり）1組：19:00 Shi様 2名」） */
-{const _rt=reportText;reportText=function(){let t=_rt.apply(this,arguments);try{
+{const _rt=genReport;genReport=function(){let t=_rt.apply(this,arguments);try{
   t=t.replace(/\n　(キャンセル（連絡(?:あり|なし)）\d+組(?:・キャンセル（連絡(?:あり|なし)）\d+組)?)(?=\n)([\s\S]*?)(?=\n＝|\n【|$)/,(m,sum,rest)=>{let r=rest;
     ['あり','なし'].forEach(k=>{const d=r.match(new RegExp('\\n　キャンセル（連絡'+k+'）：([^\\n]*)'));if(!d)return;r=r.replace(d[0],'');r+='\n　キャンセル（連絡'+k+'）'+(sum.match(new RegExp('連絡'+k+'）(\\d+組)'))||['',''])[1]+'：'+d[1]});
     return r===rest?m:r})}catch(e){}return t}}
@@ -128,3 +128,15 @@ function drawSexQuick(){try{const ag=$('ageSec');if(!ag)return;let b=$('sexQuick
   b.style.display=sexMiss?'':'none';if(sexMiss)toggleChips($('sexQRow'),SEXES,qSex,()=>qN)}catch(e){}}
 {const _od=openDeep;openDeep=function(){const r=_od.apply(this,arguments);try{sexMiss=!qSex.length;drawSexQuick();ageUp()}catch(e){}return r}}
 {const _dn=drawNew;drawNew=function(){const r=_dn.apply(this,arguments);drawSexQuick();return r}}
+
+/* ===== 12/24 手で直した文に ▼お断り が何個も重なったのを片づける（原因は上：直した文のあとに足していた） =====
+   直した文（R.edit.text）の中の重なった ▼お断り・（うちお子さん○名）を1つにする。1つも重なっていなければ何もしない */
+function editDedupe(){try{const e=R.edit;if(!e||!e.text)return;let t=e.text;
+  const bl=/\n＝+\n▼お断り：[^\n]*(?:\n(?!＝|▼)[^\n]*)*/g,ms=t.match(bl)||[];
+  if(ms.length>1){let first=true;t=t.replace(bl,m=>{if(first){first=false;return m}return ''})}
+  t=t.replace(/(（うちお子さん\d+名）)(?:（うちお子さん\d+名）)+/g,'$1');
+  if(t===e.text)return;
+  // 重なりを取った文が、いま入力から作る文と同じなら「直した文」は要らない。違えば、今の文を元にして残す
+  const g=genReport();R.edit=t===g?null:{base:g,text:t,at:e.at||Date.now()};save()}catch(x){}}
+{const _ld=load;load=function(){const r=_ld.apply(this,arguments);editDedupe();return r}}
+setTimeout(editDedupe,0);

@@ -9,7 +9,7 @@
   const i=m.index+1,j=t.indexOf('\n\n▼申し送り事項',i);if(j<0)return t;
   const rest=t.slice(j+2).replace(/\s+$/,'');if(/▼営業報告/.test(rest))return t;
   return t.slice(0,i)+m[1]+'\n'+rest+'\n'+t.slice(i,j).replace(/\s+$/,'')}}
-const genReport=reportText; // 入力から作った文（AIで整えたあと）
+var genReport=reportText; // 入力から作った文（AIで整えたあと）
 // 12/19：直したあとに入力が変わっても、直したところ（行ごと）を新しい文に当てて使う（edMerge・保存してある直しは書きかえない）。
 // 1か所も当てられないときだけ、今までどおり「作り直した文」（stale）にする
 reportText=function(){const g=genReport.apply(this,arguments),e=R.edit;if(!e||!e.text)return g;if(e.base===g)return e.text;const m=edMerge(e,g);return m.ok?m.text:g};
