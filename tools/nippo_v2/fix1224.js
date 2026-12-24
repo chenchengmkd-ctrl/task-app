@@ -7,8 +7,8 @@ function foldChips(box,keep,key){if(!box)return;const open=box.dataset.foldOpen=
   if(!hid&&!open)return;const m=document.createElement('button');m.type='button';m.className='chip add fold-more';m.textContent=open?'少なく ▴':`ほか ${hid} ▾`;
   m.onclick=()=>{box.dataset.foldOpen=open?'':'1';foldChips(box,keep,key)};const tail=[...box.children].find(c=>c.classList.contains('add')&&!c.classList.contains('fold-more'));if(tail)tail.before(m);else box.appendChild(m)}
 
-/* 1 海外：国が分からないときは「欧米系・アジア系・その他」の3つだけ（前に入れた「ヨーロッパ系」などの記録はそのまま残る） */
-CTY_ROUGH.splice(0,CTY_ROUGH.length,'欧米系','アジア系','その他');
+/* 1 海外：国が分からないときは7つ（欧米系・中国系・韓国系・東南アジア系・インド系・中東系・その他）（前に入れた「ヨーロッパ系」などの記録はそのまま残る） */
+CTY_ROUGH.splice(0,CTY_ROUGH.length,'欧米系','中国系','韓国系','東南アジア系','インド系','中東系','その他'); // 12/24 3つは少なすぎたので7つに
 {const _dc=drawCountry;drawCountry=function(){const r=_dc.apply(this,arguments);try{document.querySelectorAll('#ctyRough .chip').forEach(c=>{
     const t=[...c.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim();if(!CTY_ROUGH.includes(t)&&!c.classList.contains('on'))c.remove()})}catch(e){}return r}}
 
