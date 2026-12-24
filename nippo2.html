@@ -962,6 +962,7 @@ body.tab-hide .peek-fab{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 .fold-more{border-style:dashed}
 #gnBox{margin:8px 0 0}#gnBox .link{padding:6px 2px}
 #revSec.need{outline:3px solid var(--warn,#f59e0b);outline-offset:4px;border-radius:14px}
+#sexQuick{margin:14px 0 2px}
   /* 公式LINEのお客さま（卓のQR） */
   .slip .m .lq{display:inline-block;margin-top:4px;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:#06c755;color:#fff;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .ctags span.lq{background:#06c755;color:#fff}
@@ -4103,7 +4104,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='a68129b（2026-12-24の版をもとに）';
+const V2_BUILD='3c01d02（2026-12-24の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippov2_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippov2_errlog',l.slice(0,20))};
@@ -4527,7 +4528,7 @@ drawMicMode();
    新しい版の画面・更新したあとに「今回の変更」として短く出す。新しいものを上に足す。1行は短く（スマホで1行に収まるくらい）。
    形：[日付, [変更, 変更, …]]。下の「//NEWS_END」までが新しい版から読み取られるので、JSONの形のままにする */
 var V2_NEWS=[
-["2026-12-24",["お子さんは人数に含める形に（「3名（うちお子さん1名）」。客数は増えません）","新規の方でもお名前が分かれば入れられる（＋ お名前が分かる）","海外の方と日本の方が一緒の組は「ポーランド1名・日本1名」と出る","海外の方がいる組は、口コミの「お願いした／できなかった」が必須に","日報：キャンセルは1行に。予約名と常連さんの名前が同じなら1つだけ","画面をすっきり：年代を上に・反応と天気はよく使う6個だけ（残りは「ほか」）・「任意」の表示を消した","海外の国が分からないときは「欧米系・中国系・韓国系・東南アジア系・インド系・中東系・その他」の7つ","今日の予約のボタンは1つ（残りは「ほか」）。Uber Eatsは注文がない日は1行だけ","締め：申し送りの「満席」「お断りあり」ボタンは外した（お断りの欄へ）。口コミの入力を上に","履歴：人数を日報と同じ数に・何も入っていない日は出さない・削除は「︙」の中"]],
+["2026-12-24",["男女がレジに入っていない組は、年代の上に「男性・女性」のボタンが出る","お子さんは人数に含める形に（「3名（うちお子さん1名）」。客数は増えません）","新規の方でもお名前が分かれば入れられる（＋ お名前が分かる）","海外の方と日本の方が一緒の組は「ポーランド1名・日本1名」と出る","海外の方がいる組は、口コミの「お願いした／できなかった」が必須に","日報：キャンセルは1行に。予約名と常連さんの名前が同じなら1つだけ","画面をすっきり：年代を上に・反応と天気はよく使う6個だけ（残りは「ほか」）・「任意」の表示を消した","海外の国が分からないときは「欧米系・中国系・韓国系・東南アジア系・インド系・中東系・その他」の7つ","今日の予約のボタンは1つ（残りは「ほか」）。Uber Eatsは注文がない日は1行だけ","締め：申し送りの「満席」「お断りあり」ボタンは外した（お断りの欄へ）。口コミの入力を上に","履歴：人数を日報と同じ数に・何も入っていない日は出さない・削除は「︙」の中"]],
 ["2026-12-23",["お子さん：年代の下の「＋ お子さんがいる」を押して人数を入れる（客数に足す）","来店経緯にも「✏️ 追加・編集」。ボタンはよく押す順に自動で並ぶ・「✏️ 直す」で言葉を変えられる・追加は一番上","常連さん：欄を「お名前・見た目の特徴・メモ」の3つに（呼び名・よく頼む・領収書・対応はメモにまとめた。前の内容はメモに移してあります）。記録の画面からも「✏️ 書く・直す」","予約の数に、記録で「予約あり」にした組も入れる。日報の予約は「来店○組」を書かず、キャンセルがあったときだけ書く","締め・送信の画面に「お断り」（組数・人数と、理由は書く。なければ0）。あった日だけ日報に「▼お断り」","メニュー名を短く（ひつまぶし→ひつま、宮崎直送グアバジュース→グアバジュース、抹茶入り緑茶→緑茶 など。設定で直せる）","🎤：止めたらすぐ文字が入る。日報の文は先に整えておく（待ち時間を短く）"]],
 ["2026-12-22",["深夜だけ・夜だけで入った日も、日報の実績は本日売上が上・その下にランチ／ディナー／21時以降","Uber Eatsの注文を入れる欄（記録の画面・伝票の欄の下）","Uber Eatsの金額は本日の売上・累計に足す。客数は1件を1組1名","日報：ランチ／ディナー／21時以降にUber Eatsを入れて、下に「└ウーバー：¥…」","1件ずつは営業報告のいちばん下に【Uber Eats】","来店経緯：Uber Eatsは「ウーバー：3組3人（新規1・リピーター1）」の1行","Uber Eatsの注文：うな重・ひつまぶし（特上・上・並）を押して選べる"]],
 ["2026-12-22",["「日報」「‹ 記録」「締め ›」ボタンを、中身のすぐ横の余白へ（かぶらないように）","来店経緯：英字は全角にして「：」をそろえる・組数が0になるのを直した","天気の気温が二重に出ないように","🎤（録音の方式）：小さい声を大きくして送る・お店の言葉を教えた","ご予約：【予約】と【直前電話】に分けて表示","「来店なし」→「キャンセル（連絡なし）」","自動の更新は10分ごと（2台で結果を分け合う）"]],
@@ -6131,6 +6132,14 @@ $('btnCommit').addEventListener('click',e=>{try{if(!revMust()||dAskN>0||dNoAsk||
   t=t.replace(/\n　(キャンセル（連絡(?:あり|なし)）\d+組(?:・キャンセル（連絡(?:あり|なし)）\d+組)?)(?=\n)([\s\S]*?)(?=\n＝|\n【|$)/,(m,sum,rest)=>{let r=rest;
     ['あり','なし'].forEach(k=>{const d=r.match(new RegExp('\\n　キャンセル（連絡'+k+'）：([^\\n]*)'));if(!d)return;r=r.replace(d[0],'');r+='\n　キャンセル（連絡'+k+'）'+(sum.match(new RegExp('連絡'+k+'）(\\d+組)'))||['',''])[1]+'：'+d[1]});
     return r===rest?m:r})}catch(e){}return t}}
+
+/* ===== 12/24 男女がレジに入っていない組だけ、年代の上に「男性・女性」のボタンを出す ===== */
+let sexMiss=false;
+function drawSexQuick(){try{const ag=$('ageSec');if(!ag)return;let b=$('sexQuick');
+  if(!b){b=document.createElement('div');b.id='sexQuick';b.innerHTML='<div class="kids-l">性別<small>レジに入っていなかったので、分かれば押してください（男女2名なら両方）</small></div><div class="chips" id="sexQRow"></div>';ag.before(b)}
+  b.style.display=sexMiss?'':'none';if(sexMiss)toggleChips($('sexQRow'),SEXES,qSex,()=>qN)}catch(e){}}
+{const _od=openDeep;openDeep=function(){const r=_od.apply(this,arguments);try{sexMiss=!qSex.length;drawSexQuick();ageUp()}catch(e){}return r}}
+{const _dn=drawNew;drawNew=function(){const r=_dn.apply(this,arguments);drawSexQuick();return r}}
 /* ===== 合言葉で開く（2026-12-17） =====
    リンクを知っているだけでは使えないように、この端末に合言葉（NIPPO_TOKEN）が無ければ、最初に合言葉の画面を出す。
    合言葉はサーバーに聞いて確かめる（違えば開かない）。一度入れればこの端末では次から聞かない。

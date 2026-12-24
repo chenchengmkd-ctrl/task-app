@@ -120,3 +120,11 @@ $('btnCommit').addEventListener('click',e=>{try{if(!revMust()||dAskN>0||dNoAsk||
   t=t.replace(/\n　(キャンセル（連絡(?:あり|なし)）\d+組(?:・キャンセル（連絡(?:あり|なし)）\d+組)?)(?=\n)([\s\S]*?)(?=\n＝|\n【|$)/,(m,sum,rest)=>{let r=rest;
     ['あり','なし'].forEach(k=>{const d=r.match(new RegExp('\\n　キャンセル（連絡'+k+'）：([^\\n]*)'));if(!d)return;r=r.replace(d[0],'');r+='\n　キャンセル（連絡'+k+'）'+(sum.match(new RegExp('連絡'+k+'）(\\d+組)'))||['',''])[1]+'：'+d[1]});
     return r===rest?m:r})}catch(e){}return t}}
+
+/* ===== 12/24 男女がレジに入っていない組だけ、年代の上に「男性・女性」のボタンを出す ===== */
+let sexMiss=false;
+function drawSexQuick(){try{const ag=$('ageSec');if(!ag)return;let b=$('sexQuick');
+  if(!b){b=document.createElement('div');b.id='sexQuick';b.innerHTML='<div class="kids-l">性別<small>レジに入っていなかったので、分かれば押してください（男女2名なら両方）</small></div><div class="chips" id="sexQRow"></div>';ag.before(b)}
+  b.style.display=sexMiss?'':'none';if(sexMiss)toggleChips($('sexQRow'),SEXES,qSex,()=>qN)}catch(e){}}
+{const _od=openDeep;openDeep=function(){const r=_od.apply(this,arguments);try{sexMiss=!qSex.length;drawSexQuick();ageUp()}catch(e){}return r}}
+{const _dn=drawNew;drawNew=function(){const r=_dn.apply(this,arguments);drawSexQuick();return r}}

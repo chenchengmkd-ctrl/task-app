@@ -785,3 +785,4 @@ body.tab-hide .peek-fab{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 .fold-more{border-style:dashed}
 #gnBox{margin:8px 0 0}#gnBox .link{padding:6px 2px}
 #revSec.need{outline:3px solid var(--warn,#f59e0b);outline-offset:4px;border-radius:14px}
+#sexQuick{margin:14px 0 2px}
