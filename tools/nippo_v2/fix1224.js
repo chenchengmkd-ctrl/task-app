@@ -110,7 +110,7 @@ function drawGName(){try{const F=$('nvFirst');if(!F)return;let b=$('gnBox');
 const revMust=()=>{try{return feat('rev')&&Object.keys(qCtys||{}).length>0}catch(e){return false}};
 {const _dr=drawRev;drawRev=function(){const r=_dr.apply(this,arguments);try{const s=$('revSec').querySelector('.sec small, .sec .req');if(s){const must=revMust();s.className=must?'req':'opt-t';s.textContent=must?'必須':'海外の方のときだけ'}}catch(e){}return r}}
 {const _cc=ctyChanged;ctyChanged=function(){const r=_cc.apply(this,arguments);try{drawRev()}catch(e){}return r}}
-$('btnCommit').addEventListener('click',e=>{try{if(!revMust()||dAskN>0||dNoAsk||!Object.keys(qSrcs).length)return;e.stopImmediatePropagation();e.preventDefault();
+$('btnCommit').addEventListener('click',e=>{try{if(window.__quick||!revMust()||dAskN>0||dNoAsk||!Object.keys(qSrcs).length)return;e.stopImmediatePropagation();e.preventDefault();
   const s=$('revSec');let p=s;while(p&&p!==document.body){if(getComputedStyle(p).display==='none')p.style.display='';p=p.parentNode}
   s.scrollIntoView({block:'center',behavior:'smooth'});s.classList.add('need');setTimeout(()=>s.classList.remove('need'),1600);
   toast('海外の方です。口コミを「お願いした／お願いできなかった」のどちらか選んでください')}catch(x){}},true);
@@ -202,3 +202,38 @@ function drawRefQuick(){try{const u=$('uberCard')||$('slipCard');if(!u)return;le
 {const _go=go;go=function(p){const r=_go.apply(this,arguments);if(p==='form')drawRefQuick();return r}}
 {const _rs=refSet;refSet=function(){const r=_rs.apply(this,arguments);drawRefQuick();return r}}
 setTimeout(drawRefQuick,0);
+
+/* ===== 12/25 新規とリピーターが混ざる組：「1人目・2人目…」をやめて、人数だけ選ぶ =====
+   リピーター○名（−＋）・残りは新規。新規の方の来店経緯は自動で「紹介」（違うときだけ押して変える） */
+drawMix=function(){const box=$('nvMixRows');if(!box)return;box.innerHTML='';box.style.display=dFirst==='mix'?'':'none';if(dFirst!=='mix')return;
+  const n=Math.max(1,+qN||1),was=JSON.stringify(dMix);
+  let r=dMix.filter(x=>x.t==='rep').length||1;r=Math.max(1,Math.min(r,Math.max(1,n-1)));
+  const srcs=sources().filter(x=>x!=='リピーター'&&x!=='出前'),src=(dMix.find(x=>x.t==='new'&&x.src)||{}).src||(srcs.includes('紹介')?'紹介':srcs[0]||'');
+  const set=(rr,ss)=>{dMix=[];for(let i=0;i<n;i++)dMix.push(i<rr?{t:'rep',src:''}:{t:'new',src:ss})};set(r,src);
+  if(JSON.stringify(dMix)!==was){mixToSrcs();setTimeout(renderSrc)}
+  const rg=qReg?regById(qReg):null,nw=n-r;
+  box.innerHTML=`<div class="mix2"><div class="mix2-r"><b>リピーター</b><span class="ref-pmw"><button type="button" class="ref-pm" data-d="-1">−</button><b>${r}</b><button type="button" class="ref-pm" data-d="1">＋</button><i>名</i></span><button type="button" class="link" id="mixReg">${rg?esc(san(rg.name))+' ›':'名前を選ぶ ›'}</button></div>
+    <div class="mix2-r"><b>新規</b><span class="mix2-n">${nw}名</span>${nw?`<label class="mix2-s">きっかけ <select id="mixSrc">${srcs.map(k=>`<option${k===src?' selected':''}>${esc(k)}</option>`).join('')}</select></label>`:''}</div></div>
+    <div class="hint">${nw?`新規の方のきっかけは「${esc(src)}」にしてあります。違うときだけ変えてください`:'全員リピーターなら、上の「リピーター」を選んでください'}</div>`;
+  const re=(rr,ss)=>{set(rr,ss);mixToSrcs();renderSrc();drawMix()};
+  box.querySelectorAll('.ref-pm').forEach(b=>b.onclick=()=>re(Math.max(1,Math.min(Math.max(1,n-1),r+(+b.dataset.d))),src));
+  const s=$('mixSrc');if(s)s.onchange=()=>re(r,s.value);
+  $('mixReg').onclick=()=>openRegPicker(id=>{qReg=id;drawMix()})};
+
+/* ===== 12/25 忙しいとき：伝票のカードから、画面を開かずに記録（新規→きっかけ／リピーター の2回押すだけ） =====
+   国・年代・反応などは、あとで「締め・送信」の「詳しく入っていない組」から足せる（お試し。使ってみて変える） */
+let sqOpen=null;
+function quickRec(o,first,src){const n0=R.customers.length;document.body.classList.add('quick-rec');window.__quick=true;
+  try{openDeep(o.id,null);dFirst=first;qReg=null;dMix=[];qSrcs={[first==='rep'?'リピーター':src]:Math.max(1,+qN||1)};try{renderSrc()}catch(e){}doRecord(Object.assign({},qSrcs),null)}catch(e){}
+  finally{window.__quick=false;try{if(typeof closeDeep==='function')closeDeep();$('deep').classList.remove('on');document.body.classList.remove('dp-open')}catch(e){}document.body.classList.remove('quick-rec')}
+  sqOpen=null;try{renderSlips();renderCustomers()}catch(e){}
+  if(R.customers.length>n0)toast(`${o.time||''} の組を記録しました（${first==='rep'?'リピーター':'新規・'+src}）。詳しくは、あとで足せます`);else toast('記録できませんでした。カードを押して入れてください')}
+{const _rs=renderSlips;renderSlips=function(){const r=_rs.apply(this,arguments);try{const L=$('slipList');if(!L||!SQ||editId)return r;const list=unassigned();
+  [...L.querySelectorAll('.slip-w')].forEach((w,i)=>{const o=list[i];if(!o||w.querySelector('.slip-q'))return;
+    const q=document.createElement('div');q.className='slip-q';w.appendChild(q);
+    const draw=()=>{q.innerHTML='';const mk=(t,cls,fn)=>{const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=t;b.onclick=e=>{e.stopPropagation();fn()};q.appendChild(b);return b};
+      if(sqOpen!==o.id){mk('新規','sq-b',()=>{sqOpen=o.id;L.querySelectorAll('.slip-q').forEach(x=>x._draw&&x._draw())});mk('リピーター','sq-b',()=>quickRec(o,'rep'));return}
+      const l=document.createElement('div');l.className='sq-l';l.textContent='お店を知ったきっかけは？';q.appendChild(l);
+      sources().filter(x=>x!=='リピーター'&&x!=='出前').slice(0,7).forEach(s=>mk(s,'sq-c',()=>quickRec(o,'new',s)));
+      mk('ほか ›','sq-c sq-o',()=>{sqOpen=null;openDeep(o.id,null)});mk('やめる','sq-c sq-o',()=>{sqOpen=null;draw()})};
+    q._draw=draw;draw()})}catch(e){}return r}}
