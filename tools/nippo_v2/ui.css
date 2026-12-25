@@ -786,3 +786,5 @@ body.tab-hide .peek-fab{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 #gnBox{margin:8px 0 0}#gnBox .link{padding:6px 2px}
 #revSec.need{outline:3px solid var(--warn,#f59e0b);outline-offset:4px;border-radius:14px}
 #sexQuick{margin:14px 0 2px}
+.ref-quick{padding-top:10px;padding-bottom:10px;display:flex;align-items:center;gap:12px}.ref-quick .link{font-size:15px}.ref-quick .rq-n{color:var(--muted);font-size:13px;font-weight:600}
+#dpTimeFix{max-width:180px}

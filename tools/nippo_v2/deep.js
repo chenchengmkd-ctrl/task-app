@@ -76,7 +76,7 @@ let inReport=false;
   document.body.appendChild(sheet);const B=$('dpBody');
   const box=(cls,...kids)=>{const d=document.createElement('div');d.className=cls;kids.forEach(k=>k&&d.appendChild(k));return d};
   // ① レジの内容（ふだんは読むだけ。「直す」で人数・食べたもの・性別・国を直せる）
-  const reg=box('dp-reg');reg.innerHTML='<div class="dp-cap">レジの内容<button class="link" id="dpFixBtn">直す・まとめる</button></div><div id="dpRegTx"></div>';
+  const reg=box('dp-reg');reg.innerHTML='<div class="dp-cap">レジの内容<button class="link" id="dpFixBtn">人数・時間を直す</button></div><div id="dpRegTx"></div>';
   const fix=box('dp-fix',lab('伝票（1組で別々に会計したときは、両方選べます）'),el('sqBox'),lab('人数'),el('nRow'),lab('食べたもの'),el('ordRow'),el('ordOther'),
     lab('性別（人数分まで）'),el('sexRow'),el('ctyBox'));
   fix.querySelector('#ordRow').insertAdjacentElement('beforebegin',(()=>{const r=document.createElement('div');r.style.textAlign='right';r.appendChild(el('ordClear'));return r})());
@@ -116,7 +116,7 @@ let inReport=false;
   list.innerHTML='<h2>まだ記録していない伝票 <span class="sub" id="slipCnt"></span><span class="r" id="slipBtns"></span></h2><div id="slipList"></div>';
   list.querySelector('#slipBtns').append(el('btnSq'),el('btnCsv'),el('csvFile'));
   q.replaceWith(list);
-  $('dpFixBtn').onclick=()=>{fix.classList.toggle('on');$('dpFixBtn').textContent=fix.classList.contains('on')?'閉じる':'直す・まとめる'};
+  $('dpFixBtn').onclick=()=>{fix.classList.toggle('on');$('dpFixBtn').textContent=fix.classList.contains('on')?'閉じる':'人数・時間を直す'};
   sheet.querySelector('.dp-bg').onclick=closeDeep;$('dpX').onclick=closeDeep;
     $('dpDel').onclick=()=>{const c=R.customers.find(x=>x.id===editId);if(!c||!confirm('この組の記録を消しますか？'))return;
     pushUndo((c.time||'')+'の組を消す');R.customers=R.customers.filter(x=>x!==c);save();closeDeep();renderCustomers();renderSales();renderQuick();toast('消しました（「取り消す」で戻せます）')};
@@ -214,7 +214,7 @@ function openDeep(orderId,custId){
   $('dpTitle').textContent=c?(c.time||'')+' の組を直す':s.length?s[0].time+(s[0].table?' '+s[0].table:'')+' の組':'伝票なしで記録';
   $('dpSub').textContent=c?'変えたら下の「直す」を押します':LAYOUT()==='new'?'①②を選べば記録できます。他は分かる範囲で':'来店経緯だけ選べば記録できます。ほかは分かるときだけ';
   $('dpDel').style.display=c?'':'none';
-  const fx=document.querySelector('.dp-fix');fx.classList.toggle('on',!s.length);$('dpFixBtn').textContent=fx.classList.contains('on')?'閉じる':'直す・まとめる';
+  const fx=document.querySelector('.dp-fix');fx.classList.toggle('on',!s.length);$('dpFixBtn').textContent=fx.classList.contains('on')?'閉じる':'人数・時間を直す';
   $('dpOpt').open=!!(qWho.length||qReact.length||qWhoText||qReactText);$('dpMemBox').open=dMem.some(m=>m._t&&(m.role||(m.ate||[]).length));
   $('deep').classList.remove('closing');$('deep').classList.add('on');$('dpBody').scrollTop=0;document.body.classList.add('dp-open');updCommitText()}
 function closeDeep(){const d=$('deep');if(!d.classList.contains('on'))return;d.classList.add('closing');document.body.classList.remove('dp-open');

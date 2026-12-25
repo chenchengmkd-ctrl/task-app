@@ -140,3 +140,65 @@ function editDedupe(){try{const e=R.edit;if(!e||!e.text)return;let t=e.text;
   const g=genReport();R.edit=t===g?null:{base:g,text:t,at:e.at||Date.now()};save()}catch(x){}}
 {const _ld=load;load=function(){const r=_ld.apply(this,arguments);editDedupe();return r}}
 setTimeout(editDedupe,0);
+
+/* ===== 12/25 柔軟に直せるように ===== */
+/* (1) 編集の画面：足す欄の薄い文字を「追加する国」のように、その場に合わせる */
+{const _ok=openKwEditor;openKwEditor=function(title){const r=_ok.apply(this,arguments);try{const i=$('keNew');if(i)i.placeholder='追加する'+(title&&title!=='言葉'?title:'言葉')}catch(e){}return r}}
+
+/* (2) 人数・時間を直したら、実績（①売上の時間帯・③客数）にも反映する
+   ・人数：組の人数（c.n）がレジの人数と違えば、直した人数で数える
+   ・時間：c.tFix のとき、その組の伝票を c.time の時間帯で数える（例：決済は深夜だが、注文はディナーのテイクアウト） */
+{const _fo=freeOrders;freeOrders=function(os){const a=_fo.apply(this,arguments);if(!a)return a;try{const by={};R.customers.forEach(c=>(c.sqIds||[]).forEach(id=>{by[id]=c}));
+  const seen=new Map(),sum=new Map();a.forEach(o=>{const c=by[o.id];if(c)sum.set(c,(sum.get(c)||0)+(+o.guests||0))});
+  return a.map(o=>{const c=by[o.id];if(!c)return o;const x={};
+    if(c.tFix&&c.time&&c.time!==o.time)x.time=c.time;
+    if(+c.n>0&&sum.get(c)!==+c.n){x.guests=seen.has(c)?0:+c.n;seen.set(c,1)}
+    return Object.keys(x).length?Object.assign({},o,x):o})}catch(e){return a}}}
+let dTimeFix='';
+function drawTimeFix(){try{const fx=document.querySelector('.dp-fix');if(!fx)return;let i=$('dpTimeFix');
+  if(!i){const l=document.createElement('label');l.className='t';l.innerHTML='時間<small class="opt-t">注文をもらった時間が、レジの時間と違うとき（例：決済は深夜、注文はディナー）</small>';
+    i=document.createElement('input');i.type='time';i.id='dpTimeFix';const nr=$('nRow');(nr.nextSibling?nr.parentNode.insertBefore(l,nr.nextSibling):fx.appendChild(l));l.after(i);
+    i.oninput=()=>{dTimeFix=i.value||''}}
+  if(i.value!==dTimeFix)i.value=dTimeFix}catch(e){}}
+{const _rp=resetPanel;resetPanel=function(){dTimeFix='';return _rp.apply(this,arguments)}}
+{const _od=openDeep;openDeep=function(orderId,custId){const r=_od.apply(this,arguments);try{const c=custId!=null&&R.customers.find(x=>x.id===custId);dTimeFix=c&&c.tFix?c.time||'':'';drawTimeFix()}catch(e){}return r}}
+{const _dr=doRecord;doRecord=function(){const tf=dTimeFix,eid=editId,ids=R.customers.map(c=>c.id);const r=_dr.apply(this,arguments);
+  try{const c=(eid!=null&&R.customers.find(x=>x.id===eid))||R.customers.find(x=>!ids.includes(x.id));if(c&&(tf||c.tFix)){if(tf){c.time=tf;c.tFix=true}else delete c.tFix;save();try{renderCustomers()}catch(e){}}}catch(e){}return r}}
+{const _sc=sheetCust;sheetCust=function(){const c=_sc.apply(this,arguments);if(c&&dTimeFix)c.time=dTimeFix;return c}}
+
+/* (3) 実績にテイクアウト：①と③の時間帯の下に「└テイクアウト：¥7,000」「└テイクアウト：1組1人」（内数）
+   テイクアウトの伝票＝レジでテイクアウトの席／記録で「テイクアウト」にした組／品目が全部 TO〜 */
+function toOrders(){try{const sq=SQ&&SQ.date===R.date?SQ:(typeof csvStore==='function'?csvStore()[R.date]:null);let os=sq&&sq.orders?freeOrders(sq.orders):[];
+  const by={};R.customers.forEach(c=>(c.sqIds||[]).forEach(id=>{by[id]=c}));const sl=null; // 時間帯だけの日報でも①③は本日の全部の時間帯を出すので、テイクアウトも全部出す
+  const isTO=o=>o.takeout||(by[o.id]&&by[o.id].takeout)||((o.items||[]).length>0&&o.items.every(i=>/^[※＊*\s]*TO/.test(i.name||'')));
+  os=os.filter(o=>isTO(o)&&(!sl||inSl(o.time,sl)));
+  // 伝票のない記録（「伝票なしで追加」）のテイクアウトは、組数・人数だけ数える
+  const ex=R.customers.filter(c=>c.takeout&&!(c.sqIds||[]).length&&(!sl||inSl(c.time,sl))).map(c=>({time:c.time,total:0,guests:+c.n||1,id:'c'+c.id}));
+  return {os:os.concat(ex),by}}catch(e){return {os:[],by:{}}}}
+{const _g=genReport;genReport=function(){let t=_g.apply(this,arguments);try{const {os,by}=toOrders();if(!os.length)return t;
+  const y={},g={},n={},seen=new Set();os.forEach(o=>{const k=ubBand(o.time);y[k]=(y[k]||0)+(+o.total||0);n[k]=(n[k]||0)+(+o.guests||0);
+    const key=by[o.id]?'c'+by[o.id].id:o.id;if(!seen.has(key)){seen.add(key);g[k]=(g[k]||0)+1}});
+  const same=l=>l;
+  if(Object.values(y).some(v=>v>0))t=ubBlock(t,'①',y,same,v=>yen(v),v=>yen(v),'テイクアウト');
+  const gn=k=>`${g[k]||0}組${n[k]?n[k]+'人':''}`,gk={};Object.keys(g).forEach(k=>{gk[k]=g[k]});
+  // ③は組数を目印に、表示は「1組1人」
+  const m=t.match(/^③ [^\n]*(?:\n　 [^\n]*)*/m);if(m){const bn=ubBands(),lines=m[0].split('\n'),out=[];let any=false;
+    const idx=l=>{const x=l.match(/^　 (.+?)[　 ]*：/);return x?bn.indexOf(x[1]):-1};
+    lines.forEach((l,i)=>{out.push(l);const k=i===0?-1:idx(l);if(k>=0&&g[k]){out.push(`　 　└テイクアウト：${gn(k)}`);any=true}});
+    if(!any){const tg=Object.values(g).reduce((a,b)=>a+b,0),tn=Object.values(n).reduce((a,b)=>a+b,0);out.splice(1,0,`　 　└テイクアウト：${tg}組${tn?tn+'人':''}`)}
+    t=t.replace(m[0],out.join('\n'))}}catch(e){}return t}}
+
+/* (4) お断り：忙しいときは記録の画面から1回押すだけ（人数を選ぶ → 1組足す）。締めの画面の数と同じもの */
+function drawRefQuick(){try{const u=$('uberCard')||$('slipCard');if(!u)return;let c=$('refQuick');
+  if(!c){c=document.createElement('div');c.className='card ref-quick';c.id='refQuick';u.after(c)}
+  const v=refDay();c.innerHTML=`<button type="button" class="link" id="rqAdd">＋ お断りした</button><span class="rq-n">${v.g?`今日 ${v.about?'約':''}${v.g}組${v.n}名`:''}</span>`;
+  $('rqAdd').onclick=()=>{const w=rsvModal(`<div class="fa-q">お断りした人数は？</div><div class="hint" style="margin:6px 0 12px">押すと1組足します。理由は、あとで「締め・送信」の画面で書けます</div>
+      <div class="chips" id="rqN">${[1,2,3,4,5,6].map(k=>`<button type="button" class="chip" data-n="${k}">${k}名</button>`).join('')}<button type="button" class="chip" data-n="0">分からない</button></div>
+      <div class="rsv-btns" style="margin-top:14px"><button type="button" class="rsv-cancel" id="rqX">やめる</button></div>`);
+    w.querySelector('#rqX').onclick=()=>w.remove();
+    w.querySelectorAll('#rqN .chip').forEach(b=>b.onclick=()=>{const x=refDay(),k=+b.dataset.n;x.g+=1;x.n+=k||1;if(!k)x.about=true;R.refuseDay=x;save();w.remove();drawRefQuick();try{drawRefuse()}catch(e){}
+      toast(`お断り：今日 ${x.about?'約':''}${x.g}組${x.n}名`)})}}catch(e){}}
+{const _du=drawUber;drawUber=function(){const r=_du.apply(this,arguments);drawRefQuick();return r}}
+{const _go=go;go=function(p){const r=_go.apply(this,arguments);if(p==='form')drawRefQuick();return r}}
+{const _rs=refSet;refSet=function(){const r=_rs.apply(this,arguments);drawRefQuick();return r}}
+setTimeout(drawRefQuick,0);

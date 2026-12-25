@@ -68,13 +68,13 @@ function ubEdit(id){const v=id?Object.assign({},ubAll()[id]):{t:new Date().toTim
 // ---- 日報の文 ----
 // 12/22：①の内訳（ランチ／ディナー／21時以降）にその時間のUber Eatsを入れて、すぐ下に「└ウーバー：¥…」。
 //        ③の客数も1件を1組1名として数え、同じように「└ウーバー：N組N人」。1件ずつは営業報告のいちばん下に【Uber Eats】で
-function ubBlock(t,no,by,add,mk,sub){const m=t.match(new RegExp('^'+no+' [^\\n]*(?:\\n　 [^\\n]*)*','m'));if(!m)return t;
+function ubBlock(t,no,by,add,mk,sub,lab){lab=lab||'ウーバー';const m=t.match(new RegExp('^'+no+' [^\\n]*(?:\\n　 [^\\n]*)*','m'));if(!m)return t;
   const blk=m[0],lines=blk.split('\n'),bn=ubBands(),tot=Object.values(by).reduce((a,b)=>a+b,0);if(!tot)return t;
   const idx=l=>{const x=l.match(/^　 (.+?)[　 ]*：/);return x?bn.indexOf(x[1]):-1};
   const out=[lines[0]],rest=lines.slice(1);
-  if(!rest.some(l=>idx(l)>=0)){out.push(`　 　└ウーバー：${sub(tot)}`);out.push(...rest)}
+  if(!rest.some(l=>idx(l)>=0)){out.push(`　 　└${lab}：${sub(tot)}`);out.push(...rest)}
   else{const done=new Set();
-    const put=k=>{if(by[k])out.push(`　 　└ウーバー：${sub(by[k])}`);done.add(k)};
+    const put=k=>{if(by[k])out.push(`　 　└${lab}：${sub(by[k])}`);done.add(k)};
     const addMissing=lim=>Object.keys(by).map(Number).filter(k=>!done.has(k)&&k<lim&&!rest.some(l=>idx(l)===k)).sort((a,b)=>a-b).forEach(k=>{out.push(`　 ${ubPad(bn[k])}：${mk(by[k])}`);put(k)});
     rest.forEach(l=>{const k=idx(l);if(k<0){out.push(l);return}addMissing(k);out.push(by[k]?add(l,by[k]):l);put(k)});
     const last=out.map(idx).reduce((a,k,i)=>k>=0||/^　 　└/.test(out[i])?i:a,-1),tail=out.splice(last+1);addMissing(99);out.push(...tail)}

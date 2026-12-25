@@ -965,6 +965,8 @@ body.tab-hide .peek-fab{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 #gnBox{margin:8px 0 0}#gnBox .link{padding:6px 2px}
 #revSec.need{outline:3px solid var(--warn,#f59e0b);outline-offset:4px;border-radius:14px}
 #sexQuick{margin:14px 0 2px}
+.ref-quick{padding-top:10px;padding-bottom:10px;display:flex;align-items:center;gap:12px}.ref-quick .link{font-size:15px}.ref-quick .rq-n{color:var(--muted);font-size:13px;font-weight:600}
+#dpTimeFix{max-width:180px}
 </style>
 </head>
 <body>
@@ -3234,7 +3236,7 @@ let inReport=false;
   document.body.appendChild(sheet);const B=$('dpBody');
   const box=(cls,...kids)=>{const d=document.createElement('div');d.className=cls;kids.forEach(k=>k&&d.appendChild(k));return d};
   // ① レジの内容（ふだんは読むだけ。「直す」で人数・食べたもの・性別・国を直せる）
-  const reg=box('dp-reg');reg.innerHTML='<div class="dp-cap">レジの内容<button class="link" id="dpFixBtn">直す・まとめる</button></div><div id="dpRegTx"></div>';
+  const reg=box('dp-reg');reg.innerHTML='<div class="dp-cap">レジの内容<button class="link" id="dpFixBtn">人数・時間を直す</button></div><div id="dpRegTx"></div>';
   const fix=box('dp-fix',lab('伝票（1組で別々に会計したときは、両方選べます）'),el('sqBox'),lab('人数'),el('nRow'),lab('食べたもの'),el('ordRow'),el('ordOther'),
     lab('性別（人数分まで）'),el('sexRow'),el('ctyBox'));
   fix.querySelector('#ordRow').insertAdjacentElement('beforebegin',(()=>{const r=document.createElement('div');r.style.textAlign='right';r.appendChild(el('ordClear'));return r})());
@@ -3274,7 +3276,7 @@ let inReport=false;
   list.innerHTML='<h2>まだ記録していない伝票 <span class="sub" id="slipCnt"></span><span class="r" id="slipBtns"></span></h2><div id="slipList"></div>';
   list.querySelector('#slipBtns').append(el('btnSq'),el('btnCsv'),el('csvFile'));
   q.replaceWith(list);
-  $('dpFixBtn').onclick=()=>{fix.classList.toggle('on');$('dpFixBtn').textContent=fix.classList.contains('on')?'閉じる':'直す・まとめる'};
+  $('dpFixBtn').onclick=()=>{fix.classList.toggle('on');$('dpFixBtn').textContent=fix.classList.contains('on')?'閉じる':'人数・時間を直す'};
   sheet.querySelector('.dp-bg').onclick=closeDeep;$('dpX').onclick=closeDeep;
     $('dpDel').onclick=()=>{const c=R.customers.find(x=>x.id===editId);if(!c||!confirm('この組の記録を消しますか？'))return;
     pushUndo((c.time||'')+'の組を消す');R.customers=R.customers.filter(x=>x!==c);save();closeDeep();renderCustomers();renderSales();renderQuick();toast('消しました（「取り消す」で戻せます）')};
@@ -3372,7 +3374,7 @@ function openDeep(orderId,custId){
   $('dpTitle').textContent=c?(c.time||'')+' の組を直す':s.length?s[0].time+(s[0].table?' '+s[0].table:'')+' の組':'伝票なしで記録';
   $('dpSub').textContent=c?'変えたら下の「直す」を押します':LAYOUT()==='new'?'①②を選べば記録できます。他は分かる範囲で':'来店経緯だけ選べば記録できます。ほかは分かるときだけ';
   $('dpDel').style.display=c?'':'none';
-  const fx=document.querySelector('.dp-fix');fx.classList.toggle('on',!s.length);$('dpFixBtn').textContent=fx.classList.contains('on')?'閉じる':'直す・まとめる';
+  const fx=document.querySelector('.dp-fix');fx.classList.toggle('on',!s.length);$('dpFixBtn').textContent=fx.classList.contains('on')?'閉じる':'人数・時間を直す';
   $('dpOpt').open=!!(qWho.length||qReact.length||qWhoText||qReactText);$('dpMemBox').open=dMem.some(m=>m._t&&(m.role||(m.ate||[]).length));
   $('deep').classList.remove('closing');$('deep').classList.add('on');$('dpBody').scrollTop=0;document.body.classList.add('dp-open');updCommitText()}
 function closeDeep(){const d=$('deep');if(!d.classList.contains('on'))return;d.classList.add('closing');document.body.classList.remove('dp-open');
@@ -4087,7 +4089,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='885c149（2026-12-24の版をもとに）';
+const V2_BUILD='6daa502（2026-12-24の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippousenx_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippousenx_errlog',l.slice(0,20))};
@@ -4511,6 +4513,7 @@ drawMicMode();
    新しい版の画面・更新したあとに「今回の変更」として短く出す。新しいものを上に足す。1行は短く（スマホで1行に収まるくらい）。
    形：[日付, [変更, 変更, …]]。下の「//NEWS_END」までが新しい版から読み取られるので、JSONの形のままにする */
 var V2_NEWS=[
+["2026-12-25",["実績にテイクアウト（①③の時間帯の下に「└テイクアウト：¥7,000」「└テイクアウト：1組1人」）","「人数・時間を直す」：人数や時間を直すと、実績（時間帯ごとの売上・客数）にも反映","記録の画面に「＋ お断りした」（人数を押すだけ）。だいたいの数のときは「約」","編集の画面の薄い文字を「追加する国」のように"]],
 ["2026-12-24",["男女がレジに入っていない組は、年代の上に「男性・女性」のボタンが出る","お子さんは人数に含める形に（「3名（うちお子さん1名）」。客数は増えません）","新規の方でもお名前が分かれば入れられる（＋ お名前が分かる）","海外の方と日本の方が一緒の組は「ポーランド1名・日本1名」と出る","海外の方がいる組は、口コミの「お願いした／できなかった」が必須に","日報：キャンセルは1行に。予約名と常連さんの名前が同じなら1つだけ","画面をすっきり：年代を上に・反応と天気はよく使う6個だけ（残りは「ほか」）・「任意」の表示を消した","海外の国が分からないときは「欧米系・中国系・韓国系・東南アジア系・インド系・中東系・その他」の7つ","今日の予約のボタンは1つ（残りは「ほか」）。Uber Eatsは注文がない日は1行だけ","締め：申し送りの「満席」「お断りあり」ボタンは外した（お断りの欄へ）。口コミの入力を上に","履歴：人数を日報と同じ数に・何も入っていない日は出さない・削除は「︙」の中"]],
 ["2026-12-23",["お子さん：年代の下の「＋ お子さんがいる」を押して人数を入れる（客数に足す）","来店経緯にも「✏️ 追加・編集」。ボタンはよく押す順に自動で並ぶ・「✏️ 直す」で言葉を変えられる・追加は一番上","常連さん：欄を「お名前・見た目の特徴・メモ」の3つに（呼び名・よく頼む・領収書・対応はメモにまとめた。前の内容はメモに移してあります）。記録の画面からも「✏️ 書く・直す」","予約の数に、記録で「予約あり」にした組も入れる。日報の予約は「来店○組」を書かず、キャンセルがあったときだけ書く","締め・送信の画面に「お断り」（組数・人数と、理由は書く。なければ0）。あった日だけ日報に「▼お断り」","メニュー名を短く（ひつまぶし→ひつま、宮崎直送グアバジュース→グアバジュース、抹茶入り緑茶→緑茶 など。設定で直せる）","🎤：止めたらすぐ文字が入る。日報の文は先に整えておく（待ち時間を短く）"]],
 ["2026-12-22",["深夜だけ・夜だけで入った日も、日報の実績は本日売上が上・その下にランチ／ディナー／21時以降","Uber Eatsの注文を入れる欄（記録の画面・伝票の欄の下）","Uber Eatsの金額は本日の売上・累計に足す。客数は1件を1組1名","日報：ランチ／ディナー／21時以降にUber Eatsを入れて、下に「└ウーバー：¥…」","1件ずつは営業報告のいちばん下に【Uber Eats】","来店経緯：Uber Eatsは「ウーバー：3組3人（新規1・リピーター1）」の1行","Uber Eatsの注文：うな重・ひつまぶし（特上・上・並）を押して選べる"]],
@@ -5077,13 +5080,13 @@ function ubEdit(id){const v=id?Object.assign({},ubAll()[id]):{t:new Date().toTim
 // ---- 日報の文 ----
 // 12/22：①の内訳（ランチ／ディナー／21時以降）にその時間のUber Eatsを入れて、すぐ下に「└ウーバー：¥…」。
 //        ③の客数も1件を1組1名として数え、同じように「└ウーバー：N組N人」。1件ずつは営業報告のいちばん下に【Uber Eats】で
-function ubBlock(t,no,by,add,mk,sub){const m=t.match(new RegExp('^'+no+' [^\\n]*(?:\\n　 [^\\n]*)*','m'));if(!m)return t;
+function ubBlock(t,no,by,add,mk,sub,lab){lab=lab||'ウーバー';const m=t.match(new RegExp('^'+no+' [^\\n]*(?:\\n　 [^\\n]*)*','m'));if(!m)return t;
   const blk=m[0],lines=blk.split('\n'),bn=ubBands(),tot=Object.values(by).reduce((a,b)=>a+b,0);if(!tot)return t;
   const idx=l=>{const x=l.match(/^　 (.+?)[　 ]*：/);return x?bn.indexOf(x[1]):-1};
   const out=[lines[0]],rest=lines.slice(1);
-  if(!rest.some(l=>idx(l)>=0)){out.push(`　 　└ウーバー：${sub(tot)}`);out.push(...rest)}
+  if(!rest.some(l=>idx(l)>=0)){out.push(`　 　└${lab}：${sub(tot)}`);out.push(...rest)}
   else{const done=new Set();
-    const put=k=>{if(by[k])out.push(`　 　└ウーバー：${sub(by[k])}`);done.add(k)};
+    const put=k=>{if(by[k])out.push(`　 　└${lab}：${sub(by[k])}`);done.add(k)};
     const addMissing=lim=>Object.keys(by).map(Number).filter(k=>!done.has(k)&&k<lim&&!rest.some(l=>idx(l)===k)).sort((a,b)=>a-b).forEach(k=>{out.push(`　 ${ubPad(bn[k])}：${mk(by[k])}`);put(k)});
     rest.forEach(l=>{const k=idx(l);if(k<0){out.push(l);return}addMissing(k);out.push(by[k]?add(l,by[k]):l);put(k)});
     const last=out.map(idx).reduce((a,k,i)=>k>=0||/^　 　└/.test(out[i])?i:a,-1),tail=out.splice(last+1);addMissing(99);out.push(...tail)}
@@ -5951,7 +5954,7 @@ function menuShort(s){s=String(s||'').replace(/[\uFF61-\uFF9F]+/g,m=>m.normalize
 /* ---------- お断り：締め・送信の画面で、組数と人数（なければ0）と理由をまとめて入れる。1組以上あった日だけ日報に「▼お断り」 ----------
    持ち方：R.refuseDay={g,n,why:'書いた理由'}（12/23：1件ずつ→理由ごと→組数・人数＋理由は書く形） */
 // 12/23 組数・人数（−＋）と、理由は書く形（R.refuseDay={g:3,n:8,why:'満席2組・完売1組'}）。前の形（理由ごとの by・理由のボタン）は読みかえる
-function refDay(){const o=R.refuseDay||{};let v={g:+o.g||0,n:+o.n||0,why:typeof o.why==='string'?o.why:''};
+function refDay(){const o=R.refuseDay||{};let v={g:+o.g||0,n:+o.n||0,why:typeof o.why==='string'?o.why:'',about:!!o.about};
   if(o.by){const ks=Object.keys(o.by).filter(k=>+o.by[k].g>0);v.g=ks.reduce((a,k)=>a+(+o.by[k].g),0);v.n=ks.reduce((a,k)=>a+(+o.by[k].n||0),0);v.why=ks.map(k=>k+o.by[k].g+'組').join('・')}
   else if(Array.isArray(o.why))v.why=o.why.join('・');
   if(o.memo)v.why=[v.why,o.memo].filter(Boolean).join('。');return v}
@@ -5961,7 +5964,9 @@ function drawRefuse(){let c=$('refCard');const hc=$('handover')&&$('handover').c
   const v=refDay(),pm=(f,val,u)=>`<span class="ref-pmw"><button type="button" class="ref-pm" data-f="${f}" data-d="-1">−</button><b>${val}</b><button type="button" class="ref-pm" data-f="${f}" data-d="1">＋</button><i>${u}</i></span>`;
   c.innerHTML=`<h2>お断り<span class="sub">なければ0のまま（1組以上あった日だけ日報に出ます）</span></h2>
     <div class="ref-nums">${pm('g',v.g,'組')}${pm('n',v.n,'名')}</div>
+    <button type="button" class="chip${v.about?' on':''}" id="refAbout" style="margin-top:10px">だいたいの数（日報に「約」と付ける）</button>
     <input type="text" id="refM" style="margin-top:10px" placeholder="理由（例：20時台に満席で2組、完売で1組）">`;
+  c.querySelector('#refAbout').onclick=()=>{const x=refDay();x.about=!x.about;refSet(x)};
   c.querySelectorAll('.ref-pm').forEach(b=>b.onclick=()=>{const x=refDay(),f=b.dataset.f;x[f]=Math.max(0,(+x[f]||0)+(+b.dataset.d));
     if(f==='g'&&x.n<x.g)x.n=x.g;if(f==='n'&&x.n<x.g)x.g=x.n;refSet(x)});
   const m=c.querySelector('#refM');m.value=v.why||'';m.oninput=()=>{const x=refDay();x.why=m.value.trim();R.refuseDay=x;save()};
@@ -5969,7 +5974,7 @@ function drawRefuse(){let c=$('refCard');const hc=$('handover')&&$('handover').c
 // 日報：▼ご予約（なければ▼来店経緯）のすぐ下に
 // 12/24 genReport（入力から作る文）の中で足す。前は「手で直した文」のあとに足していたので、文を直すたびに ▼お断り が1つずつ増えていた
 {const _rtF=genReport;genReport=function(){let t=_rtF.apply(this,arguments);try{const v=refDay();if(!(v.g>0))return t;
-  const L=[`▼お断り：${v.g}組${v.n?v.n+'名':''}`].concat(v.why?['　'+v.why]:[]);
+  const L=[`▼お断り：${v.about?'約':''}${v.g}組${v.n?v.n+'名':''}`].concat(v.why?['　'+v.why]:[]);
   let i=t.indexOf('▼ご予約');if(i<0)i=t.indexOf('▼来店経緯');const j=i<0?-1:t.indexOf('\n＝',i);if(j<0)return t+'\n＝＝＝＝＝＝＝＝＝＝＝＝＝\n'+L.join('\n');
   return t.slice(0,j)+'\n＝＝＝＝＝＝＝＝＝＝＝＝＝\n'+L.join('\n')+t.slice(j)}catch(e){return t}}}
 {const _go=go;go=function(p){const r=_go.apply(this,arguments);if(p==='end')try{drawRefuse()}catch(e){}return r}}
@@ -6137,6 +6142,68 @@ function editDedupe(){try{const e=R.edit;if(!e||!e.text)return;let t=e.text;
   const g=genReport();R.edit=t===g?null:{base:g,text:t,at:e.at||Date.now()};save()}catch(x){}}
 {const _ld=load;load=function(){const r=_ld.apply(this,arguments);editDedupe();return r}}
 setTimeout(editDedupe,0);
+
+/* ===== 12/25 柔軟に直せるように ===== */
+/* (1) 編集の画面：足す欄の薄い文字を「追加する国」のように、その場に合わせる */
+{const _ok=openKwEditor;openKwEditor=function(title){const r=_ok.apply(this,arguments);try{const i=$('keNew');if(i)i.placeholder='追加する'+(title&&title!=='言葉'?title:'言葉')}catch(e){}return r}}
+
+/* (2) 人数・時間を直したら、実績（①売上の時間帯・③客数）にも反映する
+   ・人数：組の人数（c.n）がレジの人数と違えば、直した人数で数える
+   ・時間：c.tFix のとき、その組の伝票を c.time の時間帯で数える（例：決済は深夜だが、注文はディナーのテイクアウト） */
+{const _fo=freeOrders;freeOrders=function(os){const a=_fo.apply(this,arguments);if(!a)return a;try{const by={};R.customers.forEach(c=>(c.sqIds||[]).forEach(id=>{by[id]=c}));
+  const seen=new Map(),sum=new Map();a.forEach(o=>{const c=by[o.id];if(c)sum.set(c,(sum.get(c)||0)+(+o.guests||0))});
+  return a.map(o=>{const c=by[o.id];if(!c)return o;const x={};
+    if(c.tFix&&c.time&&c.time!==o.time)x.time=c.time;
+    if(+c.n>0&&sum.get(c)!==+c.n){x.guests=seen.has(c)?0:+c.n;seen.set(c,1)}
+    return Object.keys(x).length?Object.assign({},o,x):o})}catch(e){return a}}}
+let dTimeFix='';
+function drawTimeFix(){try{const fx=document.querySelector('.dp-fix');if(!fx)return;let i=$('dpTimeFix');
+  if(!i){const l=document.createElement('label');l.className='t';l.innerHTML='時間<small class="opt-t">注文をもらった時間が、レジの時間と違うとき（例：決済は深夜、注文はディナー）</small>';
+    i=document.createElement('input');i.type='time';i.id='dpTimeFix';const nr=$('nRow');(nr.nextSibling?nr.parentNode.insertBefore(l,nr.nextSibling):fx.appendChild(l));l.after(i);
+    i.oninput=()=>{dTimeFix=i.value||''}}
+  if(i.value!==dTimeFix)i.value=dTimeFix}catch(e){}}
+{const _rp=resetPanel;resetPanel=function(){dTimeFix='';return _rp.apply(this,arguments)}}
+{const _od=openDeep;openDeep=function(orderId,custId){const r=_od.apply(this,arguments);try{const c=custId!=null&&R.customers.find(x=>x.id===custId);dTimeFix=c&&c.tFix?c.time||'':'';drawTimeFix()}catch(e){}return r}}
+{const _dr=doRecord;doRecord=function(){const tf=dTimeFix,eid=editId,ids=R.customers.map(c=>c.id);const r=_dr.apply(this,arguments);
+  try{const c=(eid!=null&&R.customers.find(x=>x.id===eid))||R.customers.find(x=>!ids.includes(x.id));if(c&&(tf||c.tFix)){if(tf){c.time=tf;c.tFix=true}else delete c.tFix;save();try{renderCustomers()}catch(e){}}}catch(e){}return r}}
+{const _sc=sheetCust;sheetCust=function(){const c=_sc.apply(this,arguments);if(c&&dTimeFix)c.time=dTimeFix;return c}}
+
+/* (3) 実績にテイクアウト：①と③の時間帯の下に「└テイクアウト：¥7,000」「└テイクアウト：1組1人」（内数）
+   テイクアウトの伝票＝レジでテイクアウトの席／記録で「テイクアウト」にした組／品目が全部 TO〜 */
+function toOrders(){try{const sq=SQ&&SQ.date===R.date?SQ:(typeof csvStore==='function'?csvStore()[R.date]:null);let os=sq&&sq.orders?freeOrders(sq.orders):[];
+  const by={};R.customers.forEach(c=>(c.sqIds||[]).forEach(id=>{by[id]=c}));const sl=null; // 時間帯だけの日報でも①③は本日の全部の時間帯を出すので、テイクアウトも全部出す
+  const isTO=o=>o.takeout||(by[o.id]&&by[o.id].takeout)||((o.items||[]).length>0&&o.items.every(i=>/^[※＊*\s]*TO/.test(i.name||'')));
+  os=os.filter(o=>isTO(o)&&(!sl||inSl(o.time,sl)));
+  // 伝票のない記録（「伝票なしで追加」）のテイクアウトは、組数・人数だけ数える
+  const ex=R.customers.filter(c=>c.takeout&&!(c.sqIds||[]).length&&(!sl||inSl(c.time,sl))).map(c=>({time:c.time,total:0,guests:+c.n||1,id:'c'+c.id}));
+  return {os:os.concat(ex),by}}catch(e){return {os:[],by:{}}}}
+{const _g=genReport;genReport=function(){let t=_g.apply(this,arguments);try{const {os,by}=toOrders();if(!os.length)return t;
+  const y={},g={},n={},seen=new Set();os.forEach(o=>{const k=ubBand(o.time);y[k]=(y[k]||0)+(+o.total||0);n[k]=(n[k]||0)+(+o.guests||0);
+    const key=by[o.id]?'c'+by[o.id].id:o.id;if(!seen.has(key)){seen.add(key);g[k]=(g[k]||0)+1}});
+  const same=l=>l;
+  if(Object.values(y).some(v=>v>0))t=ubBlock(t,'①',y,same,v=>yen(v),v=>yen(v),'テイクアウト');
+  const gn=k=>`${g[k]||0}組${n[k]?n[k]+'人':''}`,gk={};Object.keys(g).forEach(k=>{gk[k]=g[k]});
+  // ③は組数を目印に、表示は「1組1人」
+  const m=t.match(/^③ [^\n]*(?:\n　 [^\n]*)*/m);if(m){const bn=ubBands(),lines=m[0].split('\n'),out=[];let any=false;
+    const idx=l=>{const x=l.match(/^　 (.+?)[　 ]*：/);return x?bn.indexOf(x[1]):-1};
+    lines.forEach((l,i)=>{out.push(l);const k=i===0?-1:idx(l);if(k>=0&&g[k]){out.push(`　 　└テイクアウト：${gn(k)}`);any=true}});
+    if(!any){const tg=Object.values(g).reduce((a,b)=>a+b,0),tn=Object.values(n).reduce((a,b)=>a+b,0);out.splice(1,0,`　 　└テイクアウト：${tg}組${tn?tn+'人':''}`)}
+    t=t.replace(m[0],out.join('\n'))}}catch(e){}return t}}
+
+/* (4) お断り：忙しいときは記録の画面から1回押すだけ（人数を選ぶ → 1組足す）。締めの画面の数と同じもの */
+function drawRefQuick(){try{const u=$('uberCard')||$('slipCard');if(!u)return;let c=$('refQuick');
+  if(!c){c=document.createElement('div');c.className='card ref-quick';c.id='refQuick';u.after(c)}
+  const v=refDay();c.innerHTML=`<button type="button" class="link" id="rqAdd">＋ お断りした</button><span class="rq-n">${v.g?`今日 ${v.about?'約':''}${v.g}組${v.n}名`:''}</span>`;
+  $('rqAdd').onclick=()=>{const w=rsvModal(`<div class="fa-q">お断りした人数は？</div><div class="hint" style="margin:6px 0 12px">押すと1組足します。理由は、あとで「締め・送信」の画面で書けます</div>
+      <div class="chips" id="rqN">${[1,2,3,4,5,6].map(k=>`<button type="button" class="chip" data-n="${k}">${k}名</button>`).join('')}<button type="button" class="chip" data-n="0">分からない</button></div>
+      <div class="rsv-btns" style="margin-top:14px"><button type="button" class="rsv-cancel" id="rqX">やめる</button></div>`);
+    w.querySelector('#rqX').onclick=()=>w.remove();
+    w.querySelectorAll('#rqN .chip').forEach(b=>b.onclick=()=>{const x=refDay(),k=+b.dataset.n;x.g+=1;x.n+=k||1;if(!k)x.about=true;R.refuseDay=x;save();w.remove();drawRefQuick();try{drawRefuse()}catch(e){}
+      toast(`お断り：今日 ${x.about?'約':''}${x.g}組${x.n}名`)})}}catch(e){}}
+{const _du=drawUber;drawUber=function(){const r=_du.apply(this,arguments);drawRefQuick();return r}}
+{const _go=go;go=function(p){const r=_go.apply(this,arguments);if(p==='form')drawRefQuick();return r}}
+{const _rs=refSet;refSet=function(){const r=_rs.apply(this,arguments);drawRefQuick();return r}}
+setTimeout(drawRefQuick,0);
 /* ===== 合言葉で開く（2026-12-17） =====
    リンクを知っているだけでは使えないように、この端末に合言葉（NIPPO_TOKEN）が無ければ、最初に合言葉の画面を出す。
    合言葉はサーバーに聞いて確かめる（違えば開かない）。一度入れればこの端末では次から聞かない。

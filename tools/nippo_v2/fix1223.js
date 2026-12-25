@@ -137,7 +137,7 @@ function menuShort(s){s=String(s||'').replace(/[\uFF61-\uFF9F]+/g,m=>m.normalize
 /* ---------- お断り：締め・送信の画面で、組数と人数（なければ0）と理由をまとめて入れる。1組以上あった日だけ日報に「▼お断り」 ----------
    持ち方：R.refuseDay={g,n,why:'書いた理由'}（12/23：1件ずつ→理由ごと→組数・人数＋理由は書く形） */
 // 12/23 組数・人数（−＋）と、理由は書く形（R.refuseDay={g:3,n:8,why:'満席2組・完売1組'}）。前の形（理由ごとの by・理由のボタン）は読みかえる
-function refDay(){const o=R.refuseDay||{};let v={g:+o.g||0,n:+o.n||0,why:typeof o.why==='string'?o.why:''};
+function refDay(){const o=R.refuseDay||{};let v={g:+o.g||0,n:+o.n||0,why:typeof o.why==='string'?o.why:'',about:!!o.about};
   if(o.by){const ks=Object.keys(o.by).filter(k=>+o.by[k].g>0);v.g=ks.reduce((a,k)=>a+(+o.by[k].g),0);v.n=ks.reduce((a,k)=>a+(+o.by[k].n||0),0);v.why=ks.map(k=>k+o.by[k].g+'組').join('・')}
   else if(Array.isArray(o.why))v.why=o.why.join('・');
   if(o.memo)v.why=[v.why,o.memo].filter(Boolean).join('。');return v}
@@ -147,7 +147,9 @@ function drawRefuse(){let c=$('refCard');const hc=$('handover')&&$('handover').c
   const v=refDay(),pm=(f,val,u)=>`<span class="ref-pmw"><button type="button" class="ref-pm" data-f="${f}" data-d="-1">−</button><b>${val}</b><button type="button" class="ref-pm" data-f="${f}" data-d="1">＋</button><i>${u}</i></span>`;
   c.innerHTML=`<h2>お断り<span class="sub">なければ0のまま（1組以上あった日だけ日報に出ます）</span></h2>
     <div class="ref-nums">${pm('g',v.g,'組')}${pm('n',v.n,'名')}</div>
+    <button type="button" class="chip${v.about?' on':''}" id="refAbout" style="margin-top:10px">だいたいの数（日報に「約」と付ける）</button>
     <input type="text" id="refM" style="margin-top:10px" placeholder="理由（例：20時台に満席で2組、完売で1組）">`;
+  c.querySelector('#refAbout').onclick=()=>{const x=refDay();x.about=!x.about;refSet(x)};
   c.querySelectorAll('.ref-pm').forEach(b=>b.onclick=()=>{const x=refDay(),f=b.dataset.f;x[f]=Math.max(0,(+x[f]||0)+(+b.dataset.d));
     if(f==='g'&&x.n<x.g)x.n=x.g;if(f==='n'&&x.n<x.g)x.g=x.n;refSet(x)});
   const m=c.querySelector('#refM');m.value=v.why||'';m.oninput=()=>{const x=refDay();x.why=m.value.trim();R.refuseDay=x;save()};
@@ -155,7 +157,7 @@ function drawRefuse(){let c=$('refCard');const hc=$('handover')&&$('handover').c
 // 日報：▼ご予約（なければ▼来店経緯）のすぐ下に
 // 12/24 genReport（入力から作る文）の中で足す。前は「手で直した文」のあとに足していたので、文を直すたびに ▼お断り が1つずつ増えていた
 {const _rtF=genReport;genReport=function(){let t=_rtF.apply(this,arguments);try{const v=refDay();if(!(v.g>0))return t;
-  const L=[`▼お断り：${v.g}組${v.n?v.n+'名':''}`].concat(v.why?['　'+v.why]:[]);
+  const L=[`▼お断り：${v.about?'約':''}${v.g}組${v.n?v.n+'名':''}`].concat(v.why?['　'+v.why]:[]);
   let i=t.indexOf('▼ご予約');if(i<0)i=t.indexOf('▼来店経緯');const j=i<0?-1:t.indexOf('\n＝',i);if(j<0)return t+'\n＝＝＝＝＝＝＝＝＝＝＝＝＝\n'+L.join('\n');
   return t.slice(0,j)+'\n＝＝＝＝＝＝＝＝＝＝＝＝＝\n'+L.join('\n')+t.slice(j)}catch(e){return t}}}
 {const _go=go;go=function(p){const r=_go.apply(this,arguments);if(p==='end')try{drawRefuse()}catch(e){}return r}}
