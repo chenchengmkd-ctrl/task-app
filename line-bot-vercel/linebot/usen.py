@@ -345,15 +345,28 @@ def parse_slips(html):
     """検索結果の表から、会計済みの伝票を [{id,time,total,table,guests,takeout,date,items}] にする。"""
     t = re.search(r'<table[^>]*id="slip-list"[^>]*>(.*?)</table>', html, re.S) or re.search(r'<table[^>]*>(.*?)</table>', html, re.S)
     out = []
+    rows = []
     for row in re.findall(r'<tr[^>]*>(.*?)</tr>', t.group(1) if t else '', re.S):
         cells = [_text(c) for c in re.findall(r'<td[^>]*>(.*?)</td>', row, re.S)]
-        if len(cells) < 7:
-            continue
+        if len(cells) >= 7:
+            rows.append((row, cells))
+    # 赤黒訂正の元をたどるための表：伝票番号 → (元伝票の番号, 入店, 退店)。支払取消・赤伝票の行も入れる
+    origin = {}
+    for _, cells in rows:
+        joined = ' '.join(cells)
+        num = re.sub(r'\s+', '', re.sub(r'[(（].*', '', cells[0]))
+        par = re.search(r'[(（]([^)）]*)[)）]', cells[0])
+        out_t = re.search(r'退店\s*:?\s*\d{4}/\d{1,2}/\d{1,2}\s*(\d{1,2}:\d{2})', joined)
+        in_t = re.search(r'入店\s*:?\s*\d{4}/\d{1,2}/\d{1,2}\s*(\d{1,2}:\d{2})', joined)
+        origin[num] = (re.sub(r'\s+', '', par.group(1)) if par else '',
+                       in_t.group(1).zfill(5) if in_t else '', out_t.group(1).zfill(5) if out_t else '')
+    for row, cells in rows:
         joined = ' '.join(cells)
         # 数えるのは「会計済」と「黒伝票」。赤黒訂正（会計のやり直し）では、元の伝票が「支払取消」、
-        # 打ち消しが「赤伝票」、正しい会計が「黒伝票」になる。USENの売上実績と同じく、黒伝票を売上に入れる
+        # 打ち消しが「赤伝票」、正しい会計が「黒伝票」になる。USENの売上実績と同じく、黒伝票を売上に入れる。
+        # 黒伝票をさらに取り消した「黒伝票取消」は売上に入れない（12/25 に 7,800円を二重に数えていた）
         status = cells[3]
-        if not re.search(r'会計済|黒伝票', status) or re.search(r'支払取消|赤伝票', status):
+        if not re.search(r'会計済|黒伝票', status) or re.search(r'取消|赤伝票', status):
             continue
         slip = re.sub(r'\s+', '', re.sub(r'[(（].*', '', cells[0]))  # 黒伝票は「番号 (元伝票の番号)」なので、括弧の前だけ
         args = _DETAIL_ARGS.search(row)
@@ -366,13 +379,25 @@ def parse_slips(html):
         in_t = re.search(r'入店\s*:?\s*\d{4}/\d{1,2}/\d{1,2}\s*(\d{1,2}:\d{2})', joined)
         day = re.search(r'営業日\s*:?\s*(\d{4})/(\d{1,2})/(\d{1,2})', joined)
         ppl = re.search(r'人数\s*:?\s*(\d+)', joined)
-        tm = (out_t or in_t).group(1) if (out_t or in_t) else ''
+        t_in = in_t.group(1).zfill(5) if in_t else ''
+        t_out = out_t.group(1).zfill(5) if out_t else ''
+        # 黒伝票の入店・退店は「訂正した時刻」（翌朝など）になる。元の伝票（支払取消）の時刻に戻して、
+        # 昼・夜や深夜の時間帯に正しく入るようにする。訂正をやり直すと「黒→黒」とつながるので、元までたどる
+        if '黒伝票' in status:
+            cur, seen = origin.get(slip, ('', '', ''))[0], {slip}
+            while cur and cur not in seen and cur in origin:
+                seen.add(cur)
+                parent, o_in, o_out = origin[cur]
+                if o_in:
+                    t_in, t_out = o_in, o_out
+                cur = parent
+        tm = t_out or t_in
         out.append({
             'id': 'usen-' + slip,
             'time': tm.zfill(5),
             # 入店・退店の時刻（滞在時間の集計に使う）
-            'in': in_t.group(1).zfill(5) if in_t else '',
-            'out': out_t.group(1).zfill(5) if out_t else '',
+            'in': t_in,
+            'out': t_out,
             'total': _yen(joined),
             'table': table,
             'guests': int(ppl.group(1)) if ppl else 0,
