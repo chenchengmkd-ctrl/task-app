@@ -41,5 +41,6 @@ function drawHistSum(){try{const pg=$('p-hist');if(!pg)return;let c=$('histSum')
     <div class="hint">日付を押すと、その日の日報が開きます。${M.part?'「—」は、レジの細かい数字が残っていない前の日です（＊の合計には入っていません。組・人は、記録した分だけです）。':''}売上は日報の「本日売上」と同じ数字です</div>`;
   {const x=document.createElement('button');x.type='button';x.className='link';x.textContent='閉じる';x.style.marginTop='8px';x.onclick=()=>{hsOpen=false;drawHistSum()};c.appendChild(x)}
   $('hsPrev').onclick=()=>{hsMonth=months[mi-1];drawHistSum()};$('hsNext').onclick=()=>{hsMonth=months[mi+1];drawHistSum()};
+  {const hd=['日付','売上','組','人'].concat(bn);c.querySelectorAll('.hs-t tbody tr').forEach(tr=>[...tr.children].forEach((td,i)=>{td.dataset.l=hd[i]||''}))}
   c.querySelectorAll('tr[data-k]').forEach(tr=>tr.onclick=()=>{const o=allReports()[tr.dataset.k];if(!o)return;autoToday=false;SQ=null;load(o);go('form')})}catch(e){}}
 {const _rh=renderHist;renderHist=function(){const r=_rh.apply(this,arguments);drawHistSum();return r}}

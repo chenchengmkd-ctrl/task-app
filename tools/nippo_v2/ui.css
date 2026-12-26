@@ -805,3 +805,17 @@ body.quick-rec #deep,body.quick-rec .sheet-bg,body.quick-rec .deep-bg{visibility
 .hs-t td{text-align:right;padding:9px 8px;border-bottom:1px solid var(--line)}.hs-t td small{margin-left:5px;font-size:11px;color:var(--muted);font-weight:600}.hs-t td i{font-style:normal;color:var(--muted);font-size:11px}
 .hs-t td:nth-child(2){font-weight:800}.hs-t tr[data-k]{cursor:pointer}
 .hs-t tr.hs-w td{background:var(--soft,rgba(37,99,235,.07));font-weight:700}.hs-t tr.hs-m td{background:var(--accent);color:#fff;font-weight:800}.hs-t tr.hs-m td small,.hs-t tr.hs-m td i{color:rgba(255,255,255,.8)}
+/* 12/26 数字の一覧：スマホでは表をやめて、1日を2段のカードに（上＝日付と売上、下＝組・人・時間帯ごと） */
+@media (max-width:600px){
+  .hs-tiles{grid-template-columns:1fr 1fr}.hs-tiles>div:first-child{grid-column:1/-1}.hs-tiles b{font-size:17px}
+  .hs-scroll{overflow:visible;margin:0}.hs-t,.hs-t tbody{display:block}.hs-t thead{display:none}
+  .hs-t tr{display:grid;grid-template-columns:40px 40px 1fr 1fr 1fr;column-gap:6px;row-gap:6px;align-items:baseline;padding:11px 4px;border-bottom:1px solid var(--line)}
+  .hs-t td{border:none;padding:0;background:transparent!important;position:static!important;min-width:0}
+  .hs-t td:first-child{grid-column:1/4;font-size:15px;font-weight:700;white-space:normal}.hs-t td:nth-child(2){grid-column:4/6;text-align:right;font-size:17px}
+  .hs-t td:nth-child(n+3){text-align:left;font-size:13px}
+  .hs-t td:nth-child(n+3)::before{content:attr(data-l);display:block;font-size:10px;font-weight:700;color:var(--muted);margin-bottom:1px}
+  .hs-t tr.hs-w,.hs-t tr.hs-m{border-radius:14px;padding:11px 12px;border-bottom:none;margin:6px 0}
+  .hs-t tr.hs-w{background:var(--soft,rgba(37,99,235,.07))}.hs-t tr.hs-m{background:var(--accent)}
+  .hs-t tr.hs-m td::before{color:rgba(255,255,255,.8)}
+  .hs-t tr.hs-w td:first-child small,.hs-t tr.hs-m td:first-child small{display:block;margin-left:0}
+}

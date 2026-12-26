@@ -984,6 +984,20 @@ body.quick-rec #deep,body.quick-rec .sheet-bg,body.quick-rec .deep-bg{visibility
 .hs-t td{text-align:right;padding:9px 8px;border-bottom:1px solid var(--line)}.hs-t td small{margin-left:5px;font-size:11px;color:var(--muted);font-weight:600}.hs-t td i{font-style:normal;color:var(--muted);font-size:11px}
 .hs-t td:nth-child(2){font-weight:800}.hs-t tr[data-k]{cursor:pointer}
 .hs-t tr.hs-w td{background:var(--soft,rgba(37,99,235,.07));font-weight:700}.hs-t tr.hs-m td{background:var(--accent);color:#fff;font-weight:800}.hs-t tr.hs-m td small,.hs-t tr.hs-m td i{color:rgba(255,255,255,.8)}
+/* 12/26 数字の一覧：スマホでは表をやめて、1日を2段のカードに（上＝日付と売上、下＝組・人・時間帯ごと） */
+@media (max-width:600px){
+  .hs-tiles{grid-template-columns:1fr 1fr}.hs-tiles>div:first-child{grid-column:1/-1}.hs-tiles b{font-size:17px}
+  .hs-scroll{overflow:visible;margin:0}.hs-t,.hs-t tbody{display:block}.hs-t thead{display:none}
+  .hs-t tr{display:grid;grid-template-columns:40px 40px 1fr 1fr 1fr;column-gap:6px;row-gap:6px;align-items:baseline;padding:11px 4px;border-bottom:1px solid var(--line)}
+  .hs-t td{border:none;padding:0;background:transparent!important;position:static!important;min-width:0}
+  .hs-t td:first-child{grid-column:1/4;font-size:15px;font-weight:700;white-space:normal}.hs-t td:nth-child(2){grid-column:4/6;text-align:right;font-size:17px}
+  .hs-t td:nth-child(n+3){text-align:left;font-size:13px}
+  .hs-t td:nth-child(n+3)::before{content:attr(data-l);display:block;font-size:10px;font-weight:700;color:var(--muted);margin-bottom:1px}
+  .hs-t tr.hs-w,.hs-t tr.hs-m{border-radius:14px;padding:11px 12px;border-bottom:none;margin:6px 0}
+  .hs-t tr.hs-w{background:var(--soft,rgba(37,99,235,.07))}.hs-t tr.hs-m{background:var(--accent)}
+  .hs-t tr.hs-m td::before{color:rgba(255,255,255,.8)}
+  .hs-t tr.hs-w td:first-child small,.hs-t tr.hs-m td:first-child small{display:block;margin-left:0}
+}
 </style>
 </head>
 <body>
@@ -4106,7 +4120,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='a6c9fcd（2026-12-26の版をもとに）';
+const V2_BUILD='6b209ac（2026-12-26の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippousenx_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippousenx_errlog',l.slice(0,20))};
@@ -6300,6 +6314,7 @@ function drawHistSum(){try{const pg=$('p-hist');if(!pg)return;let c=$('histSum')
     <div class="hint">日付を押すと、その日の日報が開きます。${M.part?'「—」は、レジの細かい数字が残っていない前の日です（＊の合計には入っていません。組・人は、記録した分だけです）。':''}売上は日報の「本日売上」と同じ数字です</div>`;
   {const x=document.createElement('button');x.type='button';x.className='link';x.textContent='閉じる';x.style.marginTop='8px';x.onclick=()=>{hsOpen=false;drawHistSum()};c.appendChild(x)}
   $('hsPrev').onclick=()=>{hsMonth=months[mi-1];drawHistSum()};$('hsNext').onclick=()=>{hsMonth=months[mi+1];drawHistSum()};
+  {const hd=['日付','売上','組','人'].concat(bn);c.querySelectorAll('.hs-t tbody tr').forEach(tr=>[...tr.children].forEach((td,i)=>{td.dataset.l=hd[i]||''}))}
   c.querySelectorAll('tr[data-k]').forEach(tr=>tr.onclick=()=>{const o=allReports()[tr.dataset.k];if(!o)return;autoToday=false;SQ=null;load(o);go('form')})}catch(e){}}
 {const _rh=renderHist;renderHist=function(){const r=_rh.apply(this,arguments);drawHistSum();return r}}
 /* ===== 合言葉で開く（2026-12-17） =====
