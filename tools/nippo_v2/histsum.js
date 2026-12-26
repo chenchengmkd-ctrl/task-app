@@ -36,7 +36,7 @@ function drawHistSum(){try{const pg=$('p-hist');if(!pg)return;let c=$('histSum')
   // 「過去の日報」の見出しの右に、表を出すボタン
   {const h=$('histList')&&$('histList').closest('.card').querySelector('h2');if(h){let b=$('hsBtn');if(!b){const sp=document.createElement('span');sp.className='r';b=document.createElement('button');b.type='button';b.className='small-btn';b.id='hsBtn';sp.appendChild(b);h.appendChild(sp);
       b.onclick=()=>{hsOpen=!hsOpen;drawHistSum();if(hsOpen)$('histSum').scrollIntoView({block:'start',behavior:'smooth'})}}
-    b.textContent=hsOpen?'数字の一覧を閉じる':'📊 数字の一覧';b.style.display=keys.length?'':'none'}}
+    b.textContent=hsOpen?'数字の一覧 ▴':'数字の一覧 ▾';b.style.display=keys.length?'':'none'}}
   if(!keys.length||!hsOpen){c.style.display='none';return}c.style.display='';
   const months=[...new Set(keys.map(k=>k.slice(0,7)))];if(!months.includes(hsMonth))hsMonth=months.includes(R.date.slice(0,7))?R.date.slice(0,7):months[months.length-1];
   const mi=months.indexOf(hsMonth),days=keys.filter(k=>k.slice(0,7)===hsMonth).reverse(),bn=ubBands(),NB=bn.length;
@@ -52,13 +52,13 @@ function drawHistSum(){try{const pg=$('p-hist');if(!pg)return;let c=$('histSum')
   rows.forEach(r=>{const w=hsMon(r.k);if(wk!==null&&w!==wk)flush();wk=w;buf.push(r);
     body+=`<tr${r.noRep?' class="hs-nr"':` data-k="${r.k}"`}><td>${+r.k.slice(5,7)}/${+r.k.slice(8)}<small>${wdOf(r.k)}${r.noRep?'・日報なし':''}</small></td><td>${Y(r.sales)}</td><td>${r.g||(r.y?0:'—')}</td><td>${r.n||(r.y?0:'—')}</td>${bn.map((_,i)=>`<td>${cell(r,i)}</td>`).join('')}</tr>`});flush();
   c.innerHTML=`<h2>数字の一覧<span class="r hs-nav"><button type="button" class="small-btn" id="hsPrev"${mi<=0?' disabled':''}>‹</button><b>${+hsMonth.slice(0,4)}年${+hsMonth.slice(5)}月</b><button type="button" class="small-btn" id="hsNext"${mi>=months.length-1?' disabled':''}>›</button></span></h2>
-    <div class="hs-tiles"><div><small>月の売上</small><b>${Y(M.sales)}</b></div><div><small>組</small><b>${M.g}</b></div><div><small>人</small><b>${M.n}</b></div><div><small>1日あたり</small><b>${Y(M.d?Math.round(M.sales/M.d):0)}</b></div><div><small>客単価</small><b>${Y(per)}</b></div></div>
-    <div class="hs-scroll"><table class="hs-t"><thead><tr><th>日付</th><th>売上</th><th>組</th><th>人</th>${bn.map(b=>`<th>${b}</th>`).join('')}</tr></thead>
+    <div class="hs-tiles"><div><small>月の売上</small><b>${Y(M.sales)}</b></div><div><small>組数</small><b>${M.g}</b></div><div><small>客数</small><b>${M.n}</b></div><div><small>1日あたり</small><b>${Y(M.d?Math.round(M.sales/M.d):0)}</b></div><div><small>客単価</small><b>${Y(per)}</b></div></div>
+    <div class="hs-scroll"><table class="hs-t"><thead><tr><th>日付</th><th>売上</th><th>組数</th><th>客数</th>${bn.map(b=>`<th>${b}</th>`).join('')}</tr></thead>
     <tbody><tr class="hs-m"><td>月の合計<small>${M.d}日</small></td><td>${Y(M.sales)}</td><td>${M.g}</td><td>${M.n}</td>${bn.map((_,i)=>`<td>${tcell(M,i)}</td>`).join('')}</tr>${body}</tbody></table></div>
-    <div class="hint">${hsBusy?'⏳ レジから数字を読み込んでいます…　':hsErr?'⚠️ レジから読めませんでした（'+esc(hsErr)+'）。　':''}日付を押すと、その日の日報が開きます。「日報なし」の日は、レジの数字だけを出しています。${M.part?'「—」は、レジの数字をまだ読めていない日です（＊の合計には入っていません）。':''}売上は日報の「本日売上」と同じ数字です</div>`;
+    <div class="hint">${hsBusy?'USENレジを読込中…　':hsErr?'⚠️ USENレジを読めませんでした（'+esc(hsErr)+'）。しばらくしてから開き直してください。　':''}日付を押すと、その日の日報が開きます。「日報なし」の日は、USENレジの数字だけを出しています。${M.part?'「—」は、USENレジをまだ読み込んでいない日です（＊の合計には入っていません）。':''}売上は日報の「本日売上」と同じ数字です</div>`;
   {const x=document.createElement('button');x.type='button';x.className='link';x.textContent='閉じる';x.style.marginTop='8px';x.onclick=()=>{hsOpen=false;drawHistSum()};c.appendChild(x)}
   $('hsPrev').onclick=()=>{hsMonth=months[mi-1];drawHistSum()};$('hsNext').onclick=()=>{hsMonth=months[mi+1];drawHistSum()};
-  {const hd=['日付','売上','組','人'].concat(bn);c.querySelectorAll('.hs-t tbody tr').forEach(tr=>[...tr.children].forEach((td,i)=>{td.dataset.l=hd[i]||''}))}
+  {const hd=['日付','売上','組数','客数'].concat(bn);c.querySelectorAll('.hs-t tbody tr').forEach(tr=>[...tr.children].forEach((td,i)=>{td.dataset.l=hd[i]||''}))}
   c.querySelectorAll('tr[data-k]').forEach(tr=>tr.onclick=()=>{const o=allReports()[tr.dataset.k];if(!o)return;autoToday=false;SQ=null;load(o);go('form')})}catch(e){}}
 {const _rh=renderHist;renderHist=function(){const r=_rh.apply(this,arguments);drawHistSum();return r}}
 {const _go=go;go=function(pg){if(pg!=='hist')hsOpen=false;return _go.apply(this,arguments)}} // ほかの画面に行ったら、表は閉じておく
