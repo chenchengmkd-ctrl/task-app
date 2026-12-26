@@ -998,6 +998,7 @@ body.quick-rec #deep,body.quick-rec .sheet-bg,body.quick-rec .deep-bg{visibility
   .hs-t tr.hs-m td::before{color:rgba(255,255,255,.8)}
   .hs-t tr.hs-w td:first-child small,.hs-t tr.hs-m td:first-child small{display:block;margin-left:0}
 }
+.hs-t tr.hs-nr td:first-child{color:var(--muted)}.hs-t tr.hs-nr{cursor:default}
 </style>
 </head>
 <body>
@@ -4120,7 +4121,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='6b209ac（2026-12-26の版をもとに）';
+const V2_BUILD='36da0d9（2026-12-26の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippousenx_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippousenx_errlog',l.slice(0,20))};
@@ -4544,7 +4545,7 @@ drawMicMode();
    新しい版の画面・更新したあとに「今回の変更」として短く出す。新しいものを上に足す。1行は短く（スマホで1行に収まるくらい）。
    形：[日付, [変更, 変更, …]]。下の「//NEWS_END」までが新しい版から読み取られるので、JSONの形のままにする */
 var V2_NEWS=[
-["2026-12-26",["履歴の「📊 数字の一覧」を押すと、日ごとの売上・組・人・時間帯ごとの売上の表（週の合計・月の合計も）"]],
+["2026-12-26",["数字の一覧：前の日や、日報のない日も、レジから自動で数字を読み込んで出す","履歴の「📊 数字の一覧」を押すと、日ごとの売上・組・人・時間帯ごとの売上の表（週の合計・月の合計も）"]],
 ["2026-12-25",["伝票のカードに「新規」「リピーター」のボタン（お試し）：画面を開かずに2回押すだけで記録。詳しくはあとで足せます","新規とリピーターが混ざる組は、リピーターの人数を選ぶだけ（新規の方のきっかけは自動で「紹介」）","実績にテイクアウト（①③の時間帯の下に「└テイクアウト：¥7,000」「└テイクアウト：1組1人」）","「人数・時間を直す」：人数や時間を直すと、実績（時間帯ごとの売上・客数）にも反映","記録の画面に「＋ お断りした」（人数を押すだけ）。だいたいの数のときは「約」","編集の画面の薄い文字を「追加する国」のように"]],
 ["2026-12-24",["男女がレジに入っていない組は、年代の上に「男性・女性」のボタンが出る","お子さんは人数に含める形に（「3名（うちお子さん1名）」。客数は増えません）","新規の方でもお名前が分かれば入れられる（＋ お名前が分かる）","海外の方と日本の方が一緒の組は「ポーランド1名・日本1名」と出る","海外の方がいる組は、口コミの「お願いした／できなかった」が必須に","日報：キャンセルは1行に。予約名と常連さんの名前が同じなら1つだけ","画面をすっきり：年代を上に・反応と天気はよく使う6個だけ（残りは「ほか」）・「任意」の表示を消した","海外の国が分からないときは「欧米系・中国系・韓国系・東南アジア系・インド系・中東系・その他」の7つ","今日の予約のボタンは1つ（残りは「ほか」）。Uber Eatsは注文がない日は1行だけ","締め：申し送りの「満席」「お断りあり」ボタンは外した（お断りの欄へ）。口コミの入力を上に","履歴：人数を日報と同じ数に・何も入っていない日は出さない・削除は「︙」の中"]],
 ["2026-12-23",["お子さん：年代の下の「＋ お子さんがいる」を押して人数を入れる（客数に足す）","来店経緯にも「✏️ 追加・編集」。ボタンはよく押す順に自動で並ぶ・「✏️ 直す」で言葉を変えられる・追加は一番上","常連さん：欄を「お名前・見た目の特徴・メモ」の3つに（呼び名・よく頼む・領収書・対応はメモにまとめた。前の内容はメモに移してあります）。記録の画面からも「✏️ 書く・直す」","予約の数に、記録で「予約あり」にした組も入れる。日報の予約は「来店○組」を書かず、キャンセルがあったときだけ書く","締め・送信の画面に「お断り」（組数・人数と、理由は書く。なければ0）。あった日だけ日報に「▼お断り」","メニュー名を短く（ひつまぶし→ひつま、宮崎直送グアバジュース→グアバジュース、抹茶入り緑茶→緑茶 など。設定で直せる）","🎤：止めたらすぐ文字が入る。日報の文は先に整えておく（待ち時間を短く）"]],
@@ -6282,10 +6283,25 @@ function daySumCalc(k,o,orders){const cs=o.customers||[],ub=Object.values(o.uber
   return {y,g:seen.size+ub.length,n:n+ub.length}}
 function daySum(k,o){let s=null;try{const od=k===R.date&&SQ&&SQ.date===k?SQ.orders:((csvStore()[k]||{}).orders||null);s=daySumCalc(k,o,od)}catch(e){}
   if(!s&&o.sum&&Array.isArray(o.sum.y))s={y:o.sum.y.slice(),g:+o.sum.g||0,n:+o.sum.n||0};
+  if(!s){const sv=hsDayOf(k);if(sv&&sv.length){const ub=Object.values(o.uber||{}).filter(v=>v&&!v._del),y=SLOTS.map(()=>0);let n=0;sv.forEach(x=>{y[ubBand(x[0])]+=+x[1]||0;n+=+x[2]||0});ub.forEach(v=>{y[ubBand(v.t)]+=+v.amt||0});
+    const own=new Set();(o.customers||[]).forEach(c=>{if((c.sqIds||[]).length>1)own.add(c.id)}); // 伝票をまとめた組の分だけ、組数を減らす
+    let g=sv.length;(o.customers||[]).forEach(c=>{const m=(c.sqIds||[]).length;if(m>1)g-=m-1});s={y,g:Math.max(g,0)+ub.length,n:n+ub.length}}}
   const sales=+o.sales||0;
   if(!s){const x=histN0(o,k);return {sales,g:(o.customers||[]).length+Object.values(o.uber||{}).filter(v=>v&&!v._del).length,n:x.n,y:null}}
   return {sales:sales||s.y.reduce((a,b)=>a+b,0),g:s.g,n:s.n||histN0(o,k).n,y:s.y}}
 {const _sv=save;save=function(){try{if(SQ&&SQ.date===R.date&&SQ.orders&&SQ.orders.length){const s=daySumCalc(R.date,R,SQ.orders);if(s)R.sum=s}}catch(e){}return _sv.apply(this,arguments)}}
+/* 12/26 レジの細かい数字が端末に無い日・日報が無い日は、サーバーからその月の会計（時刻・金額・人数）を読んで埋める。
+   読むのは「数字の一覧」を開いたときだけ。今の月は30分に1回、終わった月は月が終わったあとに1回読めばそれを使い続ける（この端末に保存） */
+const hsStore=()=>ls.get('nippousenx_hsdays',{});let hsBusy='',hsErr='';
+function hsDayOf(k){const c=hsStore()[k.slice(0,7)];return c&&c.days&&c.days[k]||null}
+function hsStale(m){const c=hsStore()[m];if(!c||!c.ts)return true;const y=+m.slice(0,4),mo=+m.slice(5),end=new Date(y,mo,2).getTime(); // 次の月の2日
+  if(c.ts>end)return false;return Date.now()-c.ts>(Date.now()>end?6*3600e3:30*60e3)}
+async function hsFetch(m){const key=ls.get('nippousenx_sqkey','');if(!key||hsBusy||!hsStale(m))return;hsBusy=m;hsErr='';drawHistSum();
+  try{const res=await fetch(API.replace('nippo_usen_sales','nippo_usen_days'),{method:'POST',headers:{'Content-Type':'application/json','X-App-Token':key},body:JSON.stringify({month:m})});
+    const j=await res.json();if(!res.ok||!j.ok)throw new Error(j.error||res.status);
+    const st=hsStore();st[m]={ts:Date.now(),days:j.days||{}};Object.keys(st).sort().slice(0,-14).forEach(k=>delete st[k]);ls.set('nippousenx_hsdays',st)}
+  catch(e){hsErr=e.message||'通信エラー';const st=hsStore();st[m]=Object.assign(st[m]||{days:{}},{ts:Date.now()-25*60e3});ls.set('nippousenx_hsdays',st)} // 失敗したら5分はもう行かない
+  hsBusy='';drawHistSum()}
 let hsMonth='',hsOpen=false; // 12/26 ふだんは過去の日報だけ。「数字の一覧」を押すと表が出る
 const hsMon=d=>{const x=new Date(d+'T00:00'),w=(x.getDay()+6)%7;x.setDate(x.getDate()-w);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}; // その週の月曜
 function drawHistSum(){try{const pg=$('p-hist');if(!pg)return;let c=$('histSum');
@@ -6298,7 +6314,9 @@ function drawHistSum(){try{const pg=$('p-hist');if(!pg)return;let c=$('histSum')
   if(!keys.length||!hsOpen){c.style.display='none';return}c.style.display='';
   const months=[...new Set(keys.map(k=>k.slice(0,7)))];if(!months.includes(hsMonth))hsMonth=months.includes(R.date.slice(0,7))?R.date.slice(0,7):months[months.length-1];
   const mi=months.indexOf(hsMonth),days=keys.filter(k=>k.slice(0,7)===hsMonth).reverse(),bn=ubBands(),NB=bn.length;
-  const rows=days.map(k=>Object.assign({k},daySum(k,a[k])));
+  const sv=(hsStore()[hsMonth]||{}).days||{},extra=Object.keys(sv).filter(k=>!days.includes(k)&&k.slice(0,7)===hsMonth&&sv[k].some(x=>+x[1]>0));
+  const rows=days.concat(extra).sort().reverse().map(k=>a[k]&&days.includes(k)?Object.assign({k},daySum(k,a[k])):Object.assign({k,noRep:true},(()=>{const d=daySum(k,{customers:[]});return d.y?d:{sales:0,g:0,n:0,y:null}})()));
+  if(hsOpen)setTimeout(()=>hsFetch(hsMonth),0);
   const tot=rs=>{const t={sales:0,g:0,n:0,y:bn.map(()=>0),part:false,d:rs.length};rs.forEach(r=>{t.sales+=r.sales;t.g+=r.g;t.n+=r.n;if(r.y)r.y.forEach((v,i)=>{t.y[i]+=v});else t.part=true});return t};
   const Y=v=>v?yen(v):'¥0',cell=(r,i)=>r.y?Y(r.y[i]):'—',tcell=(t,i)=>Y(t.y[i])+(t.part?'<i>＊</i>':'');
   const M=tot(rows),avg=M.g?Math.round(M.sales/M.g):0,per=M.n?Math.round(M.sales/M.n):0;
@@ -6306,17 +6324,18 @@ function drawHistSum(){try{const pg=$('p-hist');if(!pg)return;let c=$('histSum')
   const flush=()=>{if(!buf.length)return;const t=tot(buf),f=buf[buf.length-1].k,l=buf[0].k;
     body+=`<tr class="hs-w"><td>週の合計<small>${+f.slice(5,7)}/${+f.slice(8)}〜${+l.slice(5,7)}/${+l.slice(8)}・${t.d}日</small></td><td>${Y(t.sales)}</td><td>${t.g}</td><td>${t.n}</td>${bn.map((_,i)=>`<td>${tcell(t,i)}</td>`).join('')}</tr>`;buf=[]};
   rows.forEach(r=>{const w=hsMon(r.k);if(wk!==null&&w!==wk)flush();wk=w;buf.push(r);
-    body+=`<tr data-k="${r.k}"><td>${+r.k.slice(5,7)}/${+r.k.slice(8)}<small>${wdOf(r.k)}</small></td><td>${Y(r.sales)}</td><td>${r.g||(r.y?0:'—')}</td><td>${r.n||(r.y?0:'—')}</td>${bn.map((_,i)=>`<td>${cell(r,i)}</td>`).join('')}</tr>`});flush();
+    body+=`<tr${r.noRep?' class="hs-nr"':` data-k="${r.k}"`}><td>${+r.k.slice(5,7)}/${+r.k.slice(8)}<small>${wdOf(r.k)}${r.noRep?'・日報なし':''}</small></td><td>${Y(r.sales)}</td><td>${r.g||(r.y?0:'—')}</td><td>${r.n||(r.y?0:'—')}</td>${bn.map((_,i)=>`<td>${cell(r,i)}</td>`).join('')}</tr>`});flush();
   c.innerHTML=`<h2>数字の一覧<span class="r hs-nav"><button type="button" class="small-btn" id="hsPrev"${mi<=0?' disabled':''}>‹</button><b>${+hsMonth.slice(0,4)}年${+hsMonth.slice(5)}月</b><button type="button" class="small-btn" id="hsNext"${mi>=months.length-1?' disabled':''}>›</button></span></h2>
     <div class="hs-tiles"><div><small>月の売上</small><b>${Y(M.sales)}</b></div><div><small>組</small><b>${M.g}</b></div><div><small>人</small><b>${M.n}</b></div><div><small>1日あたり</small><b>${Y(M.d?Math.round(M.sales/M.d):0)}</b></div><div><small>客単価</small><b>${Y(per)}</b></div></div>
     <div class="hs-scroll"><table class="hs-t"><thead><tr><th>日付</th><th>売上</th><th>組</th><th>人</th>${bn.map(b=>`<th>${b}</th>`).join('')}</tr></thead>
     <tbody><tr class="hs-m"><td>月の合計<small>${M.d}日</small></td><td>${Y(M.sales)}</td><td>${M.g}</td><td>${M.n}</td>${bn.map((_,i)=>`<td>${tcell(M,i)}</td>`).join('')}</tr>${body}</tbody></table></div>
-    <div class="hint">日付を押すと、その日の日報が開きます。${M.part?'「—」は、レジの細かい数字が残っていない前の日です（＊の合計には入っていません。組・人は、記録した分だけです）。':''}売上は日報の「本日売上」と同じ数字です</div>`;
+    <div class="hint">${hsBusy?'⏳ レジから数字を読み込んでいます…　':hsErr?'⚠️ レジから読めませんでした（'+esc(hsErr)+'）。　':''}日付を押すと、その日の日報が開きます。「日報なし」の日は、レジの数字だけを出しています。${M.part?'「—」は、レジの数字をまだ読めていない日です（＊の合計には入っていません）。':''}売上は日報の「本日売上」と同じ数字です</div>`;
   {const x=document.createElement('button');x.type='button';x.className='link';x.textContent='閉じる';x.style.marginTop='8px';x.onclick=()=>{hsOpen=false;drawHistSum()};c.appendChild(x)}
   $('hsPrev').onclick=()=>{hsMonth=months[mi-1];drawHistSum()};$('hsNext').onclick=()=>{hsMonth=months[mi+1];drawHistSum()};
   {const hd=['日付','売上','組','人'].concat(bn);c.querySelectorAll('.hs-t tbody tr').forEach(tr=>[...tr.children].forEach((td,i)=>{td.dataset.l=hd[i]||''}))}
   c.querySelectorAll('tr[data-k]').forEach(tr=>tr.onclick=()=>{const o=allReports()[tr.dataset.k];if(!o)return;autoToday=false;SQ=null;load(o);go('form')})}catch(e){}}
 {const _rh=renderHist;renderHist=function(){const r=_rh.apply(this,arguments);drawHistSum();return r}}
+{const _go=go;go=function(pg){if(pg!=='hist')hsOpen=false;return _go.apply(this,arguments)}} // ほかの画面に行ったら、表は閉じておく
 /* ===== 合言葉で開く（2026-12-17） =====
    リンクを知っているだけでは使えないように、この端末に合言葉（NIPPO_TOKEN）が無ければ、最初に合言葉の画面を出す。
    合言葉はサーバーに聞いて確かめる（違えば開かない）。一度入れればこの端末では次から聞かない。

@@ -819,3 +819,4 @@ body.quick-rec #deep,body.quick-rec .sheet-bg,body.quick-rec .deep-bg{visibility
   .hs-t tr.hs-m td::before{color:rgba(255,255,255,.8)}
   .hs-t tr.hs-w td:first-child small,.hs-t tr.hs-m td:first-child small{display:block;margin-left:0}
 }
+.hs-t tr.hs-nr td:first-child{color:var(--muted)}.hs-t tr.hs-nr{cursor:default}

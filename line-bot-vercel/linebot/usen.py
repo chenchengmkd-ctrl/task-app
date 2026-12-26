@@ -529,6 +529,53 @@ def day_sales(date_iso):
     return out
 
 
+def month_days(month):
+    """日報アプリの履歴「数字の一覧」用。その月（'2026-12'）の会計を、日ごとに [[時刻, 金額, 人数, テイクアウトなら1], …] で返す。
+    時刻は入店（無ければ退店）。USENレジへの検索は月まるごとで1回だけ。結果は保存して使い回す：
+    今の月は30分、過ぎた月は月が終わったあとに読んだものをずっと使う（終わった月の数字は変わらないため）。"""
+    import calendar
+    import time
+    from datetime import date
+    from .supabase_client import get_state, set_state
+    if not re.fullmatch(r'\d{4}-\d{2}', month or ''):
+        return {'ok': False, 'error': 'month の形が違います'}
+    if not is_enabled():
+        return {'ok': False, 'error': 'USENレジのログイン情報が未設定です'}
+    y, m = int(month[:4]), int(month[5:])
+    today = date.fromisoformat(_biz_today())
+    first = date(y, m, 1)
+    last = date(y, m, calendar.monthrange(y, m)[1])
+    if first > today:
+        return {'ok': True, 'month': month, 'days': {}}
+    closed = last < today  # もう終わった月
+    end_ts = time.mktime(last.timetuple()) + 2 * 86400  # 月末の翌々日（深夜の会計が入り切ったあと）
+    key = f'usen:monthdays:{month}'
+    try:
+        c = get_state(key)
+        if isinstance(c, dict) and isinstance(c.get('days'), dict):
+            age = time.time() - (c.get('ts') or 0)
+            if (closed and (c.get('ts') or 0) > end_ts) or age < 1800:
+                return {'ok': True, 'month': month, 'days': c['days'], 'cached': True}
+    except Exception:
+        pass
+    days = group_days(parse_slips(_search(first.isoformat(), min(last, today).isoformat())))
+    try:
+        set_state(key, {'ts': time.time(), 'days': days})
+    except Exception:
+        pass
+    return {'ok': True, 'month': month, 'days': days}
+
+
+def group_days(orders):
+    """parse_slips の結果を、営業日ごとの [[時刻, 金額, 人数, テイクアウトなら1], …] にまとめる。"""
+    days = {}
+    for o in orders:
+        if not o.get('date'):
+            continue
+        days.setdefault(o['date'], []).append([o.get('in') or o.get('time') or '', int(o.get('total') or 0), int(o.get('guests') or 0), 1 if o.get('takeout') else 0])
+    return days
+
+
 def _month_before(date_iso):
     """その月の1日から前日までの合計。日中は変わらないので、日付ごとに保存して使い回す。"""
     from datetime import date, timedelta
