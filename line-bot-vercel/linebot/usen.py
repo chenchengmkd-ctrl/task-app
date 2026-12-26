@@ -549,7 +549,7 @@ def month_days(month):
         return {'ok': True, 'month': month, 'days': {}}
     closed = last < today  # もう終わった月
     end_ts = time.mktime(last.timetuple()) + 2 * 86400  # 月末の翌々日（深夜の会計が入り切ったあと）
-    key = f'usen:monthdays:{month}'
+    key = f'usen:monthdays2:{month}'  # 2: 伝票の番号も入れた形
     try:
         c = get_state(key)
         if isinstance(c, dict) and isinstance(c.get('days'), dict):
@@ -567,12 +567,12 @@ def month_days(month):
 
 
 def group_days(orders):
-    """parse_slips の結果を、営業日ごとの [[時刻, 金額, 人数, テイクアウトなら1], …] にまとめる。"""
+    """parse_slips の結果を、営業日ごとの [[時刻, 金額, 人数, テイクアウトなら1, 伝票の番号], …] にまとめる（番号は、日報で直した時間・まとめた組と突き合わせるため）。"""
     days = {}
     for o in orders:
         if not o.get('date'):
             continue
-        days.setdefault(o['date'], []).append([o.get('in') or o.get('time') or '', int(o.get('total') or 0), int(o.get('guests') or 0), 1 if o.get('takeout') else 0])
+        days.setdefault(o['date'], []).append([o.get('in') or o.get('time') or '', int(o.get('total') or 0), int(o.get('guests') or 0), 1 if o.get('takeout') else 0, o.get('id') or ''])
     return days
 
 
