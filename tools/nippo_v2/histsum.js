@@ -22,15 +22,15 @@ function daySum(k,o){let s=null,src='';const ubAll=Object.values(o.uber||{}).fil
 {const _sv=save;save=function(){try{if(SQ&&SQ.date===R.date&&SQ.orders&&SQ.orders.length){const s=daySumCalc(R.date,R,SQ.orders);if(s)R.sum=s}}catch(e){}return _sv.apply(this,arguments)}}
 /* 12/26 レジの細かい数字が端末に無い日・日報が無い日は、サーバーからその月の会計（時刻・金額・人数）を読んで埋める。
    読むのは「数字の一覧」を開いたときだけ。今の月は30分に1回、終わった月は月が終わったあとに1回読めばそれを使い続ける（この端末に保存） */
-const hsStore=()=>ls.get('nippov2_hsdays2',{});let hsBusy='',hsErr='';
+const hsStore=()=>ls.get('nippov2_hsdays3',{});let hsBusy='',hsErr='';
 function hsDayOf(k){const c=hsStore()[k.slice(0,7)];return c&&c.days&&c.days[k]||null}
 function hsStale(m){const c=hsStore()[m];if(!c||!c.ts)return true;const y=+m.slice(0,4),mo=+m.slice(5),end=new Date(y,mo,2).getTime(); // 次の月の2日
   if(c.ts>end)return false;return Date.now()-c.ts>(Date.now()>end?6*3600e3:30*60e3)}
 async function hsFetch(m){const key=ls.get('nippov2_sqkey','');if(!key||hsBusy||!hsStale(m))return;hsBusy=m;hsErr='';drawHistSum();
   try{const res=await fetch(API.replace('nippo_usen_sales','nippo_usen_days'),{method:'POST',headers:{'Content-Type':'application/json','X-App-Token':key},body:JSON.stringify({month:m})});
     const j=await res.json();if(!res.ok||!j.ok)throw new Error(j.error||res.status);
-    const st=hsStore();st[m]={ts:Date.now(),days:j.days||{}};Object.keys(st).sort().slice(0,-14).forEach(k=>delete st[k]);ls.set('nippov2_hsdays2',st)}
-  catch(e){hsErr=e.message||'通信エラー';const st=hsStore();st[m]=Object.assign(st[m]||{days:{}},{ts:Date.now()-25*60e3});ls.set('nippov2_hsdays2',st)} // 失敗したら5分はもう行かない
+    const st=hsStore();st[m]={ts:Date.now(),days:j.days||{},menu:j.menu||{},sex:j.sex||{}};Object.keys(st).sort().slice(0,-14).forEach(k=>delete st[k]);ls.set('nippov2_hsdays3',st)}
+  catch(e){hsErr=e.message||'通信エラー';const st=hsStore();st[m]=Object.assign(st[m]||{days:{}},{ts:Date.now()-25*60e3});ls.set('nippov2_hsdays3',st)} // 失敗したら5分はもう行かない
   hsBusy='';drawHistSum()}
 let hsMonth='',hsOpen=false,hsWeek=''; // hsWeek：週報を出している週（その週の月曜） // 12/26 ふだんは過去の日報だけ。「数字の一覧」を押すと表が出る
 const hsMon=d=>{const x=new Date(d+'T00:00'),w=(x.getDay()+6)%7;x.setDate(x.getDate()-w);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}; // その週の月曜
@@ -101,6 +101,23 @@ function weekText(mon){const days=wkDays(mon),end=wkAdd(mon,6),bn=ubBands(),sign
     const ks=Object.keys(sn).sort((a,b)=>sn[b]-sn[a]);if(ks.length){L.push('','▼新規の来店経緯');ks.slice(0,8).forEach(k=>L.push(`${k}：${sg[k]}組${sn[k]}人`))}
     const ig={},ip={};cs.forEach(c=>{let m={};try{m=ctyOf(c)}catch(e){}Object.entries(m).forEach(([k,v])=>{if(k==='日本')return;ig[k]=(ig[k]||0)+1;ip[k]=(ip[k]||0)+(+v||0)})});
     const ik=Object.keys(ip).sort((a,b)=>ip[b]-ip[a]);if(ik.length)L.push('','▼海外のお客さん',`${ik.reduce((t,k)=>t+ip[k],0)}人（${ik.map(k=>k+ip[k]+'人').join('・')}）`)}
+  // きっかけごとの客単価（伝票とつながった組だけ。組の会計 ÷ 人数）
+  try{const ss={},sp={};reps.forEach(x=>{const by={};wkOrders(x.k).forEach(o=>{by[o.id]=o});(x.o.customers||[]).forEach(c=>{let t=0,hit=false;(c.sqIds||[]).forEach(id=>{if(by[id]){hit=true;t+=+by[id].total||0}});if(!hit||!t)return;
+      const m=wkSrcs(c),tot=Object.values(m).reduce((a,b)=>a+(+b||0),0);if(!tot)return;Object.entries(m).forEach(([k,v])=>{ss[k]=(ss[k]||0)+t*v/tot;sp[k]=(sp[k]||0)+(+v)})})});
+    const ks=Object.keys(sp).filter(k=>sp[k]>0).sort((a,b)=>ss[b]/sp[b]-ss[a]/sp[a]);if(ks.length){L.push('','▼きっかけごとの客単価');ks.slice(0,8).forEach(k=>L.push(`${k}：${yen(Math.round(ss[k]/sp[k]))}（${sp[k]}人）`))}}catch(e){}
+  // 年代（日報に記録した組）・男女（レジに入っている人数。無ければ記録した組）
+  try{const ag={};let mg=0,fg=0;cs.forEach(c=>{(c.age||[]).forEach(a=>{ag[a]=(ag[a]||0)+1});const sx=c.sex||[];if(sx.includes('男性'))mg++;if(sx.includes('女性'))fg++});
+    let m=0,f=0;days.forEach(x=>{const v=((hsStore()[x.k.slice(0,7)]||{}).sex||{})[x.k];if(v){m+=+v[0]||0;f+=+v[1]||0}else if(x.k===R.date&&SQ&&SQ.date===x.k)(SQ.orders||[]).forEach(o=>{m+=+o.male||0;f+=+o.female||0})});
+    const ak=AGES.filter(a=>ag[a]);
+    if(ak.length||m||f||mg||fg){L.push('','▼年代・男女');if(ak.length)L.push('年代：'+ak.map(a=>`${a} ${ag[a]}組`).join('・'));
+      if(m||f)L.push(`男女：男性 ${m}人・女性 ${f}人（${Math.round(m/(m+f)*100)}%・${Math.round(f/(m+f)*100)}%）`);else if(mg||fg)L.push(`男女：男性のいる組 ${mg}組・女性のいる組 ${fg}組`)}}catch(e){}
+  // よく出たメニュー（レジの注文。読めている日の分）
+  try{const mm={};let md=0;days.forEach(x=>{let v=((hsStore()[x.k.slice(0,7)]||{}).menu||{})[x.k];if(!v){const od=x.k===R.date&&SQ&&SQ.date===x.k?SQ.orders:((csvStore()[x.k]||{}).orders||null);if(od&&od.some(o=>(o.items||[]).length)){v={};od.forEach(o=>(o.items||[]).forEach(it=>{v[it.name]=(v[it.name]||0)+(+it.qty||1)}))}}
+      if(v){md++;Object.entries(v).forEach(([k,q])=>{let n=k;try{n=menuShort(k)}catch(e){}mm[n]=(mm[n]||0)+(+q||0)})}});
+    const ks=Object.keys(mm).filter(k=>mm[k]>0).sort((a,b)=>mm[b]-mm[a]);if(ks.length){L.push('',`▼よく出たメニュー${md<days.length?`（注文を読めた${md}日分）`:''}`);ks.slice(0,10).forEach((k,i)=>L.push(`${i+1}. ${k} ×${mm[k]}`))}}catch(e){}
+  // 滞在時間（入店〜退店。テイクアウトは除く）
+  try{const mins=t=>{const m=/^(\d{1,2}):(\d{2})/.exec(t||'');return m?+m[1]*60+ +m[2]:null};const st=bn.map(()=>[]);days.forEach(x=>wkOrders(x.k).forEach(o=>{if(o.takeout)return;const a=mins(o.time),b=mins(o.out);if(a==null||b==null)return;let d=b-a;if(d<0)d+=1440;if(d<5||d>360)return;st[ubBand(o.time)].push(d)}));
+    const all=[].concat(...st);if(all.length){const av=a=>Math.round(a.reduce((p,q)=>p+q,0)/a.length);L.push('','▼滞在時間（平均）',`全体：${av(all)}分`+bn.map((b,i)=>st[i].length?`／${b} ${av(st[i])}分`:'').join(''))}}catch(e){}
   let rv=0,rx=0,rno=0;reps.forEach(x=>{const rs=Object.values(x.o.rsvs||{}).filter(v=>v&&!v._del);rv+=rs.length;rx+=rs.filter(v=>v.cx&&!v.no).length;rno+=rs.filter(v=>v.no).length});
   if(rv)L.push('','▼ご予約',`${rv}組${rx||rno?`（うちキャンセル ${rx}組・来店なし ${rno}組）`:''}`);
   let fg=0,fn=0,fa=false;const fw=[];reps.forEach(x=>{const o=x.o.refuseDay;if(!o)return;let g=+o.g||0,n=+o.n||0,why=typeof o.why==='string'?o.why:Array.isArray(o.why)?o.why.join('・'):'';
@@ -111,3 +128,8 @@ function weekText(mon){const days=wkDays(mon),end=wkAdd(mon,6),bn=ubBands(),sign
   const nr=days.length-reps.length;if(nr)L.push('',`※日報がない日が${nr}日あります（その日はレジの数字だけです）`);
   L.push('','▼気づいたこと・来週やること','');
   return L.join('\n')}
+// その日の会計（レジ）。今日はこの端末の伝票、前の日はサーバーから読んだ月の会計（無ければこの端末に残っている伝票）
+function wkOrders(k){try{const loc=k===R.date&&SQ&&SQ.date===k?SQ.orders:((csvStore()[k]||{}).orders||null),sv=hsDayOf(k);
+  if(k===todayStr()&&loc&&loc.length)return loc.map(o=>({id:o.id,time:o.time,out:o.paid||o.out||'',total:o.total,guests:o.guests,takeout:!!o.takeout}));
+  if(sv&&sv.length)return sv.map((x,i)=>({id:x[4]||'sv'+i,time:x[0],total:x[1],guests:x[2],takeout:!!x[3],out:x[5]||''}));
+  return (loc||[]).map(o=>({id:o.id,time:o.time,out:o.paid||o.out||'',total:o.total,guests:o.guests,takeout:!!o.takeout}))}catch(e){return []}}

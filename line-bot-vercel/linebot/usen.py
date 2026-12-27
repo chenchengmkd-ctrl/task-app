@@ -574,21 +574,54 @@ def month_days(month):
         return {'ok': True, 'month': month, 'days': {}}
     closed = last < today  # もう終わった月
     end_ts = time.mktime(last.timetuple()) + 2 * 86400  # 月末の翌々日（深夜の会計が入り切ったあと）
-    key = f'usen:monthdays2:{month}'  # 2: 伝票の番号も入れた形
+    key = f'usen:monthdays3:{month}'  # 3: 伝票の番号・退店の時刻・注文の中身・男女も入れた形
     try:
         c = get_state(key)
         if isinstance(c, dict) and isinstance(c.get('days'), dict):
             age = time.time() - (c.get('ts') or 0)
             if (closed and (c.get('ts') or 0) > end_ts) or age < 1800:
-                return {'ok': True, 'month': month, 'days': c['days'], 'cached': True}
+                return {'ok': True, 'month': month, 'days': c['days'], 'menu': c.get('menu') or {}, 'sex': c.get('sex') or {}, 'cached': True}
     except Exception:
         pass
     days = group_days(parse_slips(_search(first.isoformat(), min(last, today).isoformat())))
+    menu, sex = _month_items(month, days)
     try:
-        set_state(key, {'ts': time.time(), 'days': days})
+        set_state(key, {'ts': time.time(), 'days': days, 'menu': menu, 'sex': sex})
     except Exception:
         pass
-    return {'ok': True, 'month': month, 'days': days}
+    return {'ok': True, 'month': month, 'days': days, 'menu': menu, 'sex': sex}
+
+
+def _month_items(month, days):
+    """その月の、もう読んである注文の中身（usen:items3:日付。日報アプリでその日を開いたときに保存されたもの）を日ごとにまとめる。
+    USENレジには行かない。返すのは ({日付: {商品名: 数}}, {日付: [男性, 女性]})。その日の会計に入っている伝票の分だけ数える。"""
+    from .supabase_client import get_supabase
+    menu, sex = {}, {}
+    try:
+        rows = get_supabase('bot_state', f'key=like.usen:items3:{month}-*&select=key,value')
+    except Exception:
+        rows = []
+    for row in rows or []:
+        d = str(row.get('key') or '')[-10:]
+        cache = row.get('value') or {}
+        if not isinstance(cache, dict) or d not in days:
+            continue
+        ids = {x[4] for x in days[d] if len(x) > 4}
+        m, male, female = {}, 0, 0
+        for sid, c in cache.items():
+            if sid not in ids or not isinstance(c, dict):
+                continue
+            for it in c.get('items') or []:
+                n = str(it.get('name') or '').strip()
+                if n:
+                    m[n] = m.get(n, 0) + int(it.get('qty') or 1)
+            male += int(c.get('male') or 0)
+            female += int(c.get('female') or 0)
+        if m:
+            menu[d] = m
+        if male or female:
+            sex[d] = [male, female]
+    return menu, sex
 
 
 def export_month(month):
@@ -617,12 +650,12 @@ def export_month(month):
 
 
 def group_days(orders):
-    """parse_slips の結果を、営業日ごとの [[時刻, 金額, 人数, テイクアウトなら1, 伝票の番号], …] にまとめる（番号は、日報で直した時間・まとめた組と突き合わせるため）。"""
+    """parse_slips の結果を、営業日ごとの [[入店の時刻, 金額, 人数, テイクアウトなら1, 伝票の番号, 退店の時刻], …] にまとめる（番号は、日報で直した時間・まとめた組と突き合わせるため。退店は滞在時間用）。"""
     days = {}
     for o in orders:
         if not o.get('date'):
             continue
-        days.setdefault(o['date'], []).append([o.get('in') or o.get('time') or '', int(o.get('total') or 0), int(o.get('guests') or 0), 1 if o.get('takeout') else 0, o.get('id') or ''])
+        days.setdefault(o['date'], []).append([o.get('in') or o.get('time') or '', int(o.get('total') or 0), int(o.get('guests') or 0), 1 if o.get('takeout') else 0, o.get('id') or '', o.get('out') or ''])
     return days
 
 
