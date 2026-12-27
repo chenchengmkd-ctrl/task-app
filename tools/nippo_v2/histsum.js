@@ -32,7 +32,7 @@ async function hsFetch(m){const key=ls.get('nippov2_sqkey','');if(!key||hsBusy||
     const st=hsStore();st[m]={ts:Date.now(),days:j.days||{}};Object.keys(st).sort().slice(0,-14).forEach(k=>delete st[k]);ls.set('nippov2_hsdays2',st)}
   catch(e){hsErr=e.message||'通信エラー';const st=hsStore();st[m]=Object.assign(st[m]||{days:{}},{ts:Date.now()-25*60e3});ls.set('nippov2_hsdays2',st)} // 失敗したら5分はもう行かない
   hsBusy='';drawHistSum()}
-let hsMonth='',hsOpen=false; // 12/26 ふだんは過去の日報だけ。「数字の一覧」を押すと表が出る
+let hsMonth='',hsOpen=false,hsWeek=''; // hsWeek：週報を出している週（その週の月曜） // 12/26 ふだんは過去の日報だけ。「数字の一覧」を押すと表が出る
 const hsMon=d=>{const x=new Date(d+'T00:00'),w=(x.getDay()+6)%7;x.setDate(x.getDate()-w);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}; // その週の月曜
 function drawHistSum(){try{const pg=$('p-hist');if(!pg)return;let c=$('histSum');
   if(!c){c=document.createElement('div');c.className='card';c.id='histSum';pg.querySelector('.pagehead').after(c)}
@@ -52,17 +52,62 @@ function drawHistSum(){try{const pg=$('p-hist');if(!pg)return;let c=$('histSum')
   const M=tot(rows),avg=M.g?Math.round(M.sales/M.g):0,per=M.n?Math.round(M.sales/M.n):0;
   let body='',wk=null,buf=[];
   const flush=()=>{if(!buf.length)return;const t=tot(buf),f=buf[buf.length-1].k,l=buf[0].k;
-    body+=`<tr class="hs-w"><td>週の合計<small>${+f.slice(5,7)}/${+f.slice(8)}〜${+l.slice(5,7)}/${+l.slice(8)}・${t.d}日</small></td><td>${Y(t.sales)}</td><td>${t.g}</td><td>${t.n}</td>${bn.map((_,i)=>`<td>${tcell(t,i)}</td>`).join('')}</tr>`;buf=[]};
+    body+=`<tr class="hs-w" data-w="${hsMon(f)}"><td>週の合計<small>${+f.slice(5,7)}/${+f.slice(8)}〜${+l.slice(5,7)}/${+l.slice(8)}・${t.d}日</small><em class="hs-wk">週報 ›</em></td><td>${Y(t.sales)}</td><td>${t.g}</td><td>${t.n}</td>${bn.map((_,i)=>`<td>${tcell(t,i)}</td>`).join('')}</tr>`;buf=[]};
   rows.forEach(r=>{const w=hsMon(r.k);if(wk!==null&&w!==wk)flush();wk=w;buf.push(r);
     body+=`<tr${r.noRep?' class="hs-nr"':` data-k="${r.k}"`}><td>${+r.k.slice(5,7)}/${+r.k.slice(8)}<small>${wdOf(r.k)}${r.noRep?'・日報なし':''}</small></td><td>${Y(r.sales)}</td><td>${r.g||(r.y?0:'—')}</td><td>${r.n||(r.y?0:'—')}</td>${bn.map((_,i)=>`<td>${cell(r,i)}</td>`).join('')}</tr>`});flush();
   c.innerHTML=`<h2>数字の一覧<span class="r hs-nav"><button type="button" class="small-btn" id="hsPrev"${mi<=0?' disabled':''}>‹</button><b>${+hsMonth.slice(0,4)}年${+hsMonth.slice(5)}月</b><button type="button" class="small-btn" id="hsNext"${mi>=months.length-1?' disabled':''}>›</button></span></h2>
     <div class="hs-tiles"><div><small>月の売上</small><b>${Y(M.sales)}</b></div><div><small>組数</small><b>${M.g}</b></div><div><small>客数</small><b>${M.n}</b></div><div><small>1日あたり</small><b>${Y(M.d?Math.round(M.sales/M.d):0)}</b></div><div><small>客単価</small><b>${Y(per)}</b></div></div>
+    ${hsWeek?`<div class="hs-rep" id="hsRep"><div class="hs-rep-h"><b>週報</b><span class="r"><button type="button" class="small-btn" id="hsRepCopy">コピーする</button><button type="button" class="small-btn" id="hsRepX">閉じる</button></span></div><div class="wk-out no-ic" id="hsRepOut"></div><div class="hint">数字はUSENレジと保存した日報から作っています。コピーしてLINEに貼り、気づいたことを書き足して送れます</div></div>`:''}
     <div class="hs-scroll"><table class="hs-t"><thead><tr><th>日付</th><th>売上</th><th>組数</th><th>客数</th>${bn.map(b=>`<th>${b}</th>`).join('')}</tr></thead>
     <tbody><tr class="hs-m"><td>月の合計<small>${M.d}日</small></td><td>${Y(M.sales)}</td><td>${M.g}</td><td>${M.n}</td>${bn.map((_,i)=>`<td>${tcell(M,i)}</td>`).join('')}</tr>${body}</tbody></table></div>
     <div class="hint">${hsBusy?'USENレジを読込中…　':hsErr?'⚠️ USENレジを読めませんでした（'+esc(hsErr)+'）。しばらくしてから開き直してください。　':''}日付を押すと、その日の日報が開きます。「日報なし」の日は、USENレジの数字だけを出しています。${M.part?'「—」は、USENレジをまだ読み込んでいない日です（＊の合計には入っていません）。':''}売上はUSENレジの会計の合計です（Uber Eatsを足しています）</div>`;
   {const x=document.createElement('button');x.type='button';x.className='link';x.textContent='閉じる';x.style.marginTop='8px';x.onclick=()=>{hsOpen=false;drawHistSum()};c.appendChild(x)}
+  if(hsWeek){const tx=weekText(hsWeek);$('hsRepOut').textContent=tx;$('hsRepX').onclick=()=>{hsWeek='';drawHistSum()};
+    $('hsRepCopy').onclick=async()=>{try{await navigator.clipboard.writeText(tx);toast('コピーしました')}catch(e){toast('コピーできませんでした')}}}
+  c.querySelectorAll('tr.hs-w[data-w]').forEach(tr=>tr.onclick=()=>{hsWeek=tr.dataset.w;drawHistSum();weekNeed(hsWeek);const e=$('hsRep');if(e)e.scrollIntoView({block:'start',behavior:'smooth'})});
   $('hsPrev').onclick=()=>{hsMonth=months[mi-1];drawHistSum()};$('hsNext').onclick=()=>{hsMonth=months[mi+1];drawHistSum()};
   {const hd=['日付','売上','組数','客数'].concat(bn);c.querySelectorAll('.hs-t tbody tr').forEach(tr=>[...tr.children].forEach((td,i)=>{td.dataset.l=hd[i]||''}))}
   c.querySelectorAll('tr[data-k]').forEach(tr=>tr.onclick=()=>{const o=allReports()[tr.dataset.k];if(!o)return;autoToday=false;SQ=null;load(o);go('form')})}catch(e){}}
 {const _rh=renderHist;renderHist=function(){const r=_rh.apply(this,arguments);drawHistSum();return r}}
-{const _go=go;go=function(pg){if(pg!=='hist')hsOpen=false;return _go.apply(this,arguments)}} // ほかの画面に行ったら、表は閉じておく
+{const _go=go;go=function(pg){if(pg!=='hist'){hsOpen=false;hsWeek=''}return _go.apply(this,arguments)}} // ほかの画面に行ったら、表は閉じておく
+
+/* ===== 週報（12/27） =====
+   数字の一覧の「週の合計」の行を押すと、その週（月〜日）の週報の文が出る。コピーしてLINEに貼る。
+   売上・組数・客数・時間帯はレジ（数字の一覧と同じ出し方）。お客さんの内訳・予約・お断り・口コミは、保存した日報の記録から */
+const wkAdd=(d,n)=>{const x=new Date(d+'T00:00');x.setDate(x.getDate()+n);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
+const wkMd=d=>(+d.slice(5,7))+'/'+(+d.slice(8))+'（'+wdOf(d)+'）';
+const wkSrcs=c=>c.srcs&&Object.keys(c.srcs).some(k=>+c.srcs[k]>0)?Object.fromEntries(Object.entries(c.srcs).filter(([k,v])=>+v>0)):(c.src?{[c.src]:+c.n||1}:{});
+function wkDays(mon){const a=allReports(),out=[];for(let i=0;i<7;i++){const k=wkAdd(mon,i);if(k>todayStr())break;const o=k===R.date?R:a[k];const x=daySum(k,o||{customers:[]});
+    if(x.sales>0||(o&&(o.customers||[]).length))out.push(Object.assign({k,o:o||null},x))}return out}
+async function weekNeed(mon){const ms=[...new Set([wkAdd(mon,-7),mon,wkAdd(mon,6)].map(d=>d.slice(0,7)))];for(const m of ms){try{await hsFetch(m)}catch(e){}}}
+function weekText(mon){const days=wkDays(mon),end=wkAdd(mon,6),bn=ubBands(),sign=n=>(n>0?'+':n<0?'−':'±')+yen(Math.abs(Math.round(n)));
+  const L=[`【週報】${wkMd(mon)}〜${wkMd(end)}`,'＝＝＝＝＝＝＝＝＝＝＝＝＝'];
+  if(!days.length){L.push('この週の数字がまだありません');return L.join('\n')}
+  const sum=f=>days.reduce((t,x)=>t+(f(x)||0),0),S=sum(x=>x.sales),G=sum(x=>x.g),N=sum(x=>x.n);
+  const prev=wkDays(wkAdd(mon,-7)).filter(x=>days.some(d=>wkAdd(x.k,7)===d.k)),PS=prev.reduce((t,x)=>t+x.sales,0); // 前の週の、同じ曜日どうしで比べる
+  L.push('▼実績（税込）',`売上　　：${yen(S)}`);
+  if(PS>0)L.push(`前週比　：${sign(S-PS)}（${S>=PS?'+':'−'}${Math.abs((S-PS)/PS*100).toFixed(1)}%）${prev.length<7?'※同じ曜日どうし':''}`);
+  L.push(`客数　　：${G}組${N}人`,`客単価　：${N?yen(Math.round(S/N)):'—'}`,`営業日数：${days.length}日（1日平均 ${yen(Math.round(S/days.length))}）`);
+  const yd=days.filter(x=>x.y);if(yd.length){L.push('','▼時間帯ごとの売上');bn.forEach((b,i)=>{const v=yd.reduce((t,x)=>t+(x.y[i]||0),0),all=yd.reduce((t,x)=>t+x.y.reduce((p,q)=>p+q,0),0);L.push(`${b}：${yen(v)}${all?`（${Math.round(v/all*100)}%）`:''}`)})}
+  L.push('','▼日ごと');days.forEach(x=>L.push(`${wkMd(x.k)}：${yen(x.sales)}・${x.g}組${x.n}人`));
+  if(days.length>1){const b=days.slice().sort((x,y)=>y.sales-x.sales);L.push(`いちばん良かった日：${wkMd(b[0].k)}／いちばん少なかった日：${wkMd(b[b.length-1].k)}`)}
+  // ここから下は、日報に記録した分
+  const reps=days.filter(x=>x.o),cs=[].concat(...reps.map(x=>x.o.customers||[]));
+  if(cs.length){const pn=c=>+c.n||1;let ng=0,nn=0,rg=0,rn=0;const sg={},sn={};
+    cs.forEach(c=>{const m=wkSrcs(c),tot=Object.values(m).reduce((a,b)=>a+(+b||0),0),rp=+m['リピーター']||0;
+      if(!tot)return;if(rp/tot>=0.5){rg++}else ng++;rn+=rp;nn+=tot-rp;
+      Object.entries(m).forEach(([k,v])=>{if(k==='リピーター')return;sg[k]=(sg[k]||0)+1;sn[k]=(sn[k]||0)+(+v||0)})});
+    if(ng+rg){L.push('',`▼新規・リピーター（日報に記録した${ng+rg}組）`,`新規　　　：${ng}組${nn}人（${Math.round(ng/(ng+rg)*100)}%）`,`リピーター：${rg}組${rn}人（${Math.round(rg/(ng+rg)*100)}%）`)}
+    const ks=Object.keys(sn).sort((a,b)=>sn[b]-sn[a]);if(ks.length){L.push('','▼新規の来店経緯');ks.slice(0,8).forEach(k=>L.push(`${k}：${sg[k]}組${sn[k]}人`))}
+    const ig={},ip={};cs.forEach(c=>{let m={};try{m=ctyOf(c)}catch(e){}Object.entries(m).forEach(([k,v])=>{if(k==='日本')return;ig[k]=(ig[k]||0)+1;ip[k]=(ip[k]||0)+(+v||0)})});
+    const ik=Object.keys(ip).sort((a,b)=>ip[b]-ip[a]);if(ik.length)L.push('','▼海外のお客さん',`${ik.reduce((t,k)=>t+ip[k],0)}人（${ik.map(k=>k+ip[k]+'人').join('・')}）`)}
+  let rv=0,rx=0,rno=0;reps.forEach(x=>{const rs=Object.values(x.o.rsvs||{}).filter(v=>v&&!v._del);rv+=rs.length;rx+=rs.filter(v=>v.cx&&!v.no).length;rno+=rs.filter(v=>v.no).length});
+  if(rv)L.push('','▼ご予約',`${rv}組${rx||rno?`（うちキャンセル ${rx}組・来店なし ${rno}組）`:''}`);
+  let fg=0,fn=0,fa=false;const fw=[];reps.forEach(x=>{const o=x.o.refuseDay;if(!o)return;let g=+o.g||0,n=+o.n||0,why=typeof o.why==='string'?o.why:Array.isArray(o.why)?o.why.join('・'):'';
+    if(o.by){const ks=Object.keys(o.by).filter(k=>+o.by[k].g>0);g=ks.reduce((t,k)=>t+(+o.by[k].g),0);n=ks.reduce((t,k)=>t+(+o.by[k].n||0),0);why=ks.join('・')}
+    if(!g&&!n)return;fg+=g;fn+=n;if(o.about)fa=true;fw.push(`${wkMd(x.k)} ${g}組${n?n+'名':''}${why?'（'+why+'）':''}`)});
+  if(fg||fn){L.push('',`▼お断り：${fa?'約':''}${fg}組${fn}名`);fw.forEach(t=>L.push(t))}
+  try{let ask=0,got=0;reps.forEach(x=>{const st=revStats(x.o);ask+=+st.askG||0;got+=+st.got||0});if(ask||got)L.push('','▼口コミ',`お願いした：${ask}組／増えた口コミ：${got}件`)}catch(e){}
+  const nr=days.length-reps.length;if(nr)L.push('',`※日報がない日が${nr}日あります（その日はレジの数字だけです）`);
+  L.push('','▼気づいたこと・来週やること','');
+  return L.join('\n')}

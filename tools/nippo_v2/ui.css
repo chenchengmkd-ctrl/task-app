@@ -820,3 +820,7 @@ body.quick-rec #deep,body.quick-rec .sheet-bg,body.quick-rec .deep-bg{visibility
   .hs-t tr.hs-w td:first-child small,.hs-t tr.hs-m td:first-child small{display:block;margin-left:0}
 }
 .hs-t tr.hs-nr td:first-child{color:var(--muted)}.hs-t tr.hs-nr{cursor:default}
+/* 12/27 週報 */
+.hs-wk{font-style:normal;font-size:12px;font-weight:700;color:var(--accent);margin-left:8px;white-space:nowrap}.hs-t tr.hs-w{cursor:pointer}
+.hs-rep{margin:4px 0 14px;padding:12px;border:1.5px solid var(--line);border-radius:14px}.hs-rep-h{display:flex;align-items:center;gap:8px;margin-bottom:8px}.hs-rep-h b{font-size:15px}.hs-rep-h .r{margin-left:auto;display:inline-flex;gap:6px}
+#hsRepOut{white-space:pre-wrap;font-size:14px;line-height:1.7;max-height:60vh;overflow:auto;background:var(--soft,rgba(37,99,235,.07));border-radius:12px;padding:12px}
