@@ -79,7 +79,7 @@ const wkMd=d=>(+d.slice(5,7))+'/'+(+d.slice(8))+'（'+wdOf(d)+'）';
 const wkSrcs=c=>c.srcs&&Object.keys(c.srcs).some(k=>+c.srcs[k]>0)?Object.fromEntries(Object.entries(c.srcs).filter(([k,v])=>+v>0)):(c.src?{[c.src]:+c.n||1}:{});
 function wkDays(mon){const a=allReports(),out=[];for(let i=0;i<7;i++){const k=wkAdd(mon,i);if(k>todayStr())break;const o=k===R.date?R:a[k];const x=daySum(k,o||{customers:[]});
     if(x.sales>0||(o&&(o.customers||[]).length))out.push(Object.assign({k,o:o||null},x))}return out}
-async function weekNeed(mon){const pmo=d=>{const x=new Date(d.slice(0,8)+'01T00:00');x.setMonth(x.getMonth()-1);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')};const ms=[...new Set([wkAdd(mon,-7),mon,wkAdd(mon,6)].map(d=>d.slice(0,7)).concat([pmo(wkAdd(mon,6))]))]; // 先月（今月のペースの比べる相手）も読むfor(const m of ms){try{await hsFetch(m)}catch(e){}}}
+async function weekNeed(mon){const pmo=d=>{const x=new Date(d.slice(0,8)+'01T00:00');x.setMonth(x.getMonth()-1);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')};const ms=[...new Set([wkAdd(mon,-7),mon,wkAdd(mon,6)].map(d=>d.slice(0,7)).concat([pmo(wkAdd(mon,6))]))];/* 先月（今月のペースの比べる相手）も読む */for(const m of ms){try{await hsFetch(m)}catch(e){}}}
 function weekText(mon,noAi){const days=wkDays(mon),end=wkAdd(mon,6),bn=ubBands();
   const sm=d=>(+d.slice(5,7))+'/'+(+d.slice(8)),pc=(a,b)=>b>0?`${a>=b?'+':'−'}${Math.abs(Math.round((a-b)/b*100))}%`:'';
   const L=[`今週のまとめ（${sm(mon)}〜${sm(end)}）`];
