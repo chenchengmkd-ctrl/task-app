@@ -544,6 +544,24 @@ def _handle_nippo_usen_days(environ, start_response):
     return _respond(start_response, '200 OK' if result.get('ok') else '502 Bad Gateway', result, cors=True)
 
 
+def _handle_usen_export(environ, start_response):
+    """六本木のBot(アームズ)用。その月のレジの会計(金額・人数・注文の中身・男女・国)を日ごとに返す。
+    アームズが「レジの記録と日報の両方を読んで答える」ために使う。合言葉は六本木の NIPPO_TOKEN_USEN だけ。"""
+    if not config.NIPPO_TOKEN_USEN:
+        return _respond(start_response, '503 Service Unavailable', {'ok': False, 'error': 'NIPPO_TOKEN_USEN が未設定です'})
+    if not _token_ok(environ, 'usen'):
+        return _respond(start_response, '401 Unauthorized', {'ok': False, 'error': '合言葉が違います'})
+    body = _read_json_body(environ)
+    if not body or not body.get('month'):
+        return _respond(start_response, '400 Bad Request', {'ok': False, 'error': 'month がありません'})
+    from linebot import usen
+    try:
+        result = usen.export_month(str(body['month']))
+    except Exception as e:
+        return _respond(start_response, '502 Bad Gateway', {'ok': False, 'error': str(e)[:200]})
+    return _respond(start_response, '200 OK' if result.get('ok') else '502 Bad Gateway', result)
+
+
 def _store_token(store):
     """その店の日報アプリの合言葉。ハンバーグ日和（air）は NIPPO_TOKEN_AIR（未設定なら NIPPO_TOKEN）、
     六本木（usen）は NIPPO_TOKEN_USEN だけ（別会社なので、鰻の店の合言葉には戻さない）、ほかは NIPPO_TOKEN。"""
@@ -935,6 +953,9 @@ def app(environ, start_response):
             return _respond(start_response, '204 No Content', {}, cors=True)
         if method == 'POST':
             return _handle_nippo_usen_sales(environ, start_response)
+
+    if path == '/api/usen_export' and method == 'POST':
+        return _handle_usen_export(environ, start_response)
 
     if path == '/api/nippo_usen_days':
         if method == 'OPTIONS':

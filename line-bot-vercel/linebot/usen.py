@@ -591,6 +591,31 @@ def month_days(month):
     return {'ok': True, 'month': month, 'days': days}
 
 
+def export_month(month):
+    """六本木のBot(アームズ)がレジの記録を調べるための入口用。その月の会計を、日ごとに
+    [{id, time, total, guests, takeout, male, female, countries, items}, …] で返す(お客さんの名前は無い)。
+    会計の一覧は month_days(保存を使い回す)、注文の中身・男女・国は日報アプリが貯めた usen:items3 から足す。USENレジを新しく開くのは month_days の中だけ。"""
+    from urllib.parse import quote
+    from .supabase_client import get_supabase
+    r = month_days(month)
+    if not r.get('ok'):
+        return r
+    rows = get_supabase('bot_state', f'key=like.{quote("usen:items3:" + month + "-")}*&select=key,value') or []
+    detail = {x['key'].rsplit(':', 1)[1]: x.get('value') or {} for x in rows if isinstance(x, dict) and x.get('key')}
+    days = {}
+    for d, slips in (r.get('days') or {}).items():
+        dd, out = detail.get(d) or {}, []
+        for sl in slips:
+            tm, total, guests, takeout = (list(sl) + ['', 0, 0, 0])[:4]
+            oid = sl[4] if len(sl) > 4 else ''
+            c = dd.get(oid) or {}
+            out.append({'id': oid, 'time': tm, 'total': total, 'guests': guests, 'takeout': bool(takeout),
+                        'male': c.get('male'), 'female': c.get('female'),
+                        'countries': c.get('countries') or [], 'items': c.get('items') or [], 'detail': oid in dd})
+        days[d] = out
+    return {'ok': True, 'month': month, 'days': days}
+
+
 def group_days(orders):
     """parse_slips の結果を、営業日ごとの [[時刻, 金額, 人数, テイクアウトなら1, 伝票の番号], …] にまとめる（番号は、日報で直した時間・まとめた組と突き合わせるため）。"""
     days = {}
