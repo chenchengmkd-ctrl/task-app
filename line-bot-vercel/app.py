@@ -672,6 +672,27 @@ def _handle_nippo_tidy(environ, start_response):
     return _respond(start_response, '200 OK' if result.get('ok') else '502 Bad Gateway', result, cors=True)
 
 
+def _handle_nippo_week(environ, start_response):
+    """日報アプリ：週報の「日報から（AIのまとめ）」「来週の伸びしろ」をAIで作る（linebot/nippo_week.py）。
+    合言葉・AIのキーの選び方は、文を整える（/api/nippo_tidy）と同じ（店ごと）。"""
+    body = _read_json_body(environ)
+    if body is None:
+        return _respond(start_response, '400 Bad Request', {'ok': False, 'error': 'JSONが読めません'}, cors=True)
+    store = body.get('store') or ''
+    if not _token_ok(environ, store):
+        return _respond(start_response, '401 Unauthorized', {'ok': False, 'error': '合言葉が違います'}, cors=True)
+    key = config.GEMINI_API_KEY_USEN if store == 'usen' else config.GEMINI_API_KEY
+    if not key:
+        return _respond(start_response, '503 Service Unavailable',
+                        {'ok': False, 'error': ('GEMINI_API_KEY_USEN' if store == 'usen' else 'GEMINI_API_KEY') + ' が未設定です'}, cors=True)
+    from linebot import nippo_week
+    try:
+        result = nippo_week.week(body.get('numbers'), body.get('notes'), api_key=key)
+    except Exception as e:
+        return _respond(start_response, '500 Internal Server Error', {'ok': False, 'error': repr(e)[:200]}, cors=True)
+    return _respond(start_response, '200 OK' if result.get('ok') else '502 Bad Gateway', result, cors=True)
+
+
 def _handle_nippo_fill(environ, start_response):
     """日報アプリ：伝票の「ひとことメモ」から、記録の項目（知ったきっかけ・どんなお客さん など）をAIで読み取る（linebot/nippo_fill.py）。
     合言葉は日報の同期と同じ（店ごと）。"""
@@ -956,6 +977,12 @@ def app(environ, start_response):
 
     if path == '/api/usen_export' and method == 'POST':
         return _handle_usen_export(environ, start_response)
+
+    if path == '/api/nippo_week':
+        if method == 'OPTIONS':
+            return _respond(start_response, '204 No Content', {}, cors=True)
+        if method == 'POST':
+            return _handle_nippo_week(environ, start_response)
 
     if path == '/api/nippo_usen_days':
         if method == 'OPTIONS':
