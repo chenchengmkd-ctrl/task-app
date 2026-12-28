@@ -14,7 +14,7 @@ permissions:
 
 concurrency:
   group: check-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}  # main は、続けて送っても1回ずつ最後まで点検する
 
 jobs:
   check:
