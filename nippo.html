@@ -1351,13 +1351,13 @@ function stockSnap(){
   const bring=items.filter(needBring).map(it=>{const c=curCount(it),h=curHome(it);
       return {name:it.name,qty:it.bring?it.bring+u(it):'',note:`お店 ${c.n}${u(it)}・家 ${h?h.n+u(it):'未入力'}`}})
     .concat(items.filter(it=>needOrder(it)&&fromHome(it)).map(it=>{const v=vendorOf(it.vendor);
-      return {name:it.name,qty:orderQty(it)+ounitOf(it)+perText(it),note:(v&&v.memo)||it.vendor}}));
+      return {name:it.name,qty:orderQty(it)+ounitOf(it),note:(v&&v.memo)||it.vendor}})); // LINEには「1パック（3本）」のカッコを書かない（2026-12-28 オーナー）
   const byV={};items.filter(it=>needOrder(it)&&!fromHome(it)).forEach(it=>{(byV[it.vendor||'']=byV[it.vendor||'']||[]).push(it)});
   const orders=Object.keys(byV).sort((a,b)=>(a==='')-(b==='')).map(k=>{const v=vendorOf(k);
     const when=v?[v.how,arrivalText(v).replace(/^・/,''),(v.off||[]).length?'（'+v.off.slice().sort().map(i=>WDS[i]).join('・')+'休み）':''].filter(Boolean).join('・').replace('・（','（'):'';
     return {vendor:k||'発注先が未設定',when,items:byV[k].map(it=>{const c=curCount(it),h=curHome(it);
       // id・cd(数えた日)は、勤怠Botが14時の買い出し・発注のリストで同じ品目を重ねて出さないために使う
-      return {id:it.id,cd:[c&&c.date,h&&h.date].filter(Boolean).sort().pop()||'',n:orderQty(it),name:it.name,qty:orderQty(it)+ounitOf(it)+perText(it),note:h?`お店 ${c.n}＋家 ${h.n}＝${totalCount(it)}${u(it)}`:`在庫 ${c.n}${u(it)}`}})}});
+      return {id:it.id,cd:[c&&c.date,h&&h.date].filter(Boolean).sort().pop()||'',n:orderQty(it),name:it.name,qty:orderQty(it)+ounitOf(it),note:h?`お店 ${c.n}＋家 ${h.n}＝${totalCount(it)}${u(it)}`:`在庫 ${c.n}${u(it)}`}})}});
   const rows=items.filter(it=>(R.inv||{})[it.id]!=null||(R.invh||{})[it.id]!=null).map(it=>{const sv=(R.inv||{})[it.id],hv=(R.invh||{})[it.id];
     return {name:it.name,store:sv!=null?sv+u(it):'—',home:it.home&&hv!=null?hv+u(it):'',par:hasPar(it)?it.par+u(it):'',
       mark:needBring(it)||(needOrder(it)&&fromHome(it))?'家から':needOrder(it)?'発注 '+orderQty(it)+ounitOf(it):''}});
