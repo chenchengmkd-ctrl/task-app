@@ -966,7 +966,12 @@ body.tab-hide .peek-fab{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 #revSec.need{outline:3px solid var(--warn,#f59e0b);outline-offset:4px;border-radius:14px}
 #sexQuick{margin:14px 0 2px}
 .ref-quick{padding-top:10px;padding-bottom:10px;display:flex;align-items:center;gap:12px}.ref-quick .link{font-size:15px}.ref-quick .rq-n{color:var(--muted);font-size:13px;font-weight:600}
-#dpTimeFix{max-width:180px}
+/* 12/29 時間の欄：はっきり見えるように（iPadの標準の見た目だと灰色になる） */
+.tf-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#dpTimeFix{-webkit-appearance:none;appearance:none;box-sizing:border-box;width:190px;min-height:48px;padding:8px 14px;border-radius:12px;border:2px solid var(--acc,#2563eb);background:var(--card,#fff);color:var(--ink);-webkit-text-fill-color:var(--ink);opacity:1;font:inherit;font-size:20px;font-weight:700}
+#dpTimeFix::-webkit-date-and-time-value{text-align:left;min-height:1.4em}
+#dpTimeNote{font-size:13px;color:var(--ink)}
+#dpTimeDone{margin-top:6px;font-size:14px;font-weight:700;color:var(--acc,#2563eb)}
 /* 12/25 */
 .mix2{display:flex;flex-direction:column;gap:10px;margin-top:10px}.mix2-r{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.mix2-r>b{min-width:84px}.mix2-n{font-weight:800;font-size:18px}
 .mix2-s{font-size:13px;color:var(--muted);font-weight:600}.mix2-s select{margin-left:6px;padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:var(--btn);color:var(--ink);font-size:15px}
@@ -3618,7 +3623,7 @@ const FEAT_OFF=['eel','reji','demo'];
 const feat=k=>{if(k==='eel')return false;const a=featAll();return k in a?a[k]!==false:!FEAT_OFF.includes(k)};
 if(typeof SHARED_KEYS!=='undefined'&&!SHARED_KEYS.includes('nippousen_features'))SHARED_KEYS.push('nippousen_features'); // お店の全部の端末で同じにする
 const LANGS=['英語','中国語','韓国語','日本語','翻訳アプリ','身ぶり'];
-const INB_SRC=['Googleマップ','TripAdvisor','ホテルの紹介','小紅書'];
+const INB_SRC=['Googleマップ','TripAdvisor','ホテルの紹介','レッドノート'];
 const REV_SITES=['Google','食べログ','インスタ投稿','その他'];
 let dLang=[],dTalk=false,dAsk=false,dGot=[],dInbOpen=false,dAskN=0,dGotN=0,dNoAsk=false; // dNoAsk：お願いできなかった（12/18）
 // 組の口コミの人数（前の記録は「お願いした」＝その組の全員、投稿＝押したサイトの数）
@@ -3726,15 +3731,13 @@ function drawFeatSel(){const el=$('featSel');if(!el)return;el.innerHTML='';
 {const _go=go;go=function(p){_go.apply(this,arguments);applyFeats();if(p==='end'){drawRevSum();renderSteppers()}}}
 drawFeatSel();setVals();applyFeats();renderCustomers();drawRevSum();
 /* ===== 出し分け：組の内容によって、いらない欄を自動で隠す =====
-   例：海外のお客さん → 口コミのお願い・投稿は隠す／通りがかり・看板・声かけ → ③ご予約は隠す
+   例：海外のお客さん → 口コミのお願い・投稿は隠す
+   ・リピーターの「どんなお客さん？」、通りがかり・看板・声かけの「ご予約」は隠さない（12/29 にやめた。隠れると入れたいときに困る）
    ・すでに何か入っている欄は隠さない（入れた内容が見えなくならないように）
    ・隠した所には細い行を出し、「出す」を押せばその組だけ表示できる
    ・設定 › 使う機能 の下の「自動で隠す」で、ルールごとにオン・オフ（お店の全部の端末で同じ） */
-const WALKIN=['通りがかり','看板','声かけ'];
 const RULES=[
   ['jpRev','日本のお客さん（国が入っていない）','⭐ 口コミを隠す（海外のお客さんのときだけ出す）'],
-  ['walkRsv','通りがかり・看板・声かけ','「ご予約」を隠す'],
-  ['repWho','リピーター','「どんなお客さん？」を隠す（常連さんのページで分かるので）'],
   ['soloMem','おひとり（1名）','「どなたと一緒？」「おひとりずつの内訳」を隠す'],
   ['delAll','出前','お店の中のこと（どんなお客さん〜内訳）・海外のお客さん・口コミを隠す']];
 if(typeof SHARED_KEYS!=='undefined')['nippousen_rsv_custom','nippousen_rsv_custom_list','nippousen_with','nippousen_with_list','nippousen_countries_list'].forEach(k=>{if(!SHARED_KEYS.includes(k))SHARED_KEYS.push(k)});
@@ -3744,8 +3747,7 @@ if(typeof SHARED_KEYS!=='undefined'&&!SHARED_KEYS.includes('nippousen_rules'))SH
 let dShow={}; // この組だけ「出す」を押した欄
 
 function ruleState(){const ks=Object.keys(qSrcs);
-  return {foreign:!!qCountry||dLang.length>0,del:ks.join()==='出前',rep:dFirst==='rep',
-    walk:dFirst==='new'&&ks.length===1&&WALKIN.includes(ks[0]),solo:qN===1,src:ks[0]||''}}
+  return {foreign:!!qCountry||dLang.length>0,del:ks.join()==='出前',solo:qN===1}}
 // 隠す欄の一覧：[名前, 要素, 何か入っているか]
 function ruleTargets(){const rv=$('dpRsv')&&$('dpRsv').closest('.dp-sec'),got=$('revGot');
   return {
@@ -3761,8 +3763,6 @@ function applyRules(){if(!$('deep')||LAYOUT()!=='new')return clearRules();
   const s=ruleState(),T=ruleTargets(),hide={};
   const want=(keys,why)=>keys.forEach(k=>{if(!hide[k])hide[k]=why});
   if(rule('delAll')&&s.del)want(['ctx','who','react','mem','inb','rev'],'出前なので');
-  if(rule('walkRsv')&&s.walk)want(['rsv'],s.src+'なので');
-  if(rule('repWho')&&s.rep)want(['who'],'リピーターなので');
   if(rule('soloMem')&&(s.solo||dWith==='おひとり'))want(s.solo?['ctx','mem']:['mem'],'おひとりなので');
   document.querySelectorAll('#dpBody .rule-hide').forEach(e=>e.classList.remove('rule-hide'));
   document.querySelectorAll('#dpBody .rule-note').forEach(e=>e.remove());
@@ -4120,7 +4120,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='89a0078（2026-12-28の版をもとに）';
+const V2_BUILD='8fccc35（2026-12-28の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippousen_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippousen_errlog',l.slice(0,20))};
@@ -4371,10 +4371,13 @@ let subTm=null;
 function renderSubNotes(){const box=$('subNotes');if(!box)return;box.innerHTML='';
   subDefs().filter(d=>subOn(d)||subText(d.name)).forEach(d=>{
     const lab=document.createElement('label');lab.className='t sub-lab';lab.textContent=d.name;
-    const ta=document.createElement('textarea');ta.className='sub-ta';ta.value=(R.subs||{})[d.name]||'';
+    const ta=document.createElement('textarea');ta.className='sub-ta';ta.dataset.n=d.name;ta.value=(R.subs||{})[d.name]||'';
     ta.placeholder=d.name==='外の様子'?'例：人通り・まわりのお店の混み具合・気になったこと':d.name+'について';
     ta.oninput=()=>{R.subs=Object.assign({},R.subs,{[d.name]:ta.value});if(!ta.value.trim())delete R.subs[d.name];clearTimeout(subTm);subTm=setTimeout(save,400)};
     box.append(lab,ta);if(typeof addMic==='function')try{addMic(ta)}catch(e){}})}
+// 別の画面・ほかの端末の文が入ったとき：いま打っている欄のほかを、新しい文にする
+function subRefresh(){const a=document.activeElement;if(!(a&&a.classList&&a.classList.contains('sub-ta'))){renderSubNotes();return}
+  document.querySelectorAll('#subNotes .sub-ta').forEach(t=>{const v=(R.subs||{})[t.dataset.n]||'';if(t!==a&&t.value!==v)t.value=v})}
 {const _go4=go;go=function(p){const r=_go4.apply(this,arguments);if(p==='end')renderSubNotes();return r}}
 {const _ld2=load;load=function(){const r=_ld2.apply(this,arguments);renderSubNotes();return r}}
 // 店長用の設定：項目を作る・名前を変える・いつ出すか・並び・消す
@@ -4547,6 +4550,7 @@ drawMicMode();
    新しい版の画面・更新したあとに「今回の変更」として短く出す。新しいものを上に足す。1行は短く（スマホで1行に収まるくらい）。
    形：[日付, [変更, 変更, …]]。下の「//NEWS_END」までが新しい版から読み取られるので、JSONの形のままにする */
 var V2_NEWS=[
+["2026-12-29",["同じ端末で日報を2つ開いていると、古い方の画面で記録したときに、ほかの組が消えることがあったのを直しました","人数・時間を直す：時間の欄を見やすくしました。閉じても、直した時間が残ります","リピーターの「どんなお客さん？」、通りがかりなどの「ご予約」を隠さないようにしました","Redbook を「レッドノート」にそろえました（過去の日報も）","AIで整える文を、少しだけゆるくしました（様子や気持ちの言葉を残します）"]],
 ["2026-12-28",["口コミの欄：海外の方の組では「海外のお客さん？」のすぐ下に。見出しとボタンを1行にまとめました","登録した常連さんが、もう1台の端末と同期したときに消えることがあったのを直しました（日報にお名前が出なかった原因）","はじめるとき、「入った時間帯」（昼・夜・深夜）も必ず選ぶようにしました"]],
 ["2026-12-27",["週報を「今週のまとめ」の形に（前週との比較・今月のペース・来店経緯の割合）。「AIのまとめを足す」で、日報のメモから反応・課題・来週の伸びしろを作れます","週報に、きっかけごとの客単価・年代と男女・よく出たメニュー・滞在時間を追加","数字の一覧の「週の合計」を押すと、その週の週報の文が出ます（コピーしてLINEに貼れます）","数字の一覧の売上は、USENレジの会計の合計に（途中で保存した日報の売上とずれていたため）"]],
 ["2026-12-26",["数字の一覧：前の日や、日報のない日も、USENレジから自動で数字を読み込んで出す","履歴の「数字の一覧 ▾」を押すと、日ごとの売上・組・人・時間帯ごとの売上の表（週の合計・月の合計も）"]],
@@ -5328,7 +5332,7 @@ const mfOpts=()=>({src:sources().filter(x=>x!=='リピーター'&&x!=='出前'&&
 const mfEmpty=()=>({first:'',src:'',rsv:'',rsvName:'',country:'',ages:[],who:[],whoText:'',with:'',purpose:'',repN:0,repGap:'',react:''});
 // ② アプリの中で照らし合わせる：「、」「。」「・」や空白で区切った短い言葉だけを見る（長い文の中の言葉は見ない）
 const MF_SRC=[['グーグル',/^(?:グーグル|google|Google|ググって|グーグルマップ|Googleマップ|マップ)/],['通りがかり',/^(?:通りがかり|通りすがり|たまたま通)/],['看板',/^看板/],['紹介',/^(?:ご)?紹介/],
-  ['インスタ',/^(?:インスタ|Instagram|instagram)/],['食べログ',/^(?:食べログ|たべログ)/],['チラシ',/^(?:チラシ|ビラ)/],['声かけ',/^(?:声かけ|声掛け|呼び込み)/],['インフルエンサー',/^インフルエンサー/]];
+  ['インスタ',/^(?:インスタ|Instagram|instagram)/],['食べログ',/^(?:食べログ|たべログ)/],['チラシ',/^(?:チラシ|ビラ)/],['声かけ',/^(?:声かけ|声掛け|呼び込み)/],['インフルエンサー',/^インフルエンサー/],['レッドノート',/^(?:レッドノート|レッドブック|小紅書|[Rr]ed ?[Bb]ook|[Rr]ed ?[Nn]ote|RED)/]];
 const MF_WHO={'近所':'近所にお住まい','ご近所':'近所にお住まい','近隣勤務':'近隣の会社','近くの会社':'近隣の会社','近くで働いている':'近隣の会社','出張':'出張の方','観光':'観光の方','観光客':'観光の方','鰻好き':'鰻好きの方','うなぎ好き':'鰻好きの方','仕事で近く':'仕事でこの辺りに来られる方'};
 const MF_WITH=[['夫婦',/^(?:ご夫婦|夫婦)/],['恋人',/^(?:カップル|恋人)/],['友人',/^(?:ご友人|友人|お友達|友達|友だち)/],['家族',/^(?:ご家族|家族|親子)/],['同期・同僚',/^(?:会社の)?(?:同僚|同期)/],['上司・先輩・取引先',/^(?:上司|先輩|取引先)/],['部下・後輩',/^(?:部下|後輩)/],['おひとり',/^(?:おひとり|お一人|1人|一人)/]];
 const MF_PUR=[['デート',/^デート/],['接待',/^接待/],['お祝い・誕生日',/^(?:お祝い|誕生日|記念日)/],['飲み会・歓送迎会',/^(?:飲み会|歓迎会|送別会|忘年会|新年会)/]];
@@ -5443,12 +5447,12 @@ const dfHas=key=>!!dfAll()[key];
 function dfDrop(key){const it=dfAll();if(it[key]){delete it[key];dfPut(it)}}
 // 画面で選んだもの全部（1組ぶん）
 function dfSnap(){return JSON.stringify({qN,qTake,qSqs,qNone,qOrd,qOther,qWho,qReact,qSex,qAge,qSrcs,qReg,qWhoText,qReactText,qCountry,qCtys,
-  dRel,dSub,dDohan,dMem,dRsv,dRsvName,dFirst,dWith,dPurpose,dPSub,dMix,dLang,dTalk,dAsk,dGot,dAskN,dGotN,dNoAsk,dShow,dRepN,dRepGap,dRepHand,dFree,dPaid,dRsvPick,dWSub})}
+  dRel,dSub,dDohan,dMem,dRsv,dRsvName,dFirst,dWith,dPurpose,dPSub,dMix,dLang,dTalk,dAsk,dGot,dAskN,dGotN,dNoAsk,dShow,dRepN,dRepGap,dRepHand,dFree,dPaid,dRsvPick,dWSub,dTimeFix:dTimeFix||undefined})} // 直した時間は、あるときだけ入れる（前に残した途中の内容と見比べられるように）
 function dfLoad(s){const v=JSON.parse(s),arr=(a,b)=>{a.length=0;a.push(...(b||[]))};
   qN=v.qN;qTake=v.qTake;qSqs=v.qSqs||[];qNone=v.qNone;qOrd=v.qOrd||{};qOther=v.qOther||'';arr(qWho,v.qWho);arr(qReact,v.qReact);arr(qSex,v.qSex);arr(qAge,v.qAge);
   qSrcs=v.qSrcs||{};qReg=v.qReg||null;qWhoText=v.qWhoText||'';qReactText=v.qReactText||'';qCountry=v.qCountry||'';qCtys=v.qCtys||{};
   dRel=v.dRel||'';dSub=v.dSub||'';dDohan=v.dDohan||{g:1,c:1};dMem=v.dMem||[];dRsv=v.dRsv||'';dRsvName=v.dRsvName||'';dFirst=v.dFirst||'';dWith=v.dWith||'';dPurpose=v.dPurpose||'';dPSub=v.dPSub||'';
-  dMix=v.dMix||[];dLang=v.dLang||[];dTalk=!!v.dTalk;dAsk=!!v.dAsk;dGot=v.dGot||[];dAskN=+v.dAskN||0;dGotN=+v.dGotN||0;dNoAsk=!!v.dNoAsk;dShow=v.dShow||{};dRepN=+v.dRepN||0;dRepGap=v.dRepGap||'';dRepHand=!!v.dRepHand;dFree=!!v.dFree;dPaid=v.dPaid!=null?+v.dPaid:null;dRsvPick=v.dRsvPick||null;dWSub=v.dWSub||''}
+  dMix=v.dMix||[];dLang=v.dLang||[];dTalk=!!v.dTalk;dAsk=!!v.dAsk;dGot=v.dGot||[];dAskN=+v.dAskN||0;dGotN=+v.dGotN||0;dNoAsk=!!v.dNoAsk;dShow=v.dShow||{};dRepN=+v.dRepN||0;dRepGap=v.dRepGap||'';dRepHand=!!v.dRepHand;dFree=!!v.dFree;dPaid=v.dPaid!=null?+v.dPaid:null;dRsvPick=v.dRsvPick||null;dWSub=v.dWSub||'';dTimeFix=v.dTimeFix||''}
 // 残すか決める：開いたときから何か変わっていれば残す。元に戻っていれば消す
 function dfStash(share=true){if(!dfKey)return false;const it=dfAll(),now=dfSnap();
   if(dfKey[0]==='c'&&!R.customers.some(c=>'c'+c.id===dfKey)){delete it[dfKey];dfPut(it);return false} // 消した組
@@ -5465,10 +5469,10 @@ function dfNote(){const mn=$('mfNote');if(mn)mn.remove();const s=$('dpSub');if(!
   b.onclick=e=>{e.stopPropagation();const a=dfArgs,k=dfKey;dfKey=null;dfDrop(k);openDeep.apply(null,a);toast('最初の状態に戻しました')};s.appendChild(b)}
 {const _od=openDeep;openDeep=function(orderId,custId){
   if(dfKey&&$('deep').classList.contains('on')&&!$('deep').classList.contains('closing'))dfStash(); // 開いたまま別の組へ移るとき
-  dfKey=null;const r=_od.apply(this,arguments);
+  dfKey=null;const r=_od.apply(this,arguments);tfInit(custId);
   const key=custId!=null?'c'+custId:orderId?'o'+orderId:'none';dfArgs=[...arguments];dfBase=dfSnap();
   const d=dfAll()[key];
-  if(d){if(dfOk(key,d)){try{dfLoad(d.s);dfRedraw();dfNote()}catch(e){dfDrop(key);dfKey=null;_od.apply(this,arguments)}}else dfDrop(key)}
+  if(d){if(dfOk(key,d)){try{dfLoad(d.s);dfRedraw();dfNote()}catch(e){dfDrop(key);dfKey=null;_od.apply(this,arguments);tfInit(custId)}}else dfDrop(key)}
   dfKey=key;return r}}
 {const _cd=closeDeep;closeDeep=function(){const d=$('deep');
   if(dfKey&&d.classList.contains('on')&&!d.classList.contains('closing')){
@@ -5729,6 +5733,11 @@ function smMerge(base,loc,rem){base=base||{};const remNewer=uOf(rem)>uOf(loc),ou
     if(rm.has(c.id))cs.push(smPick(b,c,rm.get(c.id),remNewer));
     else if(!b||!smEq(c,b))cs.push(c)}); // 相手が消した組は、こちらで直していなければ消す
   out.customers=cs;out._u=Math.max(Date.now(),uOf(rem)+smJit(),uOf(loc)+smJit());return out} // 端末の時計がずれていても、合わせた結果がいちばん新しくなるように
+/* 組も記入者もまだ無い日でも、予約・メモなどは先に入っていることがある。ほかの端末の日報が届いて入れかわるときに、まだ送っていない分を足す（サーバーの _keep_parts と同じ項目） */
+const SM_PARTS=['rsvs','memos','uber','drafts','subs'];
+function smKeepParts(base,loc,rem){let m=null;SM_PARTS.forEach(k=>{const L=loc[k],Rm=rem[k],B=smObj((base||{})[k])?base[k]:{};if(!smObj(L)||(Rm!=null&&!smObj(Rm)))return;
+    Object.keys(L).forEach(q=>{if((Rm||{})[q]!==undefined||smEq(L[q],B[q]))return;m=m||Object.assign({},rem);if(m[k]===rem[k])m[k]=Object.assign({},rem[k]);m[k][q]=L[q]})});
+  if(m)m._u=Math.max(Date.now(),uOf(rem)+smJit(),uOf(loc)+smJit());return m}
 {const _ar=applyRemote;applyRemote=function(reports,shared){let merged=[],bumped=false;
   if(reports){const a=ls.get('nippousen_all',{}),dirty=ls.get('nippousen_dirty',[]),base=sbAll(),dels=ls.get('nippousen_dels',{});const pass={};
     Object.entries(reports).forEach(([d,rem])=>{const loc=a[d];
@@ -5736,7 +5745,9 @@ function smMerge(base,loc,rem){base=base||{};const remNewer=uOf(rem)>uOf(loc),ou
       const can=rem&&!rem._del&&loc&&(rej||dirty.includes(d))&&hasContent(loc)&&hasContent(rem)&&!(dels[d]&&uOf(dels[d])>=uOf(rem))&&(rej||uOf(rem)!==uOf(base[d]))&&!sameRep(rem,loc);
       // 相手の中身が前に揃えたときのまま（＝相手は何も変えていない）なのに、時計のずれで相手の方が「新しい」と見えるとき：こちらの未送信の変更を守る
       if(rem&&!rem._del&&loc&&dirty.includes(d)&&uOf(rem)===uOf(base[d])&&uOf(rem)>=uOf(loc)&&!sameRep(rem,loc)){loc._u=uOf(rem)+smJit();if(d===R.date)R._u=loc._u;bumped=true;return}
-      if(!can){pass[d]=rem;return}
+      if(!can){const e=rem&&!rem._del&&loc&&(rej||dirty.includes(d))&&!hasContent(loc)&&!(dels[d]&&uOf(dels[d])>=uOf(rem));
+        const k=!e?null:hasContent(rem)?smKeepParts(base[d],loc,rem):(rej||uOf(rem)!==uOf(base[d]))&&!sameRep(rem,loc)?smMerge(base[d],loc,rem):null; /* 両方ともまだ空の日：別々に入れた予約などを1件ずつ合わせる */
+        if(k){a[d]=k;merged.push(d);sbSet(d,rem)}else pass[d]=rem;return}
       try{const m=smMerge(base[d],loc,rem);a[d]=m;merged.push(d);sbSet(d,rem)}catch(e){pass[d]=rem}});
     if(merged.length||bumped){syncApplying=true;ls.set('nippousen_all',a);syncApplying=false;merged.forEach(d=>markDirty(d))}
     reports=pass}
@@ -6194,13 +6205,22 @@ setTimeout(editDedupe,0);
     if(+c.n>0&&sum.get(c)!==+c.n){x.guests=seen.has(c)?0:+c.n;seen.set(c,1)}
     return Object.keys(x).length?Object.assign({},o,x):o})}catch(e){return a}}}
 let dTimeFix='';
+/* 直していないときに出す時間：伝票があればレジの時間（いちばん早いもの）、伝票のない組は記録してある時間 */
+function tfReg(){const t=selOrders().map(o=>o.time).filter(Boolean).sort()[0];if(t)return t;const c=editId!=null&&R.customers.find(x=>x.id===editId);return c&&!c.tFix?c.time||'':''}
+function tfInit(custId){const c=custId!=null&&R.customers.find(x=>x.id===custId);dTimeFix=c&&c.tFix?c.time||'':''}
 function drawTimeFix(){try{const fx=document.querySelector('.dp-fix');if(!fx)return;let i=$('dpTimeFix');
   if(!i){const l=document.createElement('label');l.className='t';l.innerHTML='時間<small class="opt-t">注文をもらった時間が、レジの時間と違うとき（例：決済は深夜、注文はディナー）</small>';
-    i=document.createElement('input');i.type='time';i.id='dpTimeFix';const nr=$('nRow');(nr.nextSibling?nr.parentNode.insertBefore(l,nr.nextSibling):fx.appendChild(l));l.after(i);
-    i.oninput=()=>{dTimeFix=i.value||''}}
-  if(i.value!==dTimeFix)i.value=dTimeFix}catch(e){}}
+    const w=document.createElement('div');w.className='tf-row';w.innerHTML='<input type="time" id="dpTimeFix"><span id="dpTimeNote"></span>';
+    const nr=$('nRow');(nr.nextSibling?nr.parentNode.insertBefore(l,nr.nextSibling):fx.appendChild(l));l.after(w);i=$('dpTimeFix');
+    i.oninput=()=>{const v=i.value||'';dTimeFix=v&&v!==tfReg()?v:'';tfNote()};i.onblur=()=>drawTimeFix()}
+  const v=dTimeFix||tfReg();if(document.activeElement!==i&&i.value!==v)i.value=v;tfNote()}catch(e){}}
+/* 直した時間を、欄の横と「レジの内容」（欄を閉じていても見える所）に出す */
+function tfNote(){const g=tfReg(),n=$('dpTimeNote');if(n)n.textContent=dTimeFix?(g?'レジは '+g:''):g?'レジの時間のまま':'';
+  const t=$('dpRegTx');if(!t)return;let d=$('dpTimeDone');if(!dTimeFix){if(d)d.remove();return}
+  if(!d){d=document.createElement('div');d.id='dpTimeDone'}if(d.parentNode!==t)t.appendChild(d);d.textContent='時間を '+dTimeFix+' に直しています'+(g?'（レジは '+g+'）':'')}
+{const _rt=drawRegTx;drawRegTx=function(){const r=_rt.apply(this,arguments);drawTimeFix();return r}}
 {const _rp=resetPanel;resetPanel=function(){dTimeFix='';return _rp.apply(this,arguments)}}
-{const _od=openDeep;openDeep=function(orderId,custId){const r=_od.apply(this,arguments);try{const c=custId!=null&&R.customers.find(x=>x.id===custId);dTimeFix=c&&c.tFix?c.time||'':'';drawTimeFix()}catch(e){}return r}}
+{const _od=openDeep;openDeep=function(orderId,custId){const r=_od.apply(this,arguments);try{drawTimeFix()}catch(e){}return r}}
 {const _dr=doRecord;doRecord=function(){const tf=dTimeFix,eid=editId,ids=R.customers.map(c=>c.id);const r=_dr.apply(this,arguments);
   try{const c=(eid!=null&&R.customers.find(x=>x.id===eid))||R.customers.find(x=>!ids.includes(x.id));if(c&&(tf||c.tFix)){if(tf){c.time=tf;c.tFix=true}else delete c.tFix;save();try{renderCustomers()}catch(e){}}}catch(e){}return r}}
 {const _sc=sheetCust;sheetCust=function(){const c=_sc.apply(this,arguments);if(c&&dTimeFix)c.time=dTimeFix;return c}}
@@ -6266,6 +6286,7 @@ function quickRec(o,first,src){const n0=R.customers.length;document.body.classLi
   try{openDeep(o.id,null);dFirst=first;qReg=null;dMix=[];qSrcs={[first==='rep'?'リピーター':src]:Math.max(1,+qN||1)};try{renderSrc()}catch(e){}doRecord(Object.assign({},qSrcs),null)}catch(e){}
   finally{window.__quick=false;try{if(typeof closeDeep==='function')closeDeep();$('deep').classList.remove('on');document.body.classList.remove('dp-open')}catch(e){}document.body.classList.remove('quick-rec')}
   sqOpen=null;try{renderSlips();renderCustomers()}catch(e){}
+  if(tgJoined)return; /* 別の画面の記録と1組にまとめた（お知らせは tabguard.js が出す） */
   if(R.customers.length>n0)toast(`${o.time||''} の組を記録しました（${first==='rep'?'リピーター':'新規・'+src}）。詳しくは、あとで足せます`);else toast('記録できませんでした。カードを押して入れてください')}
 {const _rs=renderSlips;renderSlips=function(){const r=_rs.apply(this,arguments);try{const L=$('slipList');if(!L||!SQ||editId)return r;const list=unassigned();
   [...L.querySelectorAll('.slip-w')].forEach((w,i)=>{const o=list[i];if(!o||w.querySelector('.slip-q'))return;
@@ -6491,6 +6512,143 @@ let regMerging=false;
   setInterval(sync,250);
   // 開いた直後にも合わせる（待たずに上へ出す）
   {const _od=openDeep;openDeep=function(){const r=_od.apply(this,arguments);sync();setTimeout(sync,0);setTimeout(sync,80);return r}}})();
+/* ===== 来店経緯の名前をそろえる：Redbook・小紅書・レッドブック → レッドノート（2026-12-29） =====
+   過去の日報・ボタンの一覧・途中の内容は、読むときに読みかえる（サーバーの中身を書きかえて最終更新を進めると、ほかの端末のまだ送っていない記録に勝ってしまうため）。
+   その日を次に保存したときに、新しい名前で保存される。
+   ・変えるのは、来店経緯と、手で直した日報の文。お客さんの言葉・メモ・申し送りの文はそのまま */
+const RN_TO='レッドノート',RN_SRC=/^(?:red ?book|red ?note|小紅書|レッドブック|レッドノート)$/i,RN_TXT=/red ?book|Ｒｅｄｂｏｏｋ|小紅書|レッドブック/gi;
+const rnName=x=>typeof x==='string'&&RN_SRC.test(x.trim())?RN_TO:x;
+function rnReport(r){if(!r||typeof r!=='object')return false;let n=false;
+  (Array.isArray(r.customers)?r.customers:[]).forEach(c=>{if(!c)return;
+    if(rnName(c.src)!==c.src){c.src=RN_TO;n=true}
+    if(c.srcs&&Object.keys(c.srcs).some(k=>rnName(k)!==k)){const o={};Object.entries(c.srcs).forEach(([k,v])=>{const q=rnName(k);o[q]=q in o?(+o[q]||0)+(+v||0):v});c.srcs=o;n=true}});
+  if(r.edit&&typeof r.edit==='object')['base','text'].forEach(k=>{const s=r.edit[k];if(typeof s==='string'){const t=s.replace(RN_TXT,RN_TO);if(t!==s){r.edit[k]=t;n=true}}});
+  if(r.drafts&&typeof r.drafts==='object')Object.values(r.drafts).forEach(d=>{if(rnDraft(d))n=true});
+  return n}
+function rnDraft(d){let n=false;if(d)['s','b'].forEach(k=>{if(typeof d[k]!=='string'||!/red ?(?:book|note)|小紅書|レッドブック/i.test(d[k]))return;
+  try{const v=JSON.parse(d[k]);if(!v.qSrcs||!Object.keys(v.qSrcs).some(q=>rnName(q)!==q))return;const o={};Object.entries(v.qSrcs).forEach(([q,x])=>{const w=rnName(q);o[w]=w in o?(+o[w]||0)+(+x||0):x});v.qSrcs=o;d[k]=JSON.stringify(v);n=true}catch(e){}});return n}
+/* ボタンの一覧：要素は「名前」か「[名前, 文]」。同じ名前は1つにする */
+function rnList(L){if(!Array.isArray(L))return L;const seen=new Set();return L.map(d=>Array.isArray(d)?d.map(rnName):rnName(d)).filter(d=>{const k=Array.isArray(d)?d[0]:d;if(k!==RN_TO)return true;if(seen.has(k))return false;seen.add(k);return true})}
+{const _mg=migrateReport;migrateReport=function(r){const a=_mg.apply(this,arguments),b=rnReport(r);return a||b}}
+/* 2台の変更を合わせるとき：名前がちがうだけの組を「直した」と数えないように、そろえてから見比べる */
+{const _sm=smMerge;smMerge=function(base,loc,rem){[base,loc,rem].forEach(rnReport);return _sm.apply(this,arguments)}}
+{const _get=ls.get;ls.get=function(k){const v=_get.apply(this,arguments);
+  if(k==='nippousen_src_custom'||k==='nippousen_src_custom_list')return rnList(v);
+  if(k==='nippousen_draft'&&v&&v.items)Object.values(v.items).forEach(rnDraft);return v}}
+try{rnReport(R)}catch(e){}
+/* ===== 同じ端末で日報を2つ開いていても、古い画面が新しい記録を消さないようにする（2026-12-29） =====
+   起きること：同じ端末（同じ保存場所）で日報のページを2つ開いていると、前から開いたままの画面は、もう片方で入れた組を知らない。
+   その画面で1組記録すると、画面が持っている古い中身でその日を丸ごと上書きし、「ほかの組は消した」と同期されて、全部の端末から消える。
+   直し方：この画面が最後に保存場所とそろえた「その日の中身」を覚えておく（tgBase。読み込んだとき・保存したときだけ取り直す）。
+   ・保存の前に、保存場所のその日の中身が tgBase と違えば（＝別の画面が書いた）、tgBase と見比べて、変えた所どうしを合わせてから保存する（smMerge）。
+     同じ所を両方で変えたときは、いま操作している画面の方を使う。「取り消す」用の控えにも同じ変更を入れる（取り消したときに、別の画面の組が消えないように）
+   ・画面に戻ったとき・別の画面が書いたとき・組を入れるシートを開くときは、保存場所から読み直す（入力中は待つ）。
+   ・保存場所にその日があるのに、古い控えで開こうとしたとき（履歴の「開く」など）は、保存場所の方を開く */
+const TG_K='nippousen_all';
+let tgRec=false,tgBase=null,tgDate='',tgSeen=null,tgBusy=false,tgDraw=false;
+let tgEdit=null,tgTaken=null,tgJoined=false; /* 直している組の控え／いま選んでいる伝票を別の画面が記録した組／1組にまとめた印 */
+const tgRaw=()=>{try{return localStorage.getItem(TG_K)}catch(e){return null}};
+const tgDay=(raw,d)=>{try{const a=JSON.parse(raw||'{}');const r=(a&&a[d])||null;if(r)migrateReport(r);return r}catch(e){return null}}; /* 前の形・前の名前で保存された日も、読みかえてから比べる */
+const tgSame=(a,b)=>a&&b?sameRep(a,b):!a&&!b;
+const tgCopy=o=>o?JSON.parse(JSON.stringify(o)):o;
+function tgMark(){tgSeen=tgRaw();tgDate=(R&&R.date)||'';tgBase=tgDay(tgSeen,tgDate)}
+const tgTyping=()=>{try{const d=$('deep');return !!(d&&d.classList.contains('on'))||(typeof busyNow==='function'&&busyNow())}catch(e){return false}};
+/* mine に、別の画面の変更（base → disk）を入れたものを返す。組の順番は mine のまま、増えた組は後ろ（先頭は「今記録した組」のまま） */
+function tgMerge(base,mine,disk){const m=smMerge(base||{},mine,Object.assign({},disk,{_u:0})),by=new Map(m.customers.map(c=>[c.id,c])),out=[];
+  (mine.customers||[]).forEach(c=>{if(by.has(c.id)){out.push(by.get(c.id));by.delete(c.id)}});by.forEach(c=>out.push(tgCopy(c)));
+  m.customers=out;m._u=mine._u;return m}
+/* 別の画面の変更を、この画面の R（と取り消し用の控え）に入れる。R は入れ物を変えずに中身だけ入れかえる（使っている途中の所があるため） */
+function tgPull(){const raw=tgRaw();if(raw===tgSeen||!R||!R.date)return false;
+  const same=tgDate===R.date,disk=tgDay(raw,R.date),base=same?tgBase:null;
+  if(!disk||tgSame(base,disk)||tgSame(R,disk))return false;
+  const m=tgMerge(base,R,disk);
+  try{if(editId!=null){const at=R.customers.findIndex(c=>c.id===editId);if(at>=0)tgEdit={at,c:tgCopy(R.customers[at])}}
+    else if(qSqs.length){const had=new Set(R.customers.map(c=>c.id)),t=m.customers.find(c=>!had.has(c.id)&&(c.sqIds||[]).some(id=>qSqs.includes(id)));if(t)tgTaken=t.id}}catch(e){}
+  [UNDO,REDO].forEach(q=>q.forEach(e=>{try{const o=JSON.parse(e.r);if(o.date===R.date)e.r=JSON.stringify(tgMerge(base,o,disk))}catch(x){}}));
+  Object.keys(R).forEach(k=>{if(!(k in m))delete R[k]});Object.assign(R,m);tgDraw=true;
+  /* 文字の欄は、すぐ新しい文にする（出し直す前に続けて打つと、欄に残った古い文で上書きしてしまうため）。いま打っている欄はそのまま */
+  TEXT.forEach(f=>{const e=$(f);if(e&&e!==document.activeElement&&e.value!==(R[f]||''))e.value=R[f]||''});
+  try{subRefresh()}catch(e){}return true}
+/* 画面を出し直す（入力中は待つ） */
+let tgPT=null;
+function tgPaint(){if(!tgDraw)return;if(tgTyping()){clearTimeout(tgPT);tgPT=setTimeout(tgPaint,300);return}tgDraw=false;try{renderAll()}catch(e){}try{if(page==='hist')renderHist()}catch(e){}}
+/* 別の画面が書いていたら読み直す。読み直したら true */
+function tgCheck(){if(tgBusy||!R||!R.date||tgTyping())return false;tgPaint();
+  const raw=tgRaw();if(raw===tgSeen||tgDate!==R.date)return false;
+  const disk=tgDay(raw,R.date);
+  if(tgSame(tgBase,disk)){tgSeen=raw;try{if(page==='hist')renderHist()}catch(e){}return false} /* この日は変わっていない（ほかの日だけ） */
+  if(disk&&!tgSame(tgBase,R)){save();tgPaint();return true} /* この画面にも、まだ保存していない変更がある：合わせて保存する */
+  tgBusy=true;try{if(typeof onRemote==='function')onRemote([R.date],false);toast('別の画面で入れた内容を取り込みました')}catch(e){}finally{tgBusy=false}
+  tgMark();return true}
+{const _ld=load;load=function(o){const raw=tgRaw(),d=o&&o.date,disk=d?tgDay(raw,d):null;
+  let use=disk&&!tgSame(disk,o)?disk:o;
+  /* この画面に、保存できていない変更があるとき（保存に失敗した直後に同期が届いた、など）は、捨てずに合わせて開く */
+  try{if(disk&&R&&R.date===d&&tgDate===d&&tgBase&&!tgSame(tgBase,R))use=tgMerge(tgBase,tgCopy(R),disk)}catch(e){}
+  tgSeen=raw;tgDate=d||'';tgBase=disk;
+  const r=_ld.call(this,use);tgMark();return r}}
+{const _sv=save;save=function(auto){
+  if(tgBusy)return; /* 別の画面の中身を読み直している間は書かない（2つの画面が、読み直しと保存をくり返さないように） */
+  try{if(auto&&R&&R.date&&tgDate===R.date&&tgBase&&!tgDay(tgRaw(),R.date)){setTimeout(tgCheck,0);return}}catch(e){} /* 別の画面でこの日を削除した：自動の保存では生き返らせない */
+  if(!tgRec)try{tgPull()}catch(e){} /* 1組を記録している途中は合わせない（組の位置がずれると、別の組を置きかえてしまうため。記録の前に合わせてある） */
+  const r=_sv.apply(this,arguments);try{tgMark()}catch(e){}if(tgDraw)setTimeout(tgPaint,0);return r}}
+/* 1組の記録：先に別の画面の変更を合わせてから記録する */
+const tgHas=(c,ids)=>(c.sqIds||[]).some(id=>ids.includes(id));
+{const _dr=doRecord;doRecord=function(){if(tgRec)return _dr.apply(this,arguments);
+  let dup=null,had=null;
+  try{tgPull();
+    if(editId!=null){
+      /* 直している組を別の画面が消していた：いま直している方を、元の位置に残す */
+      if(tgEdit&&tgEdit.c.id===editId&&!R.customers.some(c=>c.id===editId))R.customers.splice(Math.min(tgEdit.at,R.customers.length),0,tgEdit.c);
+      /* 足そうとした伝票を、別の画面がほかの組で記録していた：2組に入らないように外す */
+      const me=R.customers.find(c=>c.id===editId),cut=qSqs.filter(id=>!(me&&tgHas(me,[id]))&&R.customers.some(c=>c!==me&&tgHas(c,[id])));
+      if(cut.length){qSqs=qSqs.filter(id=>!cut.includes(id));setTimeout(()=>toast('選んだ伝票は別の画面で記録されていたので、この組からは外しました'),600)}}
+    else{dup=R.customers.find(c=>tgHas(c,qSqs))||(!qSqs.length&&!qNone&&tgTaken!=null&&R.customers.find(c=>c.id===tgTaken))||null}
+    had=new Set(R.customers.map(c=>c.id))}catch(e){}
+  tgTaken=null;tgRec=true;let r;try{r=_dr.apply(this,arguments)}finally{tgRec=false}
+  try{if(dup){const n=R.customers.find(c=>!had.has(c.id)),c=R.customers.find(c=>c.id===dup.id);
+    if(n&&c){tgJoin(c,n);R.customers=R.customers.filter(x=>x!==n);tgJoined=true;save();renderCustomers();renderSales();
+      setTimeout(()=>toast('この伝票は別の画面でも記録されていたので、1組にまとめました。内容を確かめてください'),600)}}}catch(e){}
+  return r}}
+/* 同じ伝票の組が2つできたとき：先に記録された組（c）の内容は変えずに、空いている所だけ、後の記録（n）で足す。言葉は両方残す */
+function tgEmpty(v){return v==null||v===''||v===0||v===false||(typeof v==='object'&&Object.values(v).every(tgEmpty))}
+function tgJoin(c,n){
+  const words=(a,b)=>{a=(a||'').trim();b=(b||'').trim();return !b||a.includes(b)?a:!a||b.includes(a)?b:a+(/[。！？」]$/.test(a)?'':'。')+b};
+  /* 伝票が一部だけ重なっていたとき：両方の伝票を持たせて、金額と品目を数え直す（別の組が持っている伝票は足さない。片方だけが無償のご招待のときも足さない：売上から外す金額が変わるため。足さなかった伝票は「まだの伝票」に残る） */
+  const all=[...new Set((c.sqIds||[]).concat(n.sqIds||[]))],ids=all.filter(id=>(c.sqIds||[]).includes(id)||!!c.free===!!n.free&&!R.customers.some(x=>x!==c&&x!==n&&tgHas(x,[id])));
+  if(ids.length>(c.sqIds||[]).length){const os=ids.map(id=>SQ&&SQ.orders.find(o=>o.id===id)).filter(Boolean);
+    if(ids.length===all.length&&all.length===(n.sqIds||[]).length&&!c.srcs)c.n=n.n; /* 後の記録が、増えた伝票の分まで数えている */
+    c.sqIds=ids;
+    if(os.length===ids.length){const m={};os.forEach(o=>(o.items||[]).forEach(i=>{const k=itemNm(i.name);if(k)m[k]=(m[k]||0)+(+i.qty||1)}));
+      c.items=Object.entries(m);c.total=os.reduce((a,o)=>a+(+o.total||0),0)}}
+  const skip=['id','v','src','srcs','first','n','time','tFix','sqIds','items','total','q','comment','label','free','paid','ord'];
+  /* 人数や、新規・リピーターが違うときは、人数にかかわる所を混ぜない（1名の組に5名分の内訳が付かないように） */
+  if(+c.n!==+n.n)skip.push('sex','age','kids','members','country','countries','revAsk','revAskN','revGot','revGotN','revNo');
+  if(+c.n!==+n.n||c.first!==n.first)Object.keys(n).forEach(k=>{if(/^rep/.test(k))skip.push(k)});
+  const noC=tgEmpty(c.countries)&&!c.country,noW=!c.with&&!c.purpose,noA=!c.revAsk&&!c.revNo;
+  if(!noC)skip.push('countries','country');if(!noW)skip.push('with','withSub','wSub','purpose','purposeSub','rel','relSub','dohan');if(!noA)skip.push('revAsk','revAskN','revNo');
+  if(c.first!==n.first)skip.push('regId');
+  Object.keys(n).forEach(k=>{if(!skip.includes(k)&&tgEmpty(c[k])&&!tgEmpty(n[k]))c[k]=n[k]});
+  if(n.tFix&&!c.tFix){c.time=n.time;c.tFix=true}
+  c.comment=words(c.comment,n.comment);if(!c.label)c.label=n.label||'';
+  if(c.q||n.q){const a=c.q||{},b=n.q||{},who=!tgEmpty([a.qWho,a.qWhoText]);
+    c.q=Object.assign({},a,{qWho:who?a.qWho:b.qWho||[],qWhoText:who?a.qWhoText:b.qWhoText||'',qReact:[],qReactText:c.comment})}
+  /* 後の記録に結んだ予約は、先の組に付けかえる（先の組にもう予約があれば、外すだけ） */
+  const rv=Object.values(R.rsvs||{}),own=rv.some(v=>v&&v.cid===c.id);rv.forEach(v=>{if(v&&v.cid===n.id){if(own)delete v.cid;else v.cid=c.id}})}
+{const _od=openDeep;openDeep=function(orderId,custId){
+  try{tgCheck()}catch(e){}tgTaken=null;tgJoined=false;tgEdit=null;
+  if(custId!=null&&!R.customers.some(c=>c.id===custId)){toast('この組は、別の画面で消されています');try{renderCustomers()}catch(e){}return}
+  /* 古い画面のカードから、もう記録された伝票を開いた：その組を開く（2回押すだけの記録のときは、記録のときに1組にまとめる） */
+  let a=arguments;
+  if(custId==null&&orderId){const c=R.customers.find(c=>tgHas(c,[orderId]));
+    if(c){if(window.__quick)tgTaken=c.id;else{custId=c.id;a=[null,c.id];setTimeout(()=>toast('この伝票は、別の画面でもう記録されています。その組を開きました'),300)}}}
+  if(custId!=null){const at=R.customers.findIndex(c=>c.id===custId);tgEdit={at,c:tgCopy(R.customers[at])}}
+  return _od.apply(this,a)}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)try{tgCheck()}catch(e){}});
+['pageshow','focus'].forEach(t=>window.addEventListener(t,()=>{try{tgCheck()}catch(e){}}));
+/* 別の画面は、1組の記録で続けて何度も書く。書いている途中に割りこんで同時に書くと片方が消えるので、書き終わって落ち着いてから見る */
+let tgST=null;window.addEventListener('storage',e=>{if(!e||e.key!==TG_K)return;clearTimeout(tgST);tgST=setTimeout(()=>{tgST=null;try{tgCheck()}catch(x){}},900)});
+setInterval(()=>{if(!document.hidden&&!tgST)try{tgCheck()}catch(e){}},5000);
+try{tgMark()}catch(e){}
 /* ===== 合言葉で開く（2026-12-17） =====
    リンクを知っているだけでは使えないように、この端末に合言葉（NIPPO_TOKEN）が無ければ、最初に合言葉の画面を出す。
    合言葉はサーバーに聞いて確かめる（違えば開かない）。一度入れればこの端末では次から聞かない。

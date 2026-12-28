@@ -787,7 +787,12 @@ body.tab-hide .peek-fab{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 #revSec.need{outline:3px solid var(--warn,#f59e0b);outline-offset:4px;border-radius:14px}
 #sexQuick{margin:14px 0 2px}
 .ref-quick{padding-top:10px;padding-bottom:10px;display:flex;align-items:center;gap:12px}.ref-quick .link{font-size:15px}.ref-quick .rq-n{color:var(--muted);font-size:13px;font-weight:600}
-#dpTimeFix{max-width:180px}
+/* 12/29 時間の欄：はっきり見えるように（iPadの標準の見た目だと灰色になる） */
+.tf-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#dpTimeFix{-webkit-appearance:none;appearance:none;box-sizing:border-box;width:190px;min-height:48px;padding:8px 14px;border-radius:12px;border:2px solid var(--acc,#2563eb);background:var(--card,#fff);color:var(--ink);-webkit-text-fill-color:var(--ink);opacity:1;font:inherit;font-size:20px;font-weight:700}
+#dpTimeFix::-webkit-date-and-time-value{text-align:left;min-height:1.4em}
+#dpTimeNote{font-size:13px;color:var(--ink)}
+#dpTimeDone{margin-top:6px;font-size:14px;font-weight:700;color:var(--acc,#2563eb)}
 /* 12/25 */
 .mix2{display:flex;flex-direction:column;gap:10px;margin-top:10px}.mix2-r{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.mix2-r>b{min-width:84px}.mix2-n{font-weight:800;font-size:18px}
 .mix2-s{font-size:13px;color:var(--muted);font-weight:600}.mix2-s select{margin-left:6px;padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:var(--btn);color:var(--ink);font-size:15px}

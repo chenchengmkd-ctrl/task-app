@@ -25,6 +25,8 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
+      - name: テストの道具を入れる(line-bot-vercel/tests 用)
+        run: python3 -m pip install -q pytest -r line-bot-vercel/requirements.txt
       - name: 確認(tools/check.py)
         run: |
           node --version

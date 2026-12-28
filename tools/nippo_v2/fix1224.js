@@ -155,13 +155,22 @@ setTimeout(editDedupe,0);
     if(+c.n>0&&sum.get(c)!==+c.n){x.guests=seen.has(c)?0:+c.n;seen.set(c,1)}
     return Object.keys(x).length?Object.assign({},o,x):o})}catch(e){return a}}}
 let dTimeFix='';
+/* 直していないときに出す時間：伝票があればレジの時間（いちばん早いもの）、伝票のない組は記録してある時間 */
+function tfReg(){const t=selOrders().map(o=>o.time).filter(Boolean).sort()[0];if(t)return t;const c=editId!=null&&R.customers.find(x=>x.id===editId);return c&&!c.tFix?c.time||'':''}
+function tfInit(custId){const c=custId!=null&&R.customers.find(x=>x.id===custId);dTimeFix=c&&c.tFix?c.time||'':''}
 function drawTimeFix(){try{const fx=document.querySelector('.dp-fix');if(!fx)return;let i=$('dpTimeFix');
   if(!i){const l=document.createElement('label');l.className='t';l.innerHTML='時間<small class="opt-t">注文をもらった時間が、レジの時間と違うとき（例：決済は深夜、注文はディナー）</small>';
-    i=document.createElement('input');i.type='time';i.id='dpTimeFix';const nr=$('nRow');(nr.nextSibling?nr.parentNode.insertBefore(l,nr.nextSibling):fx.appendChild(l));l.after(i);
-    i.oninput=()=>{dTimeFix=i.value||''}}
-  if(i.value!==dTimeFix)i.value=dTimeFix}catch(e){}}
+    const w=document.createElement('div');w.className='tf-row';w.innerHTML='<input type="time" id="dpTimeFix"><span id="dpTimeNote"></span>';
+    const nr=$('nRow');(nr.nextSibling?nr.parentNode.insertBefore(l,nr.nextSibling):fx.appendChild(l));l.after(w);i=$('dpTimeFix');
+    i.oninput=()=>{const v=i.value||'';dTimeFix=v&&v!==tfReg()?v:'';tfNote()};i.onblur=()=>drawTimeFix()}
+  const v=dTimeFix||tfReg();if(document.activeElement!==i&&i.value!==v)i.value=v;tfNote()}catch(e){}}
+/* 直した時間を、欄の横と「レジの内容」（欄を閉じていても見える所）に出す */
+function tfNote(){const g=tfReg(),n=$('dpTimeNote');if(n)n.textContent=dTimeFix?(g?'レジは '+g:''):g?'レジの時間のまま':'';
+  const t=$('dpRegTx');if(!t)return;let d=$('dpTimeDone');if(!dTimeFix){if(d)d.remove();return}
+  if(!d){d=document.createElement('div');d.id='dpTimeDone'}if(d.parentNode!==t)t.appendChild(d);d.textContent='時間を '+dTimeFix+' に直しています'+(g?'（レジは '+g+'）':'')}
+{const _rt=drawRegTx;drawRegTx=function(){const r=_rt.apply(this,arguments);drawTimeFix();return r}}
 {const _rp=resetPanel;resetPanel=function(){dTimeFix='';return _rp.apply(this,arguments)}}
-{const _od=openDeep;openDeep=function(orderId,custId){const r=_od.apply(this,arguments);try{const c=custId!=null&&R.customers.find(x=>x.id===custId);dTimeFix=c&&c.tFix?c.time||'':'';drawTimeFix()}catch(e){}return r}}
+{const _od=openDeep;openDeep=function(orderId,custId){const r=_od.apply(this,arguments);try{drawTimeFix()}catch(e){}return r}}
 {const _dr=doRecord;doRecord=function(){const tf=dTimeFix,eid=editId,ids=R.customers.map(c=>c.id);const r=_dr.apply(this,arguments);
   try{const c=(eid!=null&&R.customers.find(x=>x.id===eid))||R.customers.find(x=>!ids.includes(x.id));if(c&&(tf||c.tFix)){if(tf){c.time=tf;c.tFix=true}else delete c.tFix;save();try{renderCustomers()}catch(e){}}}catch(e){}return r}}
 {const _sc=sheetCust;sheetCust=function(){const c=_sc.apply(this,arguments);if(c&&dTimeFix)c.time=dTimeFix;return c}}
@@ -227,6 +236,7 @@ function quickRec(o,first,src){const n0=R.customers.length;document.body.classLi
   try{openDeep(o.id,null);dFirst=first;qReg=null;dMix=[];qSrcs={[first==='rep'?'リピーター':src]:Math.max(1,+qN||1)};try{renderSrc()}catch(e){}doRecord(Object.assign({},qSrcs),null)}catch(e){}
   finally{window.__quick=false;try{if(typeof closeDeep==='function')closeDeep();$('deep').classList.remove('on');document.body.classList.remove('dp-open')}catch(e){}document.body.classList.remove('quick-rec')}
   sqOpen=null;try{renderSlips();renderCustomers()}catch(e){}
+  if(tgJoined)return; /* 別の画面の記録と1組にまとめた（お知らせは tabguard.js が出す） */
   if(R.customers.length>n0)toast(`${o.time||''} の組を記録しました（${first==='rep'?'リピーター':'新規・'+src}）。詳しくは、あとで足せます`);else toast('記録できませんでした。カードを押して入れてください')}
 {const _rs=renderSlips;renderSlips=function(){const r=_rs.apply(this,arguments);try{const L=$('slipList');if(!L||!SQ||editId)return r;const list=unassigned();
   [...L.querySelectorAll('.slip-w')].forEach((w,i)=>{const o=list[i];if(!o||w.querySelector('.slip-q'))return;
