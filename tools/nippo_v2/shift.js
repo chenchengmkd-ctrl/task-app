@@ -55,7 +55,7 @@ function bandText(t,os,custs,show,hasG,label){const rows=bandRows(os,custs,show)
   return t}}
 // ① 開始：入った時間帯を選ぶ
 (()=>{const w=$('weather');if(!w)return;
-  const lab=document.createElement('div');lab.className='q-label';lab.style.marginTop='18px';lab.innerHTML='入った時間帯（複数選べます）';
+  const lab=document.createElement('div');lab.className='q-label';lab.style.marginTop='18px';lab.innerHTML='入った時間帯<span class="req">必須</span>（複数選べます）';
   const box=document.createElement('div');box.className='chips';box.id='slotSel';
   const hint=document.createElement('div');hint.className='hint';hint.id='slotHint';hint.style.marginTop='6px';
   w.after(lab,box,hint)})();
@@ -71,21 +71,24 @@ const hText=()=>{const h=R.hours;return h&&h.from&&h.to?`${hFmt(h.from)}〜${hFm
 // 日報の題の横に時間（1日分の【日報】にも）
 {const _rt6=reportText;reportText=function(){const t=_rt6.apply(this,arguments),h=hText();return h?t.replace(/^(【[^】\n]*日報】)/,'$1'+h):t}}
 const slotsNow=()=>normSl(R.slots)||SLOTS.map((_,i)=>i);
+let slPickD='';const slPicked=()=>!!R.started||slPickD===R.date;
 function renderSlotSel(){const box=$('slotSel');if(!box)return;
-  if(!R.started&&R.slots==null){const last=normSl(ls.get('nippov2_slots_last',null));if(last&&last.length&&last.length<SL_N)R.slots=last}
-  const cur=slotsNow();box.innerHTML='';
+  // 12/28 入った時間帯は必須：はじめる前は何も選んでいない状態から、毎回自分で選ぶ（前の日の選び方を引き継がない）
+  const pick=slPicked(),cur=pick?slotsNow():[];box.innerHTML='';
   SLOTS.forEach(([nm,st],i)=>{const b=document.createElement('button');b.className='chip'+(cur.includes(i)?' on':'');
     const end=i+1<SL_N?SLOTS[i+1][1]:'';b.innerHTML=`${nm}<small style="opacity:.7;margin-left:4px">${i===0?'〜'+end:st+'〜'}</small>`;
-    b.onclick=()=>{let s=slotsNow();s=s.includes(i)?s.filter(x=>x!==i):s.concat(i);if(!s.length){toast('1つは選んでください');return}
-      s=normSl(s);R.slots=s.length<SL_N?s:null;ls.set('nippov2_slots_last',s);R.hours=hDefault();if(R.started)save();renderSlotSel();if(typeof renderFlow==='function')renderFlow()};
+    b.onclick=()=>{let s=pick?slotsNow():[];s=s.includes(i)?s.filter(x=>x!==i):s.concat(i);if(!s.length){toast('1つは選んでください');return}
+      s=normSl(s);slPickD=R.date;R.slots=s.length<SL_N?s:null;ls.set('nippov2_slots_last',s);R.hours=hDefault();if(R.started)save();renderSlotSel();try{updBegin()}catch(e){}if(typeof renderFlow==='function')renderFlow()};
     box.appendChild(b)});
   const sl=repSlots(),h=$('slotHint');
   if(!R.sent){const d=hDefault();if(!R.hours||R.hours.from!==d.from||R.hours.to!==d.to){R.hours=d;if(R.started)save()}}
+  if(h&&!pick){h.textContent='入った時間帯を選んでください（昼・夜・深夜。通しのときは全部）';return}
   if(h)h.textContent=sl?`日報は【${slName(sl)}日報】${hText()}になります（${slName(sl)}の売上・客数・組だけ。本日の合計も添えます）`:`日報は【日報】${hText()}（1日分）になります`;
 }
 {const _rs=renderStart;renderStart=function(){_rs.apply(this,arguments);renderSlotSel()}}
 // 開始したとき、選んでいた時間帯を日報に残す
-{const bb=$('btnBegin'),_oc=bb.onclick;bb.onclick=function(e){const r=_oc.apply(this,arguments);if(R.started&&R.slots!=null)save();return r}}
+{const _ub=updBegin;updBegin=function(){const r=_ub.apply(this,arguments);try{if(R.who&&R.weather&&!slPicked()){const b=$('btnBegin');b.classList.add('off');b.textContent='入った時間帯を選んでください'}}catch(e){}return r}}
+{const bb=$('btnBegin'),_oc=bb.onclick;bb.onclick=function(e){if(R.who&&R.weather&&!slPicked()){toast('入った時間帯を選んでください');try{$('slotSel').scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}return}const r=_oc.apply(this,arguments);if(R.started&&R.slots!=null)save();return r}}
 // 上の流れの「① 開始」に時間帯も出す
 {const _rf=renderFlow;renderFlow=function(){_rf.apply(this,arguments);const sl=repSlots(),e=$('flStart');if(sl&&e&&R.started)e.textContent+='・'+slName(sl)}}
 // 締めの画面：今の日報の形を出す（押すと ① 開始 で変えられる）
