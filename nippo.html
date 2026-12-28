@@ -325,11 +325,11 @@
     <div class="hint" id="rejiNote"></div>
     <div style="margin-top:10px"><label class="t">小口（残っている金額・円。いつもは1万円）</label><input type="number" inputmode="numeric" id="rejiKoguchi" placeholder="例：10000"><div class="hint" id="rejiKoguchiHint"></div></div>
     <div style="margin-top:10px"><label class="t">2. 本日の現金売上（円）</label><input type="number" inputmode="numeric" id="rejiCash"><div class="hint" id="rejiCashHint"></div></div>
-    <div style="margin-top:10px"><label class="t">現金売上から払ったもの（鰻の代引・お米の買い出しなど）</label><div id="rejiPays"></div>
-      <div class="chips" style="margin-top:6px"><button class="chip" id="rejiPayAdd" type="button">＋ 払ったものを足す</button><button class="chip" id="rejiPayNone" type="button">今日はなし</button></div></div>
+    <div style="margin-top:10px"><label class="t">現金売上から減ったもの（鰻の代引・お米の買い出しなどの支払い、銀行への入金）</label><div id="rejiPays"></div>
+      <div class="chips" style="margin-top:6px"><button class="chip" id="rejiPayAdd" type="button">＋ 払ったもの</button><button class="chip" id="rejiDepAdd" type="button">＋ 銀行に入金した</button><button class="chip" id="rejiPayNone" type="button">今日はなし</button></div></div>
     <div style="margin-top:10px"><label class="t">3. 合計（たまっている現金売上・円）</label><input type="number" inputmode="numeric" id="rejiTotal"><div class="hint" id="rejiTotalHint"></div></div>
     <button class="reg new" id="rejiSend" style="margin-top:16px">レジ金を確定</button>
-    <div class="hint">「レジ金を確定」を押すと白洲が預かり、日報・鰻・米・在庫が全部そろうと、退勤などへの返信でスタッフのLINEグループに投稿します（返信なのでLINEの送信数を使いません）。全部の枚数（0枚も）・小口・2・払ったもの（無ければ「今日はなし」）・3が入るまでは押せません</div>
+    <div class="hint">「レジ金を確定」を押すと白洲が預かり、日報・鰻・米・在庫が全部そろうと、退勤などへの返信でスタッフのLINEグループに投稿します（返信なのでLINEの送信数を使いません）。全部の枚数（0枚も）・小口・2・減ったもの（無ければ「今日はなし」）・3が入るまでは押せません</div>
   </div>
   <div class="card" id="stockCard">
     <h2><span id="stockDate"></span><span class="sub">数を入れると、この日の日報と一緒に保存・同期されます（鰻と米は上の「鰻・米」へ）</span></h2>
@@ -1427,12 +1427,14 @@ function renderReji(){
     $('rejiPayAdd').onclick=()=>{const w=prompt('現金売上から何に払いましたか？（例：鰻の代引、お米）','');if(w==null||!w.trim())return;
       const y=prompt(`「${w.trim()}」の金額（円）`,'');if(y==null||y.trim()===''||isNaN(+y)||+y<=0){toast('金額が分かりませんでした');return}
       setReji(r=>{r.pay=(Array.isArray(r.pay)?r.pay:[]).concat({w:w.trim(),y:Math.round(+y)});delete r.payNone})};
+    $('rejiDepAdd').onclick=()=>{const y=prompt('銀行に入金した金額（円）','');if(y==null||y.trim()===''||isNaN(+y)||+y<=0){if(y!=null)toast('金額が分かりませんでした');return}
+      setReji(r=>{r.pay=(Array.isArray(r.pay)?r.pay:[]).concat({w:'銀行に入金',y:Math.round(+y),dep:true});delete r.payNone})}; // 入金した分も3の合計から引く（2026-12-28 オーナー）
     $('rejiPayNone').onclick=()=>setReji(r=>{if(r.payNone)delete r.payNone;else{r.payNone=true;r.pay=[]}});
   }
   {const box=$('rejiPays');box.innerHTML='';rejiPays().forEach((p,i)=>{const d=document.createElement('div');d.className='row';d.style.cssText='align-items:center;margin-top:4px';
       d.innerHTML=`<div style="min-width:0">・${esc(p.w)}</div><div style="flex:0 0 110px;text-align:right">${yenN(p.y)}円</div>`;
       const x=document.createElement('button');x.className='small-btn';x.textContent='消す';x.onclick=()=>setReji(r=>{r.pay=rejiPays().filter((_,j)=>j!==i)});d.appendChild(x);box.appendChild(d)});
-    if(rejiPays().length>1){const t=document.createElement('div');t.className='hint';t.textContent=`払ったものの合計 ${yenN(rejiPaySum())}円`;box.appendChild(t)}
+    if(rejiPays().length>1){const t=document.createElement('div');t.className='hint';t.textContent=`減ったものの合計 ${yenN(rejiPaySum())}円`;box.appendChild(t)}
     $('rejiPayNone').className='chip'+(rejiOf().payNone?' on':'');
     const k=rejiKoguchi();if(document.activeElement!==$('rejiKoguchi'))$('rejiKoguchi').value=k==null?'':k;
     $('rejiKoguchiHint').textContent=k==null?'':koguchiDiff()+(k<KOGUCHI_BASE?'（小口で買った物のレシートは送りましたか？）':'')}
@@ -1444,19 +1446,19 @@ function renderReji(){
   if(document.activeElement!==$('rejiCash'))$('rejiCash').value=c==null?'':c;
   if(document.activeElement!==$('rejiTotal'))$('rejiTotal').value=t==null?'':t;
   $('rejiCashHint').textContent=rejiOf().cash!=null?'手で直した金額です（消すとSquareの金額に戻ります）':R.cash!=null&&R.cash!==''?'Squareの現金売上':'Squareを読むと自動で入ります';
-  $('rejiTotalHint').textContent=rejiOf().total!=null?'手で直した金額です（消すと自動の計算に戻ります）':p?`${md(p.date)}の合計 ${yenN(p.sum3)}円＋本日の現金売上${rejiPaySum()?'−払ったもの '+yenN(rejiPaySum())+'円':''}`:'最初の1回は手で入れます';
+  $('rejiTotalHint').textContent=rejiOf().total!=null?'手で直した金額です（消すと自動の計算に戻ります）':p?`${md(p.date)}の合計 ${yenN(p.sum3)}円＋本日の現金売上${rejiPaySum()?'−減ったもの '+yenN(rejiPaySum())+'円':''}`:'最初の1回は手で入れます';
   const left=rejiLeft();$('rejiSend').textContent=left.length?`レジ金を確定（あと${left.length}つ）`:'レジ金を確定';$('rejiSend').style.opacity=left.length?'.55':'';
   doneBtn('rejiSend','rejiCard',R.rejiSent,left.length?null:rejiText(),'レジ金');
 }
 const rejiLeft=()=>REJI_DENOMS.filter(d=>rejiCnt(d)==null).map(d=>yenN(d)+'円の枚数').concat(rejiKoguchi()==null?['小口の金額']:[],rejiCash()==null?['本日の現金売上']:[],
-  !rejiPays().length&&!rejiOf().payNone?['現金売上から払ったもの（無ければ「今日はなし」）']:[],rejiTotal()==null?['3の合計']:[]);
+  !rejiPays().length&&!rejiOf().payNone?['現金売上から減ったもの（支払い・入金。無ければ「今日はなし」）']:[],rejiTotal()==null?['3の合計']:[]);
 function rejiText(){
   const d=new Date(R.date+'T00:00'),wd='日月火水木金土'[d.getDay()];
   const L=['【レジ金】',`日付：${d.getMonth()+1}月${d.getDate()}日（${wd}）`,`記入者：${R.who||''}`,'','1.レジ金'];
   L.push(`${yenN(rejiSum())}円　${rejiDiff()}`,...rejiLow());
   L.push('','小口',`${yenN(rejiKoguchi())}円　${koguchiDiff()}`);
   L.push('','2.本日の現金売上',`¥${yenN(rejiCash())}`);
-  L.push('','現金売上から払ったもの',...(rejiPays().length?rejiPays().map(p=>`・${p.w}　¥${yenN(p.y)}`):['なし']));
+  L.push('','現金売上から減ったもの',...(rejiPays().length?rejiPays().map(p=>`・${p.w}　¥${yenN(p.y)}`):['なし']));
   L.push('',`3.合計　¥${yenN(rejiTotal())}`);
   return L.join('\n');
 }
