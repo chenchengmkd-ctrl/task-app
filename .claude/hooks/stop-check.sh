@@ -24,9 +24,11 @@ run_check() {
 
 if ! out="$(run_check 2>&1)"; then
   # 同じ中身で2回止めたら、3回目は終わらせる(直せない時に、報告して終われるように)。中身が変われば、また2回止める
-  n="$(grep -cx "fail ${fp:-unknown}" "$state" 2>/dev/null)"
+  # (指紋が取れない時は、代わりに変更の差分で見分ける)
+  key="${fp:-$( { git rev-parse HEAD; git status --porcelain; git diff HEAD; } 2>/dev/null | git hash-object --stdin )}"
+  n="$(grep -cx "fail $key" "$state" 2>/dev/null)"
   [ "${n:-0}" -ge 2 ] && exit 0
-  echo "fail ${fp:-unknown}" >> "$state"
+  echo "fail $key" >> "$state"
   {
     echo "【自動チェック】確認が通っていないので、直してから終えてください(同じ中身では2回まで止めます)。"
     echo "直せない時・今回の変更と関係ない時は、何が通っていないかをそのまま依頼者に報告してください(CLAUDE.md)。"
