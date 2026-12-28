@@ -31,8 +31,9 @@ def base(d):
     d.rep("'▼実績',`① 本日売上", "'▼実績（税込）',`① 本日売上")  # 12/19：売上は税込みと分かるように
     d.rep('<title>日報</title>', '<title>日報 新UI（試作）</title>')
     # 無償のご招待（free.js）：レジの合計から、その組の伝票の金額を引く
-    d.rep("R.sales=String(j.total);$('sales').value=R.sales;autoCum();save(true);", "R.sales=String(j.total-freeAmt());{const f=freeAmt();if(f)R.freeAmt=f;else delete R.freeAmt}$('sales').value=R.sales;autoCum();save(true);")
-    d.rep("SQ.month!=null?+SQ.month:null", "SQ.month!=null?+SQ.month-freeMonth():null")
+    d.rep("R.sales=String(j.total);$('sales').value=R.sales;autoCum();save(true);", "R.sales=String(j.total-freeAmt()+uberAmt());{const f=freeAmt();if(f)R.freeAmt=f;else delete R.freeAmt}{const u=uberAmt();if(u)R.uberAmt=u;else delete R.uberAmt}$('sales').value=R.sales;autoCum();save(true);")
+    d.rep("const sources=()=>SRC_BASE.concat(", "var sources=()=>SRC_BASE.concat(")  # 12/23 よく押す順に並べかえる（fix1223.js）
+    d.rep("SQ.month!=null?+SQ.month:null", "SQ.month!=null?+SQ.month-freeMonth()+uberMonth():null")
     d.rep('texts:need})', "texts:need,style:typeof repStyle==='function'&&repStyle()==='short'?'short':''})")  # 文の整え方（短い形）をサーバーへ伝える（short.js）
     d.rep('<meta name="theme-color" content="#ff7a50">', '<meta name="theme-color" content="#eef5fc">')
     d.rep('<h1>日報<small id="hDate"></small></h1>', '<h1>日報<small>新UI試作</small><small id="hDate"></small></h1>')
@@ -66,8 +67,10 @@ def usen_register(d):
     d.rep("sqBusy=false;$('btnSq').textContent='Square更新';", "sqBusy=false;$('btnSq').textContent='USEN更新';")
     d.rep("toast('Squareから更新しました')", "toast('USENレジから更新しました')")
     d.rep("async function fetchSquare(manual){",
-          "const AUTO_HOURS=[['11:00','15:00'],['17:00','24:00'],['00:00','04:00']],AUTO_MIN=30;\n"
+          "const AUTO_HOURS=[['10:30','24:00'],['00:00','05:00']],AUTO_MIN=10; // 12/22 開いたままでも10分ごとに読む（12/21は5分、前は30分）。サーバーはログインを使い回し、2台で4分以内の結果を分け合う\n"
           "async function fetchSquare(manual,auto){\n  if(!manual&&!auto){const st=csvStore()[R.date];if(st&&(!SQ||SQ.date!==R.date)){SQ=st;renderSqBox();renderSales()}return} // 自動の読み込みは autoCheck が決める")
+    # 来店経緯：英字は全角にして、全角の空白で「：」をそろえる（12/22 半角だと端末・LINEごとに幅が違ってずれるので、元の形に戻した）
+    d.rep("body:JSON.stringify({date:R.date})});", "body:JSON.stringify({date:R.date,auto:!!auto})});")
     d.rep("SQ={total:j.total,count:j.count,month:j.month_total,orders:j.orders||[],at:new Date().toTimeString().slice(0,5),date:R.date};",
           "SQ={total:j.total,count:j.count,month:j.month_total,orders:byIn(j.orders),at:new Date().toTimeString().slice(0,5),ts:Date.now(),date:R.date};csvSave(R.date,SQ);")
     d.rep("  fetchSquare(true);\n});", "  fetchSquare(false); // 日付を変えただけでは読みに行かない\n});")
@@ -279,7 +282,7 @@ def ui(d):
     d.rep("function renderSettings(){", part('themes.js') + "function renderSettings(){renderThemes();")
     # 最後に、動き・タイミー風・UX
     i = d.s.rindex("</script>")
-    d.s = d.s[:i] + part('tail.js') + part('deep.js') + part('demo.js') + part('feat.js') + part('rules.js') + part('end.js') + part('regs.js') + part('cty.js') + part('report.js') + part('split.js') + part('tidy.js') + part('admin.js') + part('polish.js') + part('schema.js') + part('shift.js') + part('notes.js') + part('voice.js') + part('update.js') + part('forecast.js') + part('short.js') + part('ux.js') + part('color.js') + part('rsv.js') + part('free.js') + part('prevedit.js') + part('repeat.js') + part('memofill.js') + part('draft.js') + part('seat.js') + part('review.js') + part('closecheck.js') + part('editmerge.js') + part('nav.js') + part('syncmerge.js') + part('gate.js') + d.s[i:]
+    d.s = d.s[:i] + part('tail.js') + part('deep.js') + part('demo.js') + part('feat.js') + part('rules.js') + part('end.js') + part('regs.js') + part('cty.js') + part('report.js') + part('split.js') + part('tidy.js') + part('admin.js') + part('polish.js') + part('schema.js') + part('shift.js') + part('notes.js') + part('voice.js') + part('news.js') + part('update.js') + part('forecast.js') + part('short.js') + part('ux.js') + part('color.js') + part('rsv.js') + part('free.js') + part('uber.js') + part('prevedit.js') + part('repeat.js') + part('memofill.js') + part('draft.js') + part('seat.js') + part('review.js') + part('closecheck.js') + part('editmerge.js') + part('nav.js') + part('syncmerge.js') + part('fix1221.js') + part('fix1222.js') + part('fix1223.js') + part('fix1224.js') + part('histsum.js') + part('regsync.js') + part('fix1228.js') + part('rename.js') + part('tabguard.js') + (part('trial.js') if getattr(d, 'trial', False) else '') + part('gate.js') + d.s[i:]
 
 
 def roppongi(d):
@@ -296,11 +299,11 @@ def roppongi(d):
     # 来店経緯：六本木はスレッズ・Xのアカウントが無いので外す（2026-12-16）。始めたら「＋追加」で足せる。前の日報で数があった日は、その日の日報にはそのまま出る
     d.rep("const SRC_BASE=['リピーター','インスタ','スレッズ','X','看板',", "const SRC_BASE=['リピーター','インスタ','看板',")
     # 日報は「日報を確定」（2026-12-16 に「LINEで送る」から変えた）：アームズに渡して預け、スタッフのLINEグループで「日報」と送るとアームズが投稿する
-    d.rep('入力できたら下の「日報を確定」を押します。勤怠Botが預かり、最後の人の「退勤」でスタッフのLINEグループに投稿されます。押したあと、明日の開始画面に進みます。',
+    d.rep('入力できたら下の「日報を確定」を押します。勤怠Botが預かり、日報・鰻・米・在庫が全部そろうとスタッフのLINEグループに投稿されます。押したあと、明日の開始画面に進みます。',  # 12/24 元の文が変わったので合わせる
           '入力できたら下の「日報を確定」を押します。アームズが預かり、スタッフのLINEグループで「日報」と送ると投稿されます。押したあと、明日の開始画面に進みます。')
     d.rep("['入力できたら下の「日報を確定」','下の「日報を確定」を押すと、最後の人の「退勤」のときにLINEグループへ送られます'],",
           "['入力できたら下の「日報を確定」','下の「日報を確定」を押すと、アームズが預かります。LINEグループで「日報」と送ると投稿されます'],")
-    d.rep("  if(!confirm('勤怠Botにこの日報を預けます。\\n最後の人の「退勤」への返信で、スタッフのLINEグループに投稿されます（グループで「日報」と送っても投稿されます）。よろしいですか？'))return;",
+    d.rep("  if(!confirm('勤怠Botにこの日報を預けます。\\n日報・鰻・米・在庫が全部そろうと、スタッフのLINEグループに投稿されます（グループで「日報」と送っても投稿されます）。よろしいですか？'))return;",
           "  if(!confirm('アームズにこの日報を渡します。\\nそのあとスタッフのLINEグループで「日報」と送ると、アームズが日報を投稿します。よろしいですか？'))return;")
     d.rep("const SEND_API='https://line-kintai-vercel.vercel.app/api/nippo_post';",
           "const SEND_API='https://unaichi-bot.vercel.app/api/nippo_post'; // 六本木のアームズ（六本木のスタッフのグループに投稿する）")
@@ -384,6 +387,7 @@ def lineqr(d):
 def build(target):
     src = open(os.path.join(ROOT, 'nippo.html'), encoding='utf-8').read()
     d = Doc(src)
+    d.trial = False  # 日報の追加案（trial.js・前週比・客単価・取りこぼし・週報月報など）。12/22 いったん全部なし。また試すときは target in ('proto', 'roppongi-preview')
     base(d)
     usen_register(d)
     if target != 'roppongi':

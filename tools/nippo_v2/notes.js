@@ -23,10 +23,13 @@ let subTm=null;
 function renderSubNotes(){const box=$('subNotes');if(!box)return;box.innerHTML='';
   subDefs().filter(d=>subOn(d)||subText(d.name)).forEach(d=>{
     const lab=document.createElement('label');lab.className='t sub-lab';lab.textContent=d.name;
-    const ta=document.createElement('textarea');ta.className='sub-ta';ta.value=(R.subs||{})[d.name]||'';
+    const ta=document.createElement('textarea');ta.className='sub-ta';ta.dataset.n=d.name;ta.value=(R.subs||{})[d.name]||'';
     ta.placeholder=d.name==='外の様子'?'例：人通り・まわりのお店の混み具合・気になったこと':d.name+'について';
     ta.oninput=()=>{R.subs=Object.assign({},R.subs,{[d.name]:ta.value});if(!ta.value.trim())delete R.subs[d.name];clearTimeout(subTm);subTm=setTimeout(save,400)};
     box.append(lab,ta);if(typeof addMic==='function')try{addMic(ta)}catch(e){}})}
+// 別の画面・ほかの端末の文が入ったとき：いま打っている欄のほかを、新しい文にする
+function subRefresh(){const a=document.activeElement;if(!(a&&a.classList&&a.classList.contains('sub-ta'))){renderSubNotes();return}
+  document.querySelectorAll('#subNotes .sub-ta').forEach(t=>{const v=(R.subs||{})[t.dataset.n]||'';if(t!==a&&t.value!==v)t.value=v})}
 {const _go4=go;go=function(p){const r=_go4.apply(this,arguments);if(p==='end')renderSubNotes();return r}}
 {const _ld2=load;load=function(){const r=_ld2.apply(this,arguments);renderSubNotes();return r}}
 // 店長用の設定：項目を作る・名前を変える・いつ出すか・並び・消す

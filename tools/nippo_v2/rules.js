@@ -1,13 +1,11 @@
 /* ===== 出し分け：組の内容によって、いらない欄を自動で隠す =====
-   例：海外のお客さん → 口コミのお願い・投稿は隠す／通りがかり・看板・声かけ → ③ご予約は隠す
+   例：海外のお客さん → 口コミのお願い・投稿は隠す
+   ・リピーターの「どんなお客さん？」、通りがかり・看板・声かけの「ご予約」は隠さない（12/29 にやめた。隠れると入れたいときに困る）
    ・すでに何か入っている欄は隠さない（入れた内容が見えなくならないように）
    ・隠した所には細い行を出し、「出す」を押せばその組だけ表示できる
    ・設定 › 使う機能 の下の「自動で隠す」で、ルールごとにオン・オフ（お店の全部の端末で同じ） */
-const WALKIN=['通りがかり','看板','声かけ'];
 const RULES=[
   ['jpRev','日本のお客さん（国が入っていない）','⭐ 口コミを隠す（海外のお客さんのときだけ出す）'],
-  ['walkRsv','通りがかり・看板・声かけ','「ご予約」を隠す'],
-  ['repWho','リピーター','「どんなお客さん？」を隠す（常連さんのページで分かるので）'],
   ['soloMem','おひとり（1名）','「どなたと一緒？」「おひとりずつの内訳」を隠す'],
   ['delAll','出前','お店の中のこと（どんなお客さん〜内訳）・海外のお客さん・口コミを隠す']];
 if(typeof SHARED_KEYS!=='undefined')['nippov2_rsv_custom','nippov2_rsv_custom_list','nippov2_with','nippov2_with_list','nippov2_countries_list'].forEach(k=>{if(!SHARED_KEYS.includes(k))SHARED_KEYS.push(k)});
@@ -17,8 +15,7 @@ if(typeof SHARED_KEYS!=='undefined'&&!SHARED_KEYS.includes('nippov2_rules'))SHAR
 let dShow={}; // この組だけ「出す」を押した欄
 
 function ruleState(){const ks=Object.keys(qSrcs);
-  return {foreign:!!qCountry||dLang.length>0,del:ks.join()==='出前',rep:dFirst==='rep',
-    walk:dFirst==='new'&&ks.length===1&&WALKIN.includes(ks[0]),solo:qN===1,src:ks[0]||''}}
+  return {foreign:!!qCountry||dLang.length>0,del:ks.join()==='出前',solo:qN===1}}
 // 隠す欄の一覧：[名前, 要素, 何か入っているか]
 function ruleTargets(){const rv=$('dpRsv')&&$('dpRsv').closest('.dp-sec'),got=$('revGot');
   return {
@@ -34,8 +31,6 @@ function applyRules(){if(!$('deep')||LAYOUT()!=='new')return clearRules();
   const s=ruleState(),T=ruleTargets(),hide={};
   const want=(keys,why)=>keys.forEach(k=>{if(!hide[k])hide[k]=why});
   if(rule('delAll')&&s.del)want(['ctx','who','react','mem','inb','rev'],'出前なので');
-  if(rule('walkRsv')&&s.walk)want(['rsv'],s.src+'なので');
-  if(rule('repWho')&&s.rep)want(['who'],'リピーターなので');
   if(rule('soloMem')&&(s.solo||dWith==='おひとり'))want(s.solo?['ctx','mem']:['mem'],'おひとりなので');
   document.querySelectorAll('#dpBody .rule-hide').forEach(e=>e.classList.remove('rule-hide'));
   document.querySelectorAll('#dpBody .rule-note').forEach(e=>e.remove());

@@ -33,7 +33,7 @@ const PURPOSE=[['普段使い',[]],['接待',['取引先','社内','会食・打
   ['お祝い・誕生日',['誕生日','記念日','昇進・合格']],['デート',[]],['同伴',['キャバクラ','クラブ','ラウンジ']],['観光・出張',['観光','出張']]];
 // お店の中だけの情報（DMの提案には使わない）。あとでAIに渡すときは、これ以外だけを渡す
 const PRIVATE_KEYS=['with','purpose','purposeSub','dohan','members','rel','relSub','comment','label'];
-const ctxText=c=>{const a=[];const w=normW(c.with),WS={'上司・先輩・取引先':'目上の方','恋人・夫婦':'パートナー','同期・同僚':'同僚','部下・後輩':'部下・後輩'};if(w&&w!=='同伴')a.push(w==='おひとり'?w:w==='夫婦'?'ご夫婦':(WS[w]||w)+'と');if(c.purpose)a.push(c.purpose+(c.purposeSub?'（'+c.purposeSub+'）':''));
+const ctxText=c=>{const a=[];const w=normW(c.with),WS={'上司・先輩・取引先':'目上の方','恋人・夫婦':'パートナー','同期・同僚':'同僚','部下・後輩':'部下・後輩'};if(w&&w!=='同伴')a.push(w==='おひとり'?w:w==='夫婦'?'ご夫婦':(WS[w]||w)+(w==='家族'&&c.withSub?'（'+c.withSub+'）':'')+'と');if(c.purpose)a.push(c.purpose+(c.purposeSub?'（'+c.purposeSub+'）':''));
   return a.length?a.join('、'):relText(c)}; // 同伴の「お客さん○・キャスト○」は出さない（男女の人数を見れば分かるので、入力もやめた。12/18）
 const isDohan=()=>LAYOUT()==='new'?dPurpose==='同伴':dRel==='同伴';
 function roleList(){if(LAYOUT()==='old')return ROLE[dRel]||[];
@@ -46,8 +46,15 @@ const RSV_BASE=['公式LINE','食べログ','TableCheck','一休','電話','Goog
 const rsvList=()=>kwList(RSV_BASE,'nippov2_rsv_custom').map(d=>d[0]); // 「✏️編集」で並べ替え・削除できる
 // 予約元の名前がもともと「〜予約」なら、もう「予約」を付けない（「予約」というボタンを足したとき「予約予約」になっていた）
 // 予約名には「様」を付ける（もう「様・さん・さま・殿」が付いていれば付けない）
-const rsvNm=n=>{n=(n||'').trim();return n?(/(様|さん|さま|殿)$/.test(n)?n:n+'様'):''};
-const rsvText=c=>c.rsv&&c.rsv!=='出前'?c.rsv+(/予約$/.test(c.rsv)?'':'予約')+(c.rsvName?'・'+rsvNm(c.rsvName):''):'';
+// 12/21 予約名は苗字だけにする（フルネームで書かれていることがある）。「山田 太郎」「山田太郎」「山田たろう」→「山田」。英字の名前はそのまま
+const rsvShort=n=>{n=String(n||'').trim().replace(/\s*(様|さん|さま|殿)$/,'');if(!n)return '';const cj=/[\u3040-\u30ff\u3400-\u9fff々]/;
+  if(/[\s\u3000]/.test(n)&&cj.test(n))return n.split(/[\s\u3000]+/)[0];
+  let m=n.match(/^([\u3400-\u9fff々]{1,3})[\u3040-\u30ff]+$/);if(m)return m[1];
+  if(/^[\u3400-\u9fff々]{4,}$/.test(n))return n.slice(0,2);return n};
+const rsvNm=n=>{const s=rsvShort(n);return s?s+'様':''};
+// 直前電話（12/21）：来店の直前（1時間以内）に「今から行けますか」と電話があった組。予約とは別に数える
+const RSV_NOW='直前電話';
+const rsvText=c=>c.rsv===RSV_NOW?RSV_NOW:c.rsv&&c.rsv!=='出前'?c.rsv+(/予約$/.test(c.rsv)?'':'予約')+(c.rsvName?'・'+rsvNm(c.rsvName):''):'';
 const relText=c=>{if(!c.rel)return'';let t=c.rel+(c.relSub?'（'+c.relSub+'）':'');
   return t};
 const memText=c=>(c.members||[]).filter(m=>m.sex||m.age||m.role||(m.ate||[]).length)
@@ -69,7 +76,7 @@ let inReport=false;
   document.body.appendChild(sheet);const B=$('dpBody');
   const box=(cls,...kids)=>{const d=document.createElement('div');d.className=cls;kids.forEach(k=>k&&d.appendChild(k));return d};
   // ① レジの内容（ふだんは読むだけ。「直す」で人数・食べたもの・性別・国を直せる）
-  const reg=box('dp-reg');reg.innerHTML='<div class="dp-cap">レジの内容<button class="link" id="dpFixBtn">直す・まとめる</button></div><div id="dpRegTx"></div>';
+  const reg=box('dp-reg');reg.innerHTML='<div class="dp-cap">レジの内容<button class="link" id="dpFixBtn">人数・時間を直す</button></div><div id="dpRegTx"></div>';
   const fix=box('dp-fix',lab('伝票（1組で別々に会計したときは、両方選べます）'),el('sqBox'),lab('人数'),el('nRow'),lab('食べたもの'),el('ordRow'),el('ordOther'),
     lab('性別（人数分まで）'),el('sexRow'),el('ctyBox'));
   fix.querySelector('#ordRow').insertAdjacentElement('beforebegin',(()=>{const r=document.createElement('div');r.style.textAlign='right';r.appendChild(el('ordClear'));return r})());
@@ -109,7 +116,7 @@ let inReport=false;
   list.innerHTML='<h2>まだ記録していない伝票 <span class="sub" id="slipCnt"></span><span class="r" id="slipBtns"></span></h2><div id="slipList"></div>';
   list.querySelector('#slipBtns').append(el('btnSq'),el('btnCsv'),el('csvFile'));
   q.replaceWith(list);
-  $('dpFixBtn').onclick=()=>{fix.classList.toggle('on');$('dpFixBtn').textContent=fix.classList.contains('on')?'閉じる':'直す・まとめる'};
+  $('dpFixBtn').onclick=()=>{fix.classList.toggle('on');$('dpFixBtn').textContent=fix.classList.contains('on')?'閉じる':'人数・時間を直す'};
   sheet.querySelector('.dp-bg').onclick=closeDeep;$('dpX').onclick=closeDeep;
     $('dpDel').onclick=()=>{const c=R.customers.find(x=>x.id===editId);if(!c||!confirm('この組の記録を消しますか？'))return;
     pushUndo((c.time||'')+'の組を消す');R.customers=R.customers.filter(x=>x!==c);save();closeDeep();renderCustomers();renderSales();renderQuick();toast('消しました（「取り消す」で戻せます）')};
@@ -168,8 +175,9 @@ function drawRsv(){const el=$('dpRsv');if(!el)return;el.innerHTML='';
   const nv=LAYOUT()==='new';
   const after=v=>{if(nv){renderSrc();drawNew()}drawRsv();if(v&&v!=='出前'&&!dRsvName)setTimeout(()=>$('dpRsvName').focus({preventScroll:true}),50)};
   if(nv){ // 12/17：何も押さなければ予約なし。「予約あり」を押したら、どこから（分かれば）と予約名。どこからか分からなければ「予約」のまま
-    const on=!!dRsv&&dRsv!=='出前',mk=(t,cls,fn)=>{const b=document.createElement('button');b.className='chip'+(cls?' on':'');b.textContent=t;b.onclick=fn;el.appendChild(b)};
+    const on=!!dRsv&&dRsv!=='出前'&&dRsv!==RSV_NOW,mk=(t,cls,fn)=>{const b=document.createElement('button');b.className='chip'+(cls?' on':'');b.textContent=t;b.onclick=fn;el.appendChild(b)};
     mk('予約あり',on,()=>{const was=dRsv;dRsv=on?'':'予約';if(was==='出前'&&Object.keys(qSrcs).join()==='出前')qSrcs={};after(dRsv)});
+    mk(RSV_NOW,dRsv===RSV_NOW,()=>{const was=dRsv;dRsv=dRsv===RSV_NOW?'':RSV_NOW;dRsvName='';if(typeof dRsvPick!=='undefined')dRsvPick=null;if(was==='出前'&&Object.keys(qSrcs).join()==='出前')qSrcs={};after('')});
     mk('出前',dRsv==='出前',()=>{if(dRsv==='出前'){dRsv='';if(Object.keys(qSrcs).join()==='出前')qSrcs={}}else{dRsv='出前';qSrcs={'出前':qN};qReg=null;dFirst=''}after(dRsv)});
     const sb=$('dpRsvSrcBox'),S=$('dpRsvSrc');sb.style.display=on?'':'none';S.innerHTML='';
     if(on){rsvList().filter(k=>k!=='予約'&&k!=='出前').forEach(k=>{const b=document.createElement('button');b.className='chip'+(dRsv===k?' on':'');b.textContent=k;
@@ -179,7 +187,7 @@ function drawRsv(){const el=$('dpRsv');if(!el)return;el.innerHTML='';
   ['なし'].concat(rsvList()).forEach(k=>{const v=k==='なし'?'':k,b=document.createElement('button');b.className='chip'+(dRsv===v?' on':'');b.textContent=k;
     b.onclick=()=>{dRsv=v;after(v)};el.appendChild(b)});
   kwTail(el,RSV_BASE,'nippov2_rsv_custom','ご予約',drawRsv);if($('dpRsvSrcBox'))$('dpRsvSrcBox').style.display='none'}
-  $('dpRsvNameBox').style.display=dRsv&&dRsv!=='出前'?'':'none';$('dpRsvName').value=dRsvName;
+  $('dpRsvNameBox').style.display=dRsv&&dRsv!=='出前'&&dRsv!==RSV_NOW?'':'none';$('dpRsvName').value=dRsvName;
   $('dpRsvList').innerHTML=regs().map(r=>`<option value="${esc(san(r.name))}">`).join('');rsvHint()}
 // 予約名が常連さんと同じなら、来店経緯を「リピーター」にすると結びつくことを知らせる
 function rsvHint(){const h=$('dpRsvHint');if(!h)return;const n=dRsvName.trim(),r=n&&regs().find(x=>san(x.name)===n);
@@ -206,7 +214,7 @@ function openDeep(orderId,custId){
   $('dpTitle').textContent=c?(c.time||'')+' の組を直す':s.length?s[0].time+(s[0].table?' '+s[0].table:'')+' の組':'伝票なしで記録';
   $('dpSub').textContent=c?'変えたら下の「直す」を押します':LAYOUT()==='new'?'①②を選べば記録できます。他は分かる範囲で':'来店経緯だけ選べば記録できます。ほかは分かるときだけ';
   $('dpDel').style.display=c?'':'none';
-  const fx=document.querySelector('.dp-fix');fx.classList.toggle('on',!s.length);$('dpFixBtn').textContent=fx.classList.contains('on')?'閉じる':'直す・まとめる';
+  const fx=document.querySelector('.dp-fix');fx.classList.toggle('on',!s.length);$('dpFixBtn').textContent=fx.classList.contains('on')?'閉じる':'人数・時間を直す';
   $('dpOpt').open=!!(qWho.length||qReact.length||qWhoText||qReactText);$('dpMemBox').open=dMem.some(m=>m._t&&(m.role||(m.ate||[]).length));
   $('deep').classList.remove('closing');$('deep').classList.add('on');$('dpBody').scrollTop=0;document.body.classList.add('dp-open');updCommitText()}
 function closeDeep(){const d=$('deep');if(!d.classList.contains('on'))return;d.classList.add('closing');document.body.classList.remove('dp-open');
@@ -286,7 +294,7 @@ function applyLayout(){const nv=LAYOUT()==='new';
   if(!nv)$('nvPurBox').style.display='none';$('nvWR').style.display=nv?'':'none';$('nvWho').style.display=nv?'':'none';$('nvLock').style.display=nv?'':'none';$('dpOpt').closest('.dp-sec').style.display=nv?'none':'';
   $('memNo').innerHTML=nv?'<span class="no">7</span>':'';
   const rn=document.querySelector('#dpRsv')&&document.querySelector('#dpRsv').previousElementSibling;
-  if(rn)rn.innerHTML=nv?'<span class="no">3</span>ご予約<small class="opt-t">予約のときだけ「予約あり」を押す</small>':'<span class="no">2</span>予約<small class="opt-t">任意（どこから予約したか）</small>'}
+  if(rn)rn.innerHTML=nv?'<span class="no">3</span>ご予約<small class="opt-t">予約・直前の電話のときだけ押す</small>':'<span class="no">2</span>予約<small class="opt-t">任意（どこから予約したか）</small>'}
 function drawNew(){if(LAYOUT()!=='new'||!$('nvFirst'))return;applyLayout();
   const del=Object.keys(qSrcs).join()==='出前'&&dRsv==='出前';
   const F=$('nvFirst');F.innerHTML='';F.style.display=del||dFirst==='mix'?'none':'';

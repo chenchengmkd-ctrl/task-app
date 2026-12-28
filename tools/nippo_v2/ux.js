@@ -47,8 +47,8 @@ function memoOpen(o){memoClose();const s=document.createElement('div');s.id='mem
   s.querySelector('.memo-bg').onclick=$('memoNo').onclick=async()=>{await stop();memoClose()};
   $('memoDel').onclick=async()=>{await stop();memoSet(o.id,'');memoClose();toast('メモを消しました')};
   $('memoOk').onclick=async()=>{const b=$('memoOk');b.disabled=true;b.textContent='保存しています…';await stop();memoSet(o.id,ta.value);memoClose();toast(ta.value.trim()?'メモを残しました。後で記録するときに入ります':'メモは空でした')};
-  // 押したらすぐ話せるように、録音を始める（マイクが使えないときは、そのまま書ける）
-  const mb=s.querySelector('.mic-btn');if(mb&&!ta.value&&typeof micUse==='function'&&(micUse()==='live'||(ls.get('nippov2_sqkey','')&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)))mb.click();else ta.focus()}
+  // 12/21 自動で録音を始めるのはやめた（始まっているのに気づかず🎤を押すと止まってしまい「押しても消える」になっていた）。🎤を押したら始まる
+  const mb=s.querySelector('.mic-btn');if(mb)mb.classList.add('mic-hi')}
 {const _rs=renderSlips;renderSlips=function(){_rs.apply(this,arguments);const L=$('slipList');if(!L||!SQ)return;const list=unassigned();
   [...L.querySelectorAll('.slip')].forEach((b,i)=>{const o=list[i];if(!o||b.parentNode.classList.contains('slip-w'))return;
     const w=document.createElement('div');w.className='slip-w';b.parentNode.insertBefore(w,b);w.appendChild(b);

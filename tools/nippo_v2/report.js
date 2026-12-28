@@ -36,5 +36,5 @@ drawRepSort();
 // ▼来店経緯：人数の前に組数も書く「グーグル：6組13人」（12/19）。1組に2つの経緯があれば、それぞれで1組
 {const _rtS=reportText;reportText=function(){const t=_rtS.apply(this,arguments),g={};
   R.customers.forEach(c=>{const ks=c.srcs?Object.keys(c.srcs).filter(k=>+c.srcs[k]>0):c.src?[c.src]:[];ks.forEach(k=>{g[k]=(g[k]||0)+1})});
-  const zen=x=>x.replace(/[!-~]/g,ch=>String.fromCharCode(ch.charCodeAt(0)+0xFEE0)).replace(/ /g,'　'),gz={};Object.keys(g).forEach(k=>{gz[zen(k)]=g[k]});
-  return t.replace(/(▼来店経緯\n)((?:[^\n＝▼]*：\d+人\n)+)/,(m,h,b)=>h+b.replace(/^([^\n：]*?)(　*)：(\d+)人$/gm,(l,name,pad,n)=>`${name}${pad}：${gz[name]||0}組${n}人`))}}
+  const zen=x=>x.replace(/[!-~]/g,ch=>String.fromCharCode(ch.charCodeAt(0)+0xFEE0)).replace(/ /g,'　'),gz={};Object.keys(g).forEach(k=>{gz[zen(k)]=gz[k]=g[k]}); // 12/22 英字は半角のまま出すので、半角の名前でも引く
+  return t.replace(/(▼来店経緯\n)((?:[^\n＝▼]*：\d+人\n)+)/,(m,h,b)=>h+b.replace(/^([^\n：]*?)([　 \u2002\u2009\u200a]*)：(\d+)人$/gm,(l,name,pad,n)=>`${name}${pad}：${gz[name]||0}組${n}人`))}}

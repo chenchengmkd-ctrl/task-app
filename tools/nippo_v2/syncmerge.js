@@ -30,6 +30,11 @@ function smMerge(base,loc,rem){base=base||{};const remNewer=uOf(rem)>uOf(loc),ou
     if(rm.has(c.id))cs.push(smPick(b,c,rm.get(c.id),remNewer));
     else if(!b||!smEq(c,b))cs.push(c)}); // 相手が消した組は、こちらで直していなければ消す
   out.customers=cs;out._u=Math.max(Date.now(),uOf(rem)+smJit(),uOf(loc)+smJit());return out} // 端末の時計がずれていても、合わせた結果がいちばん新しくなるように
+/* 組も記入者もまだ無い日でも、予約・メモなどは先に入っていることがある。ほかの端末の日報が届いて入れかわるときに、まだ送っていない分を足す（サーバーの _keep_parts と同じ項目） */
+const SM_PARTS=['rsvs','memos','uber','drafts','subs'];
+function smKeepParts(base,loc,rem){let m=null;SM_PARTS.forEach(k=>{const L=loc[k],Rm=rem[k],B=smObj((base||{})[k])?base[k]:{};if(!smObj(L)||(Rm!=null&&!smObj(Rm)))return;
+    Object.keys(L).forEach(q=>{if((Rm||{})[q]!==undefined||smEq(L[q],B[q]))return;m=m||Object.assign({},rem);if(m[k]===rem[k])m[k]=Object.assign({},rem[k]);m[k][q]=L[q]})});
+  if(m)m._u=Math.max(Date.now(),uOf(rem)+smJit(),uOf(loc)+smJit());return m}
 {const _ar=applyRemote;applyRemote=function(reports,shared){let merged=[],bumped=false;
   if(reports){const a=ls.get('nippov2_all',{}),dirty=ls.get('nippov2_dirty',[]),base=sbAll(),dels=ls.get('nippov2_dels',{});const pass={};
     Object.entries(reports).forEach(([d,rem])=>{const loc=a[d];
@@ -37,7 +42,9 @@ function smMerge(base,loc,rem){base=base||{};const remNewer=uOf(rem)>uOf(loc),ou
       const can=rem&&!rem._del&&loc&&(rej||dirty.includes(d))&&hasContent(loc)&&hasContent(rem)&&!(dels[d]&&uOf(dels[d])>=uOf(rem))&&(rej||uOf(rem)!==uOf(base[d]))&&!sameRep(rem,loc);
       // 相手の中身が前に揃えたときのまま（＝相手は何も変えていない）なのに、時計のずれで相手の方が「新しい」と見えるとき：こちらの未送信の変更を守る
       if(rem&&!rem._del&&loc&&dirty.includes(d)&&uOf(rem)===uOf(base[d])&&uOf(rem)>=uOf(loc)&&!sameRep(rem,loc)){loc._u=uOf(rem)+smJit();if(d===R.date)R._u=loc._u;bumped=true;return}
-      if(!can){pass[d]=rem;return}
+      if(!can){const e=rem&&!rem._del&&loc&&(rej||dirty.includes(d))&&!hasContent(loc)&&!(dels[d]&&uOf(dels[d])>=uOf(rem));
+        const k=!e?null:hasContent(rem)?smKeepParts(base[d],loc,rem):(rej||uOf(rem)!==uOf(base[d]))&&!sameRep(rem,loc)?smMerge(base[d],loc,rem):null; /* 両方ともまだ空の日：別々に入れた予約などを1件ずつ合わせる */
+        if(k){a[d]=k;merged.push(d);sbSet(d,rem)}else pass[d]=rem;return}
       try{const m=smMerge(base[d],loc,rem);a[d]=m;merged.push(d);sbSet(d,rem)}catch(e){pass[d]=rem}});
     if(merged.length||bumped){syncApplying=true;ls.set('nippov2_all',a);syncApplying=false;merged.forEach(d=>markDirty(d))}
     reports=pass}

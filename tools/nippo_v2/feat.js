@@ -12,7 +12,7 @@ const FEAT_OFF=[];
 const feat=k=>{const a=featAll();return k in a?a[k]!==false:!FEAT_OFF.includes(k)};
 if(typeof SHARED_KEYS!=='undefined'&&!SHARED_KEYS.includes('nippov2_features'))SHARED_KEYS.push('nippov2_features'); // お店の全部の端末で同じにする
 const LANGS=['英語','中国語','韓国語','日本語','翻訳アプリ','身ぶり'];
-const INB_SRC=['Googleマップ','TripAdvisor','ホテルの紹介','小紅書'];
+const INB_SRC=['Googleマップ','TripAdvisor','ホテルの紹介','レッドノート'];
 const REV_SITES=['Google','食べログ','インスタ投稿','その他'];
 let dLang=[],dTalk=false,dAsk=false,dGot=[],dInbOpen=false,dAskN=0,dGotN=0,dNoAsk=false; // dNoAsk：お願いできなかった（12/18）
 // 組の口コミの人数（前の記録は「お願いした」＝その組の全員、投稿＝押したサイトの数）

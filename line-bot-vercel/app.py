@@ -503,11 +503,63 @@ def _handle_nippo_usen_sales(environ, start_response):
     if not body or not body.get('date'):
         return _respond(start_response, '400 Bad Request', {'ok': False, 'error': 'date がありません'}, cors=True)
     from linebot import usen
+    # 12/22：自動の読み込み（開いたままのiPad）は、4分以内にほかの端末が読んだ結果があればそれを返す（USENレジに何度も行かない）
+    import time
+    from linebot.supabase_client import get_state, set_state
+    ck = f"usen:day:{body['date']}"
+    if body.get('auto'):
+        try:
+            c = get_state(ck)
+            if c and time.time() - (c.get('ts') or 0) < 240 and c.get('r'):
+                return _respond(start_response, '200 OK', {**c['r'], 'cached': True}, cors=True)
+        except Exception:
+            pass
     try:
         result = usen.day_sales(body['date'])
+        if result.get('ok'):
+            try:
+                set_state(ck, {'ts': time.time(), 'r': result})
+            except Exception:
+                pass
     except Exception as e:
         return _respond(start_response, '502 Bad Gateway', {'ok': False, 'error': str(e)[:200]}, cors=True)
     return _respond(start_response, '200 OK' if result.get('ok') else '502 Bad Gateway', result, cors=True)
+
+
+def _handle_nippo_usen_days(environ, start_response):
+    """日報アプリ（六本木）の履歴「数字の一覧」用。その月の会計を日ごとにまとめて返す（時刻・金額・人数だけ。お客さんの名前や注文の中身は返さない）。
+    合言葉は六本木の NIPPO_TOKEN_USEN だけ。"""
+    if not config.NIPPO_TOKEN_USEN:
+        return _respond(start_response, '503 Service Unavailable', {'ok': False, 'error': 'NIPPO_TOKEN_USEN が未設定です'}, cors=True)
+    if not _token_ok(environ, 'usen'):
+        return _respond(start_response, '401 Unauthorized', {'ok': False, 'error': '合言葉が違います'}, cors=True)
+    body = _read_json_body(environ)
+    if not body or not body.get('month'):
+        return _respond(start_response, '400 Bad Request', {'ok': False, 'error': 'month がありません'}, cors=True)
+    from linebot import usen
+    try:
+        result = usen.month_days(str(body['month']))
+    except Exception as e:
+        return _respond(start_response, '502 Bad Gateway', {'ok': False, 'error': str(e)[:200]}, cors=True)
+    return _respond(start_response, '200 OK' if result.get('ok') else '502 Bad Gateway', result, cors=True)
+
+
+def _handle_usen_export(environ, start_response):
+    """六本木のBot(アームズ)用。その月のレジの会計(金額・人数・注文の中身・男女・国)を日ごとに返す。
+    アームズが「レジの記録と日報の両方を読んで答える」ために使う。合言葉は六本木の NIPPO_TOKEN_USEN だけ。"""
+    if not config.NIPPO_TOKEN_USEN:
+        return _respond(start_response, '503 Service Unavailable', {'ok': False, 'error': 'NIPPO_TOKEN_USEN が未設定です'})
+    if not _token_ok(environ, 'usen'):
+        return _respond(start_response, '401 Unauthorized', {'ok': False, 'error': '合言葉が違います'})
+    body = _read_json_body(environ)
+    if not body or not body.get('month'):
+        return _respond(start_response, '400 Bad Request', {'ok': False, 'error': 'month がありません'})
+    from linebot import usen
+    try:
+        result = usen.export_month(str(body['month']))
+    except Exception as e:
+        return _respond(start_response, '502 Bad Gateway', {'ok': False, 'error': str(e)[:200]})
+    return _respond(start_response, '200 OK' if result.get('ok') else '502 Bad Gateway', result)
 
 
 def _store_token(store):
@@ -615,6 +667,27 @@ def _handle_nippo_tidy(environ, start_response):
     from linebot import nippo_tidy
     try:
         result = nippo_tidy.tidy(body.get('texts'), api_key=key, style=body.get('style'))
+    except Exception as e:
+        return _respond(start_response, '500 Internal Server Error', {'ok': False, 'error': repr(e)[:200]}, cors=True)
+    return _respond(start_response, '200 OK' if result.get('ok') else '502 Bad Gateway', result, cors=True)
+
+
+def _handle_nippo_week(environ, start_response):
+    """日報アプリ：週報の「日報から（AIのまとめ）」「来週の伸びしろ」をAIで作る（linebot/nippo_week.py）。
+    合言葉・AIのキーの選び方は、文を整える（/api/nippo_tidy）と同じ（店ごと）。"""
+    body = _read_json_body(environ)
+    if body is None:
+        return _respond(start_response, '400 Bad Request', {'ok': False, 'error': 'JSONが読めません'}, cors=True)
+    store = body.get('store') or ''
+    if not _token_ok(environ, store):
+        return _respond(start_response, '401 Unauthorized', {'ok': False, 'error': '合言葉が違います'}, cors=True)
+    key = config.GEMINI_API_KEY_USEN if store == 'usen' else config.GEMINI_API_KEY
+    if not key:
+        return _respond(start_response, '503 Service Unavailable',
+                        {'ok': False, 'error': ('GEMINI_API_KEY_USEN' if store == 'usen' else 'GEMINI_API_KEY') + ' が未設定です'}, cors=True)
+    from linebot import nippo_week
+    try:
+        result = nippo_week.week(body.get('numbers'), body.get('notes'), api_key=key)
     except Exception as e:
         return _respond(start_response, '500 Internal Server Error', {'ok': False, 'error': repr(e)[:200]}, cors=True)
     return _respond(start_response, '200 OK' if result.get('ok') else '502 Bad Gateway', result, cors=True)
@@ -901,6 +974,21 @@ def app(environ, start_response):
             return _respond(start_response, '204 No Content', {}, cors=True)
         if method == 'POST':
             return _handle_nippo_usen_sales(environ, start_response)
+
+    if path == '/api/usen_export' and method == 'POST':
+        return _handle_usen_export(environ, start_response)
+
+    if path == '/api/nippo_week':
+        if method == 'OPTIONS':
+            return _respond(start_response, '204 No Content', {}, cors=True)
+        if method == 'POST':
+            return _handle_nippo_week(environ, start_response)
+
+    if path == '/api/nippo_usen_days':
+        if method == 'OPTIONS':
+            return _respond(start_response, '204 No Content', {}, cors=True)
+        if method == 'POST':
+            return _handle_nippo_usen_days(environ, start_response)
 
     if path == '/api/nippo_air_sales':
         if method == 'OPTIONS':

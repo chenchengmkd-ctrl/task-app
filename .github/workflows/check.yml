@@ -1,0 +1,33 @@
+name: 自動点検
+
+# 変更を GitHub に送るたびに、CLAUDE.md の「できました」と言う前に必ず回す確認(tools/check.py)を、GitHub の側でも回す。
+# Python と JavaScript(HTML の中も)の書き方、自動で作るファイルの作り直し忘れを見る。
+# 外(LINE・Supabase・レジ)にはつながない。秘密の値も使わない。失敗すると、そのコミットに赤い × が付く。
+# 5分おきの LINE bot の呼び出し(line-bot-poll.yml)とは別もの。
+
+on:
+  push:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}  # main は、続けて送っても1回ずつ最後まで点検する
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: テストの道具を入れる(line-bot-vercel/tests 用)
+        run: python3 -m pip install -q pytest -r line-bot-vercel/requirements.txt
+      - name: 確認(tools/check.py)
+        run: |
+          node --version
+          python3 tools/check.py

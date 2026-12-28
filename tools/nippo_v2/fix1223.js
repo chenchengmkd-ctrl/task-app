@@ -1,0 +1,185 @@
+/* ===== 12/23 の直し ===== */
+
+/* ---------- 文を整える時間を短く ----------
+   ① 🎤：止めたら、話しているあいだに文字にした分（＋最後の数秒）をすぐ欄に入れる（待たない）。
+      録音の全体で整え直すのは後ろで行い、終わったときに欄の文がそのままなら、整えた文に入れかえる。
+   ② 日報の文：記録したら後ろで少しずつ整えておく（日報を見る・送るときに、まとめて待たない）。 */
+voiceStop=async function(){const r=voiceRec;if(!r)return;voiceRec=null;clearTimeout(r.tm);
+  try{r.src.disconnect();r.proc.disconnect()}catch(e){}r.stream.getTracks().forEach(t=>t.stop());try{r.ctx.close()}catch(e){}
+  r.btn.classList.remove('on');
+  if(r.len<r.rate*0.5){voiceLive(r,'');toast('録音が短すぎました。🎤を押してから話して、話し終わったらもう一度押してください');return}
+  let pk=0;r.bufs.forEach(b=>{for(let i=0;i<b.length;i+=8){const v=Math.abs(b[i]);if(v>pk)pk=v}});
+  if(pk<VOICE_QUIET){voiceLive(r,'');toast('声が入っていませんでした。マイクに近づいて、もう一度話してください');return}
+  const sofar=()=>r.parts.join('');
+  const showT=m=>{if(r.live){r.live.innerHTML=(sofar()?esc(sofar()):'')+`<small class="v-hint">${m}</small>`;r.live.style.display='block'}};
+  showT('文字にしています…');
+  // 最後の数秒（まだ文字にしていない分）だけ送る
+  try{if(r.wait)await r.wait;if(r.len-r.cut>r.rate*0.4){const f=voiceSlice(r,r.cut,r.len);if(voicePeak(f)>=VOICE_QUIET){const t=await voiceAsk(f,r.rate,false);if(t)r.parts.push(t)}}}catch(e){}
+  let text=sofar();
+  if(!text){ // 途中の文字が無いときだけ、全体を送って待つ
+    r.btn.disabled=true;showT('✨ 文字にしています…');
+    try{text=await voiceAsk(voiceSlice(r,0,r.len),r.rate,true)}catch(e){toast('文字にできませんでした（'+(e.name==='AbortError'?'時間切れ':e.message)+'）。キーボードのマイク🎤からも話せます')}
+    r.btn.disabled=false;voiceLive(r,'');if(text){if(!voicePut(r.el,text))toast('声が聞き取れませんでした')}else toast('声が聞き取れませんでした。もう少し近くで話してみてください');return}
+  voicePut(r.el,text);voiceLive(r,'');
+  // 後ろで全体を整え直す（欄の文がそのままのときだけ入れかえる）
+  const el=r.el,put=el.value;
+  voiceAsk(voiceSlice(r,0,r.len),r.rate,true).then(t=>{t=(t||'').trim();if(!t||t===text||el.value!==put)return;
+    const i=put.lastIndexOf(text);if(i<0)return;el.value=put.slice(0,i)+t+put.slice(i+text.length);el.dispatchEvent(new Event('input',{bubbles:true}))}).catch(()=>{})};
+
+{const _to=toast;toast=function(m){if(window.__tidyQuiet&&/整え/.test(String(m)))return;return _to.apply(this,arguments)}}
+{const _ta=tidyAll;let run=null;
+  tidyAll=async function(){while(run){try{await run}catch(e){}}run=_ta.apply(this,arguments);try{return await run}finally{run=null}};
+  // 記録して少したったら、後ろで整えておく（「整えています」の表示は出さない）
+  let tm=null;const later=()=>{clearTimeout(tm);tm=setTimeout(async()=>{if(!navigator.onLine||run)return;
+    try{if(!tidyTargets().some(t=>!(R.tidy&&R.tidy[t])))return}catch(e){return}
+    window.__tidyQuiet=true;try{await tidyAll()}catch(e){}window.__tidyQuiet=false},6000)};
+  const _sv=save;save=function(){const x=_sv.apply(this,arguments);later();return x}}
+
+/* ---------- ボタン（来店経緯・どんなお客さん・反応・国 など）：よく押す順に自動で並べる・追加は編集の一番上 ----------
+   ・これまでの日報で使われた回数が多い順に並べる（同じ回数なら今までの並び）。設定は編集の画面で「自動／自分で並べた順」
+   ・来店経緯（知ったきっかけ）にも「✏️ 追加・編集」（名前の変更・削除・並べ替え）。リピーター・出前・聞けなかったは固定 */
+['nippov2_src_custom_list','nippov2_kwauto','nippov2_pur','nippov2_pur_list'].forEach(k=>{if(typeof SHARED_KEYS!=='undefined'&&!SHARED_KEYS.includes(k))SHARED_KEYS.push(k)});
+const kwAuto=()=>ls.get('nippov2_kwauto',true)!==false;
+// これまでの組（全部の日）を文字にしたもの。30秒ごとに作り直す
+let kwIdx=null,kwIdxAt=0;
+function kwIndex(){if(kwIdx&&Date.now()-kwIdxAt<30000)return kwIdx;const a=[];
+  try{const all=allReports();Object.keys(all).forEach(d=>{if(d===R.date)return;(all[d].customers||[]).forEach(c=>a.push(c))})}catch(e){}
+  (R.customers||[]).forEach(c=>a.push(c));
+  kwIdx={txt:a.map(c=>{try{return JSON.stringify(c)}catch(e){return ''}}),cs:a};kwIdxAt=Date.now();return kwIdx}
+const kwCount=w=>{if(!w)return 0;let n=0;for(const t of kwIndex().txt)if(t.includes(w))n++;return n};
+const kwSort=(L,cnt)=>L.map((d,i)=>({d,i,n:cnt(d)})).sort((a,b)=>b.n-a.n||a.i-b.i).map(x=>x.d);
+{const _kl=kwList;window.kwListRaw=_kl;
+  kwList=function(defs,key){const L=_kl.apply(this,arguments);if(window.__kwRaw||!kwAuto())return L;
+    try{return kwSort(L,d=>kwCount(d[1]!==d[0]?d[1]:'"'+d[0]+'"')||kwCount(d[0]))}catch(e){return L}}}
+{const _ka=kwAdd;kwAdd=function(){window.__kwRaw=1;try{return _ka.apply(this,arguments)}finally{window.__kwRaw=0}}}
+{const _oe=openKwEditor;openKwEditor=function(title){window.__kwRaw=1;try{_oe.apply(this,arguments)}finally{window.__kwRaw=0}
+  const sh=[...document.querySelectorAll('.sheet-bg .sheet')].pop();if(!sh||!sh.querySelector('#keList'))return;
+  if(document.querySelector('.free-ask'))sh.parentNode.style.zIndex='800'; // 小窓（お断り・Uber Eatsなど）から開いたときは、その上に出す
+  const add=sh.querySelector('.ke-add');if(add){sh.querySelector('#keList').before(add);add.style.margin='0 0 12px'} // 追加は一番上
+  const inp=sh.querySelector('#keNew');if(inp)inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();sh.querySelector('#keAddBtn').click()}});
+  const h=sh.querySelector('.hint'),box=document.createElement('div');box.className='kw-auto';
+  const draw=()=>{const on=kwAuto();box.innerHTML=`<span>ボタンの並び</span><button type="button" class="chip${on?' on':''}" data-v="1">よく押す順（自動）</button><button type="button" class="chip${on?'':' on'}" data-v="0">自分で並べた順</button>`;
+    box.querySelectorAll('button').forEach(b=>b.onclick=()=>{ls.set('nippov2_kwauto',b.dataset.v==='1');draw()});
+    if(h)h.textContent=on?'今は、これまでの日報で使われた回数が多い順に自動で並びます（↑↓の並びは「自分で並べた順」にしたとき使います）。🗑で削除、言葉を押すと名前を変えられます。ほかの端末にも反映されます'
+      :'↑↓で並べ替え、🗑で削除、言葉を押すと名前を変えられます。変えた内容は、ほかの端末にも反映されます'};
+  draw();(h||add).before(box)}}
+
+// 来店経緯（知ったきっかけ）のボタン
+const SRC_ED=SRC_BASE.filter(x=>x!=='リピーター'&&x!=='出前');
+const srcCount=k=>{let n=0;for(const c of kwIndex().cs){if(c.srcs?+c.srcs[k]>0:c.src===k)n++}return n};
+sources=function(){let L=kwListRaw(SRC_ED,'nippov2_src_custom').map(d=>d[0]).filter((x,i,a)=>x&&x!=='リピーター'&&x!=='出前'&&x!==SRC_UNKNOWN&&a.indexOf(x)===i);
+  if(!window.__kwRaw&&kwAuto())try{L=kwSort(L,srcCount)}catch(e){}
+  return ['リピーター'].concat(L,['出前',SRC_UNKNOWN])};
+addSourcePrompt=function(){const w=(prompt('来店経緯に追加する項目（例：YouTube、ホテルの紹介）')||'').trim();if(!w)return null;
+  if(sources().includes(w)){toast('「'+w+'」はもうあります');return w}kwAdd(SRC_ED,'nippov2_src_custom',w);toast('「'+w+'」を追加しました');return w};
+{const _dn=drawNew;drawNew=function(){const r=_dn.apply(this,arguments);try{const S=$('nvSrc'),a=S&&[...S.querySelectorAll('.add')].pop();
+    if(a){a.textContent='✏️ 追加・編集';a.onclick=()=>openKwEditor('来店経緯',SRC_ED,'nippov2_src_custom',()=>{kwIdx=null;drawNew()})}}catch(e){}return r}}
+
+/* ---------- 常連さん：欄を3つに（お名前・見た目の特徴・メモ）。12/23 見直し ----------
+   ・呼び名はなくす（お名前だけ。前に呼び名だけ入れていた人は、それをお名前にする）
+   ・「よく頼む・よく言われること」「領収書」「こう対応する」はメモ1つにまとめる（前に書いた内容はメモに移す。消えない）
+   ・よく頼むものは伝票から自動で出る（今までどおり）。記録の画面からも「✏️ 書く・直す」 */
+REG_FIELDS.splice(0,REG_FIELDS.length,['real','お名前','input','例：山田 太郎'],['feature','見た目の特徴','input','例：50代・スーツ・メガネ'],
+  ['memo','メモ','area','例：山椒多め。領収書は「株式会社〇〇」。窓側の席が好き。お子さんが受験 など、何でも']);
+function regMigrate(){try{if(typeof syncApplying!=='undefined'&&syncApplying)return;const a=regs();let ch=false;a.forEach(r=>{
+    const nick=r.name&&r.real&&r.name!==r.real?r.name:'';if(!r.real&&r.name){r.real=r.name;ch=true}
+    const add=[nick?'呼び名：'+nick:'',r.likes?'よく頼む・言われる：'+r.likes:'',r.receipt?'領収書：'+r.receipt:'',r.howto?'対応：'+r.howto:''].filter(Boolean);
+    if(add.length){r.memo=add.concat(r.memo?[r.memo]:[]).join('\n');ch=true}
+    ['likes','receipt','howto'].forEach(k=>{if(r[k]){r[k]='';ch=true}});if(r.real&&r.name!==r.real){r.name=r.real;ch=true}});
+  if(ch)saveRegs(a)}catch(e){}}
+regMigrate();
+newRegForm=function(box,onDone){
+  box.innerHTML=REG_FIELDS.map(([k,t,ty,ph],i)=>`<label class="t"${i?' style="margin-top:10px"':''}>${t}${k==='real'?'<span class="req">必須</span>':'<small class="opt-t">任意</small>'}</label>`+
+    (ty==='input'?`<input type="text" id="nr_${k}" placeholder="${ph}">`:`<textarea id="nr_${k}" style="min-height:64px" placeholder="${ph}"></textarea>`)).join('')+
+    '<div class="row" style="margin-top:12px"><button class="del-btn" id="nrCancel">やめる</button><button class="done-btn" id="nrOk">登録する</button></div>';
+  box.querySelector('#nr_real').focus();box.querySelector('#nrCancel').onclick=()=>onDone(null);
+  box.querySelector('#nrOk').onclick=()=>{const g=k=>box.querySelector('#nr_'+k).value.trim(),real=g('real');if(!real){alert('お名前を入れてください');box.querySelector('#nr_real').focus();return}
+    const r={id:'r'+Date.now(),name:real,real,feature:g('feature'),likes:'',howto:'',memo:g('memo'),created:todayStr()};const a=regs();a.push(r);saveRegs(a);onDone(r.id)}};
+{const _rr=renderRegs;renderRegs=function(){regMigrate();return _rr.apply(this,arguments)}}
+{const _dri2=drawRegInfo;drawRegInfo=function(){regMigrate();_dri2.apply(this,arguments);const d=$('nvRegInfo');if(!d)return;const r=qReg&&(dFirst==='rep'||dFirst==='mix')?regById(qReg):null;if(!r)return;
+  if(!d.querySelector('b'))d.innerHTML=`<b>📝 ${esc(san(r.name))}</b><div class="hint" style="margin:4px 0 0;display:block">メモ（好み・領収書の書き方など）を書いておくと、次から出ます</div>`;
+  d.style.display='';d.querySelectorAll(':scope>div').forEach(e=>{const sm=e.querySelector('small');if(sm&&sm.textContent==='お名前')e.remove()}); // 見出しと同じなので出さない
+  const b=document.createElement('button');b.type='button';b.className='link reg-ed';b.textContent='✏️ 書く・直す';b.onclick=()=>regQuickEdit(r.id);d.querySelector('b').after(b)}}
+function regQuickEdit(id){const r=regById(id);if(!r)return;const F=REG_FIELDS.filter(f=>['feature','memo'].includes(f[0]));
+  const w=document.createElement('div');w.className='sheet-bg';w.innerHTML=`<div class="sheet"><h2>${esc(san(r.name))}<button class="small-btn r" id="rqX">閉じる</button></h2>`+
+    F.map(([k,t,ty,ph])=>`<label class="t" style="margin-top:10px">${t}</label>`+(ty==='input'?`<input type="text" data-k="${k}" placeholder="${ph}">`:`<textarea data-k="${k}" style="min-height:56px" placeholder="${ph}"></textarea>`)).join('')+
+    `<div class="row" style="margin-top:14px"><button class="done-btn" id="rqOk">保存</button></div></div>`;
+  document.body.appendChild(w);w.querySelectorAll('[data-k]').forEach(i=>{i.value=r[i.dataset.k]||'';if(i.tagName==='TEXTAREA'&&typeof addMic==='function')try{addMic(i)}catch(e){}});
+  const close=()=>w.remove();w.onclick=e=>{if(e.target===w)close()};w.querySelector('#rqX').onclick=close;
+  w.querySelector('#rqOk').onclick=()=>{const a=regs(),x=a.find(y=>y.id===id);if(!x)return close();w.querySelectorAll('[data-k]').forEach(i=>{x[i.dataset.k]=i.value.trim()});
+    saveRegs(a);close();drawRegInfo();toast('常連さんの情報を保存しました')}}
+
+/* ---------- ボタンの言葉そのものを直す：編集の画面の各行に「✏️ 直す」（今までの「言葉を押すと直せる」は分かりにくかった） ---------- */
+{const _oe2=openKwEditor;openKwEditor=function(){_oe2.apply(this,arguments);const sh=[...document.querySelectorAll('.sheet-bg .sheet')].pop(),L=sh&&sh.querySelector('#keList');if(!L)return;
+  const put=()=>L.querySelectorAll('.ke-row').forEach(r=>{if(r.querySelector('.ke-ren'))return;const lab=r.querySelector('.ke-lab');if(!lab)return;
+    const b=document.createElement('button');b.type='button';b.className='ke-btn ke-ren';b.textContent='✏️ 直す';b.onclick=()=>lab.click();lab.after(b)});
+  put();new MutationObserver(put).observe(L,{childList:true});
+  const h=sh.querySelector('.hint');if(h)h.textContent=h.textContent.replace('言葉を押すと名前を変えられます','「✏️ 直す」で言葉を変えられます')}}
+
+/* ---------- メニューの名前を短く（日報の行・Uber Eats）。ひつまぶし→ひつま など。設定の「メニューの短い名前」で直せる ---------- */
+const MENU_SHORT=[['ひつまぶし','ひつま'],['イチローズモルト','イチローズ'],['凍頂烏龍茶','烏龍茶'],['角ハイボール','角ハイ']];
+// 12/23 産地・説明の前置きは取る（宮崎直送グアバジュース→グアバジュース、あらごし梅酒→梅酒）。「〇〇入り△△」は△△だけ（抹茶入り緑茶→緑茶）
+const MENU_PRE=['宮崎直送','あらごし'];
+if(typeof SHARED_KEYS!=='undefined')['nippov2_menushort','nippov2_menushort_list'].forEach(k=>{if(!SHARED_KEYS.includes(k))SHARED_KEYS.push(k)});
+function menuShort(s){s=String(s||'').replace(/[\uFF61-\uFF9F]+/g,m=>m.normalize('NFKC')).replace(/※/g,'').trim(); // 半角カナだけ全角に
+  const L=kwListRaw(MENU_SHORT,'nippov2_menushort').filter(d=>d[0]&&d[1]!==d[0]).sort((a,b)=>b[0].length-a[0].length);
+  for(const p of MENU_PRE)if(s.startsWith(p)&&s.length>p.length+1)s=s.slice(p.length);s=s.replace(/^(TO\s*)?[^\s・]{1,6}入り(?=\S{2})/,'$1');
+  for(const [a,b] of L)s=s.split(a).join(b);return s.replace(/(うな重|ひつま|ひつまぶし)\s+(特上|上|並)/g,'$1$2')}
+{const _so=shortOrd;shortOrd=function(c){const t=_so.apply(this,arguments);if(!t)return t;
+  return t.split('・').map(x=>menuShort(x)).filter(x=>x&&!/^\d+円(×\d+)?$/.test(x)).join('・')}}
+(()=>{const pg=$('p-set');if(!pg)return;const g=document.createElement('div');g.className='card';
+  g.innerHTML='<h2>メニューの短い名前<span class="sub">日報の（ ）の中のメニューを短くします。例：ひつまぶし → ひつま</span></h2><button type="button" class="small-btn" id="msEdit">✏️ 短い名前を直す・足す</button>';
+  const gr=[...pg.querySelectorAll('.grp')].find(x=>x.textContent.trim()==='日報'),nx=gr&&gr.nextElementSibling;if(nx)nx.after(g);else pg.appendChild(g); // 「日報」のまとまりの中へ
+  $('msEdit').onclick=()=>{openKwEditor('メニューの短い名前',MENU_SHORT,'nippov2_menushort',()=>{});
+    const sh=[...document.querySelectorAll('.sheet-bg .sheet')].pop();if(!sh)return;const ka=sh.querySelector('.kw-auto');if(ka)ka.remove();
+    const hi=sh.querySelector('.hint');if(hi)hi.textContent='左が元の名前、下の小さい字が日報での短い名前です。「✏️ 直す」で元の名前→短い名前の順に変えられます。足すときは、元の名前を入れてから「✏️ 直す」で短い名前を入れます';}})();
+
+/* ---------- お断り：締め・送信の画面で、組数と人数（なければ0）と理由をまとめて入れる。1組以上あった日だけ日報に「▼お断り」 ----------
+   持ち方：R.refuseDay={g,n,why:'書いた理由'}（12/23：1件ずつ→理由ごと→組数・人数＋理由は書く形） */
+// 12/23 組数・人数（−＋）と、理由は書く形（R.refuseDay={g:3,n:8,why:'満席2組・完売1組'}）。前の形（理由ごとの by・理由のボタン）は読みかえる
+function refDay(){const o=R.refuseDay||{};let v={g:+o.g||0,n:+o.n||0,why:typeof o.why==='string'?o.why:'',about:!!o.about};
+  if(o.by){const ks=Object.keys(o.by).filter(k=>+o.by[k].g>0);v.g=ks.reduce((a,k)=>a+(+o.by[k].g),0);v.n=ks.reduce((a,k)=>a+(+o.by[k].n||0),0);v.why=ks.map(k=>k+o.by[k].g+'組').join('・')}
+  else if(Array.isArray(o.why))v.why=o.why.join('・');
+  if(o.memo)v.why=[v.why,o.memo].filter(Boolean).join('。');return v}
+function refSet(x){R.refuseDay=x;save();drawRefuse()}
+function drawRefuse(){let c=$('refCard');const hc=$('handover')&&$('handover').closest('.card');if(!hc)return;
+  if(!c){c=document.createElement('div');c.className='card ref-card';c.id='refCard';hc.before(c)}
+  const v=refDay(),pm=(f,val,u)=>`<span class="ref-pmw"><button type="button" class="ref-pm" data-f="${f}" data-d="-1">−</button><b>${val}</b><button type="button" class="ref-pm" data-f="${f}" data-d="1">＋</button><i>${u}</i></span>`;
+  c.innerHTML=`<h2>お断り<span class="sub">なければ0のまま（1組以上あった日だけ日報に出ます）</span></h2>
+    <div class="ref-nums">${pm('g',v.g,'組')}${pm('n',v.n,'名')}</div>
+    <button type="button" class="chip${v.about?' on':''}" id="refAbout" style="margin-top:10px">だいたいの数（日報に「約」と付ける）</button>
+    <input type="text" id="refM" style="margin-top:10px" placeholder="理由（例：20時台に満席で2組、完売で1組）">`;
+  c.querySelector('#refAbout').onclick=()=>{const x=refDay();x.about=!x.about;refSet(x)};
+  c.querySelectorAll('.ref-pm').forEach(b=>b.onclick=()=>{const x=refDay(),f=b.dataset.f;x[f]=Math.max(0,(+x[f]||0)+(+b.dataset.d));
+    if(f==='g'&&x.n<x.g)x.n=x.g;if(f==='n'&&x.n<x.g)x.g=x.n;refSet(x)});
+  const m=c.querySelector('#refM');m.value=v.why||'';m.oninput=()=>{const x=refDay();x.why=m.value.trim();R.refuseDay=x;save()};
+  if(typeof addMic==='function')try{addMic(m)}catch(e){}}
+// 日報：▼ご予約（なければ▼来店経緯）のすぐ下に
+// 12/24 genReport（入力から作る文）の中で足す。前は「手で直した文」のあとに足していたので、文を直すたびに ▼お断り が1つずつ増えていた
+{const _rtF=genReport;genReport=function(){let t=_rtF.apply(this,arguments);try{const v=refDay();if(!(v.g>0))return t;
+  const L=[`▼お断り：${v.about?'約':''}${v.g}組${v.n?v.n+'名':''}`].concat(v.why?['　'+v.why]:[]);
+  let i=t.indexOf('▼ご予約');if(i<0)i=t.indexOf('▼来店経緯');const j=i<0?-1:t.indexOf('\n＝',i);if(j<0)return t+'\n＝＝＝＝＝＝＝＝＝＝＝＝＝\n'+L.join('\n');
+  return t.slice(0,j)+'\n＝＝＝＝＝＝＝＝＝＝＝＝＝\n'+L.join('\n')+t.slice(j)}catch(e){return t}}}
+{const _go=go;go=function(p){const r=_go.apply(this,arguments);if(p==='end')try{drawRefuse()}catch(e){}return r}}
+{const _ld=load;load=function(){const r=_ld.apply(this,arguments);try{drawRefuse()}catch(e){}return r}}
+setTimeout(()=>{try{drawRefuse()}catch(e){}},0);
+
+/* ---------- お子さん：その組の人数のうち、お子さんが何名か（12/24 から内数。客数には足さない） ----------
+   記録：c.kids（人数）。年代の下に「お子さん」のボタン。日報：その組の行「男女2名＋お子さん1名」、③の人数（本日・時間帯）に足す */
+let qKids=0;
+function drawKids(){const ag=$('ageSec');if(!ag)return;let r=$('kidsRow');
+  if(!r){const w=document.createElement('div');w.id='kidsBox';w.innerHTML='<button type="button" class="link" id="kidsOpen">＋ お子さんがいる</button><div id="kidsIn" style="display:none"><div class="kids-l">お子さん<small>この組の人数のうち、お子さんは何名か（人数は増えません）</small></div><div class="chips" id="kidsRow"></div></div>';ag.appendChild(w);r=$('kidsRow');
+    $('kidsOpen').onclick=()=>{$('kidsIn').style.display='';$('kidsOpen').style.display='none'}}
+  // 12/23 ふだんは「＋ お子さんがいる」だけ。押すか、お子さんが入っている組を直すときだけ出す
+  if(qKids>0){$('kidsIn').style.display='';$('kidsOpen').style.display='none'}
+  r.innerHTML='';[1,2,3,4].forEach(k=>{const b=document.createElement('button');b.type='button';b.className='chip'+(qKids===k?' on':'');b.textContent=k+'名';
+    b.onclick=()=>{qKids=qKids===k?0:k;drawKids();try{if(typeof drawPreview==='function')drawPreview()}catch(e){}};r.appendChild(b)})}
+{const _rp=resetPanel;resetPanel=function(){qKids=0;try{$('kidsIn').style.display='none';$('kidsOpen').style.display=''}catch(e){}return _rp.apply(this,arguments)}}
+{const _od=openDeep;openDeep=function(orderId,custId){const r=_od.apply(this,arguments);try{const c=custId!=null&&R.customers.find(x=>x.id===custId);qKids=c&&+c.kids||0;drawKids()}catch(e){}return r}}
+{const _dr=doRecord;doRecord=function(){const k=qKids,eid=editId,ids=R.customers.map(c=>c.id);const r=_dr.apply(this,arguments);
+  try{const c=(eid!=null&&R.customers.find(x=>x.id===eid))||R.customers.find(x=>!ids.includes(x.id));if(c&&(k||c.kids)){if(k)c.kids=k;else delete c.kids;save();try{renderCustomers()}catch(e){}}}catch(e){}return r}}
+{const _sw=shortWho;shortWho=function(c){const t=_sw.apply(this,arguments);if(!(c&&+c.kids>0))return t;const k=`うちお子さん${+c.kids}名`;return /名（/.test(t)?t.replace(/）$/,'・'+k+'）'):t+'（'+k+'）'}} // 12/24 お子さんは人数に含まれる（3名のうち1名がお子さん）
+// 12/24 お子さんは人数の内数。③の客数には足さず、「（うちお子さん2名）」と添えるだけ
+{const _rtK=genReport;genReport=function(){let t=_rtK.apply(this,arguments);try{const all=R.customers.reduce((s,c)=>s+(+c.kids||0),0);if(!all)return t;
+  return t.replace(/^(③ [^\n]*人)/m,`$1（うちお子さん${all}名）`)}catch(e){return t}}}
+{const _sc=sheetCust;sheetCust=function(){const c=_sc.apply(this,arguments);if(c&&qKids)c.kids=qKids;return c}}
