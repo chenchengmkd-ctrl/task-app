@@ -1004,6 +1004,15 @@ body.quick-rec #deep,body.quick-rec .sheet-bg,body.quick-rec .deep-bg{visibility
 .hs-rep{margin:4px 0 14px;padding:12px;border:1.5px solid var(--line);border-radius:14px}.hs-rep-h{display:flex;align-items:center;gap:8px;margin-bottom:8px}.hs-rep-h b{font-size:15px}.hs-rep-h .r{margin-left:auto;display:inline-flex;gap:6px}
 #hsRepOut{white-space:pre-wrap;font-size:14px;line-height:1.7;max-height:60vh;overflow:auto;background:var(--soft,rgba(37,99,235,.07));border-radius:12px;padding:12px}
 .hs-rep-h{flex-wrap:wrap}.hs-rep-h .r{flex-wrap:wrap;justify-content:flex-end}
+/* 12/28 口コミの欄：見出しと2つのボタンを1行に */
+#revSec.rev-row{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:12px;row-gap:4px}
+#revSec.rev-row>.sec{margin:0;white-space:nowrap}
+#revSec.rev-row>.rev2.rev-yn{grid-template-columns:1fr 1fr;gap:8px;margin:0;justify-self:end;width:100%;max-width:340px}
+#revSec.rev-row>.rev2.rev-yn button{padding:10px 6px;font-size:14px;min-width:0}
+#revSec.rev-row>.hint{grid-column:1/-1;margin:0}
+@media(max-width:480px){#revSec.rev-row>.sec small.opt-t{display:none}}
+@media(max-width:420px){#revSec.rev-row{column-gap:8px}#revSec.rev-row>.rev2.rev-yn{gap:6px}#revSec.rev-row>.rev2.rev-yn button{font-size:13px;padding:10px 2px;letter-spacing:-.02em}}
+@media(max-width:340px){#revSec.rev-row{grid-template-columns:1fr}#revSec.rev-row>.rev2.rev-yn{grid-template-columns:1fr 1fr;max-width:none}}
 </style>
 </head>
 <body>
@@ -4111,7 +4120,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='ec4bb97（2026-12-28の版をもとに）';
+const V2_BUILD='89a0078（2026-12-28の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippousen_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippousen_errlog',l.slice(0,20))};
@@ -4538,7 +4547,7 @@ drawMicMode();
    新しい版の画面・更新したあとに「今回の変更」として短く出す。新しいものを上に足す。1行は短く（スマホで1行に収まるくらい）。
    形：[日付, [変更, 変更, …]]。下の「//NEWS_END」までが新しい版から読み取られるので、JSONの形のままにする */
 var V2_NEWS=[
-["2026-12-28",["はじめるとき、「入った時間帯」（昼・夜・深夜）も必ず選ぶようにしました"]],
+["2026-12-28",["口コミの欄：海外の方の組では「海外のお客さん？」のすぐ下に。見出しとボタンを1行にまとめました","登録した常連さんが、もう1台の端末と同期したときに消えることがあったのを直しました（日報にお名前が出なかった原因）","はじめるとき、「入った時間帯」（昼・夜・深夜）も必ず選ぶようにしました"]],
 ["2026-12-27",["週報を「今週のまとめ」の形に（前週との比較・今月のペース・来店経緯の割合）。「AIのまとめを足す」で、日報のメモから反応・課題・来週の伸びしろを作れます","週報に、きっかけごとの客単価・年代と男女・よく出たメニュー・滞在時間を追加","数字の一覧の「週の合計」を押すと、その週の週報の文が出ます（コピーしてLINEに貼れます）","数字の一覧の売上は、USENレジの会計の合計に（途中で保存した日報の売上とずれていたため）"]],
 ["2026-12-26",["数字の一覧：前の日や、日報のない日も、USENレジから自動で数字を読み込んで出す","履歴の「数字の一覧 ▾」を押すと、日ごとの売上・組・人・時間帯ごとの売上の表（週の合計・月の合計も）"]],
 ["2026-12-25",["伝票のカードに「新規」「リピーター」のボタン（お試し）：画面を開かずに2回押すだけで記録。詳しくはあとで足せます","新規とリピーターが混ざる組は、リピーターの人数を選ぶだけ（新規の方のきっかけは自動で「紹介」）","実績にテイクアウト（①③の時間帯の下に「└テイクアウト：¥7,000」「└テイクアウト：1組1人」）","「人数・時間を直す」：人数や時間を直すと、実績（時間帯ごとの売上・客数）にも反映","記録の画面に「＋ お断りした」（人数を押すだけ）。だいたいの数のときは「約」","編集の画面の薄い文字を「追加する国」のように"]],
@@ -6143,7 +6152,7 @@ const revMust=()=>{try{return feat('rev')&&Object.keys(qCtys||{}).length>0}catch
 $('btnCommit').addEventListener('click',e=>{try{if(window.__quick||!revMust()||dAskN>0||dNoAsk||!Object.keys(qSrcs).length)return;e.stopImmediatePropagation();e.preventDefault();
   const s=$('revSec');let p=s;while(p&&p!==document.body){if(getComputedStyle(p).display==='none')p.style.display='';p=p.parentNode}
   s.scrollIntoView({block:'center',behavior:'smooth'});s.classList.add('need');setTimeout(()=>s.classList.remove('need'),1600);
-  toast('海外の方です。口コミを「お願いした／お願いできなかった」のどちらか選んでください')}catch(x){}},true);
+  toast('海外の方です。口コミを「お願いした／できなかった」のどちらか選んでください')}catch(x){}},true);
 
 /* (4) ご予約：キャンセルは1行に（「キャンセル（連絡あり）1組：19:00 Shi様 2名」） */
 {const _rt=genReport;genReport=function(){let t=_rt.apply(this,arguments);try{
@@ -6427,6 +6436,61 @@ function wkOrders(k){try{const loc=k===R.date&&SQ&&SQ.date===k?SQ.orders:((csvSt
   if(k===todayStr()&&loc&&loc.length)return loc.map(o=>({id:o.id,time:o.time,out:o.paid||o.out||'',total:o.total,guests:o.guests,takeout:!!o.takeout}));
   if(sv&&sv.length)return sv.map((x,i)=>({id:x[4]||'sv'+i,time:x[0],total:x[1],guests:x[2],takeout:!!x[3],out:x[5]||''}));
   return (loc||[]).map(o=>({id:o.id,time:o.time,out:o.paid||o.out||'',total:o.total,guests:o.guests,takeout:!!o.takeout}))}catch(e){return []}}
+/* ===== 常連さんの一覧：2台の端末で同時に使っても、登録が消えないようにする（2026-12-28） =====
+   お店の設定（常連さん・言葉の一覧など）は、1つのかたまりで「あとから送った端末の勝ち」で同期している。
+   そのため、Aの端末で常連さんを登録した直後に、Bの端末（まだその人を知らない）が別の設定を送ると、Bの古い一覧で上書きされて、登録した人が消えていた
+   （日報の組には regId が残るが、一覧に本人がいないので、日報にお名前が出ない）。
+   直し方：常連さんの一覧だけは、届いた一覧とこの端末の一覧を「合わせる」（どちらかにいる人は残す）。
+   消した人が戻らないように、消した人の番号を nippousen_regs_del=[{id,at}] に残す（これも全部の端末で合わせる。新しい200件まで）。
+   同じ番号の人が両方にいるときは、今までどおり「勝った側（時刻の新しいかたまり）」の中身を使う */
+const REG_K='nippousen_regs',REG_DEL_K='nippousen_regs_del';
+if(typeof SHARED_KEYS!=='undefined'&&!SHARED_KEYS.includes(REG_DEL_K))SHARED_KEYS.push(REG_DEL_K);
+const regDels=()=>{const a=ls.get(REG_DEL_K,[]);return Array.isArray(a)?a.filter(x=>x&&x.id):[]};
+const regArr=v=>Array.isArray(v)?v.filter(r=>r&&r.id):[];
+// 消した印を合わせる（同じ番号は1つ。新しい200件まで）
+function regDelMerge(a,b){const m={};a.concat(b).forEach(x=>{if(x&&x.id&&(!m[x.id]||(+x.at||0)>(+m[x.id].at||0)))m[x.id]={id:x.id,at:+x.at||0}});
+  return Object.values(m).sort((x,y)=>x.at-y.at).slice(-200)}
+// 一覧を合わせる：first にいる人はそのまま（順番も）。second にしかいない人を後ろに足す。消した印のある人は外す
+function regMerge(first,second,dels){const gone=new Set(dels.map(x=>x.id)),seen=new Set(),out=[];
+  first.concat(second).forEach(r=>{if(!r||!r.id||gone.has(r.id)||seen.has(r.id))return;seen.add(r.id);out.push(r)});return out}
+// この端末で消したら、消した印を残す（同期で受け取った変更・合わせた結果の書き込みは数えない）
+let regMerging=false;
+{const _set=ls.set;ls.set=function(k,v){
+  if(k===REG_K&&!regMerging&&!(typeof syncApplying!=='undefined'&&syncApplying)){try{const now=new Set(regArr(v).map(r=>r.id)),lost=regArr(ls.get(REG_K,[])).filter(r=>!now.has(r.id));
+    if(lost.length)_set.call(ls,REG_DEL_K,regDelMerge(regDels(),lost.map(r=>({id:r.id,at:Date.now()}))))}catch(e){}}
+  return _set.apply(this,arguments)}}
+// 同期で届いたお店の設定を取り込むとき、常連さんの一覧は合わせる
+{const _ar=applyRemote;applyRemote=function(reports,shared){
+  let loc=null;
+  try{if(shared&&shared.data)loc={R:regArr(ls.get(REG_K,[])),D:regDels(),u:+ls.get('nippousen_shared_u',0)}}catch(e){loc=null}
+  let r;try{r=_ar.apply(this,arguments)}finally{ // もとの処理が途中で失敗しても（画面の描き直しなど）、合わせる処理は必ず通す
+  if(loc)try{const remR=regArr(shared.data[REG_K]),remD=regArr(shared.data[REG_DEL_K]),remU=+shared._u||0;
+    const took=remU>loc.u; // もとの処理が、届いた側を取り込んだか（＝届いた側の勝ち）
+    const dels=regDelMerge(loc.D,remD),merged=took?regMerge(remR,loc.R,dels):regMerge(loc.R,remR,dels);
+    const ids=a=>JSON.stringify(a.map(x=>x.id).sort()),now=regArr(ls.get(REG_K,[]));
+    const changed=JSON.stringify(merged)!==JSON.stringify(now),delsChanged=JSON.stringify(dels)!==JSON.stringify(regDels());
+    const needPush=ids(merged)!==ids(remR)||ids(dels)!==ids(remD); // サーバーの一覧に足りない人・消した印があるか
+    if(changed||delsChanged){const sa=syncApplying;regMerging=true;syncApplying=true; // 書き込みで「変えた印」は付けない（付けるのは下で1回だけ）
+      try{ls.set(REG_DEL_K,dels);ls.set(REG_K,merged)}finally{syncApplying=sa;regMerging=false}}
+    // サーバーに足りない分があれば送り直す。時刻は、届いたかたまりより必ず新しくする（端末の時計がずれていても、送ったものが古い扱いで戻されて繰り返さないように）
+    if(needPush){const sa=syncApplying;syncApplying=true;
+      try{ls.set('nippousen_shared_u',Math.max(Date.now(),remU+1,loc.u+1));ls.set('nippousen_shared_dirty',true)}finally{syncApplying=sa}
+      if(typeof syncSoon==='function')syncSoon()}
+    if(changed&&typeof onRemote==='function')try{onRemote([],true)}catch(e){}}catch(e){}}
+  return r}}
+/* ===== 12/28 口コミの欄 =====
+   ・海外の方がいる組では、「海外のお客さん？」のすぐ下に出す（必須なので、下のほうに置くと見落とす）。日本の方だけの組は今までの場所（お客さんの反応の下）
+   ・見出しと2つのボタンを1行に（見出しの行・ボタンの行・説明の行で3行使っていた）。「お願いできなかった」は「できなかった」に短く */
+(()=>{const rev=$('revSec');if(!rev)return;const home=document.createComment('rev-home');rev.before(home);rev.classList.add('rev-row');
+  const lab=rev.querySelector('.sec');if(lab)lab.innerHTML='⭐ 口コミ<small class="opt-t">海外の方のときだけ</small>'; // 見出しは短く（右の「必須／海外の方のときだけ」は fix1224.js が書きかえる）
+  const place=()=>{try{const inb=$('inbSec');if(revMust()&&inb){if(inb.nextElementSibling!==rev)inb.after(rev)}else if(home.nextSibling!==rev)home.after(rev)}catch(e){}};
+  const _dr=drawRev;drawRev=function(){const r=_dr.apply(this,arguments);try{const nb=$('revNo');if(nb)nb.textContent=nb.classList.contains('on')?'✓ できなかった':'できなかった';place()}catch(e){}return r};
+  // 国はあとから入る（レジから自動・直す画面を開いたとき）ので、画面を開いている間は「海外かどうか」と、いま出ている形（必須の印）を見比べて、違えば出し直す。
+  // 前の状態は覚えない（組を続けて開いたとき、前の組の状態が残って動かないことがあった）
+  const sync=()=>{try{if(!$('deep').classList.contains('on'))return;const shown=!!rev.querySelector('.sec .req');if(revMust()!==shown)drawRev();else place()}catch(e){}};
+  setInterval(sync,250);
+  // 開いた直後にも合わせる（待たずに上へ出す）
+  {const _od=openDeep;openDeep=function(){const r=_od.apply(this,arguments);sync();setTimeout(sync,0);setTimeout(sync,80);return r}}})();
 /* ===== 合言葉で開く（2026-12-17） =====
    リンクを知っているだけでは使えないように、この端末に合言葉（NIPPO_TOKEN）が無ければ、最初に合言葉の画面を出す。
    合言葉はサーバーに聞いて確かめる（違えば開かない）。一度入れればこの端末では次から聞かない。

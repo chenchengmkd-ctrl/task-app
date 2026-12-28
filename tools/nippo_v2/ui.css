@@ -825,3 +825,12 @@ body.quick-rec #deep,body.quick-rec .sheet-bg,body.quick-rec .deep-bg{visibility
 .hs-rep{margin:4px 0 14px;padding:12px;border:1.5px solid var(--line);border-radius:14px}.hs-rep-h{display:flex;align-items:center;gap:8px;margin-bottom:8px}.hs-rep-h b{font-size:15px}.hs-rep-h .r{margin-left:auto;display:inline-flex;gap:6px}
 #hsRepOut{white-space:pre-wrap;font-size:14px;line-height:1.7;max-height:60vh;overflow:auto;background:var(--soft,rgba(37,99,235,.07));border-radius:12px;padding:12px}
 .hs-rep-h{flex-wrap:wrap}.hs-rep-h .r{flex-wrap:wrap;justify-content:flex-end}
+/* 12/28 口コミの欄：見出しと2つのボタンを1行に */
+#revSec.rev-row{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:12px;row-gap:4px}
+#revSec.rev-row>.sec{margin:0;white-space:nowrap}
+#revSec.rev-row>.rev2.rev-yn{grid-template-columns:1fr 1fr;gap:8px;margin:0;justify-self:end;width:100%;max-width:340px}
+#revSec.rev-row>.rev2.rev-yn button{padding:10px 6px;font-size:14px;min-width:0}
+#revSec.rev-row>.hint{grid-column:1/-1;margin:0}
+@media(max-width:480px){#revSec.rev-row>.sec small.opt-t{display:none}}
+@media(max-width:420px){#revSec.rev-row{column-gap:8px}#revSec.rev-row>.rev2.rev-yn{gap:6px}#revSec.rev-row>.rev2.rev-yn button{font-size:13px;padding:10px 2px;letter-spacing:-.02em}}
+@media(max-width:340px){#revSec.rev-row{grid-template-columns:1fr}#revSec.rev-row>.rev2.rev-yn{grid-template-columns:1fr 1fr;max-width:none}}

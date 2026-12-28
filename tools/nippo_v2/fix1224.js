@@ -113,7 +113,7 @@ const revMust=()=>{try{return feat('rev')&&Object.keys(qCtys||{}).length>0}catch
 $('btnCommit').addEventListener('click',e=>{try{if(window.__quick||!revMust()||dAskN>0||dNoAsk||!Object.keys(qSrcs).length)return;e.stopImmediatePropagation();e.preventDefault();
   const s=$('revSec');let p=s;while(p&&p!==document.body){if(getComputedStyle(p).display==='none')p.style.display='';p=p.parentNode}
   s.scrollIntoView({block:'center',behavior:'smooth'});s.classList.add('need');setTimeout(()=>s.classList.remove('need'),1600);
-  toast('海外の方です。口コミを「お願いした／お願いできなかった」のどちらか選んでください')}catch(x){}},true);
+  toast('海外の方です。口コミを「お願いした／できなかった」のどちらか選んでください')}catch(x){}},true);
 
 /* (4) ご予約：キャンセルは1行に（「キャンセル（連絡あり）1組：19:00 Shi様 2名」） */
 {const _rt=genReport;genReport=function(){let t=_rt.apply(this,arguments);try{
