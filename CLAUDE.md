@@ -24,6 +24,7 @@ python3 tools/check.py
 - 回していない確認を「確認した」と書かない。実際の LINE・Supabase・レジ(Square・Airレジ・USEN)で試していないことは「未確認」と書く。
 - 分かっていて今は直さないものだけ、`tools/check.py` の `KNOWN` に理由と日付を書いて残してよい。直したら消す。
 - 同じ確認は、GitHub に変更を送るたびに自動でも回る(`.github/workflows/check.yml`)。コミットに赤い × が付いたら、main に入れない。自動で回るからといって、手元で回すのを省かない。
+- Claude が作業を終えようとするたびに、同じ確認が自動で回る(`.claude/settings.json` の Stop → `.claude/hooks/stop-check.sh`)。落ちている間は終われない。通っても、コードが変わっていれば1回だけ「`reviewer` を呼んだか」を確かめられる。この仕組みを外す・ゆるめる変更は、依頼者に聞いてからにする。
 
 ## 自動で作るファイル(手で直さない)
 
