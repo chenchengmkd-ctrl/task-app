@@ -1,15 +1,19 @@
-"""「できました」と言う前に回す確認。外(LINE・Supabase・レジ)にはつながない。ファイルも書き換えない。
+"""「できました」と言う前に回す確認。外(LINE・Supabase・レジ)にはつながない。ファイルも書き換えない(控えの __pycache__ も作らない)。
 
   python3 tools/check.py
 
-1. Python … 構文エラーが無いか(line-bot-vercel/・tools/・study-data/ ほか)
-2. JavaScript … 各 HTML の中の <script> と、単体の .js / .gs に構文エラーが無いか(node --check)
+1. Python … 構文エラーが無いか(全部の .py)
+2. JavaScript … 全部の HTML の中の <script> と、単体の .js / .gs に構文エラーが無いか(node --check)。
+   tools/nippo_v2/ の部品は断片なので、できあがった HTML の側で確かめる
 3. 自動で作るファイル … nippo.html と tools/nippo_v2/ から作り直した結果が、置いてあるファイルと同じか
-   (手で直してしまった・作り直し忘れた・作る道具が壊れた、を見つける)
+   (手で直してしまった・作り直し忘れた・作る道具が壊れた、を見つける)。
+   「版」の日付(いちばん新しいコミットの日)だけは、コミットするたびに変わるので比べない
 4. テスト … line-bot-vercel/tests/ があれば pytest を回す
 
 見つけられるのは「書き方の間違い」と「作り直し忘れ」まで。書き方は正しいのに動きが違う(例: コメントの閉じ忘れで
-後ろの処理が消える)ものは見つけられない。画面は、実際に開いて確かめる。
+後ろの処理が消える)ものは見つけられない。onclick="…" の中の書き方、<script> の一番外側の return、
+<script> をまたいで同じ名前を2回決めた間違いも見つけられない。画面は、実際に開いて確かめる。
+確かめるのは手元の Python。Vercel の版(line-bot-vercel/.python-version)より新しい書き方は通ってしまう。
 
 1つでも落ちたら終了コード 1。KNOWN に書いた「分かっていて今は直していないもの」は、落とさずに「既知」と出す。
 KNOWN に書いたものが通るようになったら、書きっぱなしを防ぐために落とす(KNOWN から消す)。
@@ -22,18 +26,21 @@ import subprocess
 import sys
 import tempfile
 
+sys.dont_write_bytecode = True  # 道具(tools/make_*.py)を読み込んでも、控えを作らない
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # 分かっていて、今は直していないもの {確認の名前: 理由(日付つき)}
 KNOWN = {
-    'make:nippo-air.html': '2026-12-28: tools/make_store_apps.py が、nippo.html の文面の変更(12/23)に追いついておらず、作り直せない。'
-                           'nippo-air.html は 12/20 の版のまま',
+    'make:nippo-air.html': '2026-12-28: tools/make_store_apps.py が今の nippo.html に追いついておらず、作り直せない。'
+                           '合わない「置き換える場所」は3か所(下に出るのは最初の1か所だけ)。12/20 の時点ですでに止まっていた。'
+                           '既知の間は、nippo-air.html を手で直しても、ここでは見つけられない',
 }
 
 SKIP_DIRS = {'.git', '__pycache__', 'node_modules', '.vercel'}
 SCRIPT_RE = re.compile(r'<script\b([^>]*)>(.*?)</script>', re.S | re.I)
-# 単体で読み込む JavaScript。tools/nippo_v2/ の部品は断片なので、できあがった HTML の側で確かめる
-JS_FILES = ('sw.js', 'flyer-data.js', 'tools/nippo_air_report.js', 'tools/nippo_mic.js', 'line-bot/Code.gs')
+JS_SKIP = ('tools/nippo_v2/',)  # 部品は断片(単体では構文が閉じない)。できあがった HTML の側で確かめる
+BUILD_RE = re.compile(r"(const V2_BUILD='[0-9a-f]+（)[^）']*(の版をもとに）';)")  # 「版」の日付
 
 
 def rel(path):
@@ -79,7 +86,7 @@ def check_js():
         return [('js:node', 'node が見つからないので、JavaScript を確かめられません(Node.js を入れてください)')]
     out = []
     with tempfile.TemporaryDirectory() as tmp:
-        for path in sorted(p for p in walk('.html') if os.path.dirname(p) == ROOT):
+        for path in walk('.html'):
             text = open(path, encoding='utf-8').read()
             n = 0
             for m in SCRIPT_RE.finditer(text):
@@ -92,9 +99,9 @@ def check_js():
                 # HTML の中での行番号に合わせる(エラーの行がそのまま探せるように)
                 start = text[:m.start(2)].count('\n')
                 out.append((f'js:{rel(path)}#{n}', node_check('\n' * start + body, tmp, rel(path))))
-        for name in JS_FILES:
-            path = os.path.join(ROOT, name)
-            if os.path.exists(path):
+        for path in list(walk('.js')) + list(walk('.gs')):
+            name = rel(path)
+            if not name.startswith(JS_SKIP):
                 out.append((f'js:{name}', node_check(open(path, encoding='utf-8').read(), tmp, name)))
     return out
 
@@ -114,7 +121,8 @@ def check_generated():
             out.append((f'make:{name}', f'作り直せません: {type(e).__name__}: {e}'))
             return
         have = open(os.path.join(ROOT, name), encoding='utf-8').read()
-        out.append((f'make:{name}', '' if made == have else
+        same = BUILD_RE.sub(r'\1\2', made) == BUILD_RE.sub(r'\1\2', have)
+        out.append((f'make:{name}', '' if same else
                     '作り直した結果と違います(手で直したか、作り直し忘れ)。nippo.html か tools/ を直して、道具を実行し直してください'))
 
     try:
