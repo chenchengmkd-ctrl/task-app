@@ -113,6 +113,14 @@ def probe(path=None, find=None, method='get', data=None):
     }
 
 
+def look_path_ok(path):
+    """調査で開いてよい行き先か。USEN の中の「/言葉/言葉…」だけ(// で始まる別のホスト・改行・記号は通さない)。
+    ログアウトや、消す・変える・登録する名前の行き先も通さない(読むだけにするため)。"""
+    if not isinstance(path, str) or not re.fullmatch(r'(?:/[A-Za-z0-9_]+){1,6}/?', path):
+        return False
+    return not re.search(r'logout|delete|remove|update|regist|insert|save|edit|upload|import|send|exec', path, re.I)
+
+
 def look(path=None, find=None):
     """一時的な調査用。画面の「形」（リンク・表の見出し・項目名・画面の行き先）だけを返す。数字はすべて # に伏せる。読むだけ（GET）。"""
     s, r = login()
@@ -128,12 +136,14 @@ def look(path=None, find=None):
         key = (t, href, oc[:80])
         if t and key not in seen:
             seen.add(key)
-            links.append({'text': mask(t), 'href': unescape(href)[:120], 'onclick': mask(unescape(oc))[:120]})
-    return {'ok': True, 'url': r.url, 'status': r.status_code,
-            'title': _text((re.search(r'<title>(.*?)</title>', html, re.S) or [None, ''])[1])[:60],
-            'links': links[:250], 'forms': _forms(html, r.url)[:6],
+            links.append({'text': mask(t), 'href': mask(unescape(href))[:120], 'onclick': mask(unescape(oc))[:120]})
+    return {'ok': True, 'url': mask(r.url), 'status': r.status_code,
+            'title': mask(_text((re.search(r'<title>(.*?)</title>', html, re.S) or [None, ''])[1])[:60]),
+            'links': links[:250],
+            'forms': [{'action': mask(f['action']), 'method': f['method'], 'fields': [{'name': mask(x['name']), 'type': x['type']} for x in f['fields']]}
+                      for f in _forms(html, r.url)[:6]],
             'tables': [{'headers': [mask(h) for h in t['headers']], 'rows': t['rows']} for t in _tables(html)],
-            'paths': sorted(set(re.findall(r'''["'](/?[A-Za-z0-9_]+/C_[A-Za-z0-9_]+(?:/[A-Za-z0-9_]+)?)["']''', html)))[:200],
+            'paths': sorted(set(mask(x) for x in re.findall(r'''["'](/?[A-Za-z0-9_]+/C_[A-Za-z0-9_]+(?:/[A-Za-z0-9_]+)?)["']''', html)))[:200],
             'near': [mask(html[max(0, m.start() - 300):m.end() + 300]) for m in re.finditer(re.escape(find), html)][:6] if find else []}
 
 

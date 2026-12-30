@@ -34,7 +34,7 @@ from linebot.dash import backfill_step as dash_backfill_step
 from linebot.due import notify_step as due_notify_step
 
 # デプロイが反映されたかを /api/health で確認するための版数。コードを直すたびに上げる。
-APP_VERSION = 122
+APP_VERSION = 123
 
 
 def _respond(start_response, status, body, cors=False):
@@ -480,10 +480,11 @@ def _handle_usen_look(environ, start_response):
     if not hmac.compare_digest(hashlib.sha256(t.encode('utf-8')).hexdigest(), USEN_LOOK_HASH):
         return _respond(start_response, '404 Not Found', {'error': 'not found'})
     path = (q.get('path') or [''])[0]
-    import re as _re
-    if path and not _re.match(r'^/[A-Za-z0-9_/]*$', path):
-        return _respond(start_response, '400 Bad Request', {'ok': False, 'error': 'path'})
     from linebot import usen
+    if path and not usen.look_path_ok(path):
+        return _respond(start_response, '400 Bad Request', {'ok': False, 'error': 'path'})
+    if not usen.is_enabled():
+        return _respond(start_response, '503 Service Unavailable', {'ok': False, 'error': 'USEN の設定がありません'})
     try:
         result = usen.look(path or None, (q.get('find') or [''])[0][:30] or None)
     except Exception as e:
