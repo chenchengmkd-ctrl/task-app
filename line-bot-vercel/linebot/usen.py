@@ -113,6 +113,30 @@ def probe(path=None, find=None, method='get', data=None):
     }
 
 
+def look(path=None, find=None):
+    """一時的な調査用。画面の「形」（リンク・表の見出し・項目名・画面の行き先）だけを返す。数字はすべて # に伏せる。読むだけ（GET）。"""
+    s, r = login()
+    if path:
+        r = s.get(urljoin(BASE, path), timeout=30)
+    html = r.text
+    mask = lambda t: re.sub(r'\d', '#', t)
+    links, seen = [], set()
+    for attrs, label in re.findall(r'<a([^>]*)>(.*?)</a>', html, re.S):
+        t = _text(label)[:30]
+        href = (re.search(r'href="([^"]*)"', attrs) or [None, ''])[1]
+        oc = (re.search(r'onclick="([^"]*)"', attrs) or [None, ''])[1]
+        key = (t, href, oc[:80])
+        if t and key not in seen:
+            seen.add(key)
+            links.append({'text': mask(t), 'href': unescape(href)[:120], 'onclick': mask(unescape(oc))[:120]})
+    return {'ok': True, 'url': r.url, 'status': r.status_code,
+            'title': _text((re.search(r'<title>(.*?)</title>', html, re.S) or [None, ''])[1])[:60],
+            'links': links[:250], 'forms': _forms(html, r.url)[:6],
+            'tables': [{'headers': [mask(h) for h in t['headers']], 'rows': t['rows']} for t in _tables(html)],
+            'paths': sorted(set(re.findall(r'''["'](/?[A-Za-z0-9_]+/C_[A-Za-z0-9_]+(?:/[A-Za-z0-9_]+)?)["']''', html)))[:200],
+            'near': [mask(html[max(0, m.start() - 300):m.end() + 300]) for m in re.finditer(re.escape(find), html)][:6] if find else []}
+
+
 # ---------- テーブル状況（いま席にいるお客さん） ----------
 # 管理画面のトップにある「テーブル状況」。USENの説明では「店舗でのレジ会計時に最新化」される（席に着いた瞬間ではない）
 def _sel_value(html, id_re):

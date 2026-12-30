@@ -468,6 +468,29 @@ def _handle_nippo_sales(environ, start_response):
     return _respond(start_response, status, result, cors=True)
 
 
+USEN_LOOK_HASH = 'b3748c05b4823c8eb1070adc70dd55d8fcf3b02082397c05f94d5cd4f59ddf9e'
+
+
+def _handle_usen_look(environ, start_response):
+    """一時的な調査用（QRオーダーの下調べ）。USENレジの管理画面の「形」だけを返す。数字はすべて # に伏せる。読むだけ。
+    合言葉そのものは置かず、照合用の値だけを置いている。調べ終わったら、この入口ごと消す。"""
+    import hashlib
+    q = parse_qs(environ.get('QUERY_STRING', ''))
+    t = (q.get('t') or [''])[0]
+    if not hmac.compare_digest(hashlib.sha256(t.encode('utf-8')).hexdigest(), USEN_LOOK_HASH):
+        return _respond(start_response, '404 Not Found', {'error': 'not found'})
+    path = (q.get('path') or [''])[0]
+    import re as _re
+    if path and not _re.match(r'^/[A-Za-z0-9_/]*$', path):
+        return _respond(start_response, '400 Bad Request', {'ok': False, 'error': 'path'})
+    from linebot import usen
+    try:
+        result = usen.look(path or None, (q.get('find') or [''])[0][:30] or None)
+    except Exception as e:
+        return _respond(start_response, '200 OK', {'ok': False, 'error': str(e)[:200]})
+    return _respond(start_response, '200 OK', result)
+
+
 def _handle_usen_probe(environ, start_response):
     """USENレジの管理画面にログインして、画面の構造（リンク・フォーム項目・表の見出し）だけを返す。
     伝票の取り込みを作るための調査用。売上や客の値は返さない。合言葉は六本木の NIPPO_TOKEN_USEN。"""
@@ -1001,6 +1024,9 @@ def app(environ, start_response):
             return _respond(start_response, '204 No Content', {}, cors=True)
         if method == 'POST':
             return _handle_airregi_probe(environ, start_response)
+
+    if path == '/api/usen_look' and method == 'GET':
+        return _handle_usen_look(environ, start_response)
 
     if path == '/api/usen_probe':
         if method == 'OPTIONS':
