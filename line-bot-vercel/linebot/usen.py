@@ -822,7 +822,7 @@ def _product_store_names(page):
     return out
 
 
-# 値段は「商品設定」のCSVには無く(想定販売単価は空)、「メニューブック設定」のCSVの「販売単価」にある(2027-01-01 に管理画面の形を調べた)。
+# 値段は「商品設定」のCSVには無く(想定販売単価は空か 0)、「メニューブック設定」のCSVの「販売単価」にある(2027-01-01 に管理画面の形を調べた)。
 #   画面: /menu_master/C_menu_master/menu_up_down(項目は li_token・csrf_token_name・mode・popup_id・h_search_store_code・search_store_code・
 #   options_radios・ope_id(新規/編集。既定は新規で、その値で送ると品の行の無いCSVが返った)・menu_code(メニューブック。店を選ぶと ajax_get_menu_code_list が選択肢を返す)・userfile)。
 #   「ダウンロード」のボタンは sendData('menu_master/C_menu_master/menu_download','download')。CSVの項目は55個(中身の見出しは未確認)。
@@ -921,6 +921,8 @@ def _add_menu_prices(s, out, t0):
     どう読んだか・読めなかった理由は out['price_from'] に入れ、メニューブックのCSVの形(区切り・見出しの行・品の行2つぶんの形。parse_menu_prices の説明)を out['headers'] の後ろに足す(呼ぶ側の画面で見えるように)。"""
     store = out.pop('_store_code', '')
     note, heads = '', []
+    for it in out['items']:  # 値段の 0 は「入れていない」と見る(本番の商品設定は、想定販売単価が空でなく 0 だったと見ている。2027-01-01)
+        it['price'] = it.get('price') or None
     try:
         if not store:
             raise RuntimeError('店が決まっていない')
@@ -954,8 +956,6 @@ def _add_menu_prices(s, out, t0):
             names.append(f'{name}={len(got)}品' if got else f'{name}=読めず({why})')
             used = used or (why if got else '')
             for k, v in got.items():
-                if not v:  # 販売単価 0(オープン価格など)は、値段なしのまま
-                    continue
                 differ += k in prices and prices[k] != v
                 prices.setdefault(k, v)
         # 番号の合わせ方は、全部の品で1つに決める(品ごとに変えると、別の品の値段が付くおそれがある)。
@@ -982,9 +982,6 @@ def _add_menu_prices(s, out, t0):
             key = it.get(way[1]) or ''
             return way[2][key.lstrip('0') if way[3] else key] if found(it, way) is not None else None
 
-        # 値段の 0 は「入れていない」と見る(本番の商品設定は、想定販売単価が空でなく 0 だった。2027-01-01)
-        for it in out['items']:
-            it['price'] = it.get('price') or None
         todo = [it for it in out['items'] if it['price'] is None]
         dup = set()
         for f in ('code', 'barcode'):
@@ -1005,7 +1002,7 @@ def _add_menu_prices(s, out, t0):
         filled = 0
         for it in todo if way and not mixed else []:
             hit = look(it, way)
-            if hit is not None:
+            if hit:  # メニューブックの 0 円(オープン価格など)は入れない。番号の照合には残す(捨てると、別の品に合ってしまう)
                 it['price'] = hit
                 filled += 1
         first = out['items'][0] if out['items'] else {}
