@@ -979,21 +979,24 @@ def _handle_sns(environ, start_response):
     if not ok:
         return _respond(start_response, '401 Unauthorized', {'error': '合言葉が違います（予定アプリと同じ合言葉）'}, cors=True)
     op = str(body.get('op') or 'data')
+    if op not in ('data', 'collect', 'probe'):
+        return _respond(start_response, '400 Bad Request', {'error': 'op が違います'}, cors=True)
+    start_d, end_d = config.parse_date(body.get('start')), config.parse_date(body.get('end'))
+    if op != 'probe':
+        if not (start_d and end_d) or start_d > end_d:
+            return _respond(start_response, '400 Bad Request', {'error': 'start / end の形が違います'}, cors=True)
+        # 画面は「比べる期間」の分も含めて送ってくるので、約18か月×2まで受ける
+        if (end_d - start_d).days > 1100:
+            return _respond(start_response, '400 Bad Request', {'error': '期間は約18か月までです'}, cors=True)
     try:
         if op == 'probe':
             res = sns.probe()
-        elif op == 'collect':
-            sns.collect(force=True, budget=45)
-            op = 'data'
-        if op == 'data':
-            start, end = body.get('start'), body.get('end')
-            if not (config.parse_date(start) and config.parse_date(end)) or start > end:
-                return _respond(start_response, '400 Bad Request', {'error': 'start / end の形が違います'}, cors=True)
-            if (config.parse_date(end) - config.parse_date(start)).days > 550:
-                return _respond(start_response, '400 Bad Request', {'error': '期間は18か月までです'}, cors=True)
-            res = sns.data(start[:10], end[:10])
+        else:
+            if op == 'collect':
+                sns.collect(force=True, budget=35)   # Vercel の60秒の中で、このあと数字も読むので短めに
+            res = sns.data(config.iso_of_date(start_d), config.iso_of_date(end_d))
     except Exception as e:
-        return _respond(start_response, '500 Internal Server Error', {'error': repr(e)[:300]}, cors=True)
+        return _respond(start_response, '500 Internal Server Error', {'error': sns._scrub(repr(e))[:300]}, cors=True)
     return _respond(start_response, '200 OK', res, cors=True)
 
 

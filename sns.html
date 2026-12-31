@@ -129,6 +129,7 @@ const wd=d=>WD[new Date(d+'T00:00').getDay()];
 const fmt=n=>n==null||!isFinite(n)?'—':Math.round(n).toLocaleString('ja-JP');
 const fmt1=n=>n==null||!isFinite(n)?'—':(Math.round(n*10)/10).toLocaleString('ja-JP');
 const pct=(a,b)=>b?((a-b)/b*100):null;
+const safeUrl=u=>/^https:\/\//.test(String(u||''))?String(u):'';   // javascript: などはリンクにしない
 const TODAY=dstr(new Date());
 const KIND={REELS:{jp:'リール',c:'var(--s1)',shape:'tri'},FEED:{jp:'フィード',c:'var(--s2)',shape:'dot'},CAROUSEL:{jp:'カルーセル',c:'var(--s2)',shape:'dot'},STORY:{jp:'ストーリーズ',c:'var(--s7)',shape:'sq'}};
 const IGM={views:'閲覧数',reach:'リーチ',total_interactions:'反応の合計',follower_change:'フォロワーの増減'};
@@ -141,7 +142,7 @@ function range(){
   const y=addDays(TODAY,-1);let s,e;
   if(S.p==='tm'){s=TODAY.slice(0,8)+'01';e=y<s?s:y}
   else if(S.p==='lm'){const f=TODAY.slice(0,8)+'01';e=addDays(f,-1);s=e.slice(0,8)+'01'}
-  else if(S.p==='c'&&S.cs&&S.ce&&S.cs<=S.ce){s=S.cs;e=S.ce}
+  else if(S.p==='c'&&S.cs&&S.ce&&S.cs<=S.ce){s=S.cs;e=S.ce;if(diffDays(s,e)>547)s=addDays(e,-547)}   // 約18か月まで
   else{const n=+S.p||28;e=y;s=addDays(y,-(n-1))}
   const n=diffDays(s,e)+1;
   return {s,e,n,ps:addDays(s,-n),pe:addDays(s,-1)};
@@ -312,8 +313,8 @@ function renderIG(R,D){
     P.forEach(p=>{const m=p.m||{},g=growth(p,snaps);
       const gtxt=g.length>=2?`${spark(g.map(x=>x.v))} <span class="hint">${md(g[0].d)} ${fmt(g[0].v)}→${md(g[g.length-1].d)} ${fmt(g[g.length-1].v)}</span>`:'<span class="hint">控えが集まると出ます</span>';
       h+=`<tr><td class="l" style="white-space:nowrap">${md(p.date)}(${wd(p.date)}) <span class="hint">${esc(p.time||'')}</span></td><td class="l">${badge(p.kind)}</td>
-      <td class="l">${p.thumb?`<img class="thumb" loading="lazy" src="${esc(p.thumb)}" alt="" onerror="this.style.visibility='hidden'">`:''}</td>
-      <td class="l cap">${p.url?`<a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.caption||'（本文なし）')}</a>`:esc(p.caption||'（本文なし）')}</td>
+      <td class="l">${safeUrl(p.thumb)?`<img class="thumb" loading="lazy" src="${esc(safeUrl(p.thumb))}" alt="" onerror="this.style.visibility='hidden'">`:''}</td>
+      <td class="l cap">${safeUrl(p.url)?`<a href="${esc(safeUrl(p.url))}" target="_blank" rel="noopener">${esc(p.caption||'（本文なし）')}</a>`:esc(p.caption||'（本文なし）')}</td>
       <td>${fmt(m.views)}</td><td>${fmt(m.reach)}</td><td>${fmt(m.likes)}</td><td>${fmt(m.comments)}</td><td>${fmt(m.saved)}</td><td>${fmt(m.shares)}</td><td class="l" style="white-space:nowrap">${gtxt}</td></tr>`});
     h+=`</table></div>`}else h+='<div class="empty">この期間の投稿はありません</div>';
   h+=dayTable('Instagramの日別の表',cur,[['閲覧数',d=>(days[d]||{}).views],['リーチ',d=>(days[d]||{}).reach],['反応',d=>(days[d]||{}).total_interactions],['いいね',d=>(days[d]||{}).likes],['コメント',d=>(days[d]||{}).comments],['保存',d=>(days[d]||{}).saves],['シェア',d=>(days[d]||{}).shares],['フォロワー増減',d=>(days[d]||{}).follower_change],['投稿',d=>P.filter(p=>p.date===d).map(p=>(KIND[p.kind]||KIND.FEED).jp).join('・')]]);
@@ -433,7 +434,10 @@ $('bPrint').onclick=()=>window.print();
 $('bCopy').onclick=async()=>{const t=reportText();if(!t)return;try{await navigator.clipboard.writeText(t);toast('コピーしました。LINEなどに貼り付けられます')}catch(e){prompt('コピーしてください',t)}};
 $('keyOk').onclick=()=>{const v=$('keyIn').value.trim();if(v.length<8){toast('8文字以上で入れてください');return}ls.set('teiki_sync_key',v);load()};
 let rz;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(S.data)drawCharts(range(),S.data)},150)});
-window.addEventListener('beforeprint',()=>{if(S.data)drawCharts(range(),S.data)});
+// 印刷では、閉じている「日別の表」も開いて出す（印刷が終わったら元に戻す）
+let openedForPrint=[];
+window.addEventListener('beforeprint',()=>{openedForPrint=[...document.querySelectorAll('details:not([open])')];openedForPrint.forEach(d=>d.open=true);if(S.data)drawCharts(range(),S.data)});
+window.addEventListener('afterprint',()=>{openedForPrint.forEach(d=>d.open=false);openedForPrint=[]});
 load();
 </script>
 </body></html>
