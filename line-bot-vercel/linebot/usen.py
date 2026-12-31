@@ -727,7 +727,7 @@ def parse_products_csv(raw):
         digits = re.sub(r'[,\s円¥￥]', '', cell(r, pi).translate(_ZEN)).split('.')[0]
         items.append({'code': cell(r, ci)[:40], 'name': name, 'price': int(digits) if re.fullmatch(r'[0-9]{1,9}', digits) else None,
                       'barcode': cell(r, bi)[:40], 'cat': cell(r, gi)[:30]})
-    return {'ok': True, 'headers': headers, 'cols': cols, 'items': items}
+    return {'ok': True, 'headers': headers, 'cols': cols, 'items': items, 'rows': len(rows) - 1}
 
 
 # CSVのダウンロードで送る項目。2026-12-30 に管理画面の形を調べて確かめた名前だけを送る(画面に他の項目が増えても送らない)。
@@ -746,15 +746,29 @@ def products():
         if 'name="company_code"' in page:  # ログイン画面に戻された
             _drop_session()
             continue
-        data = [(k, v) for k, v in _form_defaults(page) if k in PRODUCT_FIELDS]
-        data += [('mode', 'download'), ('options_radios', 'download')]
-        r = s.post(urljoin(BASE, PRODUCT_LIST), data=data, timeout=20)
-        if b'name="company_code"' in r.content[:20000]:
+        base = [(k, v) for k, v in _form_defaults(page) if k in PRODUCT_FIELDS]
+        # 店を選ばないと見出しだけが返ることがある(2027-01-01 に本番で確認)。そのときは、画面の店の選択肢を順に試す(3つまで)。
+        m = re.search(r'<select[^>]*name="search_store_code"[^>]*>(.*?)</select>', page, re.S)
+        now = dict(base).get('search_store_code', '')
+        stores = [now] + [v for v in dict.fromkeys(re.findall(r'<option[^>]*value="([^"]*)"', m.group(1) if m else '')) if v and v != now][:3]
+        out, relog = None, False
+        for store in stores:
+            data = [(k, v) for k, v in base if k != 'search_store_code'] + [('search_store_code', store), ('mode', 'download'), ('options_radios', 'download')]
+            r = s.post(urljoin(BASE, PRODUCT_LIST), data=data, timeout=12)
+            if b'name="company_code"' in r.content[:20000]:
+                relog = True
+                break
+            out = parse_products_csv(r.content)
+            out['content_type'] = str(r.headers.get('Content-Type') or '')[:60]
+            if not out['ok'] or out['items']:
+                break
+        if relog:
             _drop_session()
             continue
         _save_session()
-        out = parse_products_csv(r.content)
-        out['content_type'] = str(r.headers.get('Content-Type') or '')[:60]
+        if out['ok'] and not out['items']:
+            out['ok'] = False
+            out['error'] = f"レジから届いたCSVに、品の行がありませんでした(見出しのほか {out.get('rows', 0)}行。店の選び方を {len(stores)}通り試しました)"
         return out
     raise RuntimeError('USENレジにログインできませんでした')
 

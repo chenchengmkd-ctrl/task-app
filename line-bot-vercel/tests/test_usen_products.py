@@ -221,3 +221,47 @@ def test_price_column_shapes_from_review():
     assert pick('商品名,販売価格(税抜),販売価格（税込）') == '販売価格（税込）'
     assert pick('商品名,税抜販売価格,販売価格') == '販売価格'
     assert pick('商品名,原価,仕入価格,特別価格,値引単価') == ''
+
+
+def test_products_tries_each_store_when_first_download_is_header_only(monkeypatch):
+    posts = []
+    head = '商品コード,商品名,想定販売単価\r\n'
+
+    class Resp:
+        def __init__(self, text='', content=b''):
+            self.text, self.content, self.headers = text, content, {}
+
+    class Sess:
+        def get(self, url, **k):
+            return Resp('<form><input type="hidden" name="csrf_token_name" value="t"><select name="search_store_code">'
+                        '<option value="">選択</option><option value="11">A</option><option value="22">B</option></select></form>')
+
+        def post(self, url, data=None, **k):
+            posts.append(dict(data))
+            store = dict(data).get('search_store_code')
+            return Resp(content=(head + ('0001,見本,100\r\n' if store == '22' else '')).encode('cp932'))
+
+    monkeypatch.setattr(usen, '_session', lambda: Sess())
+    monkeypatch.setattr(usen, '_save_session', lambda: None)
+    out = usen.products()
+    assert [p.get('search_store_code') for p in posts] == ['', '11', '22']
+    assert all(p['mode'] == 'download' and p['options_radios'] == 'download' and set(p) <= {'csrf_token_name', 'search_store_code', 'mode', 'options_radios'} for p in posts)
+    assert out['ok'] and out['items'][0]['name'] == '見本' and out['cols']['price'] == '想定販売単価'
+
+
+def test_products_says_why_when_every_download_is_empty(monkeypatch):
+    class Resp:
+        def __init__(self, text='', content=b''):
+            self.text, self.content, self.headers = text, content, {}
+
+    class Sess:
+        def get(self, url, **k):
+            return Resp('<form><select name="search_store_code"><option value="11" selected>A</option></select></form>')
+
+        def post(self, url, data=None, **k):
+            return Resp(content='商品コード,商品名\r\n'.encode('cp932'))
+
+    monkeypatch.setattr(usen, '_session', lambda: Sess())
+    monkeypatch.setattr(usen, '_save_session', lambda: None)
+    out = usen.products()
+    assert not out['ok'] and '0行' in out['error'] and out['headers'] == ['商品コード', '商品名']
