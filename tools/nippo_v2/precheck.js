@@ -37,14 +37,16 @@ const preRow=(name,b,a,f,unit)=>{const d=b!=null&&a!=null?a-b:null;
   if(preBusy)return;preBusy=true;
   try{
     if(typeof prevEditing!=='undefined'&&prevEditing){saveEdit();peClose()}
-    const r0=JSON.stringify(R),sq0=SQ,b=preNow(),tx0=reportText(),d0=R.date,btn=$('btnShare');
+    // R0：同期が届くと R は新しい入れ物に入れかわる（load）。入れかわっていたら比べずにやめる（ほかの端末の記録を消さない）
+    const tx0=reportText(),R0=R,r0=JSON.stringify(R),sq0=SQ,b=preNow(),btn=$('btnShare');
+    const moved=()=>{if(page==='prev'&&R===R0)return false;toast('日報が変わったので、確定をやめました。内容を見て、もう一度押してください');if(typeof renderPrevEdit==='function'&&page==='prev')renderPrevEdit();return true};
     btn.textContent='レジを確かめています…';btn.disabled=true;
     const t0=Date.now();let ok=false;try{ok=await preRead()}finally{btn.disabled=false;renderShareBtn()}
-    if(page!=='prev'||R.date!==d0)return;
+    if(moved())return;
     if(!ok){const late=Date.now()-t0>=PRE_SEC*1000-500;
       const c=await preAsk('確定の前の確認','USENレジを読み直せませんでした',`<p style="font-size:14px;line-height:1.6;margin:0 0 12px">${late?PRE_SEC+'秒待ちましたが、返事がありませんでした':'レジの数字を確かめられませんでした'+(sqErr?'（'+esc(sqErr)+'）':'')}。日報の数字は、前に読み込んだときのままです。</p>`,
         [['やめる（もう一度ためす）','電波を確かめて、もう一度「この内容で確定」を押します'],['レジと比べないまま確定に進む','今の日報の数字のまま送ります']]);
-      if(c!==1)return;
+      if(c!==1||moved())return;
     }else{
       const a=preNow(),r1=JSON.stringify(R),num=a.sales!==b.sales||(b.n!=null&&a.n!==b.n);
       if(typeof renderPrevEdit==='function')renderPrevEdit();
@@ -53,8 +55,9 @@ const preRow=(name,b,a,f,unit)=>{const d=b!=null&&a!=null?a-b:null;
         const c=await preAsk('確定の前の確認',num?'レジの数字が、日報と違います':'日報の数字が、レジで変わりました',
           `<table style="font-size:14px;border-collapse:collapse;margin:0 0 6px"><tr><td></td><td style="padding:0 8px;text-align:right;font-size:12px;color:var(--muted)">日報</td><td></td><td style="padding:0 8px;text-align:right;font-size:12px;color:var(--muted)">今のレジ</td><td></td></tr>${preRow('本日売上',b.sales,a.sales,yen)}${preRow('会計の件数',b.n,a.n,v=>v+'件')}</table><p style="font-size:12px;line-height:1.6;color:var(--muted);margin:0 0 12px">${num?'日報を作ったあとに会計や伝票の直しがあったか、売上を手で直してあります。':'売上と件数は同じですが、累計などほかの数字が変わりました。'}</p>`,
           [['レジの数字に直す','日報を今のレジの数字にします。直した日報を見てから、もう一度確定を押します'],['このまま確定する','日報の数字は変えずに送ります（手で直した売上も、そのまま）']]);
-        if(c!==1){toast('レジの数字に直しました。内容を見て、もう一度「この内容で確定」を押してください');window.scrollTo(0,0);return}
-        if(page!=='prev'||!preBack(r0,r1,sq0)){toast('日報が変わったので、確定をやめました。もう一度押してください');return}
+        if(c!==1){if(moved())return;toast('レジの数字に直しました。内容を見て、もう一度「この内容で確定」を押してください');window.scrollTo(0,0);return}
+        if(moved())return;
+        if(!preBack(r0,r1,sq0)||reportText()!==tx0){toast('日報が変わったので、確定をやめました。内容を見て、もう一度押してください');return}
       }
     }
   }finally{preBusy=false}
