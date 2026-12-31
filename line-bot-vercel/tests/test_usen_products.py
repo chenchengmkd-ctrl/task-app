@@ -207,3 +207,17 @@ def test_price_column_more_shapes():
     assert pick('商品名,税別価格,税込価格フラグ') == '税別価格'
     assert pick('商品名,表示価格') == '表示価格'
     assert pick('商品名,セット価格,価格') == '価格'
+
+
+def test_price_column_shapes_from_review():
+    pick = lambda head: usen.parse_products_csv((head + '\r\n' + ','.join(['1'] * (head.count(',') + 1)) + '\r\n').encode('utf-8'))['cols']['price']
+    assert pick('商品名,価格表示,価格') == '価格'  # 値段でない列を選ばない
+    assert pick('商品名,価格表示') == ''
+    assert pick('商品名,レシート表示価格,価格') == '価格'
+    assert pick('商品名,価格変更日,価格') == '価格'
+    assert pick('商品名,税抜価格,価格(税込)') == '価格(税込)'  # 税込の列があれば税込
+    assert pick('商品名,売価(税抜),単価(税込)') == '単価(税込)'
+    assert pick('商品名,価格(税抜),店内価格(税込)') == '店内価格(税込)'
+    assert pick('商品名,販売価格(税抜),販売価格（税込）') == '販売価格（税込）'
+    assert pick('商品名,税抜販売価格,販売価格') == '販売価格'
+    assert pick('商品名,原価,仕入価格,特別価格,値引単価') == ''

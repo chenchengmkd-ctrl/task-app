@@ -641,6 +641,38 @@ def _col(headers, wants, avoid=()):
     return None
 
 
+_PRICE_WORDS = ('販売価格', '売価', '単価', '価格')  # 前のものほど優先
+_PRICE_AVOID = ('原価', '仕入', 'テイクアウト', '持ち帰', '持帰', '特別', '値引', '割引', '会員', 'セット', '区分', 'フラグ', '設定', '対象',
+                'レシート', '印字', 'キッチン')
+
+
+def _price_col(headers):
+    """値段の列の番号(無ければ None)。
+    1. 見出しから税の言葉(税込・税抜・税別)・かっこ・空白を取った名前が、「価格」「売価」「単価」で終わる列だけを候補にする
+       (「価格表示」「価格変更日」「税込フラグ」のような、値段でない列を選ばない)。
+    2. 候補の中で、言葉の優先(販売価格 > 売価 > 単価 > 価格)がいちばん高い名前を選ぶ。同じなら左の列。
+    3. 同じ名前の列が税込・税抜で並んでいたら税込。選んだ列が税抜で、ほかに税込の候補があれば、その税込の列にする。"""
+    cands = []
+    for i, h in enumerate(headers):
+        if any(a in h for a in _PRICE_AVOID):
+            continue
+        base = re.sub(r'税込み?|税抜き?|税別|[\s()（）\[\]［］【】・:：/／_\-]', '', h)
+        rank = next((n for n, w in enumerate(_PRICE_WORDS) if base.endswith(w)), None)
+        if rank is None:
+            continue
+        tax = 0 if '税込' in h else (2 if re.search('税抜|税別', h) else 1)  # 小さいほど優先
+        cands.append((rank, i, base, tax))
+    if not cands:
+        return None
+    rank, i, base, tax = min(cands)
+    same = min((c for c in cands if c[2] == base), key=lambda c: (c[3], c[1]))
+    if same[3] == 2:
+        inc = [c for c in cands if c[3] == 0]
+        if inc:
+            same = min(inc)
+    return same[1]
+
+
 _ZEN = str.maketrans('０１２３４５６７８９，．－', '0123456789,.-')
 
 
@@ -676,14 +708,7 @@ def parse_products_csv(raw):
         return {'ok': False, 'error': 'CSVに品名の列が見つかりません', 'headers': headers, 'cols': {}, 'items': []}
     ci = _col(headers, ('商品コード', '商品CD', '商品ＣＤ', '商品番号', 'メニューコード'),
               avoid=('カテゴリ', 'バーコード', 'JAN', 'ＪＡＮ', '税', '店舗', '企業', '会社', '部門', '分類'))
-    # 値段: 「価格」などの言葉が入った列を、言葉の順に選ぶ(「税込フラグ」のような列は選ばない)。
-    # 選んだ列が税抜で、同じ名前の税込の列(「税抜」「税別」を「税込」に替えた見出し)があれば、そちらにする。
-    pi = _col(headers, ('税込価格', '販売価格', '売価', '単価', '価格'),
-              avoid=('原価', '仕入', 'テイクアウト', '持ち帰', '持帰', '特別', '値引', '割引', '会員', 'セット', '区分', 'フラグ', '設定', '対象'))
-    if pi is not None and re.search('税抜|税別', headers[pi]):
-        twin = re.sub('税抜|税別', '税込', headers[pi])
-        if twin in headers:
-            pi = headers.index(twin)
+    pi = _price_col(headers)
     bi = _col(headers, ('バーコード', 'JAN', 'ＪＡＮ'))
     gi = _col(headers, ('カテゴリ', '分類', '部門'), avoid=('コード', 'CD', 'ＣＤ'))
     cols = {k: (headers[i] if i is not None else '') for k, i in (('code', ci), ('name', ni), ('price', pi), ('barcode', bi), ('cat', gi))}
