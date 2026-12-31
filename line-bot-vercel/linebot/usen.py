@@ -864,7 +864,8 @@ def parse_menu_prices(raw):
     prices, shape, used, cur, after_mark = {}, [], '', None, True
     for r in rows:
         cells = [c.strip()[:40] for c in r]
-        mark = next((c for c in cells if re.fullmatch(r'[\[【［].{1,30}[\]】］]', c)), None)
+        full = [c for c in cells if c]  # 区切りの行は、中身のある欄が1つだけで、それが [..] の形(品名や分類名に括弧があっても区切りと取らない)
+        mark = full[0] if len(full) == 1 and re.fullmatch(r'[\[［][^\[\]［］]{1,30}[\]］]', full[0]) else None
         if mark:
             cur, after_mark = None, True
             shape.append(mark)
@@ -895,7 +896,7 @@ def _add_menu_prices(s, out, t0):
     """品の一覧(out)の、値段が空の品に、メニューブックの販売単価を入れる。読むだけ。失敗しても品の一覧はそのまま返す。
     送るのは、選択肢の取得に store_code、ダウンロードに mode=download・popup_id・店の値・options_radios=download・menu_code・ope_id(画面の既定値)と
     画面のトークンだけ。メニューブックは4冊まで。同じ品が何冊にもあって値段が違うときは、先に読んだ冊の値段を入れ、違いのあった数を知らせる。
-    どう読んだか・読めなかった理由は out['price_from'] に入れ、メニューブックのCSVの見出しを out['headers'] の後ろに足す(呼ぶ側の画面で見えるように)。"""
+    どう読んだか・読めなかった理由は out['price_from'] に入れ、メニューブックのCSVの形(区切りと見出しの行)を out['headers'] の後ろに足す(呼ぶ側の画面で見えるように)。"""
     store = out.pop('_store_code', '')
     note, heads = '', []
     try:

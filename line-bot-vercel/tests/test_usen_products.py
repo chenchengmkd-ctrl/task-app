@@ -508,3 +508,9 @@ def test_menu_prices_from_a_csv_split_into_sections():
     assert shape[0] == '[メニューブック基本情報]' and '[商品情報]' in shape and not any('見本の冊' in x or '5800' in x for x in shape)
     none = usen.parse_menu_prices(',[メニューブック基本情報]\r\nメニューブックコード,メニューブック名\r\n3,見本の冊\r\n'.encode('cp932'))
     assert none[0] == {} and none[1] == ['[メニューブック基本情報]', '見出し=メニューブックコード・メニューブック名'] and '見つからない' in none[2]
+
+
+def test_menu_prices_item_with_brackets_is_not_a_section_mark():
+    raw = 'カテゴリ,商品コード,商品名,販売単価\r\n【昼】,001,見本,100\r\n[昼],002,【限定】見本【大】,200\r\n,003,[見本],300\r\n'.encode('cp932')
+    prices, shape, _ = usen.parse_menu_prices(raw)
+    assert prices == {'001': 100, '002': 200, '003': 300} and len(shape) == 1 and '限定' not in shape[0]
