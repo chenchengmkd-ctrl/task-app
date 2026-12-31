@@ -39,7 +39,7 @@ function unaResultHtml(j){
     if(p.days_left!=null)L.push(`今ある鰻で：あと約${p.days_left}営業日`);
     const st=p0.order_sets&&Number.isFinite(Number(p0.order_sets.sets))?`＝約${N(p0.order_sets.kg)}kg → 20kgで${N(p0.order_sets.sets)}組`:'';
     const dd=x=>/^\d{4}-\d{2}-\d{2}$/.test(x||'')?md(x):'';const ar=Array.isArray(p0.arrive)?p0.arrive:[];
-    L.push(p.order>0?`<b style="color:#b91c1c">発注の目安：${p.order}尾${st}</b>${p.supplier?'（'+esc(p.supplier)+'）':''}（発注済みでまだ届いていない分は引いていません）`:'発注の目安：今は不要');
+    L.push(p.order>0?`<b style="color:#b91c1c">発注の目安：${p.order}尾${st}</b>${p.supplier?'（'+esc(p.supplier)+'）':''}${p0.capped?'（冷凍庫に入る分まで）':''}（発注済みでまだ届いていない分は引いていません）`:(p0.capped?'発注の目安：冷凍庫がいっぱいのため今は不要':'発注の目安：今は不要'));
     if(p.order>0&&dd(p0.ship))L.push(`今夜〜明朝9:00までに頼むと ${dd(p0.ship)} に発送、${dd(ar[0])}〜${dd(ar[1])} に届く見込み（土日祝は発送なし・届く日は希望のみ）`);
   }else L.push('過去の記録がまだ少ないため、見通しはまだ出ません');
   return '<div class="hint" style="line-height:1.8">'+L.map(x=>'・'+x).join('<br>')+'</div>';
