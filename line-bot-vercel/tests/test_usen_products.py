@@ -613,3 +613,10 @@ def test_menu_match_disagreement_is_judged_by_the_matched_number_not_the_price(m
     # 商品設定の側のぶつかりで1品も合わないときも、理由が出る
     got, note = _menu_match(monkeypatch, '商品コード,販売単価\r\n0012,500\r\n', '商品コード,商品名\r\n012,見本\r\n12,見本2\r\n')
     assert got == [None, None] and 'ぶつかる番号が1件' in note
+
+
+def test_menu_match_same_text_numbers_differing_only_by_zeros_are_different_items(monkeypatch):
+    got, note = _menu_match(monkeypatch, '商品コード,販売単価\r\n012,100\r\n12,200\r\n3,300\r\n', '商品コード,商品名,スキャンコード\r\n012,見本A,12\r\n3,見本B,\r\n')
+    assert got == [None, None] and '合う先の違う品が1件あるので、入れない' in note
+    got, note = _menu_match(monkeypatch, '商品コード,販売単価\r\n012,1\r\n12,2\r\n', '商品コード,商品名,想定販売単価\r\n1,見本,100\r\n')
+    assert 'ぶつかる' not in note

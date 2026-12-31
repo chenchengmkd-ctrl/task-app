@@ -969,12 +969,12 @@ def _add_menu_prices(s, out, t0):
         ways = (('商品コード', 'code', prices, False), ('スキャンコード', 'barcode', prices, False),
                 ('商品コード(頭の0を除く)', 'code', loose, True), ('スキャンコード(頭の0を除く)', 'barcode', loose, True))
 
-        def found(it, way):  # 合ったメニューブックの番号(頭の0を除いた形)。合わなければ None
+        def found(it, way):  # 合ったメニューブックの番号(その合わせ方での形)。合わなければ None
             key = it.get(way[1]) or ''
             if way[3] and (way[1], key.lstrip('0')) in dup:  # 商品設定の側で、頭の0を除くと別の品と同じ番号になる品は合わせない
                 return None
             k = key.lstrip('0') if way[3] else key
-            return (k.lstrip('0') or '0') if key and k in way[2] else None
+            return k if key and k in way[2] else None  # 比べる2つの合わせ方は、どちらも同じ文字か、どちらも頭の0を除いた形
 
         def look(it, way):
             key = it.get(way[1]) or ''
@@ -1006,7 +1006,7 @@ def _add_menu_prices(s, out, t0):
         first = out['items'][0] if out['items'] else {}
         note = (f"メニューブック[{'、'.join(names)}] → {filled}品に値段(番号の合わせ方: {'値段の空いた品が無い' if not todo else f'合わせ方によって合う先の違う品が{mixed}件あるので、入れない' if mixed else way[0] if way else 'どれでも合わず'})"
                 + (f'。冊によって値段の違う品が{int(differ)}件(先に読んだ冊の値段)' if differ else '')
-                + (f'。頭の0を除くとぶつかる番号が{len(clash) + len(dup)}件(合わせない)' if (clash or dup) and len(ways) == 2 and ways[0][3] else '')
+                + (f'。頭の0を除くとぶつかる番号が{len(clash) + len(dup)}件(合わせない)' if (clash or dup) and todo and len(ways) == 2 and ways[0][3] else '')
                 + f"。品の番号の形: 商品コード={_mask_cell(first.get('code') or '')}・スキャンコード={_mask_cell(first.get('barcode') or '')}。{used}")
         if filled:
             out['cols']['price'] = 'メニューブックの販売単価'
