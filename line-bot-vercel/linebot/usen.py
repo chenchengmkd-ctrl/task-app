@@ -831,10 +831,16 @@ MENU_CODES = '/menu_master/C_menu_master/ajax_get_menu_code_list'
 MENU_DOWNLOAD = '/menu_master/C_menu_master/menu_download'
 
 
+def _mask_cell(c):
+    """欄の中身を、形だけにする: 数字は #、記号はそのまま、ほかの文字は続けて x 1つ。空は「空」。"""
+    out = re.sub(r'x+', 'x', ''.join('#' if ch.isdigit() else ch if ch in ',.-¥￥\\%:/' else 'x' for ch in c.strip()))
+    return out[:14] or '空'
+
+
 def parse_menu_prices(raw):
     """メニューブックのCSV(bytes)から {商品コード: 販売単価} を作る。戻り値は (その辞書, 見出し, 使った見出しの説明)。読めなければ ({}, 見出し, 理由)。
     値段の列は、見出しが「販売単価」(「想定」の付かないもの)。同じ商品コードが何度も出たら最初の値段。
-    見出しの代わりに返すのは、CSVの形(区切りの行と、見出しらしい行。品の行は入れない)。"""
+    見出しの代わりに返すのは、CSVの形: 区切りの行、見出しらしい行、品の行2つぶんの形(_mask_cell。数字は #、文字は x に置き換え、桁数と記号だけ残す。品名・値段そのものは入れない)。"""
     import csv
     import io
     text = None
@@ -861,7 +867,7 @@ def parse_menu_prices(raw):
         pi = next((i for i in cands if '税込' in cells[i]), cands[0] if cands else None)
         return (ci, pi) if ci is not None and pi is not None else None
 
-    prices, shape, used, cur, after_mark = {}, [], '', None, True
+    prices, shape, used, cur, after_mark, sample, hlen = {}, [], '', None, True, 0, 0
     for r in rows:
         cells = [c.strip()[:40] for c in r]
         full = [c for c in cells if c]  # 区切りの行は、中身のある欄が1つだけで、それが [..] の形(品名や分類名に括弧があっても区切りと取らない)
@@ -872,7 +878,7 @@ def parse_menu_prices(raw):
             continue
         hit = cols(cells)
         if hit and not any(re.fullmatch(r'[0-9０-９,.]+', c) for c in cells):
-            cur, after_mark = hit, False
+            cur, after_mark, hlen = hit, False, len(cells)
             used = used or f'{cells[hit[1]]}(商品コードの列: {cells[hit[0]]})'
             shape.append('見出し=' + '・'.join(c for c in cells if c)[:300])
             continue
@@ -884,19 +890,24 @@ def parse_menu_prices(raw):
             continue
         ci, pi = cur
         code = cells[ci] if ci < len(cells) else ''
-        digits = re.sub(r'[,\s円¥￥]', '', (r[pi] if pi < len(r) else '').translate(_ZEN)).split('.')[0]
+        # 値段として読むのは「(¥ か \\)数字(カンマ区切り可)(.小数)(円)」の形だけ。マイナス・%・日付・品名の中の数字は読まない
+        m = re.fullmatch(r'[¥￥\\\\]?\s*([0-9]{1,3}(?:,[0-9]{3})+|[0-9]{1,9})(?:\.[0-9]+)?\s*円?', (r[pi] if pi < len(r) else '').translate(_ZEN).strip())
+        digits = m.group(1).replace(',', '') if m else ''
+        if sample < 2:  # 品の行の形(数字は # 、文字は x に置き換えたもの。中身は出さない)。値段が読めないときに、どの欄がずれているかを見るため
+            sample += 1
+            shape.append(f'行の形(見出し{hlen}欄・行{len(cells)}欄)=' + f'商品コードの欄={_mask_cell(code)}・販売単価の欄={_mask_cell(cells[pi] if pi < len(cells) else "")}・全部=' + '|'.join(_mask_cell(c) for c in cells)[:400])
         if code and re.fullmatch(r'[0-9]{1,9}', digits) and code not in prices:
             prices[code] = int(digits)
     if not used:
         return {}, shape[:12], '商品コードと販売単価のある見出しの行が見つからない'
-    return prices, shape[:12], used
+    return prices, shape[:14], used
 
 
 def _add_menu_prices(s, out, t0):
     """品の一覧(out)の、値段が空の品に、メニューブックの販売単価を入れる。読むだけ。失敗しても品の一覧はそのまま返す。
     送るのは、選択肢の取得に store_code、ダウンロードに mode=download・popup_id・店の値・options_radios=download・menu_code・ope_id(画面の既定値)と
     画面のトークンだけ。メニューブックは4冊まで。同じ品が何冊にもあって値段が違うときは、先に読んだ冊の値段を入れ、違いのあった数を知らせる。
-    どう読んだか・読めなかった理由は out['price_from'] に入れ、メニューブックのCSVの形(区切りと見出しの行)を out['headers'] の後ろに足す(呼ぶ側の画面で見えるように)。"""
+    どう読んだか・読めなかった理由は out['price_from'] に入れ、メニューブックのCSVの形(区切り・見出しの行・品の行2つぶんの形。parse_menu_prices の説明)を out['headers'] の後ろに足す(呼ぶ側の画面で見えるように)。"""
     store = out.pop('_store_code', '')
     note, heads = '', []
     try:
@@ -943,7 +954,7 @@ def _add_menu_prices(s, out, t0):
     except Exception as e:  # 値段が取れなくても、品名と番号は返す
         note = f'メニューブックから値段を読めず: {type(e).__name__} {str(e)[:60]}'
     out['price_from'] = note[:300]
-    out['headers'] = list(out.get('headers') or []) + ['｜値段の読み取り：' + note[:300]] + (['｜メニューブックの形：'] + heads[:12] if heads else [])
+    out['headers'] = list(out.get('headers') or []) + ['｜値段の読み取り：' + note[:300]] + (['｜メニューブックの形：'] + heads[:14] if heads else [])
 
 
 def _products():
