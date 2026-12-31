@@ -373,3 +373,9 @@ def test_does_not_pick_when_some_store_was_not_read(monkeypatch):
     monkeypatch.setattr(usen, '_session', lambda: _stores_sess('<option value="1" selected>A</option><option value="2">B</option>', {'2'}))
     out = usen.products()
     assert not out['ok'] and '読んでいない' in out['error']
+
+
+def test_scan_code_and_deleted_rows():
+    out = usen.parse_products_csv('商品コード,商品名,スキャンコード,削除\r\n1,あ,4900000000001,\r\n2,い,,1\r\n3,う,,0\r\n'.encode('cp932'))
+    assert out['cols']['barcode'] == 'スキャンコード' and out['deleted'] == 1
+    assert [(i['name'], i['barcode']) for i in out['items']] == [('あ', '4900000000001'), ('う', '')]
