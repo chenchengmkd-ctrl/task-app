@@ -281,3 +281,25 @@ def test_products_sends_the_store_selected_on_screen(monkeypatch):
     monkeypatch.setattr(usen, '_save_session', lambda: None)
     out = usen.products()
     assert len(posts) == 1 and ('search_store_code', '22') in posts[0] and out['ok'] and len(out['items']) == 1
+
+
+def test_store_value_like_a_browser():
+    f = lambda o: usen._product_stores('<form><select name="search_store_code">' + o + '</select></form>')
+    assert f('<option value="11">A</option><option value="22">B</option>') == ('11', ['11', '22'])  # selected が無ければ先頭
+    assert f('<option value="11" class="x selected">A</option><option value="22" selected="selected">B</option>') == ('22', ['11', '22'])
+    assert usen._product_stores('<form><input type="hidden" name="search_store_code" value="77"></form>') == ('77', [])
+
+
+def test_products_sends_hidden_store(monkeypatch):
+    posts = []
+
+    class Sess:
+        def get(self, url, **k):
+            return _R('<form><input type="hidden" name="search_store_code" value="22"></form>')
+
+        def post(self, url, data=None, **k):
+            posts.append(sorted(data))
+            return _R(content='商品名,価格\r\n見本,100\r\n'.encode('cp932'))
+    monkeypatch.setattr(usen, '_session', lambda: Sess())
+    monkeypatch.setattr(usen, '_save_session', lambda: None)
+    assert usen.products()['ok'] and posts == [[('mode', 'download'), ('options_radios', 'download'), ('search_store_code', '22')]]

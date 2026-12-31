@@ -738,18 +738,22 @@ PRODUCT_FIELDS = ('li_token', 'csrf_token_name', 'commodity_code', 'info_msg', '
 
 
 def _product_stores(page):
-    """商品設定の画面の店の選択肢。戻り値は (画面で選ばれている店の値(無ければ ''), 空でない選択肢の値の一覧)。
-    selected が value の前後どちらに書いてあっても読む(_form_defaults は前に書いてある形しか読めない)。"""
+    """商品設定の画面の店の項目。戻り値は (ブラウザが送るはずの店の値, 空でない選択肢の値の一覧)。
+    送る値は、selected の付いた選択肢(value の前後どちらに書いてあっても読む。_form_defaults は前の形しか読めない)、
+    無ければ先頭の選択肢。選ぶ形でなく隠し項目のときは、その値(選択肢は無し)。"""
     m = re.search(r'<select[^>]*name="search_store_code"[^>]*>(.*?)</select>', page, re.S)
-    now, stores = '', []
-    for tag in re.findall(r'<option[^>]*>', m.group(1) if m else ''):
+    if not m:
+        return dict(_form_defaults(page)).get('search_store_code', ''), []
+    now, first, stores = None, None, []
+    for tag in re.findall(r'<option[^>]*>', m.group(1)):
         v = re.search(r'value="([^"]*)"', tag)
         v = unescape(v.group(1)) if v else ''
+        first = v if first is None else first
         if v and v not in stores:
             stores.append(v)
-        if re.search(r'\sselected\b', tag) and not now:
+        if now is None and re.search(r'\sselected(?=[\s=>/])', re.sub(r'"[^"]*"', '""', tag)):
             now = v
-    return now, stores
+    return (now if now is not None else first or ''), stores
 
 
 def _product_download(s, store=None):
@@ -759,7 +763,7 @@ def _product_download(s, store=None):
     if 'name="company_code"' in page:
         return None, None
     data = [(k, v) for k, v in _form_defaults(page) if k in PRODUCT_FIELDS and k != 'search_store_code']
-    data.append(('search_store_code', store or _product_stores(page)[0]))  # 店を渡されなければ、画面で選ばれている店
+    data.append(('search_store_code', store or _product_stores(page)[0]))  # 店を渡されなければ、ブラウザが送るのと同じ値
     data += [('mode', 'download'), ('options_radios', 'download')]
     r = s.post(urljoin(BASE, PRODUCT_LIST), data=data, timeout=12)
     if b'name="company_code"' in r.content[:20000]:
@@ -774,7 +778,7 @@ def products():
     その店を選んでもう1回だけ読む(店が2つ以上あるときは、取り違えないように試さない)。品が無いときは ok=False と理由を返す。"""
     for attempt in range(2):
         s = _session()
-        page, r = _product_download(s, '')
+        page, r = _product_download(s)
         if page is None:
             _drop_session()
             continue
