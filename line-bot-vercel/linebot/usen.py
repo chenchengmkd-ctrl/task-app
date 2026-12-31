@@ -737,15 +737,29 @@ def parse_products_csv(raw):
 PRODUCT_FIELDS = ('li_token', 'csrf_token_name', 'commodity_code', 'info_msg', 'search_store_code')
 
 
+def _product_stores(page):
+    """商品設定の画面の店の選択肢。戻り値は (画面で選ばれている店の値(無ければ ''), 空でない選択肢の値の一覧)。
+    selected が value の前後どちらに書いてあっても読む(_form_defaults は前に書いてある形しか読めない)。"""
+    m = re.search(r'<select[^>]*name="search_store_code"[^>]*>(.*?)</select>', page, re.S)
+    now, stores = '', []
+    for tag in re.findall(r'<option[^>]*>', m.group(1) if m else ''):
+        v = re.search(r'value="([^"]*)"', tag)
+        v = unescape(v.group(1)) if v else ''
+        if v and v not in stores:
+            stores.append(v)
+        if re.search(r'\sselected\b', tag) and not now:
+            now = v
+    return now, stores
+
+
 def _product_download(s, store=None):
     """商品設定の画面を開き直して(毎回、新しい画面の値を使う)、CSVをダウンロードする。戻り値は (画面, 返事)。ログイン画面に戻されたら (None, None)。
-    store を渡すと、その店を選んで送る。"""
+    店は、store を渡せばそれ、無ければ画面で選ばれている店を送る。"""
     page = s.get(urljoin(BASE, PRODUCT_PAGE), timeout=10).text
     if 'name="company_code"' in page:
         return None, None
-    data = [(k, v) for k, v in _form_defaults(page) if k in PRODUCT_FIELDS and not (store is not None and k == 'search_store_code')]
-    if store is not None:
-        data.append(('search_store_code', store))
+    data = [(k, v) for k, v in _form_defaults(page) if k in PRODUCT_FIELDS and k != 'search_store_code']
+    data.append(('search_store_code', store or _product_stores(page)[0]))  # 店を渡されなければ、画面で選ばれている店
     data += [('mode', 'download'), ('options_radios', 'download')]
     r = s.post(urljoin(BASE, PRODUCT_LIST), data=data, timeout=12)
     if b'name="company_code"' in r.content[:20000]:
@@ -760,22 +774,22 @@ def products():
     その店を選んでもう1回だけ読む(店が2つ以上あるときは、取り違えないように試さない)。品が無いときは ok=False と理由を返す。"""
     for attempt in range(2):
         s = _session()
-        page, r = _product_download(s)
+        page, r = _product_download(s, '')
         if page is None:
             _drop_session()
             continue
         out = parse_products_csv(r.content)
-        m = re.search(r'<select[^>]*name="search_store_code"[^>]*>(.*?)</select>', page, re.S)
-        now = dict(_form_defaults(page)).get('search_store_code', '')
-        stores = [v for v in dict.fromkeys(re.findall(r'<option[^>]*value="([^"]*)"', m.group(1) if m else '')) if v]
+        now, stores = _product_stores(page)
         retried = False
         if out['ok'] and not out['items'] and not now and len(stores) == 1:
             page2, r2 = _product_download(s, stores[0])
-            if page2 is not None:
-                retried = True
-                out2 = parse_products_csv(r2.content)
-                if out2['ok']:
-                    out, r = out2, r2
+            if page2 is None:  # 読み直しの途中でログインが切れた
+                _drop_session()
+                continue
+            retried = True
+            out2 = parse_products_csv(r2.content)
+            if out2['ok']:
+                out, r = out2, r2
         _save_session()
         out['content_type'] = str(r.headers.get('Content-Type') or '')[:60]
         if out['ok'] and not out['items']:

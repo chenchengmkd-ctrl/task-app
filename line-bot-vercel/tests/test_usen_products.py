@@ -265,3 +265,19 @@ def test_products_does_not_switch_away_from_a_selected_store(monkeypatch):
     monkeypatch.setattr(usen, '_save_session', lambda: None)
     out = usen.products()
     assert len(posts) == 1 and not out['ok'] and '0行' in out['error'] and out['headers'] == ['商品コード', '商品名', '想定販売単価']
+
+
+def test_selected_store_is_read_wherever_selected_is_written():
+    f = lambda o: usen._product_stores('<form><select name="search_store_code">' + o + '</select></form>')
+    assert f('<option value="">選択</option><option value="11">A</option><option value="22" selected>B</option>') == ('22', ['11', '22'])
+    assert f('<option value="">選択</option><option selected="selected" value="11">A</option><option value="22">B</option>') == ('11', ['11', '22'])
+    assert f('<option value="" selected>選択</option><option value="11">A</option>') == ('', ['11'])
+    assert f('') == ('', []) and usen._product_stores('<form></form>') == ('', [])
+
+
+def test_products_sends_the_store_selected_on_screen(monkeypatch):
+    posts, gets = [], []
+    monkeypatch.setattr(usen, '_session', lambda: _store_sess('<option value="">選択</option><option value="11">A</option><option value="22" selected>B</option>', posts, gets))
+    monkeypatch.setattr(usen, '_save_session', lambda: None)
+    out = usen.products()
+    assert len(posts) == 1 and ('search_store_code', '22') in posts[0] and out['ok'] and len(out['items']) == 1
