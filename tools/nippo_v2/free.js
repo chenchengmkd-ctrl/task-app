@@ -16,7 +16,8 @@ function freeAmt(){const os=(freeSq()||{}).orders;if(!os||!freeIds().size)return
 function freeMonth(){const m=R.date.slice(0,7),a=allReports();let s=freeAmt();
   Object.keys(a).forEach(d=>{if(d.slice(0,7)===m&&d<R.date)s+=+a[d].freeAmt||0});return s}
 function applyFree(){const sq=SQ&&SQ.date===R.date?SQ:null;if(!sq)return;const f=freeAmt();if((+R.freeAmt||0)===f)return;
-  R.sales=String((+sq.total||0)-f+(typeof uberAmt==='function'?uberAmt():0)); // Uber Eats の分も足したまま（12/22）if(f)R.freeAmt=f;else delete R.freeAmt;if($('sales'))$('sales').value=R.sales;autoCum();
+  // Uber Eats の分も足したまま（12/22）。12/31：この説明が行の途中にあって、後ろの処理（R.freeAmt を持つ・欄と累計を直す）が動いていなかったのを直した
+  R.sales=String((+sq.total||0)-f+(typeof uberAmt==='function'?uberAmt():0));if(f)R.freeAmt=f;else delete R.freeAmt;if($('sales'))$('sales').value=R.sales;autoCum();
   if(typeof renderSales==='function')renderSales()}
 {const _sv=save;save=function(){try{applyFree()}catch(e){}return _sv.apply(this,arguments)}}
 // いま選んでいる伝票の金額（会計前は「現在」の金額）

@@ -4177,7 +4177,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='98cc579（2026-12-28の版をもとに）';
+const V2_BUILD='982a40e（2026-12-31の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippousen_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippousen_errlog',l.slice(0,20))};
@@ -5057,7 +5057,8 @@ function freeAmt(){const os=(freeSq()||{}).orders;if(!os||!freeIds().size)return
 function freeMonth(){const m=R.date.slice(0,7),a=allReports();let s=freeAmt();
   Object.keys(a).forEach(d=>{if(d.slice(0,7)===m&&d<R.date)s+=+a[d].freeAmt||0});return s}
 function applyFree(){const sq=SQ&&SQ.date===R.date?SQ:null;if(!sq)return;const f=freeAmt();if((+R.freeAmt||0)===f)return;
-  R.sales=String((+sq.total||0)-f+(typeof uberAmt==='function'?uberAmt():0)); // Uber Eats の分も足したまま（12/22）if(f)R.freeAmt=f;else delete R.freeAmt;if($('sales'))$('sales').value=R.sales;autoCum();
+  // Uber Eats の分も足したまま（12/22）。12/31：この説明が行の途中にあって、後ろの処理（R.freeAmt を持つ・欄と累計を直す）が動いていなかったのを直した
+  R.sales=String((+sq.total||0)-f+(typeof uberAmt==='function'?uberAmt():0));if(f)R.freeAmt=f;else delete R.freeAmt;if($('sales'))$('sales').value=R.sales;autoCum();
   if(typeof renderSales==='function')renderSales()}
 {const _sv=save;save=function(){try{applyFree()}catch(e){}return _sv.apply(this,arguments)}}
 // いま選んでいる伝票の金額（会計前は「現在」の金額）
@@ -5662,7 +5663,8 @@ peekShow();renderShareBtn();
 /* ===== 締め：「売上の確認」の欄と精算の見比べ（必須）をなくす（12/19） =====
    売上はUSENレジの伝票からそのまま入るので、精算画面と見比べるチェックはやめる。代わりに、締めの画面の上に1行だけ
    「売上・組数・人数・いつ読み込んだか」を出し、問題があるときだけ黄色で知らせる（読めていない・古い・まだ会計前の卓がある）。
-   売上・累計を手で直したいときは「直す」で今までの欄を開く。「日報を確認する」を押したとき、数字が古ければ読み直してから進む */
+   売上・累計を手で直したいときは「直す」で今までの欄を開く。「日報を確認する」を押したとき、数字が古ければ読み直してから進む。
+   12/31：「この内容で確定」を押したときは、もう一度読み直して日報と比べる（precheck.js。違うときだけ知らせる） */
 const SALE_OLD=15; // 分：これより前の読み込みは「古い」
 const saleToday=()=>R.date===todayStr()&&!!ls.get('nippousen_sqkey','');
 const saleAge=()=>SQ&&SQ.date===R.date&&SQ.ts?Math.floor((Date.now()-SQ.ts)/60000):null;
@@ -5709,6 +5711,63 @@ function drawSaleLine(){const n=$('saleLine'),card=$('saleCard');if(!n||!card)re
 {const _rf=renderFlow;renderFlow=function(){const r=_rf.apply(this,arguments);const f=$('flEnd');if(f&&!R.sent)f.textContent='締め・日報を確認';return r}}
 setInterval(()=>{if(page==='end'&&!document.hidden)drawSaleLine()},60000);
 drawSaleLine();
+/* ===== 確定の直前に、レジをもう一度読んで日報と比べる（2026-12-31） =====
+   「この内容で確定」を押したとき（レジの合言葉が入っているときだけ）、USENレジを読み直して、
+   日報の本日売上（ご招待を引き、Uber Eats を足した後の数字）と、会計の件数（レジの伝票の枚数）を、読み直す前と比べる。
+   ・同じ　　→ そのまま確定に進む
+   ・違う　　→ 何がいくら違うかを出して選んでもらう。「レジの数字に直す」は直した日報を見てもらい、もう一度押して確定。
+   　　　　　　「このまま確定する」は読み直す前の日報に戻して確定する（手で直した売上も、そのまま）
+   ・PRE_SEC 秒待っても読めない → そう知らせた上で、比べないまま確定に進める
+   保存する形は変えない（比べるための控えは、この画面を閉じるまでだけ） */
+const PRE_SEC=20;
+let preBusy=false;
+const preOn=()=>page==='prev'&&!peek&&!(typeof sending!=='undefined'&&sending)&&!!ls.get('nippousen_sqkey','');
+const preNow=()=>{const s=SQ&&SQ.date===R.date?SQ:null;return{sales:R.sales===''||R.sales==null?null:+R.sales,n:s?(s.count!=null?+s.count:(s.orders||[]).length):null}};
+// レジを読み直す。読めたら true。ほかの読み込みの最中なら終わるのを待つ。全部で PRE_SEC 秒まで
+async function preRead(){const end=Date.now()+PRE_SEC*1000;
+  while(sqBusy&&Date.now()<end)await new Promise(r=>setTimeout(r,200));
+  if(sqBusy)return false;
+  const t0=Date.now(),ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),Math.max(0,end-t0)),_f=window.fetch;
+  window.fetch=function(u,o){return u===API?_f.call(this,u,Object.assign({},o,{signal:ctl.signal})):_f.apply(this,arguments)};
+  try{await fetchSquare(true)}catch(e){}finally{window.fetch=_f;clearTimeout(tm)}
+  return !!(SQ&&SQ.date===R.date&&SQ.ts>=t0&&!sqErr)}
+// 読み直す前の日報に戻す（このあと自動の読み込みで、また書きかわらないようにする）
+function preBack(r0,sq0){Object.keys(R).forEach(k=>delete R[k]);Object.assign(R,JSON.parse(r0));SQ=sq0;
+  if(sq0&&sq0.date===R.date)csvSave(R.date,sq0);
+  if(typeof autoFail!=='undefined')autoFail=Date.now();
+  save(true);renderAll();if(typeof renderPrevEdit==='function')renderPrevEdit()}
+function preAsk(t,q,body,opts){return new Promise(res=>{const w=document.createElement('div');w.id='preAsk';w.className='free-ask';
+  w.innerHTML=`<div class="fa-card" role="dialog" aria-label="${esc(q)}"><div class="fa-t">${esc(t)}</div><div class="fa-q">${esc(q)}</div>${body}`+
+    opts.map((o,i)=>`<button type="button" class="fa-opt" data-i="${i}"><b>${esc(o[0])}</b><small>${esc(o[1])}</small></button>`).join('')+'</div>';
+  document.body.appendChild(w);w.querySelectorAll('.fa-opt').forEach(b=>b.onclick=()=>{w.remove();res(+b.dataset.i)})})}
+const preRow=(name,b,a,f,unit)=>{const d=b!=null&&a!=null?a-b:null;
+  return `<tr><th style="text-align:left;padding:4px 8px 4px 0;font-weight:700">${name}</th><td style="padding:4px 8px;text-align:right">${b==null?'—':f(b)}</td><td style="padding:4px 0">→</td><td style="padding:4px 8px;text-align:right;font-weight:800">${a==null?'—':f(a)}</td><td style="padding:4px 0;font-size:12px;color:var(--muted)">${d?'（'+(d>0?'+':'−')+f(Math.abs(d))+'）':''}</td></tr>`};
+{const bs=$('btnShare'),_oc=bs.onclick;bs.onclick=async function(e){
+  if(!preOn())return _oc.call(this,e);
+  if(preBusy)return;preBusy=true;
+  try{
+    if(typeof prevEditing!=='undefined'&&prevEditing){saveEdit();peClose()}
+    const r0=JSON.stringify(R),sq0=SQ,b=preNow(),btn=$('btnShare');
+    btn.textContent='レジを確かめています…';btn.disabled=true;
+    const t0=Date.now();let ok=false;try{ok=await preRead()}finally{btn.disabled=false;renderShareBtn()}
+    if(page!=='prev')return;
+    if(!ok){const late=Date.now()-t0>=PRE_SEC*1000-500;
+      const c=await preAsk('確定の前の確認','USENレジを読み直せませんでした',`<p style="font-size:14px;line-height:1.6;margin:0 0 12px">${late?PRE_SEC+'秒待ちましたが、返事がありませんでした':'レジの数字を確かめられませんでした'+(sqErr?'（'+esc(sqErr)+'）':'')}。日報の数字は、前に読み込んだときのままです。</p>`,
+        [['やめる（もう一度ためす）','電波を確かめて、もう一度「この内容で確定」を押します'],['レジと比べないまま確定に進む','今の日報の数字のまま送ります']]);
+      if(c!==1)return;
+    }else{
+      const a=preNow();
+      if(a.sales!==b.sales||(b.n!=null&&a.n!==b.n)){
+        if(typeof renderPrevEdit==='function')renderPrevEdit();
+        const c=await preAsk('確定の前の確認','レジの数字が、日報と違います',
+          `<table style="font-size:14px;border-collapse:collapse;margin:0 0 6px"><tr><td></td><td style="padding:0 8px;text-align:right;font-size:12px;color:var(--muted)">日報</td><td></td><td style="padding:0 8px;text-align:right;font-size:12px;color:var(--muted)">今のレジ</td><td></td></tr>${preRow('本日売上',b.sales,a.sales,yen)}${preRow('会計の件数',b.n,a.n,v=>v+'件')}</table><p style="font-size:12px;line-height:1.6;color:var(--muted);margin:0 0 12px">日報を作ったあとに、会計や伝票の直しがあったようです。</p>`,
+          [['レジの数字に直す','日報を今のレジの数字にします。直した日報を見てから、もう一度確定を押します'],['このまま確定する','日報の数字は変えずに送ります']]);
+        if(c!==1){toast('レジの数字に直しました。内容を見て、もう一度「この内容で確定」を押してください');window.scrollTo(0,0);return}
+        preBack(r0,sq0);
+      }
+    }
+  }finally{preBusy=false}
+  return _oc.call(this,e)}}
 /* ===== 直した文を、あとから足した記録にも引き継ぐ（12/19） =====
    今までは、文を直したあとに記録を足すと、直した文は使えなくなっていた（新しい内容で作り直した文に戻る）。
    これからは、直したところ（行ごと）を、作り直した文にも同じように当てる（prevedit.js の reportText・editState から使う。保存してある直しは書きかえない）。
