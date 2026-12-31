@@ -915,7 +915,7 @@ def _menu_edit_value(page):
 
 
 def _add_menu_prices(s, out, t0):
-    """品の一覧(out)の、値段が空の品に、メニューブックの販売単価を入れる。読むだけ。失敗しても品の一覧はそのまま返す。
+    """品の一覧(out)の、値段が空か 0 の品に、メニューブックの販売単価を入れる。読むだけ。失敗しても品の一覧はそのまま返す。
     送るのは、選択肢の取得に store_code、ダウンロードに mode=download・popup_id・店の値・options_radios=download・menu_code・ope_id(「編集」の値。今の中身を読むため。送り先はダウンロードだけ)と
     画面のトークンだけ。メニューブックは4冊まで。品との合わせ方(商品コードかスキャンコードか、頭の0を除くか)は、全部の品で1つに決める。合わせ方によって同じ品がメニューブックの別の品に合うときは、値段を1つも入れない。同じ品が何冊にもあって値段が違うときは、先に読んだ冊の値段を入れ、違いのあった数を知らせる。
     どう読んだか・読めなかった理由は out['price_from'] に入れ、メニューブックのCSVの形(区切り・見出しの行・品の行2つぶんの形。parse_menu_prices の説明)を out['headers'] の後ろに足す(呼ぶ側の画面で見えるように)。"""
@@ -954,6 +954,8 @@ def _add_menu_prices(s, out, t0):
             names.append(f'{name}={len(got)}品' if got else f'{name}=読めず({why})')
             used = used or (why if got else '')
             for k, v in got.items():
+                if not v:  # 販売単価 0(オープン価格など)は、値段なしのまま
+                    continue
                 differ += k in prices and prices[k] != v
                 prices.setdefault(k, v)
         # 番号の合わせ方は、全部の品で1つに決める(品ごとに変えると、別の品の値段が付くおそれがある)。
@@ -980,7 +982,10 @@ def _add_menu_prices(s, out, t0):
             key = it.get(way[1]) or ''
             return way[2][key.lstrip('0') if way[3] else key] if found(it, way) is not None else None
 
-        todo = [it for it in out['items'] if it.get('price') is None]
+        # 値段の 0 は「入れていない」と見る(本番の商品設定は、想定販売単価が空でなく 0 だった。2027-01-01)
+        for it in out['items']:
+            it['price'] = it.get('price') or None
+        todo = [it for it in out['items'] if it['price'] is None]
         dup = set()
         for f in ('code', 'barcode'):
             seen = {}
