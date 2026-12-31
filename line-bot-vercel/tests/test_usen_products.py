@@ -195,3 +195,15 @@ def test_price_column_is_a_price_not_a_tax_flag():
     assert out['cols']['price'] == '単価(税抜)' and out['items'][0]['price'] == 900  # 税抜しか無ければ、それを使う(cols で分かる)
     out = usen.parse_products_csv('商品名,税込フラグ\r\n見本,1\r\n'.encode('cp932'))
     assert out['cols']['price'] == '' and out['items'][0]['price'] is None
+
+
+def test_price_column_more_shapes():
+    pick = lambda head: usen.parse_products_csv((head + '\r\n' + ','.join(['1'] * (head.count(',') + 1)) + '\r\n').encode('cp932'))['cols']['price']
+    assert pick('商品名,販売価格(税抜),参考価格') == '販売価格(税抜)'  # 税抜しか無いとき、ほかの「価格」の列に逃げない
+    assert pick('商品名,単価(税抜),価格変更') == '単価(税抜)'
+    assert pick('商品名,価格(税込),価格(税抜)') == '価格(税込)'
+    assert pick('商品名,税抜価格,税込価格') == '税込価格'
+    assert pick('商品名,税抜単価,税込単価') == '税込単価'
+    assert pick('商品名,税別価格,税込価格フラグ') == '税別価格'
+    assert pick('商品名,表示価格') == '表示価格'
+    assert pick('商品名,セット価格,価格') == '価格'
