@@ -112,16 +112,16 @@ def test_day_with_many_slips_continues_next_time_without_being_skipped(w):
     assert len(w.state['usen:items3:2026-12-30']) == 100 and 'b' in w.state['usen:items3:2026-12-29']
 
 
-def test_new_day_starts_again_from_yesterday(w, monkeypatch):
-    """日が変わったら昨日からやり直す(前の日に直した伝票＝黒伝票を拾う)。"""
+def test_after_two_days_starts_again_from_yesterday(w, monkeypatch):
+    """2日たったら昨日からやり直す(前の日に直した伝票＝黒伝票を拾う)。2026-12-31 依頼者: 毎日から2日に1回へ。"""
     w.slips = {'2026-12-30': [('a', 1)]}
     dash.backfill_step()
     assert cursor(w) < '2026-12-30'
-    monkeypatch.setattr(config, 'today_iso', lambda: '2027-01-01')
+    monkeypatch.setattr(config, 'today_iso', lambda: '2027-01-02')
     w.slips['2026-12-30'].append(('black', 1))
     w.searched.clear()
     dash.backfill_step()
-    assert w.searched[0] == '2026-12-31' and 'black' in w.state['usen:items3:2026-12-30']
+    assert w.searched[0] == '2027-01-01' and 'black' in w.state['usen:items3:2026-12-30']
 
 
 def test_goes_back_45_days_and_then_rests(w):
@@ -153,3 +153,26 @@ def test_real_fill_items_reports_how_many_are_left(monkeypatch):
     orders = [{'id': 'old', 'args': ['x']}, {'id': 'new', 'args': ['y']}, {'id': 'bad', 'args': ['bad']}, {'id': 'noargs', 'args': None}]
     assert usen._fill_items('2026-12-30', 'list', orders) == 1
     assert set(saved['usen:items3:2026-12-30']) == {'old', 'new'}
+
+
+def test_starts_over_only_every_two_days(w, monkeypatch):
+    """読み直しは2日に1回(2026-12-31 依頼者)。次の日は、やり直さない。途中なら続きだけ読む。"""
+    w.search_sec = 0.01
+    dash.backfill_step()
+    n = len(w.searched)
+    monkeypatch.setattr(config, 'today_iso', lambda: '2027-01-01')
+    dash.backfill_step()
+    assert len(w.searched) == n  # 次の日は行かない
+    monkeypatch.setattr(config, 'today_iso', lambda: '2027-01-02')
+    dash.backfill_step()
+    assert w.searched[n] == '2027-01-01' and len(w.searched) == n + dash.BACKFILL_DAYS
+
+
+def test_unfinished_walk_continues_on_the_next_day(w, monkeypatch):
+    w.search_sec = 5.0
+    dash.backfill_step()
+    last = w.searched[-1]
+    monkeypatch.setattr(config, 'today_iso', lambda: '2027-01-01')
+    n = len(w.searched)
+    dash.backfill_step()
+    assert w.searched[n] < last  # 昨日からやり直さず、続きから

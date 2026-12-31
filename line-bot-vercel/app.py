@@ -31,7 +31,7 @@ from linebot.due import notify_step as due_notify_step
 from linebot.dash import backfill_step as dash_backfill_step
 
 # デプロイが反映されたかを /api/health で確認するための版数。コードを直すたびに上げる。
-APP_VERSION = 125
+APP_VERSION = 126
 
 
 def _respond(start_response, status, body, cors=False):

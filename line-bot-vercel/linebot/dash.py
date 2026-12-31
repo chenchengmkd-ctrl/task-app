@@ -196,7 +196,8 @@ import re as _re
 
 BACKFILL_DAYS = 45
 BACKFILL_SEC = 12   # 1回の見回りで、店ごとに使う秒数（見回りは60秒の中でほかの確認もする）
-BACKFILL_TRIES = 3  # 同じ日が、進まないまま何回続いたら先へ行くか（次の日に、昨日からやり直す）
+BACKFILL_EVERY = 2  # 何日に1回、昨日からやり直すか（2026-12-31 依頼者: 毎日でなくてよい。品目の数がそろうまで、最大でこの日数かかる）
+BACKFILL_TRIES = 3  # 同じ日が、進まないまま何回続いたら先へ行くか（次のやり直しの時に、また試す）
 
 
 def _hm(t):
@@ -413,8 +414,8 @@ def fill(sid, start, end, budget_sec=35):
 
 def backfill_step(push_text_fn=None, get_users_fn=None):
     """見回りから呼ばれる。昨日から順にさかのぼり、注文の中身を読み残している日を読む（1日に開くのは30件まで）。
-    店ごとに BACKFILL_SEC 秒の中で、読み終えた日は次々に前の日へ進む。日が変わったら昨日からやり直すので、
-    前の日に直された伝票（赤伝・黒伝の黒伝票）も、次の日に拾う。
+    店ごとに BACKFILL_SEC 秒の中で、読み終えた日は次々に前の日へ進む。BACKFILL_EVERY 日に1回、昨日からやり直すので、
+    前の日に直された伝票（赤伝・黒伝の黒伝票）も、その時に拾う。
     読めない伝票がある日は、BACKFILL_TRIES 回続けて進まなければ先へ行く（その日より前が読まれないままにならないように）。"""
     today = date.fromisoformat(config.today_iso())
     for sid in ('usen', 'air'):
@@ -427,7 +428,11 @@ def backfill_step(push_text_fn=None, get_users_fn=None):
                 continue
             key = f'dash:backfill:{sid}'
             st = get_state(key) or {}
-            if st.get('today') != today.isoformat():  # 日が変わったら昨日からやり直す
+            try:
+                since = (today - date.fromisoformat(st.get('today') or '')).days
+            except ValueError:
+                since = BACKFILL_EVERY
+            if not 0 <= since < BACKFILL_EVERY:  # BACKFILL_EVERY 日たったら、昨日からやり直す（その間は、途中なら続きだけ読む）
                 st = {'today': today.isoformat(), 'cursor': (today - timedelta(days=1)).isoformat()}
             t0 = time.time()
             while True:
