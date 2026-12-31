@@ -118,40 +118,6 @@ def probe(path=None, find=None, method='get', data=None):
     }
 
 
-def look_path_ok(path):
-    """調査で開いてよい行き先か。USEN の中の「/言葉/言葉…」だけ(// で始まる別のホスト・改行・記号は通さない)。
-    ログアウトや、消す・変える・登録する名前の行き先も通さない(読むだけにするため)。"""
-    if not isinstance(path, str) or not re.fullmatch(r'(?:/[A-Za-z0-9_]+){1,6}/?', path):
-        return False
-    return not re.search(r'logout|delete|remove|update|regist|insert|save|edit|upload|import|send|exec', path, re.I)
-
-
-def look(path=None, find=None):
-    """一時的な調査用。画面の「形」（リンク・表の見出し・項目名・画面の行き先）だけを返す。数字はすべて # に伏せる。読むだけ（GET）。"""
-    s, r = login()
-    if path:
-        r = s.get(urljoin(BASE, path), timeout=30)
-    html = r.text
-    mask = lambda t: re.sub(r'\d', '#', t)
-    links, seen = [], set()
-    for attrs, label in re.findall(r'<a([^>]*)>(.*?)</a>', html, re.S):
-        t = _text(label)[:30]
-        href = (re.search(r'href="([^"]*)"', attrs) or [None, ''])[1]
-        oc = (re.search(r'onclick="([^"]*)"', attrs) or [None, ''])[1]
-        key = (t, href, oc[:80])
-        if t and key not in seen:
-            seen.add(key)
-            links.append({'text': mask(t), 'href': mask(unescape(href))[:120], 'onclick': mask(unescape(oc))[:120]})
-    return {'ok': True, 'url': mask(r.url), 'status': r.status_code,
-            'title': mask(_text((re.search(r'<title>(.*?)</title>', html, re.S) or [None, ''])[1])[:60]),
-            'links': links[:250],
-            'forms': [{'action': mask(f['action']), 'method': f['method'], 'fields': [{'name': mask(x['name']), 'type': x['type']} for x in f['fields']]}
-                      for f in _forms(html, r.url)[:6]],
-            'tables': [{'headers': [mask(h) for h in t['headers']], 'rows': t['rows']} for t in _tables(html)],
-            'paths': sorted(set(mask(x) for x in re.findall(r'''["'](/?[A-Za-z0-9_]+/C_[A-Za-z0-9_]+(?:/[A-Za-z0-9_]+)?)["']''', html)))[:200],
-            'near': [mask(html[max(0, m.start() - 300):m.end() + 300]) for m in re.finditer(re.escape(find), html)][:6] if find else []}
-
-
 # ---------- テーブル状況（いま席にいるお客さん） ----------
 # 管理画面のトップにある「テーブル状況」。USENの説明では「店舗でのレジ会計時に最新化」される（席に着いた瞬間ではない）
 def _sel_value(html, id_re):
@@ -905,7 +871,7 @@ def parse_menu_prices(raw):
 
 def _menu_edit_value(page):
     """メニューブックの画面の「新規/編集」(ope_id)のうち、「編集」の値。見つからなければ ''。
-    「新規」(画面の既定)の値で送ったら、品の行の無いCSVが返った(本番で確認)。ひな形が返ったと見て、今の中身を読むために「編集」で送る(編集で中身が返るかは未確認)。"""
+    「新規」(画面の既定)の値で送ったら、品の行の無いCSVが返った(本番で確認)。ひな形が返ったと見て、今の中身を読むために「編集」で送る(編集で中身が返るのも本番で確認)。"""
     for m in re.finditer(r'<input\b[^>]*\bname="ope_id"[^>]*>', page):
         label = re.sub(r'<[^>]+>', '', page[m.end():].split('</label>', 1)[0])
         v = re.search(r'\bvalue="([^"]*)"', m.group(0))
@@ -921,7 +887,7 @@ def _add_menu_prices(s, out, t0):
     どう読んだか・読めなかった理由は out['price_from'] に入れ、メニューブックのCSVの形(区切り・見出しの行・品の行2つぶんの形。parse_menu_prices の説明)を out['headers'] の後ろに足す(呼ぶ側の画面で見えるように)。"""
     store = out.pop('_store_code', '')
     note, heads = '', []
-    for it in out['items']:  # 値段の 0 は「入れていない」と見る(本番の商品設定は、想定販売単価が空でなく 0 だったと見ている。2027-01-01)
+    for it in out['items']:  # 値段の 0 は「入れていない」と見る(本番の商品設定は、想定販売単価が空でなく 0 だった。2027-01-01)
         it['price'] = it.get('price') or None
     try:
         if not store:
