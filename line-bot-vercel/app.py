@@ -32,7 +32,7 @@ from linebot.sns import collect_step as sns_collect_step
 from linebot.dash import backfill_step as dash_backfill_step
 
 # デプロイが反映されたかを /api/health で確認するための版数。コードを直すたびに上げる。
-APP_VERSION = 135
+APP_VERSION = 136
 
 
 def _respond(start_response, status, body, cors=False):
@@ -469,30 +469,6 @@ def _handle_nippo_sales(environ, start_response):
         return _respond(start_response, '500 Internal Server Error', {'error': repr(e)}, cors=True)
     status = '200 OK' if result.get('ok') else '502 Bad Gateway'
     return _respond(start_response, status, result, cors=True)
-
-
-USEN_LOOK_HASH = 'b3748c05b4823c8eb1070adc70dd55d8fcf3b02082397c05f94d5cd4f59ddf9e'
-
-
-def _handle_usen_look(environ, start_response):
-    """一時的な調査用（QRオーダーの下調べ）。USENレジの管理画面の「形」だけを返す。数字はすべて # に伏せる。読むだけ。
-    合言葉そのものは置かず、照合用の値だけを置いている。調べ終わったら、この入口ごと消す。"""
-    import hashlib
-    q = parse_qs(environ.get('QUERY_STRING', ''))
-    t = (q.get('t') or [''])[0]
-    if not hmac.compare_digest(hashlib.sha256(t.encode('utf-8')).hexdigest(), USEN_LOOK_HASH):
-        return _respond(start_response, '404 Not Found', {'error': 'not found'})
-    path = (q.get('path') or [''])[0]
-    from linebot import usen
-    if path and not usen.look_path_ok(path):
-        return _respond(start_response, '400 Bad Request', {'ok': False, 'error': 'path'})
-    if not usen.is_enabled():
-        return _respond(start_response, '503 Service Unavailable', {'ok': False, 'error': 'USEN の設定がありません'})
-    try:
-        result = usen.look(path or None, (q.get('find') or [''])[0][:30] or None)
-    except Exception as e:
-        return _respond(start_response, '200 OK', {'ok': False, 'error': str(e)[:200]})
-    return _respond(start_response, '200 OK', result)
 
 
 def _handle_usen_probe(environ, start_response):
@@ -1084,9 +1060,6 @@ def app(environ, start_response):
             return _respond(start_response, '204 No Content', {}, cors=True)
         if method == 'POST':
             return _handle_airregi_probe(environ, start_response)
-
-    if path == '/api/usen_look' and method == 'GET':
-        return _handle_usen_look(environ, start_response)
 
     if path == '/api/usen_probe':
         if method == 'OPTIONS':
