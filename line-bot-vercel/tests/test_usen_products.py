@@ -64,10 +64,11 @@ def test_products_sends_only_download(monkeypatch):
         def get(self, url, **k):
             sent.append(('GET', url, None))
             return Resp('<form><input type="hidden" name="csrf_token_name" value="t"><input type="hidden" name="mode" value="">'
+                        '<input type="hidden" name="surprise" value="1"><select name="search_store_code"><option value="7" selected></select>'
                         '<input type="radio" name="options_radios" value="upload" checked><input type="file" name="userfile"></form>')
 
         def post(self, url, data=None, **k):
-            sent.append(('POST', url, dict(data)))
+            sent.append(('POST', url, list(data)))
             return Resp(content=CSV.encode('cp932'))
 
     monkeypatch.setattr(usen, '_session', lambda: Sess())
@@ -76,7 +77,8 @@ def test_products_sends_only_download(monkeypatch):
     assert out['ok'] and len(out['items']) == 3
     assert [m for m, _, _ in sent] == ['GET', 'POST']
     assert sent[1][1].endswith('/commodity_master/C_commodity_master/commodity_list')
-    assert sent[1][2]['mode'] == 'download' and sent[1][2]['options_radios'] == 'download' and 'userfile' not in sent[1][2]
+    # 送るのは、確かめてある項目と download だけ(画面の値の mode・upload・ファイル・知らない項目は送らない)
+    assert sorted(sent[1][2]) == [('csrf_token_name', 't'), ('mode', 'download'), ('options_radios', 'download'), ('search_store_code', '7')]
 
 
 def test_products_relogs_once_when_session_expired(monkeypatch):
@@ -116,3 +118,71 @@ def test_entry_token(monkeypatch):
     assert _call(monkeypatch, 'roppongi', 'unagi')['s'].startswith('401')  # 鰻の店の合言葉では読めない
     ok = _call(monkeypatch, 'roppongi', 'roppongi')
     assert ok['s'].startswith('200') and not any(k.lower().startswith('access-control') for k in ok['h'])
+
+
+def test_products_relogs_when_download_returns_login_page(monkeypatch):
+    calls = {'drop': 0, 'save': 0, 'post': 0}
+
+    class Resp:
+        def __init__(self, content=b''):
+            self.text, self.content, self.headers = '<form></form>', content, {}
+
+    class Sess:
+        def get(self, url, **k):
+            return Resp()
+
+        def post(self, url, data=None, **k):
+            calls['post'] += 1
+            return Resp(b'<html><input name="company_code"></html>' if calls['post'] == 1 else CSV.encode('cp932'))
+
+    monkeypatch.setattr(usen, '_session', lambda: Sess())
+    monkeypatch.setattr(usen, '_drop_session', lambda: calls.__setitem__('drop', calls['drop'] + 1))
+    monkeypatch.setattr(usen, '_save_session', lambda: calls.__setitem__('save', calls['save'] + 1))
+    out = usen.products()
+    assert out['ok'] and len(out['items']) == 3 and calls == {'drop': 1, 'save': 1, 'post': 2}
+
+
+def test_tab_separated():
+    out = usen.parse_products_csv('商品コード\t商品名\t価格\r\n0001\t見本\t100\r\n'.encode('cp932'))
+    assert out['ok'] and out['items'] == [{'code': '0001', 'name': '見本', 'price': 100, 'barcode': '', 'cat': ''}]
+
+
+def test_tells_which_columns_were_used():
+    out = usen.parse_products_csv(CSV.encode('cp932'))
+    assert out['cols'] == {'code': '商品コード', 'name': '商品名', 'price': '販売価格', 'barcode': 'バーコード', 'cat': '商品カテゴリ①'}
+
+
+def test_column_picking_avoids_lookalikes():
+    out = usen.parse_products_csv('会社コード,店舗コード,メニューコード,セット商品名,商品名,特別価格,値引金額,価格(税抜),価格(税込)\r\n9,8,0007,セ,見本,50,10,100,110\r\n'.encode('cp932'))
+    assert out['items'] == [{'code': '0007', 'name': '見本', 'price': 110, 'barcode': '', 'cat': ''}]
+    assert out['cols']['price'] == '価格(税込)'
+
+
+def test_odd_price_cells_do_not_break_the_whole_list():
+    out = usen.parse_products_csv('商品名,価格\r\nあ,①\r\nい,²\r\nう,５８００\r\nえ,-5\r\nお,1200.0\r\n'.encode('utf-8'))
+    assert [i['price'] for i in out['items']] == [None, None, 5800, None, 1200]
+
+
+def test_html_starting_with_comment_or_meta_is_error():
+    for h in ('<!-- x --><html></html>', '<meta charset="utf-8"><body>x</body>', 'x\n<body>商品名</body></html>'):
+        assert not usen.parse_products_csv(h.encode('utf-8'))['ok'], h
+
+
+def test_entry_other_failures(monkeypatch):
+    import app
+    monkeypatch.setattr(app.config, 'NIPPO_TOKEN_USEN', 'roppongi')
+    env = {'HTTP_X_APP_TOKEN': 'roppongi'}
+    st = {}
+    monkeypatch.setattr(usen, 'is_enabled', lambda: False)
+    app._handle_usen_products(env, lambda s, h: st.update(s=s))
+    assert st['s'].startswith('503')
+    monkeypatch.setattr(usen, 'is_enabled', lambda: True)
+    monkeypatch.setattr(usen, 'products', lambda: {'ok': False, 'error': 'x', 'headers': ['あ'], 'items': []})
+    app._handle_usen_products(env, lambda s, h: st.update(s=s))
+    assert st['s'].startswith('502')
+
+    def boom():
+        raise RuntimeError('だめ')
+    monkeypatch.setattr(usen, 'products', boom)
+    app._handle_usen_products(env, lambda s, h: st.update(s=s))
+    assert st['s'].startswith('502')

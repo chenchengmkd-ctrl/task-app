@@ -641,10 +641,14 @@ def _col(headers, wants, avoid=()):
     return None
 
 
+_ZEN = str.maketrans('０１２３４５６７８９，．－', '0123456789,.-')
+
+
 def parse_products_csv(raw):
-    """商品設定のCSV(bytes)を [{code, name, price, barcode, cat}] にする。見出し(headers)も返す。
+    """商品設定のCSV(bytes)を [{code, name, price, barcode, cat}] にする。見出し(headers)と、どの見出しをどれに使ったか(cols)も返す。
     code・barcode は文字のまま(頭の 0 を落とさない)。値段が空・数字でないときは None。品名の無い行は外す。
-    CSVでない(ログイン画面などのHTML)・品名の列が見つからないときは ok=False。"""
+    CSVでない(ログイン画面などのHTML)・品名の列が見つからないときは ok=False。
+    実際のCSVの見出しは未確認なので、見出しは言葉の当てはめで探す。取り違えに気づけるよう、cols を必ず返す。"""
     import csv
     import io
     text = None
@@ -656,44 +660,61 @@ def parse_products_csv(raw):
             continue
     if text is None:
         text = raw.decode('cp932', errors='replace')
-    if re.match(r'\s*<(!doctype|html|\?xml|head|body|script|div|form|input)\b', text, re.I) or 'name="company_code"' in text[:20000]:
-        return {'ok': False, 'error': 'CSVではなく画面が返りました(ログインが切れたか、商品設定を開く権限がありません)', 'headers': [], 'items': []}
-    rows = [r for r in csv.reader(io.StringIO(text)) if any(c.strip() for c in r)]
+    if re.match(r'\s*<', text) or 'name="company_code"' in text[:20000] or '</html>' in text[-2000:].lower():
+        return {'ok': False, 'error': 'CSVではなく画面が返りました(ログインが切れたか、商品設定を開く権限がありません)', 'headers': [], 'cols': {}, 'items': []}
+    first = text.split('\n', 1)[0]
+    delim = '\t' if first.count('\t') > first.count(',') else ','
+    try:
+        rows = [r for r in csv.reader(io.StringIO(text), delimiter=delim) if any(c.strip() for c in r)]
+    except csv.Error:
+        return {'ok': False, 'error': 'CSVとして読めませんでした', 'headers': [], 'cols': {}, 'items': []}
     if not rows:
-        return {'ok': False, 'error': 'CSVが空でした', 'headers': [], 'items': []}
+        return {'ok': False, 'error': 'CSVが空でした', 'headers': [], 'cols': {}, 'items': []}
     headers = [h.strip()[:40] for h in rows[0]]
-    ni = _col(headers, ('商品名', '品名', 'メニュー名'), avoid=('カナ', 'かな', 'ｶﾅ', '略', '英', 'レシート', '印字', 'キッチン'))
+    ni = _col(headers, ('商品名', '品名', 'メニュー名'), avoid=('カナ', 'かな', 'ｶﾅ', '略', '英', 'レシート', '印字', 'キッチン', 'セット', 'カテゴリ', '分類'))
     if ni is None:
-        return {'ok': False, 'error': 'CSVに品名の列が見つかりません', 'headers': headers, 'items': []}
-    ci = _col(headers, ('商品コード', '商品CD', '商品ＣＤ', '商品番号', 'コード'), avoid=('カテゴリ', 'バーコード', 'JAN', 'ＪＡＮ', '税', '店舗', '企業', '部門'))
-    pi = _col(headers, ('販売価格', '売価', '税込価格', '単価', '価格', '金額'), avoid=('原価', '仕入', 'テイクアウト', '持ち帰', '持帰'))
+        return {'ok': False, 'error': 'CSVに品名の列が見つかりません', 'headers': headers, 'cols': {}, 'items': []}
+    ci = _col(headers, ('商品コード', '商品CD', '商品ＣＤ', '商品番号', 'メニューコード'),
+              avoid=('カテゴリ', 'バーコード', 'JAN', 'ＪＡＮ', '税', '店舗', '企業', '会社', '部門', '分類'))
+    pi = _col(headers, ('税込価格', '税込', '販売価格', '売価', '単価', '価格'),
+              avoid=('原価', '仕入', 'テイクアウト', '持ち帰', '持帰', '特別', '値引', '割引', '会員', 'セット', '区分'))
     bi = _col(headers, ('バーコード', 'JAN', 'ＪＡＮ'))
-    gi = _col(headers, ('カテゴリ', '分類', '部門'), avoid=('コード', 'CD'))
-    cell = lambda r, i: r[i].strip() if i is not None and i < len(r) else ''
+    gi = _col(headers, ('カテゴリ', '分類', '部門'), avoid=('コード', 'CD', 'ＣＤ'))
+    cols = {k: (headers[i] if i is not None else '') for k, i in (('code', ci), ('name', ni), ('price', pi), ('barcode', bi), ('cat', gi))}
+
+    def cell(r, i):
+        return re.sub(r'\s+', ' ', r[i]).strip() if i is not None and i < len(r) else ''
+
     items = []
     for r in rows[1:]:
         name = cell(r, ni)[:60]
         if not name:
             continue
-        digits = re.sub(r'[,，\s円¥￥]', '', cell(r, pi))
-        digits = digits.split('.')[0]
-        items.append({'code': cell(r, ci)[:40], 'name': name, 'price': int(digits) if digits.isdigit() else None,
+        digits = re.sub(r'[,\s円¥￥]', '', cell(r, pi).translate(_ZEN)).split('.')[0]
+        items.append({'code': cell(r, ci)[:40], 'name': name, 'price': int(digits) if re.fullmatch(r'[0-9]{1,9}', digits) else None,
                       'barcode': cell(r, bi)[:40], 'cat': cell(r, gi)[:30]})
-    return {'ok': True, 'headers': headers, 'items': items}
+    return {'ok': True, 'headers': headers, 'cols': cols, 'items': items}
+
+
+# CSVのダウンロードで送る項目。2026-12-30 に管理画面の形を調べて確かめた名前だけを送る(画面に他の項目が増えても送らない)。
+#   画面: /commodity_master/C_commodity_master/commodity_up_down(フォームは1つ。項目は li_token・csrf_token_name・mode・commodity_code・
+#   info_msg・search_store_code・options_radios(download / upload)・userfile)。「ダウンロード」のボタンは
+#   sendData('/commodity_master/C_commodity_master/commodity_list', 'download', '')。この画面に company_code という項目は無い。
+PRODUCT_FIELDS = ('li_token', 'csrf_token_name', 'commodity_code', 'info_msg', 'search_store_code')
 
 
 def products():
-    """商品設定のCSVをダウンロードして、品の一覧を返す。読むだけ(送るのは mode=download だけ。アップロードはしない)。
+    """商品設定のCSVをダウンロードして、品の一覧を返す。読むだけ(送るのは PRODUCT_FIELDS と mode=download だけ。ファイルは送らない)。
     セッションは日報アプリ向けの読み込みと同じものを使い回す。切れていたら1回だけログインし直す。"""
     for attempt in range(2):
         s = _session()
-        page = s.get(urljoin(BASE, PRODUCT_PAGE), timeout=20).text
+        page = s.get(urljoin(BASE, PRODUCT_PAGE), timeout=15).text
         if 'name="company_code"' in page:  # ログイン画面に戻された
             _drop_session()
             continue
-        data = [(k, v) for k, v in _form_defaults(page) if k not in ('mode', 'options_radios', 'userfile')]
+        data = [(k, v) for k, v in _form_defaults(page) if k in PRODUCT_FIELDS]
         data += [('mode', 'download'), ('options_radios', 'download')]
-        r = s.post(urljoin(BASE, PRODUCT_LIST), data=data, timeout=30)
+        r = s.post(urljoin(BASE, PRODUCT_LIST), data=data, timeout=20)
         if b'name="company_code"' in r.content[:20000]:
             _drop_session()
             continue
@@ -702,7 +723,6 @@ def products():
         out['content_type'] = str(r.headers.get('Content-Type') or '')[:60]
         return out
     raise RuntimeError('USENレジにログインできませんでした')
-
 
 def export_month(month):
     """六本木のBot(アームズ)がレジの記録を調べるための入口用。その月の会計を、日ごとに
