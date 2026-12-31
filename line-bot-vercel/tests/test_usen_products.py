@@ -543,3 +543,80 @@ def test_menu_download_uses_edit_not_new(monkeypatch):
     monkeypatch.setattr(usen, '_save_session', lambda: None)
     out = usen.products()
     assert out['ok'] and '編集' in out['price_from'] and not [p for p in posts if 'menu' in p[0]]
+
+
+def test_menu_prices_match_codes_with_different_zero_padding(monkeypatch):
+    posts = []
+    sess = _menu_sess(posts, menu_csv='商品コード,販売単価\r\n00000000001,5800\r\n00000000777,300\r\n00000000000,1\r\n')
+    post = sess.post
+    prod = '商品コード,商品名,スキャンコード\r\n0001,見本,\r\n55,見本2,777\r\n0009,メニューに無い,\r\n,番号なし,\r\n'.encode('cp932')
+    type(sess).post = lambda self, url, data=None, **k: post(url, data=data, **k) if 'menu' in url else _R(content=prod)
+    monkeypatch.setattr(usen, '_session', lambda: sess)
+    monkeypatch.setattr(usen, '_save_session', lambda: None)
+    out = usen.products()
+    # 合わせ方は1つだけ: 商品コード(頭の0を除く)で1品。スキャンコードで合うはずの2品目には付けない(混ぜない)
+    assert [i['price'] for i in out['items']] == [5800, None, None, None]
+    assert '1品に値段(番号の合わせ方: 商品コード(頭の0を除く))' in out['price_from'] and '商品コード=####' in out['price_from']
+
+
+def _menu_match(monkeypatch, menu_csv, prod_csv):
+    sess = _menu_sess([], menu_csv=menu_csv)
+    post = sess.post
+    type(sess).post = lambda self, url, data=None, **k: post(url, data=data, **k) if 'menu' in url else _R(content=prod_csv.encode('cp932'))
+    monkeypatch.setattr(usen, '_session', lambda: sess)
+    monkeypatch.setattr(usen, '_save_session', lambda: None)
+    out = usen.products()
+    return [i['price'] for i in out['items']], out['price_from']
+
+
+def test_menu_match_uses_scan_code_when_product_code_is_another_series(monkeypatch):
+    # 商品コードは別の短い連番、スキャンコードがメニューブックの番号。商品コードの頭の0を取った形で入れ違いにしない
+    got, note = _menu_match(monkeypatch, '商品コード,販売単価\r\n00000000001,100\r\n00000000002,200\r\n00000000003,300\r\n',
+                            '商品コード,商品名,スキャンコード\r\n2,見本A,00000000001\r\n0001,見本B,00000000002\r\n9,見本C,00000000003\r\n')
+    assert got == [100, 200, 300] and '番号の合わせ方: スキャンコード)' in note
+
+
+def test_menu_match_skips_numbers_that_clash_without_leading_zeros(monkeypatch):
+    got, note = _menu_match(monkeypatch, '商品コード,販売単価\r\n012,1\r\n12,2\r\n034,5\r\n',
+                            '商品コード,商品名\r\n0012,見本\r\n34,見本2\r\n')
+    assert got == [None, 5] and 'ぶつかる番号が1件' in note
+    got, note = _menu_match(monkeypatch, '商品コード,販売単価\r\n7,1\r\n', '商品コード,商品名\r\n8,見本\r\n0,見本2\r\n')
+    assert got == [None, None] and 'どれでも合わず' in note
+
+
+def test_menu_match_fills_nothing_when_ways_disagree(monkeypatch):
+    # スキャンコードの無い品が混じり、商品コード(頭の0を除く)の方が多く合うが、スキャンコードとは違う値段になる → 入れない
+    got, note = _menu_match(monkeypatch, '商品コード,販売単価\r\n00000000001,100\r\n00000000002,200\r\n00000000003,300\r\n00000000004,400\r\n',
+                            '商品コード,商品名,スキャンコード\r\n2,見本A,00000000001\r\n1,見本B,00000000002\r\n4,見本C,\r\n3,見本D,\r\n')
+    assert got == [100, 200, None, None] and '番号の合わせ方: スキャンコード)' in note  # 同じ文字で合うスキャンコードだけを使う
+    # 同じ文字では合わず、頭の0を除くと商品コードとスキャンコードで違う値段になる → 入れない
+    got, note = _menu_match(monkeypatch, '商品コード,販売単価\r\n001,100\r\n002,200\r\n',
+                            '商品コード,商品名,スキャンコード\r\n2,見本A,1\r\n1,見本B,2\r\n')
+    assert got == [None, None] and '合う先の違う品が2件あるので、入れない' in note
+
+
+def test_menu_match_skips_product_numbers_that_clash_without_leading_zeros(monkeypatch):
+    got, note = _menu_match(monkeypatch, '商品コード,販売単価\r\n0012,500\r\n0034,5\r\n', '商品コード,商品名\r\n012,見本\r\n12,見本2\r\n34,見本3\r\n')
+    assert got == [None, None, 5] and 'ぶつかる番号が1件' in note
+    got, note = _menu_match(monkeypatch, '商品コード,販売単価\r\n1,5\r\n', '商品コード,商品名,想定販売単価\r\n1,見本,100\r\n')
+    assert got == [100] and '値段の空いた品が無い' in note
+
+
+def test_menu_match_disagreement_is_judged_by_the_matched_number_not_the_price(monkeypatch):
+    # 商品コードとスキャンコードが別の品に合うが、その2品がたまたま同じ値段 → それでも入れない
+    got, note = _menu_match(monkeypatch, '商品コード,販売単価\r\n1,500\r\n2,500\r\n3,300\r\n4,400\r\n',
+                            '商品コード,商品名,スキャンコード\r\n2,見本A,1\r\n1,見本B,2\r\n4,見本C,\r\n3,見本D,\r\n')
+    assert got == [None, None, None, None] and '合う先の違う品が2件あるので、入れない' in note
+    # 商品コードとスキャンコードが同じ品に合うなら、食い違いではない
+    got, note = _menu_match(monkeypatch, '商品コード,販売単価\r\n1,500\r\n2,600\r\n', '商品コード,商品名,スキャンコード\r\n1,見本A,1\r\n2,見本B,\r\n')
+    assert got == [500, 600]
+    # 商品設定の側のぶつかりで1品も合わないときも、理由が出る
+    got, note = _menu_match(monkeypatch, '商品コード,販売単価\r\n0012,500\r\n', '商品コード,商品名\r\n012,見本\r\n12,見本2\r\n')
+    assert got == [None, None] and 'ぶつかる番号が1件' in note
+
+
+def test_menu_match_same_text_numbers_differing_only_by_zeros_are_different_items(monkeypatch):
+    got, note = _menu_match(monkeypatch, '商品コード,販売単価\r\n012,100\r\n12,200\r\n3,300\r\n', '商品コード,商品名,スキャンコード\r\n012,見本A,12\r\n3,見本B,\r\n')
+    assert got == [None, None] and '合う先の違う品が1件あるので、入れない' in note
+    got, note = _menu_match(monkeypatch, '商品コード,販売単価\r\n012,1\r\n12,2\r\n', '商品コード,商品名,想定販売単価\r\n1,見本,100\r\n')
+    assert 'ぶつかる' not in note

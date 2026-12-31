@@ -32,7 +32,7 @@ from linebot.sns import collect_step as sns_collect_step
 from linebot.dash import backfill_step as dash_backfill_step
 
 # デプロイが反映されたかを /api/health で確認するための版数。コードを直すたびに上げる。
-APP_VERSION = 133
+APP_VERSION = 134
 
 
 def _respond(start_response, status, body, cors=False):
