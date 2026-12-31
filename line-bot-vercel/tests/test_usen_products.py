@@ -543,3 +543,16 @@ def test_menu_download_uses_edit_not_new(monkeypatch):
     monkeypatch.setattr(usen, '_save_session', lambda: None)
     out = usen.products()
     assert out['ok'] and '編集' in out['price_from'] and not [p for p in posts if 'menu' in p[0]]
+
+
+def test_menu_prices_match_codes_with_different_zero_padding(monkeypatch):
+    posts = []
+    sess = _menu_sess(posts, menu_csv='商品コード,販売単価\r\n00000000001,5800\r\n00000000777,300\r\n00000000000,1\r\n')
+    post = sess.post
+    prod = '商品コード,商品名,スキャンコード\r\n0001,見本,\r\n55,見本2,777\r\n0009,メニューに無い,\r\n,番号なし,\r\n'.encode('cp932')
+    type(sess).post = lambda self, url, data=None, **k: post(url, data=data, **k) if 'menu' in url else _R(content=prod)
+    monkeypatch.setattr(usen, '_session', lambda: sess)
+    monkeypatch.setattr(usen, '_save_session', lambda: None)
+    out = usen.products()
+    assert [i['price'] for i in out['items']] == [5800, 300, None, None]
+    assert '2品に値段' in out['price_from'] and '商品コード=####' in out['price_from']

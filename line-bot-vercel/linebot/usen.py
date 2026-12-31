@@ -956,11 +956,23 @@ def _add_menu_prices(s, out, t0):
             for k, v in got.items():
                 differ += k in prices and prices[k] != v
                 prices.setdefault(k, v)
+        # 番号の合わせ方: 商品設定の商品コード → だめならスキャンコード。同じ文字で合わなければ、頭の 0 を取った形で合わせる
+        # (商品設定とメニューブックで、頭の 0 の付け方が違うことがあるため。本番で、同じ文字では1品も合わなかった)
+        loose = {}
+        for k, v in prices.items():
+            loose.setdefault(k.lstrip('0'), v)
         filled = 0
         for it in out['items']:
-            if it.get('price') is None and it.get('code') in prices:
-                it['price'] = prices[it['code']]
-                filled += 1
+            if it.get('price') is not None:
+                continue
+            for key in (it.get('code') or '', it.get('barcode') or ''):
+                hit = prices.get(key) if key in prices else loose.get(key.lstrip('0')) if key.lstrip('0') else None
+                if hit is not None:
+                    it['price'] = hit
+                    filled += 1
+                    break
+        first = out['items'][0] if out['items'] else {}
+        used += f"。品の番号の形: 商品設定の商品コード={_mask_cell(first.get('code') or '')}・スキャンコード={_mask_cell(first.get('barcode') or '')}"
         note = f"メニューブック[{'、'.join(names)}] {used} → {filled}品に値段" + (f'。冊によって値段の違う品が{int(differ)}件(先に読んだ冊の値段)' if differ else '')
         if filled:
             out['cols']['price'] = 'メニューブックの販売単価'
