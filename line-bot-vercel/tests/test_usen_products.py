@@ -427,7 +427,7 @@ def test_products_fills_prices_from_menu_book(monkeypatch):
     out = usen.products()
     assert [(i['code'], i['price']) for i in out['items']] == [('0001', 5800), ('0002', 1200), ('0009', None)]
     assert out['cols']['price'] == 'メニューブックの販売単価' and '2品に値段' in out['price_from'] and '_store_code' not in out
-    assert any(h.startswith('｜値段の読み取り') for h in out['headers']) and any('販売単価' in h for h in out['headers'][-2:])
+    assert any(h.startswith('｜値段の読み取り') for h in out['headers']) and any(h.startswith('見出し=') and '販売単価' in h for h in out['headers'])
     # メニューブックへ送るのは、読むための項目だけ(画面の upload・ファイルは送らない)
     dl = dict([p for p in posts if p[0] == 'menu_download'][0][1])
     assert dl == {'csrf_token_name': 'm', 'mode': 'download', 'popup_id': '', 'h_search_store_code': '22', 'search_store_code': '22',
@@ -513,4 +513,11 @@ def test_menu_prices_from_a_csv_split_into_sections():
 def test_menu_prices_item_with_brackets_is_not_a_section_mark():
     raw = 'カテゴリ,商品コード,商品名,販売単価\r\n【昼】,001,見本,100\r\n[昼],002,【限定】見本【大】,200\r\n,003,[見本],300\r\n'.encode('cp932')
     prices, shape, _ = usen.parse_menu_prices(raw)
-    assert prices == {'001': 100, '002': 200, '003': 300} and len(shape) == 1 and '限定' not in shape[0]
+    assert prices == {'001': 100, '002': 200, '003': 300} and len([x for x in shape if not x.startswith('行の形')]) == 1 and not any('限定' in x or '見本' in x for x in shape)
+
+
+def test_menu_prices_reads_yen_marks_and_shows_only_the_shape_of_rows():
+    raw = '商品コード,商品名,販売単価\r\n001,見本,￥5800\r\n002,見本2,\\1200.00\r\n003,見本3,\r\n'.encode('cp932')
+    prices, shape, _ = usen.parse_menu_prices(raw)
+    assert prices == {'001': 5800, '002': 1200}
+    assert shape[1] == '行の形(見出し3欄・行3欄)=###|x|￥####' and len([x for x in shape if x.startswith('行の形')]) == 2 and not any('見本' in x for x in shape[1:])

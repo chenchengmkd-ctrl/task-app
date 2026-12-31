@@ -831,6 +831,12 @@ MENU_CODES = '/menu_master/C_menu_master/ajax_get_menu_code_list'
 MENU_DOWNLOAD = '/menu_master/C_menu_master/menu_download'
 
 
+def _mask_cell(c):
+    """欄の中身を、形だけにする: 数字は #、記号はそのまま、ほかの文字は続けて x 1つ。空は「空」。"""
+    out = re.sub(r'x+', 'x', ''.join('#' if ch.isdigit() else ch if ch in ',.-¥￥\\円%:/' else 'x' for ch in c.strip()))
+    return out[:14] or '空'
+
+
 def parse_menu_prices(raw):
     """メニューブックのCSV(bytes)から {商品コード: 販売単価} を作る。戻り値は (その辞書, 見出し, 使った見出しの説明)。読めなければ ({}, 見出し, 理由)。
     値段の列は、見出しが「販売単価」(「想定」の付かないもの)。同じ商品コードが何度も出たら最初の値段。
@@ -861,7 +867,7 @@ def parse_menu_prices(raw):
         pi = next((i for i in cands if '税込' in cells[i]), cands[0] if cands else None)
         return (ci, pi) if ci is not None and pi is not None else None
 
-    prices, shape, used, cur, after_mark = {}, [], '', None, True
+    prices, shape, used, cur, after_mark, sample, hlen = {}, [], '', None, True, 0, 0
     for r in rows:
         cells = [c.strip()[:40] for c in r]
         full = [c for c in cells if c]  # 区切りの行は、中身のある欄が1つだけで、それが [..] の形(品名や分類名に括弧があっても区切りと取らない)
@@ -872,7 +878,7 @@ def parse_menu_prices(raw):
             continue
         hit = cols(cells)
         if hit and not any(re.fullmatch(r'[0-9０-９,.]+', c) for c in cells):
-            cur, after_mark = hit, False
+            cur, after_mark, hlen = hit, False, len(cells)
             used = used or f'{cells[hit[1]]}(商品コードの列: {cells[hit[0]]})'
             shape.append('見出し=' + '・'.join(c for c in cells if c)[:300])
             continue
@@ -884,12 +890,15 @@ def parse_menu_prices(raw):
             continue
         ci, pi = cur
         code = cells[ci] if ci < len(cells) else ''
-        digits = re.sub(r'[,\s円¥￥]', '', (r[pi] if pi < len(r) else '').translate(_ZEN)).split('.')[0]
+        digits = re.sub(r'[^0-9.]', '', (r[pi] if pi < len(r) else '').translate(_ZEN)).split('.')[0]  # 「¥5,800」「5800.00」も読む
+        if sample < 2:  # 品の行の形(数字は # 、文字は x に置き換えたもの。中身は出さない)。値段が読めないときに、どの欄がずれているかを見るため
+            sample += 1
+            shape.append(f'行の形(見出し{hlen}欄・行{len(cells)}欄)=' + '|'.join(_mask_cell(c) for c in cells)[:400])
         if code and re.fullmatch(r'[0-9]{1,9}', digits) and code not in prices:
             prices[code] = int(digits)
     if not used:
         return {}, shape[:12], '商品コードと販売単価のある見出しの行が見つからない'
-    return prices, shape[:12], used
+    return prices, shape[:14], used
 
 
 def _add_menu_prices(s, out, t0):
@@ -943,7 +952,7 @@ def _add_menu_prices(s, out, t0):
     except Exception as e:  # 値段が取れなくても、品名と番号は返す
         note = f'メニューブックから値段を読めず: {type(e).__name__} {str(e)[:60]}'
     out['price_from'] = note[:300]
-    out['headers'] = list(out.get('headers') or []) + ['｜値段の読み取り：' + note[:300]] + (['｜メニューブックの形：'] + heads[:12] if heads else [])
+    out['headers'] = list(out.get('headers') or []) + ['｜値段の読み取り：' + note[:300]] + (['｜メニューブックの形：'] + heads[:14] if heads else [])
 
 
 def _products():
