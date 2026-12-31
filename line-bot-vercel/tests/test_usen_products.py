@@ -339,3 +339,37 @@ def test_products_sends_hidden_store(monkeypatch):
     monkeypatch.setattr(usen, '_session', lambda: Sess())
     monkeypatch.setattr(usen, '_save_session', lambda: None)
     assert usen.products()['ok'] and posts == [[('mode', 'download'), ('options_radios', 'download'), ('search_store_code', '22')]]
+
+
+def _stores_sess(options, with_items, bad=()):
+    class Sess:
+        def get(self, url, **k):
+            return _R('<form><select name="search_store_code">' + options + '</select></form>')
+
+        def post(self, url, data=None, **k):
+            v = dict(data)['search_store_code']
+            return _R(content=b'<html>x</html>' if v in bad else ('商品名,価格\r\n' + ('見本,100\r\n' if v in with_items else '')).encode('cp932'))
+    return Sess()
+
+
+def test_store_without_a_name_is_not_called_the_selected_one(monkeypatch):
+    monkeypatch.setattr(usen, '_session', lambda: _stores_sess('<option value="11" selected>A店</option><option value="22"></option>', {'22'}))
+    monkeypatch.setattr(usen, '_save_session', lambda: None)
+    out = usen.products()
+    assert out['ok'] and out['store'] == '名前の無い店2'
+
+
+def test_does_not_pick_when_some_store_was_not_read(monkeypatch):
+    monkeypatch.setattr(usen, '_save_session', lambda: None)
+    opts = ''.join(f'<option value="{i}"{" selected" if i == 1 else ""}>S{i}</option>' for i in range(1, 8))
+    monkeypatch.setattr(usen, '_session', lambda: _stores_sess(opts, {'3', '7'}))  # 数が多くて読み切れない
+    out = usen.products()
+    assert not out['ok'] and '読めていない店' in out['error'] and out['items'] == []
+    monkeypatch.setattr(usen, '_session', lambda: _stores_sess('<option value="1" selected>A</option><option value="2">B</option><option value="3">C</option>', {'2'}, bad={'3'}))
+    out = usen.products()
+    assert not out['ok'] and '読めていない店' in out['error'] and 'C=読めず' in out['error']
+    clock = iter([0, 100, 100, 100, 100])  # 時間切れ
+    monkeypatch.setattr(usen.time, 'time', lambda: next(clock))
+    monkeypatch.setattr(usen, '_session', lambda: _stores_sess('<option value="1" selected>A</option><option value="2">B</option>', {'2'}))
+    out = usen.products()
+    assert not out['ok'] and '読んでいない' in out['error']

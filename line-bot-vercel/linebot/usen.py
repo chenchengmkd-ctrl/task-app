@@ -14,6 +14,7 @@ probe() は画面の「構造」だけを返す（メニューのリンク、フ
 売上や客の情報そのものは返さない。
 """
 import re
+import time
 from html import unescape
 from urllib.parse import urljoin
 
@@ -759,13 +760,13 @@ def _product_stores(page):
 def _product_download(s, store=None):
     """商品設定の画面を開き直して(毎回、新しい画面の値を使う)、CSVをダウンロードする。戻り値は (画面, 返事)。ログイン画面に戻されたら (None, None)。
     店は、store を渡せばそれ、無ければ画面で選ばれている店を送る。"""
-    page = s.get(urljoin(BASE, PRODUCT_PAGE), timeout=10).text
+    page = s.get(urljoin(BASE, PRODUCT_PAGE), timeout=8).text
     if 'name="company_code"' in page:
         return None, None
     data = [(k, v) for k, v in _form_defaults(page) if k in PRODUCT_FIELDS and k != 'search_store_code']
     data.append(('search_store_code', store or _product_stores(page)[0]))  # 店を渡されなければ、ブラウザが送るのと同じ値
     data += [('mode', 'download'), ('options_radios', 'download')]
-    r = s.post(urljoin(BASE, PRODUCT_LIST), data=data, timeout=12)
+    r = s.post(urljoin(BASE, PRODUCT_LIST), data=data, timeout=10)
     if b'name="company_code"' in r.content[:20000]:
         return None, None
     return page, r
@@ -785,9 +786,10 @@ def _product_store_names(page):
 def products():
     """商品設定のCSVをダウンロードして、品の一覧を返す。読むだけ(送るのは PRODUCT_FIELDS と mode=download だけ。ファイルは送らない)。
     セッションは日報アプリ向けの読み込みと同じものを使い回す。切れていたら1回だけログインし直す。
-    画面で選ばれている店では見出しだけが返ることがある(2027-01-01 に本番で確認。店の選択肢は3つ)。そのときは、ほかの店を順に読む(4つまで)。
+    画面で選ばれている店では見出しだけが返ることがある(2027-01-01 に本番で確認。店の選択肢は3つ)。そのときは、ほかの店を順に読む(4つまで・30秒まで)。
     品のある店がちょうど1つなら、その店の一覧を返し、店の名前(store)も返す(呼ぶ側の画面に出して、人が確かめる)。
-    品のある店が無い・2つ以上あるときは選ばず、ok=False と、店ごとの行数を返す。"""
+    品のある店が無い・2つ以上ある・読めていない店が残ったときは選ばず、ok=False と、店ごとの行数を返す。"""
+    t0 = time.time()
     for attempt in range(2):
         s = _session()
         page, r = _product_download(s)
@@ -798,20 +800,27 @@ def products():
         out['content_type'] = str(r.headers.get('Content-Type') or '')[:60]
         now, stores = _product_stores(page)
         names = _product_store_names(page)
-        label = lambda v: names.get(v) or ('選ばれていた店' if v else '店を選ばない')
+        label = lambda v: (names.get(v) or (f'名前の無い店{stores.index(v) + 1}' if v in stores else '画面で決まっている店')) if v else '店を選ばない'
         out['store'] = label(now) if now else ''
         if not out['ok'] or out['items']:
             _save_session()
             return out
-        tried, found, relog = [(label(now), out.get('rows', 0))], [], False
-        for store in [v for v in stores if v != now][:4]:
+        # 読めていない店が1つでも残ったら(数が多い・時間切れ・CSVでない返事)、「品のある店は1つだけ」と言えないので選ばない
+        tried, found, relog, unsure = [(label(now), out.get('rows', 0))], [], False, False
+        for store in [v for v in stores if v != now]:
+            if len(tried) > 4 or time.time() - t0 > 30:
+                unsure = True
+                tried.append(('ほかの店', '読んでいない'))
+                break
             page2, r2 = _product_download(s, store)
             if page2 is None:  # 読み直しの途中でログインが切れた
                 relog = True
                 break
             o2 = parse_products_csv(r2.content)
             tried.append((label(store), o2.get('rows', 0) if o2['ok'] else '読めず'))
-            if o2['ok'] and o2['items']:
+            if not o2['ok']:
+                unsure = True
+            elif o2['items']:
                 o2['content_type'] = out['content_type']
                 o2['store'] = label(store)
                 found.append(o2)
@@ -819,11 +828,12 @@ def products():
             _drop_session()
             continue
         _save_session()
-        if len(found) == 1:
+        if len(found) == 1 and not unsure:
             return found[0]
         out['ok'] = False
-        out['error'] = ('品のある店が2つ以上ありました。どの店のものかを選べないので、取り込みませんでした' if found
-                        else 'レジから届いたCSVに、品の行がありませんでした') + '(店ごとの品の行数: ' + '、'.join(f'{n}={c}' for n, c in tried) + ')'
+        why = ('品のある店が2つ以上ありました。どの店のものかを選べないので、取り込みませんでした' if len(found) > 1
+               else '読めていない店が残ったので、取り込みませんでした' if found or unsure else 'レジから届いたCSVに、品の行がありませんでした')
+        out['error'] = why + '(店ごとの品の行数: ' + '、'.join(f'{n[:12]}={c}' for n, c in tried) + ')'
         return out
     raise RuntimeError('USENレジにログインできませんでした')
 
