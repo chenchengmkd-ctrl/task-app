@@ -833,7 +833,8 @@ MENU_DOWNLOAD = '/menu_master/C_menu_master/menu_download'
 
 def parse_menu_prices(raw):
     """メニューブックのCSV(bytes)から {商品コード: 販売単価} を作る。戻り値は (その辞書, 見出し, 使った見出しの説明)。読めなければ ({}, 見出し, 理由)。
-    値段の列は、見出しが「販売単価」(「想定」の付かないもの)。同じ商品コードが何度も出たら最初の値段。"""
+    値段の列は、見出しが「販売単価」(「想定」の付かないもの)。同じ商品コードが何度も出たら最初の値段。
+    見出しの代わりに返すのは、CSVの形(区切りの行と、見出しらしい行。品の行は入れない)。"""
     import csv
     import io
     text = None
@@ -852,26 +853,50 @@ def parse_menu_prices(raw):
         return {}, [], 'CSVとして読めない'
     if not rows:
         return {}, [], '空'
-    headers = [h.strip()[:40] for h in rows[0]]
-    ci = _col(headers, ('商品コード', '商品CD', '商品ＣＤ'), avoid=('カテゴリ', '元', 'サブ', 'セット', '親'))
-    cands = [i for i, h in enumerate(headers) if '販売単価' in h and '想定' not in h]
-    pi = next((i for i in cands if '税込' in headers[i]), cands[0] if cands else None)
-    if ci is None or pi is None:
-        return {}, headers, '商品コードか販売単価の列が見つからない'
-    prices = {}
-    for r in rows[1:]:
-        code = r[ci].strip() if ci < len(r) else ''
+    # このCSVは、[メニューブック基本情報] のような区切りの行で、いくつかの表に分かれている(本番で確認)。
+    # 見出しの行(商品コードと販売単価の両方がある行)を探し、次の区切りの行までを品の行として読む。
+    def cols(cells):
+        ci = _col(cells, ('商品コード', '商品CD', '商品ＣＤ'), avoid=('カテゴリ', '元', 'サブ', 'セット', '親'))
+        cands = [i for i, h in enumerate(cells) if '販売単価' in h and '想定' not in h]
+        pi = next((i for i in cands if '税込' in cells[i]), cands[0] if cands else None)
+        return (ci, pi) if ci is not None and pi is not None else None
+
+    prices, shape, used, cur, after_mark = {}, [], '', None, True
+    for r in rows:
+        cells = [c.strip()[:40] for c in r]
+        full = [c for c in cells if c]  # 区切りの行は、中身のある欄が1つだけで、それが [..] の形(品名や分類名に括弧があっても区切りと取らない)
+        mark = full[0] if len(full) == 1 and re.fullmatch(r'[\[［][^\[\]［］]{1,30}[\]］]', full[0]) else None
+        if mark:
+            cur, after_mark = None, True
+            shape.append(mark)
+            continue
+        hit = cols(cells)
+        if hit and not any(re.fullmatch(r'[0-9０-９,.]+', c) for c in cells):
+            cur, after_mark = hit, False
+            used = used or f'{cells[hit[1]]}(商品コードの列: {cells[hit[0]]})'
+            shape.append('見出し=' + '・'.join(c for c in cells if c)[:300])
+            continue
+        if after_mark:  # 区切りのすぐ後の行(その表の見出しのはず)。数字のある行は中身かもしれないので出さない
+            after_mark = False
+            if not any(re.search(r'[0-9０-９]', c) for c in cells):
+                shape.append('見出し=' + '・'.join(c for c in cells if c)[:300])
+        if cur is None:
+            continue
+        ci, pi = cur
+        code = cells[ci] if ci < len(cells) else ''
         digits = re.sub(r'[,\s円¥￥]', '', (r[pi] if pi < len(r) else '').translate(_ZEN)).split('.')[0]
         if code and re.fullmatch(r'[0-9]{1,9}', digits) and code not in prices:
             prices[code] = int(digits)
-    return prices, headers, f'{headers[pi]}(商品コードの列: {headers[ci]})'
+    if not used:
+        return {}, shape[:12], '商品コードと販売単価のある見出しの行が見つからない'
+    return prices, shape[:12], used
 
 
 def _add_menu_prices(s, out, t0):
     """品の一覧(out)の、値段が空の品に、メニューブックの販売単価を入れる。読むだけ。失敗しても品の一覧はそのまま返す。
     送るのは、選択肢の取得に store_code、ダウンロードに mode=download・popup_id・店の値・options_radios=download・menu_code・ope_id(画面の既定値)と
     画面のトークンだけ。メニューブックは4冊まで。同じ品が何冊にもあって値段が違うときは、先に読んだ冊の値段を入れ、違いのあった数を知らせる。
-    どう読んだか・読めなかった理由は out['price_from'] に入れ、メニューブックのCSVの見出しを out['headers'] の後ろに足す(呼ぶ側の画面で見えるように)。"""
+    どう読んだか・読めなかった理由は out['price_from'] に入れ、メニューブックのCSVの形(区切りと見出しの行)を out['headers'] の後ろに足す(呼ぶ側の画面で見えるように)。"""
     store = out.pop('_store_code', '')
     note, heads = '', []
     try:
@@ -918,7 +943,7 @@ def _add_menu_prices(s, out, t0):
     except Exception as e:  # 値段が取れなくても、品名と番号は返す
         note = f'メニューブックから値段を読めず: {type(e).__name__} {str(e)[:60]}'
     out['price_from'] = note[:300]
-    out['headers'] = list(out.get('headers') or []) + ['｜値段の読み取り：' + note[:300]] + (['｜メニューブックの項目：'] + heads[:36] if heads else [])
+    out['headers'] = list(out.get('headers') or []) + ['｜値段の読み取り：' + note[:300]] + (['｜メニューブックの形：'] + heads[:12] if heads else [])
 
 
 def _products():
