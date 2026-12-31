@@ -620,3 +620,31 @@ def test_menu_match_same_text_numbers_differing_only_by_zeros_are_different_item
     assert got == [None, None] and '合う先の違う品が1件あるので、入れない' in note
     got, note = _menu_match(monkeypatch, '商品コード,販売単価\r\n012,1\r\n12,2\r\n', '商品コード,商品名,想定販売単価\r\n1,見本,100\r\n')
     assert 'ぶつかる' not in note
+
+
+def test_menu_prices_fill_items_whose_register_price_is_zero(monkeypatch):
+    # 本番の形: 商品設定の想定販売単価は空でなく 0、番号はどちらも11桁、スキャンコードは空。メニューブックは区切り・見出し・線の行の後に品の行
+    menu = (',[メニューブック基本情報]\r\nメニューブックコード,メニューブック名,有効開始日,有効終了日\r\n00000001,見本の冊,2026/01/01,2099/12/31\r\n'
+            '親カテゴリコード,商品コード,商品名,内税・外税,想定販売単価,想定仕入価格,販売単価,商品カテゴリコード①\r\n'
+            '見本-------------------------\r\n'
+            '00000011,00000000145,見本,10,0,0.000,5800,00000011\r\n00000011,00000000146,見本2,10,0,0.000,0,00000011\r\n')
+    prod = ('商品コード,商品名,想定販売単価,スキャンコード\r\n00000000145,見本,0,\r\n00000000146,見本2,0,\r\n'
+            '00000000147,見本3,0,\r\n00000000148,見本4,900,\r\n')
+    got, note = _menu_match(monkeypatch, menu, prod)
+    assert got == [5800, None, None, 900] and '1品に値段(番号の合わせ方: 商品コード)' in note
+
+
+def test_menu_zero_price_items_still_guard_the_matching(monkeypatch):
+    # メニューブックで 0 円の品も、番号の照合には残す。捨てると、別の品の 500 が付く
+    for menu, prod in (('001,0\r\n1,500', '001,見本,'), ('012,0\r\n12,500', '0012,見本,'),
+                       ('001,0\r\n002,500', '001,見本,002'), ('001,0\r\n002,500', '1,見本,2')):
+        got, _ = _menu_match(monkeypatch, '商品コード,販売単価\r\n' + menu + '\r\n', '商品コード,商品名,スキャンコード\r\n' + prod + '\r\n')
+        assert got == [None], (menu, prod)
+
+
+def test_menu_failure_does_not_leave_zero_prices(monkeypatch):
+    got, note = _menu_match(monkeypatch, '<html>', '商品コード,商品名,想定販売単価\r\n1,見本,0\r\n2,見本2,300\r\n')
+    assert got == [None, 300]
+    monkeypatch.setattr(usen, '_menu_edit_value', lambda page: '')
+    got, note = _menu_match(monkeypatch, '', '商品コード,商品名,想定販売単価\r\n1,見本,0\r\n')
+    assert got == [None] and '読めず' in note

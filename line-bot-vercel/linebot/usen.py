@@ -822,7 +822,7 @@ def _product_store_names(page):
     return out
 
 
-# 値段は「商品設定」のCSVには無く(想定販売単価は空)、「メニューブック設定」のCSVの「販売単価」にある(2027-01-01 に管理画面の形を調べた)。
+# 値段は「商品設定」のCSVには無く(想定販売単価は空か 0)、「メニューブック設定」のCSVの「販売単価」にある(2027-01-01 に管理画面の形を調べた)。
 #   画面: /menu_master/C_menu_master/menu_up_down(項目は li_token・csrf_token_name・mode・popup_id・h_search_store_code・search_store_code・
 #   options_radios・ope_id(新規/編集。既定は新規で、その値で送ると品の行の無いCSVが返った)・menu_code(メニューブック。店を選ぶと ajax_get_menu_code_list が選択肢を返す)・userfile)。
 #   「ダウンロード」のボタンは sendData('menu_master/C_menu_master/menu_download','download')。CSVの項目は55個(中身の見出しは未確認)。
@@ -915,12 +915,14 @@ def _menu_edit_value(page):
 
 
 def _add_menu_prices(s, out, t0):
-    """品の一覧(out)の、値段が空の品に、メニューブックの販売単価を入れる。読むだけ。失敗しても品の一覧はそのまま返す。
+    """品の一覧(out)の、値段が空か 0 の品に、メニューブックの販売単価を入れる。読むだけ。失敗しても品の一覧はそのまま返す。
     送るのは、選択肢の取得に store_code、ダウンロードに mode=download・popup_id・店の値・options_radios=download・menu_code・ope_id(「編集」の値。今の中身を読むため。送り先はダウンロードだけ)と
     画面のトークンだけ。メニューブックは4冊まで。品との合わせ方(商品コードかスキャンコードか、頭の0を除くか)は、全部の品で1つに決める。合わせ方によって同じ品がメニューブックの別の品に合うときは、値段を1つも入れない。同じ品が何冊にもあって値段が違うときは、先に読んだ冊の値段を入れ、違いのあった数を知らせる。
     どう読んだか・読めなかった理由は out['price_from'] に入れ、メニューブックのCSVの形(区切り・見出しの行・品の行2つぶんの形。parse_menu_prices の説明)を out['headers'] の後ろに足す(呼ぶ側の画面で見えるように)。"""
     store = out.pop('_store_code', '')
     note, heads = '', []
+    for it in out['items']:  # 値段の 0 は「入れていない」と見る(本番の商品設定は、想定販売単価が空でなく 0 だったと見ている。2027-01-01)
+        it['price'] = it.get('price') or None
     try:
         if not store:
             raise RuntimeError('店が決まっていない')
@@ -980,7 +982,7 @@ def _add_menu_prices(s, out, t0):
             key = it.get(way[1]) or ''
             return way[2][key.lstrip('0') if way[3] else key] if found(it, way) is not None else None
 
-        todo = [it for it in out['items'] if it.get('price') is None]
+        todo = [it for it in out['items'] if it['price'] is None]
         dup = set()
         for f in ('code', 'barcode'):
             seen = {}
@@ -1000,7 +1002,7 @@ def _add_menu_prices(s, out, t0):
         filled = 0
         for it in todo if way and not mixed else []:
             hit = look(it, way)
-            if hit is not None:
+            if hit:  # メニューブックの 0 円(オープン価格など)は入れない。番号の照合には残す(捨てると、別の品に合ってしまう)
                 it['price'] = hit
                 filled += 1
         first = out['items'][0] if out['items'] else {}
