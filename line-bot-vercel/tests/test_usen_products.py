@@ -554,5 +554,31 @@ def test_menu_prices_match_codes_with_different_zero_padding(monkeypatch):
     monkeypatch.setattr(usen, '_session', lambda: sess)
     monkeypatch.setattr(usen, '_save_session', lambda: None)
     out = usen.products()
-    assert [i['price'] for i in out['items']] == [5800, 300, None, None]
-    assert '2品に値段' in out['price_from'] and '商品コード=####' in out['price_from']
+    # 合わせ方は1つだけ: 商品コード(頭の0を除く)で1品。スキャンコードで合うはずの2品目には付けない(混ぜない)
+    assert [i['price'] for i in out['items']] == [5800, None, None, None]
+    assert '1品に値段(番号の合わせ方: 商品コード(頭の0を除く))' in out['price_from'] and '商品コード=####' in out['price_from']
+
+
+def _menu_match(monkeypatch, menu_csv, prod_csv):
+    sess = _menu_sess([], menu_csv=menu_csv)
+    post = sess.post
+    type(sess).post = lambda self, url, data=None, **k: post(url, data=data, **k) if 'menu' in url else _R(content=prod_csv.encode('cp932'))
+    monkeypatch.setattr(usen, '_session', lambda: sess)
+    monkeypatch.setattr(usen, '_save_session', lambda: None)
+    out = usen.products()
+    return [i['price'] for i in out['items']], out['price_from']
+
+
+def test_menu_match_uses_scan_code_when_product_code_is_another_series(monkeypatch):
+    # 商品コードは別の短い連番、スキャンコードがメニューブックの番号。商品コードの頭の0を取った形で入れ違いにしない
+    got, note = _menu_match(monkeypatch, '商品コード,販売単価\r\n00000000001,100\r\n00000000002,200\r\n00000000003,300\r\n',
+                            '商品コード,商品名,スキャンコード\r\n2,見本A,00000000001\r\n0001,見本B,00000000002\r\n9,見本C,00000000003\r\n')
+    assert got == [100, 200, 300] and '番号の合わせ方: スキャンコード)' in note
+
+
+def test_menu_match_skips_numbers_that_clash_without_leading_zeros(monkeypatch):
+    got, note = _menu_match(monkeypatch, '商品コード,販売単価\r\n012,1\r\n12,2\r\n034,5\r\n',
+                            '商品コード,商品名\r\n0012,見本\r\n34,見本2\r\n')
+    assert got == [None, 5] and 'ぶつかる番号が1件' in note
+    got, note = _menu_match(monkeypatch, '商品コード,販売単価\r\n7,1\r\n', '商品コード,商品名\r\n8,見本\r\n0,見本2\r\n')
+    assert got == [None, None] and 'どれでも合わず' in note

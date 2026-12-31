@@ -917,7 +917,7 @@ def _menu_edit_value(page):
 def _add_menu_prices(s, out, t0):
     """品の一覧(out)の、値段が空の品に、メニューブックの販売単価を入れる。読むだけ。失敗しても品の一覧はそのまま返す。
     送るのは、選択肢の取得に store_code、ダウンロードに mode=download・popup_id・店の値・options_radios=download・menu_code・ope_id(「編集」の値。今の中身を読むため。送り先はダウンロードだけ)と
-    画面のトークンだけ。メニューブックは4冊まで。同じ品が何冊にもあって値段が違うときは、先に読んだ冊の値段を入れ、違いのあった数を知らせる。
+    画面のトークンだけ。メニューブックは4冊まで。品との合わせ方(商品コードかスキャンコードか、頭の0を除くか)は、全部の品で1つに決める。同じ品が何冊にもあって値段が違うときは、先に読んだ冊の値段を入れ、違いのあった数を知らせる。
     どう読んだか・読めなかった理由は out['price_from'] に入れ、メニューブックのCSVの形(区切り・見出しの行・品の行2つぶんの形。parse_menu_prices の説明)を out['headers'] の後ろに足す(呼ぶ側の画面で見えるように)。"""
     store = out.pop('_store_code', '')
     note, heads = '', []
@@ -956,24 +956,37 @@ def _add_menu_prices(s, out, t0):
             for k, v in got.items():
                 differ += k in prices and prices[k] != v
                 prices.setdefault(k, v)
-        # 番号の合わせ方: 商品設定の商品コード → だめならスキャンコード。同じ文字で合わなければ、頭の 0 を取った形で合わせる
-        # (商品設定とメニューブックで、頭の 0 の付け方が違うことがあるため。本番で、同じ文字では1品も合わなかった)
-        loose = {}
+        # 番号の合わせ方は、全部の品で1つに決める(品ごとに変えると、別の品の値段が付くおそれがある)。
+        # 候補は「商品コードが同じ文字」「スキャンコードが同じ文字」「商品コードの頭の0を取った形」「スキャンコードの頭の0を取った形」。
+        # いちばん多くの品が合うものを使う(同じ数なら、先に書いた方)。頭の0を取ると2つの値段がぶつかる番号は、合わせない。
+        loose, clash = {}, set()
         for k, v in prices.items():
-            loose.setdefault(k.lstrip('0'), v)
+            z = k.lstrip('0')
+            if z and loose.setdefault(z, v) != v:
+                clash.add(z)
+        for z in clash:
+            del loose[z]
+        ways = (('商品コード', 'code', prices, False), ('スキャンコード', 'barcode', prices, False),
+                ('商品コード(頭の0を除く)', 'code', loose, True), ('スキャンコード(頭の0を除く)', 'barcode', loose, True))
+
+        def look(it, way):
+            key = it.get(way[1]) or ''
+            return way[2].get(key.lstrip('0') if way[3] else key) if key else None
+
+        todo = [it for it in out['items'] if it.get('price') is None]
+        counts = [sum(look(it, w) is not None for it in todo) for w in ways]
+        way = ways[counts.index(max(counts))] if counts and max(counts) else None
         filled = 0
-        for it in out['items']:
-            if it.get('price') is not None:
-                continue
-            for key in (it.get('code') or '', it.get('barcode') or ''):
-                hit = prices.get(key) if key in prices else loose.get(key.lstrip('0')) if key.lstrip('0') else None
-                if hit is not None:
-                    it['price'] = hit
-                    filled += 1
-                    break
+        for it in todo if way else []:
+            hit = look(it, way)
+            if hit is not None:
+                it['price'] = hit
+                filled += 1
         first = out['items'][0] if out['items'] else {}
-        used += f"。品の番号の形: 商品設定の商品コード={_mask_cell(first.get('code') or '')}・スキャンコード={_mask_cell(first.get('barcode') or '')}"
-        note = f"メニューブック[{'、'.join(names)}] {used} → {filled}品に値段" + (f'。冊によって値段の違う品が{int(differ)}件(先に読んだ冊の値段)' if differ else '')
+        note = (f"メニューブック[{'、'.join(names)}] → {filled}品に値段(番号の合わせ方: {way[0] if way else 'どれでも合わず'})"
+                + (f'。冊によって値段の違う品が{int(differ)}件(先に読んだ冊の値段)' if differ else '')
+                + (f'。頭の0を除くと値段がぶつかる番号が{len(clash)}件(合わせない)' if clash and way and way[3] else '')
+                + f"。品の番号の形: 商品コード={_mask_cell(first.get('code') or '')}・スキャンコード={_mask_cell(first.get('barcode') or '')}。{used}")
         if filled:
             out['cols']['price'] = 'メニューブックの販売単価'
     except Exception as e:  # 値段が取れなくても、品名と番号は返す
