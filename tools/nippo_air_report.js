@@ -22,18 +22,18 @@ function reportText(){
   const W=Math.max(...RS.map(x=>[...x].length));
   const zen=t=>t.replace(/[!-~]/g,ch=>String.fromCharCode(ch.charCodeAt(0)+0xFEE0)).replace(/ /g,'　');
   RS.forEach(s=>{const name=zen(s);L.push(name+'　'.repeat(W-[...name].length)+`：${sc[s]}人`)}); // 0人の項目も出す
-  L.push(SEP,'▼営業の流れ');if((R.flow||'').trim())L.push(R.flow.trim());
+  L.push(SEP,'▼営業の流れ');if((R.flow||'').trim())L.push(TT(R.flow));
   L.push('','▼お客様の様子・反応');
   const only=ls.get('nippoair_repmode','all')==='detail';
   R.customers.slice().reverse()
     .filter(c=>!only||(c.comment||'').trim()||c.label||(c.sex||[]).length||(c.age||[]).length||c.regId)
-    .forEach(c=>{const o=ordLine(c);L.push('',custTitle(c),((c.comment||'').trim()+(o?`（${o}）`:'')).trim())});
-  L.push('','▼気づき・課題');if((R.handover||'').trim())L.push(R.handover.trim());
+    .forEach(c=>{const o=ordLine(c);L.push('',custTitle(c),(TT(c.comment)+(o?`（${o}）`:'')).trim())});
+  L.push('','▼気づき・課題');if((R.handover||'').trim())L.push(TT(R.handover));
   L.push('','▼インバウンド');
   const ib={};R.customers.forEach(c=>{if(c.country||isInbound([c.label]))ib[c.country||'国不明']=(ib[c.country||'国不明']||0)+(+c.n||1)});
   const ibk=Object.keys(ib).sort((a,b)=>(a==='国不明')-(b==='国不明')||ib[b]-ib[a]);
   if(ibk.length)L.push('ご来店：'+ibk.map(k=>k+' '+ib[k]+'名').join('・'));
-  if((R.inbound||'').trim())L.push(R.inbound.trim());
+  if((R.inbound||'').trim())L.push(TT(R.inbound));
   L.push('',`口コミ依頼できた人数：${+R.review||0}人`);
   return L.join('\n');
 }

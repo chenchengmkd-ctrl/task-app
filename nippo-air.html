@@ -62,6 +62,9 @@
   .undo-row{display:flex;gap:8px;margin:-2px 0 6px}
   .undo-row .small-btn:disabled{opacity:.35}
   .quick{padding:16px 16px 18px}
+  #srcLabel{scroll-margin-top:90px}
+  .req{margin-left:6px;padding:1px 7px;border-radius:999px;background:#ef4444;color:#fff;font-size:10.5px;letter-spacing:0}
+  .src-btns.flash{animation:srcFlash .9s 2}@keyframes srcFlash{50%{box-shadow:0 0 0 4px rgba(239,68,68,.45);border-radius:14px}}
   .q-label{font-weight:700;font-size:12px;color:#c2410c;margin:14px 0 6px;display:flex;align-items:center;letter-spacing:.04em}
   .q-label .link{margin-left:auto}
   .orders{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
@@ -87,9 +90,7 @@
   .scroll-row .chip{flex:0 0 auto}
   .src-btns{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
   .src-btns button{height:54px;border-radius:12px;border:1.5px solid #ff9a6a;background:#fffaf6;color:#c2410c;font-size:15px;font-weight:700;line-height:1.2}
-  .src-btns button.rep{background:#f3fbf7;color:#047857;border-color:#34a37a}
   .src-btns button.sel{background:var(--g);color:#fff;border-color:transparent;box-shadow:0 4px 12px rgba(255,94,98,.35)}
-  .src-btns button.rep.sel{background:var(--g-green);box-shadow:0 4px 12px rgba(5,150,105,.35)}
   .src-btns button small{display:block;font-weight:500;font-size:11px;opacity:.9}
   .commit{width:100%;margin-top:16px;height:56px;border-radius:14px;background:var(--g);color:#fff;font-size:17px;font-weight:700;box-shadow:0 6px 16px rgba(255,94,98,.35)}
   .commit.off{background:var(--soft);color:var(--muted);box-shadow:none}
@@ -102,6 +103,7 @@
   @media(max-width:480px){.now,.now .link{font-size:10.5px}}
   .regchk{display:flex;gap:10px;align-items:flex-start;margin-top:14px;padding:12px;border:1.5px solid var(--line);border-radius:12px;font-size:14px;font-weight:700;line-height:1.5}
   .regchk input{width:22px;height:22px;flex:0 0 22px;margin-top:1px}
+  .regchk.flash{animation:srcFlash .9s 2}#regChkBox{scroll-margin-top:120px}
   .hint.warn{color:var(--warn);font-weight:600}
   .gap{margin-top:8px;padding:8px 12px;border-radius:10px;background:#fbf3e4;color:var(--warn);font-size:13px}
   .stat{display:flex;justify-content:space-between;align-items:center;padding:10px 0 6px}
@@ -135,6 +137,8 @@
   .reg b{font-size:16px}
   .reg small{display:block;color:var(--muted);font-size:12px;line-height:1.5}
   .reg.new{background:var(--g);border-color:transparent;color:#fff;font-weight:700;text-align:center}
+  .tabl{font-size:12px;font-weight:700;color:var(--muted);align-self:center;min-width:44px}
+  .reg.addb{background:#fff;border:1.5px solid #ff9a6a;color:#c2410c;font-weight:700;text-align:center}
   .reg.skip{background:var(--soft);border-color:var(--soft);text-align:center;color:var(--muted)}
   .reg-tag{display:inline-block;background:var(--g-green);color:#fff;border-radius:999px;padding:0 8px;font-size:12px;margin-left:4px}
   .visit{font-size:13px;padding:6px 0;border-top:1px solid var(--line)}
@@ -188,15 +192,15 @@
   <div class="now" id="nowStats"></div>
 
   <div class="card quick">
-    <h2>会計を記録<span class="sub">1組分を選んで、一番下の「記録する」を押すと完了です</span>
-      <span class="r"><button class="link" id="panelReset">選び直す</button><button class="link" id="btnSq">Airレジ更新</button></span></h2>
+    <h2>会計を記録<span class="sub">1組分を選んで、一番下のボタンで記録します（来店経緯は必須）</span>
+      <span class="r"><button class="link" id="panelReset">選んだ内容をクリア</button><button class="link" id="btnSq">Airレジ更新</button></span></h2>
     <div id="sqBox"></div>
     <div class="q-label">人数</div>
     <div class="n-row" id="nRow"></div>
     <div class="q-label">食べたもの<button class="link" id="ordClear">クリア</button></div>
     <div class="o-row" id="ordRow"></div>
     <div class="hint" id="ordOther"></div>
-    <div class="q-label">来店経緯</div>
+    <div class="q-label" id="srcLabel">来店経緯<span class="req">必須</span></div>
     <div class="src-btns" id="srcBtns"></div>
     <div class="hint" id="srcNote"></div>
     <div class="q-label">性別・年代（任意）</div>
@@ -231,11 +235,11 @@
       <div><label class="t">Uber（円）</label><input type="number" inputmode="numeric" id="uber" placeholder="なければ 0"></div>
       <div><label class="t">ロケットナウ（円）</label><input type="number" inputmode="numeric" id="rocket" placeholder="なければ 0"></div>
     </div><div class="hint">それぞれのアプリの管理画面で、今日の売上を見て入れてください。日報には「別途」として載ります</div></div>
-  <div class="card"><h2>営業の流れ<span class="sub">時間帯の混み具合・人通りなど</span></h2><textarea id="flow" placeholder="例：オープン直後から13時半頃まで途切れず来店。12時頃ほぼ満席。"></textarea></div>
-  <div class="card"><h2>気づき・課題</h2><textarea id="handover" placeholder="キーボードのマイク🎤で話して入力もできます"></textarea><div id="handKw"></div></div>
+  <div class="card"><h2>営業の流れ<span class="sub">任意・時間帯の混み具合・人通りなど</span></h2><textarea id="flow" placeholder="例：オープン直後から13時半頃まで途切れず来店。12時頃ほぼ満席。"></textarea></div>
+  <div class="card"><h2>気づき・課題<span class="sub">任意</span></h2><textarea id="handover" placeholder="キーボードのマイク🎤で話して入力もできます"></textarea><div id="handKw"></div></div>
 
   <div class="card">
-    <h2>インバウンド</h2>
+    <h2>インバウンド<span class="sub">任意</span></h2>
     <textarea id="inbound" style="min-height:60px"></textarea>
     <div class="row" style="margin-top:10px">
       <div><label class="t">口コミ依頼できた人数</label><div class="step" data-num="review"></div></div>
@@ -255,7 +259,7 @@
     </div>
     <div class="stat"><span>客数（自動）</span><span class="big" id="guestTotal">0人</span></div>
     <div class="src-grid" id="srcSum"></div>
-    <label class="regchk"><input type="checkbox" id="regChk"> Airレジの精算画面と見比べて、売上・客数が合っていることを確認しました</label>
+    <label class="regchk" id="regChkBox"><input type="checkbox" id="regChk"><span><span class="req" style="margin:0 6px 0 0">必須</span>Airレジの精算画面と見比べて、売上・客数が合っていることを確認しました</span></label>
   </div>
 
   <div class="hint" style="margin:4px 4px 14px">入力できたら下の「LINEで送る」を押します。送信したあと、明日の開始画面に進みます。</div>
@@ -268,16 +272,16 @@
     <div class="hint" style="margin:-6px 0 14px">最初に1回だけ入れます。入れたあとは、この画面は出ません。</div>
     <label class="t">日付</label><div class="datebox"><input type="date" id="date"></div>
     <input type="hidden" id="who">
-    <div class="q-label" style="margin-top:18px">記入者（複数選べます）<button class="link" id="nameDel">名前を整理</button></div>
+    <div class="q-label" style="margin-top:18px">記入者<span class="req">必須</span>（複数選べます）<button class="link" id="nameDel">名前を整理</button></div>
     <div class="chips" id="nameChips"></div>
-    <div class="q-label" style="margin-top:18px">天気</div>
+    <div class="q-label" style="margin-top:18px">天気<span class="req">必須</span></div>
     <div class="chips" id="weather"></div>
     <button class="commit off" id="btnBegin" style="margin-top:22px">記入者と天気を選んでください</button>
   </div>
 </div>
 
 <!-- ===== プレビュー ===== -->
-<div class="page" id="p-prev"><div class="card"><pre class="prev" id="prevText"></pre></div></div>
+<div class="page" id="p-prev"><div class="hint" style="margin:0 4px 8px">話した・書いた文は、日報に出すときだけAIで読みやすく整えています（入力欄の文はそのまま残ります）</div><div class="card"><pre class="prev" id="prevText"></pre></div></div>
 
 <!-- ===== 履歴 ===== -->
 <div class="page" id="p-hist"><div class="card"><h2>過去の日報</h2><div id="histList"></div></div>
@@ -290,7 +294,7 @@
   <div class="card">
     <h2>常連のお客さん<span class="sub">来店のたびに「リピーター」から選ぶと、回数・注文が自動でたまります</span></h2>
     <input type="text" id="regSearch" placeholder="あだ名・特徴で探す">
-    <button class="reg new" id="regAdd">＋ 新しく登録</button>
+    <button class="reg addb" id="regAdd">＋ 新しく登録</button>
     <div id="regList"></div>
   </div>
 </div>
@@ -341,7 +345,7 @@
   </div>
   <div class="card">
     <h2>在庫：発注先<span class="sub">発注のしかた・届くまでの日数（リードタイム）・連絡先（スマホとiPadで共有）</span></h2>
-    <button class="reg new" id="vendorAdd">＋ 発注先を追加</button>
+    <button class="reg addb" id="vendorAdd">＋ 発注先を追加</button>
     <div id="vendorList"></div>
   </div>
   <div class="card">
@@ -350,7 +354,7 @@
   </div>
   <div class="card">
     <h2>在庫：品目リスト<span class="sub">数えたい食材・調味料・備品を登録します（スマホとiPadで共有）</span></h2>
-    <button class="reg new" id="stockAdd">＋ 品目を追加</button>
+    <button class="reg addb" id="stockAdd">＋ 品目を追加</button>
     <div id="stockItems"></div>
   </div>
 </div>
@@ -552,7 +556,12 @@ function kwChips(defs,onTap,customKey){
 }
 const TEXT=['date','who','sales','cum','handover','inbound','flow','cash','uber','rocket'];
 const yen=n=>'¥'+Number(n||0).toLocaleString();
-const todayStr=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
+// 営業日の始まり。深夜営業の店は '05:00' などにすると、0時〜5時の会計・日報は前の日（その日の営業の続き）として扱う
+const DAY_START='00:00';
+const DAY_START_MIN=+DAY_START.slice(0,2)*60+(+DAY_START.slice(3,5));
+const todayStr=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset()-DAY_START_MIN);return d.toISOString().slice(0,10)};
+// 営業日の中の時刻の並び順にする（DAY_START より前の時刻は、24時・25時…として後ろに回す。例：00:11 → 24:11）
+const bizT=t=>t&&t<DAY_START?String(+t.slice(0,2)+24)+t.slice(2):(t||'');
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let toastTimer;
 function toast(m,undo){const t=$('toast');t.innerHTML='';const s=document.createElement('span');s.textContent=m;t.appendChild(s);
@@ -717,13 +726,15 @@ function renderSrc(){
     :keys.length>1?`内訳：${keys.map(k=>k+qSrcs[k]+'名').join('・')}（同じボタンを押すと、その人数が1人増えます）`:'';
   const ok=keys.length>0&&sum===qN;
   const bc=$('btnCommit');bc.classList.toggle('off',!ok);
-  bc.textContent=!keys.length?'来店経緯を選んでください':!ok?(sum<qN?`あと${qN-sum}人分選んでください`:'人数と内訳が合いません')
+  bc.textContent=!keys.length?'来店経緯（必須）を選ぶと記録できます':!ok?(sum<qN?`あと${qN-sum}人分選んでください`:'人数と内訳が合いません')
     :`この会計を記録する（${qN}名・${keys.length>1?keys.map(k=>k+qSrcs[k]).join('・'):keys[0]}）`;
 }
 $('btnCommit').onclick=()=>{
   const keys=Object.keys(qSrcs);
-  if(!keys.length){toast('来店経緯を選んでください');return}
-  if(srcSum(qSrcs)!==qN){toast(srcSum(qSrcs)<qN?`あと${qN-srcSum(qSrcs)}人分、来店経緯を選んでください`:'人数と内訳が合いません');return}
+  // 来店経緯が足りないときは、来店経緯のボタンの所まで戻して光らせる（初めての人にも、どこを押せばよいか分かるように）
+  const need=()=>{$('srcLabel').scrollIntoView({behavior:'smooth',block:'start'});const g=$('srcBtns');g.classList.remove('flash');void g.offsetWidth;g.classList.add('flash')};
+  if(!keys.length){toast('来店経緯を選んでください（必須）');need();return}
+  if(srcSum(qSrcs)!==qN){need();toast(srcSum(qSrcs)<qN?`あと${qN-srcSum(qSrcs)}人分、来店経緯を選んでください`:'人数と内訳が合いません');return}
   doRecord(Object.assign({},qSrcs),qReg);scrollTo({top:0,behavior:'smooth'});
 };
 function renderOrdRow(){
@@ -765,11 +776,11 @@ function applySq(){
 }
 function toggleSq(id){qAuto=false;qNone=false;const i=qSqs.indexOf(id);if(i>=0)qSqs.splice(i,1);else qSqs.push(id);applySq();renderSqBox()}
 function unassigned(){if(!SQ)return[];const used=new Set();R.customers.forEach(c=>{(c.sqIds||[]).concat(c.sqId?[c.sqId]:[]).forEach(id=>used.add(id))});
-  return SQ.orders.filter(o=>!used.has(o.id)).slice().reverse()} // 新しい順
+  return SQ.orders.filter(o=>!used.has(o.id)).slice().sort((a,b)=>bizT(b.time).localeCompare(bizT(a.time)))} // 新しい順（深夜の会計が一番新しい）
 /* 会計を記録する画面の一番上に、その時点の組数・人数・売上・客単価（＝売上÷人数）を小さく1行で出す。
    レジを読んだ時点の数字（読んでいなければ記録した分）。レジに人数が無いとき（Square）は、記録した組の人数を使う。
-   NIGHT_FROM：この時刻からの会計を夜として、昼・夜・計に分ける（昼だけの店は null）。SHOW_CASH：現金売上も出す */
-const NIGHT_FROM=null,SHOW_CASH=true;
+   SLOTS：[名前, 始まりの時刻] の並びで、時間帯ごとに分けて最後に計を出す（昼だけの店は null）。SHOW_CASH：現金売上も出す */
+const SLOTS=null,SHOW_CASH=true;
 function renderNow(){const e=$('nowStats');if(!e)return;
   const u=SQ&&SQ.date===R.date,today=R.date===todayStr();
   const regN=u&&SQ.orders.some(o=>o.guests!=null);
@@ -781,7 +792,8 @@ function renderNow(){const e=$('nowStats');if(!e)return;
   const h=u?(today?`${esc(SQ.at)}時点`:'1日分'):'記録分';
   const f=(k,a)=>`${k?k+' ':''}<b>${a.g}組${a.n}人${a.y==null?'':' '+yen(a.y)}</b>${a.y!=null&&a.n?` 単価<b>${yen(Math.round(a.y/a.n))}</b>`:''}`;
   let body;
-  if(NIGHT_FROM&&(!u||regN)){const day=agg(x=>x.t&&x.t<NIGHT_FROM),night=agg(x=>!x.t||x.t>=NIGHT_FROM);body=`${f('昼',day)}｜${f('夜',night)}｜${f('計',all)}`}
+  if(SLOTS&&(!u||regN)){const slotOf=t=>{const b=bizT(t);let k=SLOTS.length-1;if(b)for(let i=SLOTS.length-1;i>=0;i--)if(b>=SLOTS[i][1]){k=i;break}return k};
+    body=SLOTS.map(([nm],i)=>f(nm,agg(x=>slotOf(x.t)===i))).join('｜')+`｜${f('計',all)}`}
   else body=f('',all);
   const cash=SHOW_CASH?(u&&SQ.cash!=null?+SQ.cash:(R.cash!==''&&R.cash!=null?+R.cash:null)):null;
   e.innerHTML=`${h}　${body}${cash!=null?`｜現金 <b>${yen(cash)}</b>`:''}${u&&today?'<button class="link" id="nowUpd">更新</button>':''}`;
@@ -866,7 +878,7 @@ function openRegPicker(onPick){
     body.innerHTML='';
     const sk=document.createElement('button');sk.className='reg skip';sk.textContent='登録しない（リピーターとだけ記録）';
     sk.onclick=()=>{close();onPick(null)};body.appendChild(sk); // いちばん使うので一番上に
-    const nb=document.createElement('button');nb.className='reg new';nb.textContent='＋ 新しい常連さんとして登録';
+    const nb=document.createElement('button');nb.className='reg addb';nb.textContent='＋ 新しい常連さんとして登録';
     nb.onclick=()=>newRegForm(body,id=>{if(id){close();onPick(id)}else list()});body.appendChild(nb);
     regs().filter(r=>!q||(r.name+r.feature+r.memo).includes(q))
       .map(r=>({r,last:regStats(r.id).last})).sort((a,b)=>b.last.localeCompare(a.last))
@@ -899,7 +911,7 @@ function renderRegs(){
     e.appendChild(h);
     const btns=document.createElement('div');btns.className='row';
     const del=document.createElement('button');del.className='del-btn';del.textContent='削除';
-    del.onclick=()=>{if(confirm(`${r.name}を常連リストから削除しますか？（日報の記録は残ります）`)){const old=regs();saveRegs(old.filter(x=>x.id!==r.id));regOpen=null;renderRegs();toast('削除しました',()=>{saveRegs(old);renderRegs()})}};
+    del.onclick=()=>{if(confirm(`${r.name}を常連リストから削除しますか？（日報の記録は残ります）`)){const old=regs();saveRegs(old.filter(x=>x.id!==r.id));regOpen=null;renderRegs();toast('削除しました')}};
     const ok=document.createElement('button');ok.className='done-btn';ok.textContent='閉じる';ok.onclick=()=>{regOpen=null;renderRegs()};
     btns.append(del,ok);e.appendChild(btns);d.appendChild(e);box.appendChild(d);
   });
@@ -1081,11 +1093,13 @@ function renderStock(){
   $('stockSend').style.display=$('stockSendHint').style.display=STOCK_BOT&&items.length?'':'none';
   {const n=stockLeft().length;$('stockSend').textContent=n?`在庫を確定（あと${n}品目）`:'在庫を確定';$('stockSend').style.opacity=n?'.55':''}
   const tabs=$('stockTabs');tabs.innerHTML='';
+  const l1=document.createElement('span');l1.className='tabl';l1.textContent='表示';tabs.appendChild(l1);
   [['due','今日数えるもの'],['all','全部']].forEach(([k,l])=>{const b=document.createElement('button');b.className='chip'+(stockTab===k?' on':'');b.textContent=l;
     b.onclick=()=>{stockTab=k;renderStock()};tabs.appendChild(b)});
   // 並べ方：数える日ごと／置き場所ごと（この端末だけの設定）
   const grpBy=ls.get('nippoair_stock_group','freq');
-  const sep=document.createElement('span');sep.style.cssText='flex:1';tabs.appendChild(sep);
+  const sep=document.createElement('span');sep.style.cssText='flex-basis:100%;height:0';tabs.appendChild(sep);
+  const l2=document.createElement('span');l2.className='tabl';l2.textContent='並べ方';tabs.appendChild(l2);
   [['freq','数える日ごと'],['place','置き場所ごと']].forEach(([k,l])=>{const b=document.createElement('button');b.className='chip'+(grpBy===k?' on':'');b.textContent=l;
     b.onclick=()=>{ls.set('nippoair_stock_group',k);renderStock()};tabs.appendChild(b)});
   const box=$('stockCount');box.innerHTML='';
@@ -1186,7 +1200,7 @@ function renderVendors(){
     const btns=document.createElement('div');btns.className='row';
     const del=document.createElement('button');del.className='del-btn';del.textContent='削除';
     del.onclick=()=>{if(!confirm(`発注先「${v.name}」を削除しますか？（品目の発注先の名前は残ります）`))return;
-      const old=vendors();saveVendors(old.filter(x=>x.id!==v.id));vendorOpen=null;renderStock();toast('削除しました',()=>{saveVendors(old);renderStock()})};
+      const old=vendors();saveVendors(old.filter(x=>x.id!==v.id));vendorOpen=null;renderStock();toast('削除しました')};
     const ok=document.createElement('button');ok.className='done-btn';ok.textContent='閉じる';
     ok.onclick=()=>{if(!v.name)saveVendors(vendors().filter(x=>x.id!==v.id));vendorOpen=null;renderStock()};
     btns.append(del,ok);e.appendChild(btns);d.appendChild(e);box.appendChild(d)});
@@ -1266,7 +1280,7 @@ function stockForm(it){
   const btns=document.createElement('div');btns.className='row';
   const del=document.createElement('button');del.className='del-btn';del.textContent='削除';
   del.onclick=()=>{if(!confirm(`「${it.name||'この品目'}」を品目リストから削除しますか？（数えた記録は日報に残ります）`))return;
-    const old=stockItems();saveStockItems(old.filter(x=>x.id!==it.id));stockOpen=null;renderStock();toast('削除しました',()=>{saveStockItems(old);renderStock()})};
+    const old=stockItems();saveStockItems(old.filter(x=>x.id!==it.id));stockOpen=null;renderStock();toast('削除しました')};
   const ok=document.createElement('button');ok.className='done-btn';ok.textContent='閉じる';
   ok.onclick=()=>{if(!it.name){saveStockItems(stockItems().filter(x=>x.id!==it.id))}stockOpen=null;renderStock()};
   btns.append(del,ok);e.appendChild(btns);return e;
@@ -1381,7 +1395,7 @@ function renderNames(){
   getNames().forEach(n=>{const b=document.createElement('button');
     b.className='chip'+(nameDel?' del':(whosOf().includes(n)?' on':''));b.textContent=nameDel?'× '+n:n;
     b.onclick=()=>{
-      if(nameDel){if(confirm(n+'を名前の一覧から消しますか？')){const old=getNames();ls.set('nippoair_names',old.filter(x=>x!==n));renderNames();toast(n+'を消しました',()=>{ls.set('nippoair_names',old);renderNames()})}return}
+      if(nameDel){if(confirm(n+'を名前の一覧から消しますか？')){const old=getNames();ls.set('nippoair_names',old.filter(x=>x!==n));renderNames();toast(n+'を消しました')}return}
       const cur=whosOf();setWhos(cur.includes(n)?cur.filter(x=>x!==n):cur.concat(n));save();renderNames();updBegin();renderSummary()};
     box.appendChild(b)});
   const a=document.createElement('button');a.className='chip add';a.textContent='＋ 名前を追加';
@@ -1430,7 +1444,7 @@ function custTitle(c){
   if(!c.srcs)parts.push((+c.n||1)+'名');
   if(+c.kids)parts.push('お子様'+c.kids+'名');
   (c.sex||[]).concat(c.age||[]).forEach(x=>parts.push(x));
-  if(c.label)parts.push(c.label);
+  if(c.label)parts.push(TT(c.label));
   if(c.country&&!(c.label||'').includes(c.country))parts.push(c.country);
   return type+'｜'+parts.join('・');
 }
@@ -1539,6 +1553,30 @@ function renderSales(){
 }
 
 /* ---------- 日報の文章 ---------- */
+/* ---------- 日報の文を整える（AI） ----------
+   音声入力などで話したままの文は、入力欄にはそのまま残す。日報の文面（プレビュー・コピー・送信）にするときだけ、
+   サーバー（/api/nippo_tidy、Gemini）で読みやすい報告の文に整えたものを使う。整えた文は R.tidy に「元の文→整えた文」で持つ
+   （元の文を直すと、次に出すときに整え直す）。整えられなかったときは、元の文のまま出す */
+var TIDY_API='https://task-app-nine-liard.vercel.app/api/nippo_tidy';
+const TIDY_MIN=12; // これより短い文（「美味しい」など）は整えない
+const TT=s=>{s=(s||'').trim();return s&&R.tidy&&R.tidy[s]||s};
+function tidyTargets(){const a=[R.handover,R.inbound,R.flow];R.customers.forEach(c=>{a.push(c.comment);if((c.label||'').length>20)a.push(c.label)});
+  return [...new Set(a.map(x=>(x||'').trim()).filter(x=>x.length>=TIDY_MIN))]}
+let tidyBusy=false;
+async function tidyAll(){
+  const key=ls.get('nippoair_sqkey','');const all=tidyTargets();R.tidy=R.tidy||{};
+  const need=all.filter(t=>!R.tidy[t]);if(!need.length||!key||tidyBusy)return;
+  tidyBusy=true;toast('日報の文を読みやすく整えています…');
+  try{
+    const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),30000);
+    const res=await fetch(TIDY_API,{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json','X-App-Token':key},
+      body:JSON.stringify({store:typeof SYNC_STORE!=='undefined'?SYNC_STORE:'',texts:need})});clearTimeout(tm);
+    const j=await res.json().catch(()=>({}));
+    if(!res.ok||!j.ok)throw new Error(j.error||res.status);
+    const m={};all.forEach(t=>{if(R.tidy[t])m[t]=R.tidy[t]});need.forEach((t,i)=>{m[t]=j.texts[i]||t});R.tidy=m;save();
+  }catch(e){toast('文を整えられなかったので、書いたままの文で出します（'+(e.name==='AbortError'?'時間切れ':e.message)+'）')}
+  tidyBusy=false;
+}
 function reportText(){
   // ハンバーグ日和の日報（この店のLINEの日報の書き方をもとにした形）
   const SEP='＝＝＝＝＝＝＝＝＝＝＝＝＝';
@@ -1563,18 +1601,18 @@ function reportText(){
   const W=Math.max(...RS.map(x=>[...x].length));
   const zen=t=>t.replace(/[!-~]/g,ch=>String.fromCharCode(ch.charCodeAt(0)+0xFEE0)).replace(/ /g,'　');
   RS.forEach(s=>{const name=zen(s);L.push(name+'　'.repeat(W-[...name].length)+`：${sc[s]}人`)}); // 0人の項目も出す
-  L.push(SEP,'▼営業の流れ');if((R.flow||'').trim())L.push(R.flow.trim());
+  L.push(SEP,'▼営業の流れ');if((R.flow||'').trim())L.push(TT(R.flow));
   L.push('','▼お客様の様子・反応');
   const only=ls.get('nippoair_repmode','all')==='detail';
   R.customers.slice().reverse()
     .filter(c=>!only||(c.comment||'').trim()||c.label||(c.sex||[]).length||(c.age||[]).length||c.regId)
-    .forEach(c=>{const o=ordLine(c);L.push('',custTitle(c),((c.comment||'').trim()+(o?`（${o}）`:'')).trim())});
-  L.push('','▼気づき・課題');if((R.handover||'').trim())L.push(R.handover.trim());
+    .forEach(c=>{const o=ordLine(c);L.push('',custTitle(c),(TT(c.comment)+(o?`（${o}）`:'')).trim())});
+  L.push('','▼気づき・課題');if((R.handover||'').trim())L.push(TT(R.handover));
   L.push('','▼インバウンド');
   const ib={};R.customers.forEach(c=>{if(c.country||isInbound([c.label]))ib[c.country||'国不明']=(ib[c.country||'国不明']||0)+(+c.n||1)});
   const ibk=Object.keys(ib).sort((a,b)=>(a==='国不明')-(b==='国不明')||ib[b]-ib[a]);
   if(ibk.length)L.push('ご来店：'+ibk.map(k=>k+' '+ib[k]+'名').join('・'));
-  if((R.inbound||'').trim())L.push(R.inbound.trim());
+  if((R.inbound||'').trim())L.push(TT(R.inbound));
   L.push('',`口コミ依頼できた人数：${+R.review||0}人`);
   return L.join('\n');
 }
@@ -1599,7 +1637,7 @@ function go(p){
   scrollTo(0,0);
 }
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(page===b.dataset.go?lastMain:b.dataset.go));
-$('btnPrev').onclick=()=>go(page==='prev'?lastMain:'prev');
+$('btnPrev').onclick=async()=>{if(page==='prev'){go(lastMain);return}await tidyAll();go('prev')};
 $('btnToEnd').onclick=()=>go('end');
 $('btnBackForm').onclick=()=>go('form');
 
@@ -1615,8 +1653,7 @@ function renderHist(){
       const all=allReports(),old=all[k];delete all[k];ls.set('nippoair_all',all);
       const dl=ls.get('nippoair_dels',{});dl[k]={date:k,_del:true,_u:Date.now()};ls.set('nippoair_dels',dl);markDirty(k);
       if(R.date===k)load(blank(k));
-      renderHist();toast('日報を削除しました',()=>{const x=allReports();const back=Object.assign({},old,{_u:Date.now()});x[k]=back;ls.set('nippoair_all',x);
-        const d2=ls.get('nippoair_dels',{});delete d2[k];ls.set('nippoair_dels',d2);markDirty(k);if(R.date===k)load(back);renderHist()})};
+      renderHist();toast('日報を削除しました')};
     r.appendChild(b);r.appendChild(dl);$('histList').appendChild(r)});
 }
 function renderSettings(){
@@ -1661,7 +1698,8 @@ async function copy(t){
   toast('コピーしました。LINEに貼り付けてください');
 }
 function check(){
-  if(!R.regChecked){toast('「営業おわり」の画面で、Airレジの精算画面と見比べたチェックを入れてください');go('end');return false}
+  if(!R.regChecked){toast('精算画面と見比べたチェック（必須）を入れてください');go('end');
+    setTimeout(()=>{const g=$('regChkBox');g.scrollIntoView({behavior:'smooth',block:'center'});g.classList.remove('flash');void g.offsetWidth;g.classList.add('flash')},100);return false}
   if(String(R.uber||'').trim()===''||String(R.rocket||'').trim()===''){
     if(!confirm('Uber・ロケットナウの売上がまだ入っていません。0円として進めますか？\n（入れる場合は「キャンセル」→ 一番上の「デリバリー売上」に入力）')){go('end');scrollTo({top:0,behavior:'smooth'});return false}}
   const left=SQ&&SQ.date===R.date?unassigned().length:0;
@@ -1670,14 +1708,14 @@ function check(){
   if(miss&&!confirm(`来店経緯が未選択の記録が${miss}件あります。このまま進めますか？`))return false;
   return true;
 }
-$('btnCopy').onclick=()=>{if(check())copy(reportText())};
+$('btnCopy').onclick=async()=>{if(!check())return;await tidyAll();copy(reportText())};
 function nextDay(d){const x=new Date(d+'T00:00');x.setDate(x.getDate()+1);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}
-// 送信できたら、翌日の開始画面へ（間違えたときは「取り消す」で今日の日報に戻れます）
+// 送信できたら、翌日の開始画面へ（今日の日報は「履歴」から開けます）
 function afterSent(){
   const sentDate=R.date;R.sent=true;save();
   const nd=nextDay(sentDate);SQ=null;autoToday=true;
   load(allReports()[nd]||blank(nd));go('start');
-  toast(`送信しました。${+nd.slice(5,7)}/${+nd.slice(8,10)}の開始画面です`,()=>{SQ=null;load(allReports()[sentDate]);R.sent=false;save();go('form')});
+  toast(`送信しました。${+nd.slice(5,7)}/${+nd.slice(8,10)}の開始画面です`);
 }
 // 「日報を確定」：勤怠Botに渡して預け、最後の人の「退勤」への返信でスタッフのグループに投稿する（iPadにLINEが無くても送れる。以前の名前は「LINEで送る」）。
 // 合言葉（勤怠Botの NIPPO_TOKEN と同じ）が未設定の端末や、Botで送れなかったときは、これまでどおり共有メニューで送る
@@ -1691,7 +1729,7 @@ async function shareSend(t){
 const BTN_SHARE='LINEで送る';
 let sending=false;
 $('btnShare').onclick=async()=>{
-  if(sending||!check())return;const t=reportText();
+  if(sending||!check())return;await tidyAll();const t=reportText();
   const key=ls.get('nippoair_sqkey','');
   if(!key){shareSend(t);return}
   if(!confirm('勤怠Botにこの日報を渡します。\nそのあとスタッフのLINEグループで「日報」と送ると、Botが日報を投稿します。よろしいですか？'))return;
@@ -1738,6 +1776,7 @@ onRemote=(dates,sharedChanged)=>{
   if(page==='start')renderStart();
   if(page==='set')renderSettings();
 };
+// 文字の欄に🎤（音声入力）を付ける
 ['whoText','reactText','flow','handover','inbound'].forEach(id=>addMic($(id)));
 load(allReports()[todayStr()]||blank());
 go(R.started?'form':'start');

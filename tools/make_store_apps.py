@@ -31,6 +31,8 @@ class Doc:
 
 def common(d, ls_prefix, sync_store, title, reg_name, bot_url=None):
     """どの店にも共通の変更。"""
+    # スタッフに見せるボットの名前。今の店(鰻)はLINEの表示名の「白洲」(2026-12-07)、ほかの店は今までどおり「勤怠Bot」
+    d.s = d.s.replace('白洲', '勤怠Bot')
     d.s = d.s.replace("'nippo_", f"'{ls_prefix}_")  # 同じサイト上の今の店のアプリと、端末内の保存場所を分ける
     # 在庫の「今の在庫表の品目を入れる」は今の店(鰻)の品目なので、ほかの店では出さない
     d.s = re.sub(r'^const STOCK_PRESET=\[.*\];$', 'const STOCK_PRESET=[];', d.s, count=1, flags=re.M)
@@ -50,12 +52,13 @@ def common(d, ls_prefix, sync_store, title, reg_name, bot_url=None):
     d.rep('<h1>日報<small id="hDate"></small></h1>', f'<h1>日報<small>{title}</small><small id="hDate"></small></h1>')
     # 売上をレジの精算画面と見比べたチェック（入れないと送れない）
     d.rep('<div class="src-grid" id="srcSum"></div>', f'''<div class="src-grid" id="srcSum"></div>
-    <label class="regchk"><input type="checkbox" id="regChk"> {reg_name}の精算画面と見比べて、売上・客数が合っていることを確認しました</label>''')
+    <label class="regchk" id="regChkBox"><input type="checkbox" id="regChk"><span><span class="req" style="margin:0 6px 0 0">必須</span>{reg_name}の精算画面と見比べて、売上・客数が合っていることを確認しました</span></label>''')
     d.rep("  .hint.warn{", "  .regchk{display:flex;gap:10px;align-items:flex-start;margin-top:14px;padding:12px;border:1.5px solid var(--line);border-radius:12px;font-size:14px;font-weight:700;line-height:1.5}\n"
-          "  .regchk input{width:22px;height:22px;flex:0 0 22px;margin-top:1px}\n  .hint.warn{")
+          "  .regchk input{width:22px;height:22px;flex:0 0 22px;margin-top:1px}\n  .regchk.flash{animation:srcFlash .9s 2}#regChkBox{scroll-margin-top:120px}\n  .hint.warn{")
     d.rep("""function check(){
   const left=SQ&&SQ.date===R.date?unassigned().length:0;""", f"""function check(){{
-  if(!R.regChecked){{toast('「営業おわり」の画面で、{reg_name}の精算画面と見比べたチェックを入れてください');go('end');return false}}
+  if(!R.regChecked){{toast('精算画面と見比べたチェック（必須）を入れてください');go('end');
+    setTimeout(()=>{{const g=$('regChkBox');g.scrollIntoView({{behavior:'smooth',block:'center'}});g.classList.remove('flash');void g.offsetWidth;g.classList.add('flash')}},100);return false}}
   const left=SQ&&SQ.date===R.date?unassigned().length:0;""")
     d.rep("""$('cumBase').addEventListener('input',""", """$('regChk').addEventListener('change',()=>{R.regChecked=$('regChk').checked;save()});
 // 売上・客数を書き換えたら、もう一度見比べてもらう
@@ -164,9 +167,9 @@ def make_air(src):
     else if(/コーヒー|珈琲|ジンジャー|コーラ|ジュース|ビール|ワイン|ドリンク|ティー|茶/.test(n))k='ドリンク';""")
     # ---- 日報の形：この店のLINEの日報（売上・現金・Uber・組数/客数・お弁当・来店経路・流れ・課題）をもとに ----
     # 締めの画面：「営業の流れ」と「気づき・課題」を分け、現金・デリバリー（Uber・ロケットナウ）・お子様を入れる。話せた方は使わない
-    d.rep('<div class="card"><h2>申し送り事項</h2><textarea id="handover" placeholder="キーボードのマイク🎤で話して入力もできます"></textarea><div id="handKw"></div></div>',
-          '<div class="card"><h2>営業の流れ<span class="sub">時間帯の混み具合・人通りなど</span></h2><textarea id="flow" placeholder="例：オープン直後から13時半頃まで途切れず来店。12時頃ほぼ満席。"></textarea></div>\n'
-          '  <div class="card"><h2>気づき・課題</h2><textarea id="handover" placeholder="キーボードのマイク🎤で話して入力もできます"></textarea><div id="handKw"></div></div>')
+    d.rep('<div class="card"><h2>申し送り事項<span class="sub">任意</span></h2><textarea id="handover" placeholder="キーボードのマイク🎤で話して入力もできます"></textarea><div id="handKw"></div></div>',
+          '<div class="card"><h2>営業の流れ<span class="sub">任意・時間帯の混み具合・人通りなど</span></h2><textarea id="flow" placeholder="例：オープン直後から13時半頃まで途切れず来店。12時頃ほぼ満席。"></textarea></div>\n'
+          '  <div class="card"><h2>気づき・課題<span class="sub">任意</span></h2><textarea id="handover" placeholder="キーボードのマイク🎤で話して入力もできます"></textarea><div id="handKw"></div></div>')
     d.rep("""      <div><label class="t">話せた方</label><div class="step" data-num="talked"></div></div>
       <div><label class="t">口コミ依頼できた人数</label><div class="step" data-num="review"></div></div>""",
           """      <div><label class="t">口コミ依頼できた人数</label><div class="step" data-num="review"></div></div>""")
@@ -203,13 +206,6 @@ def make_air(src):
           "'近くで働いている方','ご近所の方','サラリーマン','OL','カップル','ご家族','お子様連れ','インバウンド','インフルエンサー','看板を見て','久しぶりのご来店'")
     d.rep('placeholder="今回のお客さんを書く（例：名古屋からの出張の方々）"', 'placeholder="今回のお客さんを書く（例：近くの会社にお勤めの方々）"')
     d.s = d.s.replace("placeholder='例：名古屋からの出張の方々'", "placeholder='例：近くの会社にお勤めの方々'")
-    # 文字の欄ぜんぶに🎤（音声入力）を付ける
-    d.rep("  .free{margin-top:8px}", "  .free{margin-top:8px}\n"
-          "  .mic-wrap{position:relative}.mic-wrap>textarea,.mic-wrap>input{padding-right:52px}\n"
-          "  .mic-btn{position:absolute;right:6px;bottom:6px;width:40px;height:40px;border-radius:50%;border:1.5px solid var(--line);background:#fff;font-size:19px;line-height:1}\n"
-          "  .mic-btn.on{background:#fee2e2;border-color:#ef4444;animation:micp 1s infinite}@keyframes micp{50%{transform:scale(1.08)}}\n"
-          "  .mic-live{display:none;margin-top:4px;padding:6px 8px;border-radius:8px;background:#fef2f2;font-size:13px;color:#7f1d1d;line-height:1.5}")
-    d.rep("/* ---------- 画面描画 ---------- */", open(os.path.join(ROOT, 'tools', 'nippo_mic.js'), encoding='utf-8').read() + "\n/* ---------- 画面描画 ---------- */")
     # お子様ボタン：会計を記録するとき（とカードの編集）に、お子様の人数を押すたびに 0→1→2→3→0 で入れる。
     # 客数（大人）とは別に数え、日報の「お子様◯名」はこの合計＋締めの画面で足した分
     d.rep("let qN=1,qTake=false;", "let qN=1,qTake=false,qKids=0;")
@@ -235,10 +231,8 @@ def make_air(src):
     d.rep("  if(!c.srcs)parts.push((+c.n||1)+'名');", "  if(!c.srcs)parts.push((+c.n||1)+'名');\n  if(+c.kids)parts.push('お子様'+c.kids+'名');")
     d.rep('<label class="t">お子様（人）</label>', '<label class="t">お子様（記録で入れていない分）</label>')
 
-    d.rep("  ki.oninput=()=>{c.comment=ki.value;save()};k.appendChild(ki);", "  ki.oninput=()=>{c.comment=ki.value;save()};k.appendChild(ki);addMic(ki);")
-    d.rep("  li.oninput=()=>{c.label=li.value;save()};l.appendChild(li);", "  li.oninput=()=>{c.label=li.value;save()};l.appendChild(li);addMic(li);")
-    d.rep("load(allReports()[todayStr()]||blank());\ngo(R.started?'form':'start');",
-          "['whoText','reactText','flow','handover','inbound'].forEach(id=>addMic($(id)));\nload(allReports()[todayStr()]||blank());\ngo(R.started?'form':'start');")
+    # 🎤（音声入力）は共通。この店だけの「営業の流れ」にも付ける
+    d.rep("['whoText','reactText','handover','inbound'].forEach(id=>addMic($(id)));", "['whoText','reactText','flow','handover','inbound'].forEach(id=>addMic($(id)));")
     # 名前の一覧が空になっていたら（名前を整理で全部消した、など）、この店のスタッフを出す
     d.rep("const getNames=()=>ls.get('nippoair_names',NAMES_DEFAULT);",
           "const getNames=()=>{const q=ls.get('nippoair_names',null);return Array.isArray(q)&&q.length?q:NAMES_DEFAULT};")
@@ -355,7 +349,8 @@ async function importCsv(file){
 
 def make_usen(src):
     d = Doc(src)
-    common(d, 'nippousen', 'usen', '六本木', 'USENレジ')
+    common(d, 'nippousen', 'usen', '六本木', 'USENレジ', bot_url='https://unaichi-bot.vercel.app')
+    d.s = d.s.replace('勤怠Bot', 'アームズ')  # この店のBot(unaichi-bot)の呼び名
     # 会計と売上は、「USEN更新」を押すと、サーバー（/api/nippo_usen_sales）がUSENレジの「伝票明細」から取ってくる。
     # つながらないときの予備として、伝票明細のPDF・汎用検索のCSVも読み込める
     d.rep("const API='https://task-app-nine-liard.vercel.app/api/nippo_sales';",
@@ -411,33 +406,41 @@ def make_usen(src):
           "// USENレジの品名 → うな重・ひつまぶしの特上/上/並、コース（それ以外は「他」として表示だけ）")
     d.rep("'仕事で神田に来られる方'", "'仕事で六本木に来られる方'")
     # 一番上の1行（組数・人数・売上・客単価）は共通。六本木は昼・夜に分け（16時から夜）、現金は出さない
-    d.rep("const NIGHT_FROM=null,SHOW_CASH=true;", "const NIGHT_FROM='16:00',SHOW_CASH=false;")
-    # 営業時間中は、アプリを開いている間、30分ごとに自動でUSENレジを読む（オーナーの判断で。表示されていないときは読まない）
+    # 六本木は深夜営業もする：営業日は朝5時に切り替え（0時〜5時の会計はその日の続き）。昼（〜16時）・夜（16〜22時）・深夜（22時〜）
+    d.rep("const DAY_START='00:00';", "const DAY_START='05:00';")
+    d.rep("const SLOTS=null,SHOW_CASH=true;", "const SLOTS=[['昼','00:00'],['夜','16:00'],['深夜','22:00']],SHOW_CASH=false;")
+    # アプリを開くたびに（前回から5分以内なら読まない）、また開いている間は営業時間中30分ごとに、自動でUSENレジを読む（オーナーの判断で。表示されていないときは読まない）
     d.rep("""async function fetchSquare(manual){
-  if(!manual){""", """const AUTO_HOURS=[['11:00','15:00'],['17:00','21:00']],AUTO_MIN=30; // 六本木の営業時間（昼・夜）の間だけ、30分ごとに自動で読む
+  if(!manual){""", """const AUTO_HOURS=[['11:00','15:00'],['17:00','24:00'],['00:00','04:00']],AUTO_MIN=30; // 六本木の営業時間（昼・夜・深夜。閉店は3時30分なので4時まで）の間だけ、30分ごとに自動で読む
 async function fetchSquare(manual,auto){
   if(!manual&&!auto){""")
     d.rep("SQ={total:j.total,count:j.count,month:j.month_total,orders:j.orders||[],at:new Date().toTimeString().slice(0,5),date:R.date};csvSave(R.date,SQ);",
           "SQ={total:j.total,count:j.count,month:j.month_total,orders:j.orders||[],at:new Date().toTimeString().slice(0,5),ts:Date.now(),date:R.date};csvSave(R.date,SQ);")
     d.rep("$('btnSq').onclick=()=>fetchSquare(true);", """$('btnSq').onclick=()=>fetchSquare(true);
-// 自動の読み取り：今日の日報を開いていて、画面が表示されていて、営業時間中で、前に読んでから30分たったとき
+// 自動の読み取り（今日の日報を開いていて、画面が表示されているとき）
+//  ・アプリを開いたとき：前に読んでから5分たっていれば読む（営業時間の外でも。締めの前に開いたときも最新に）
+//  ・開いている間：営業時間中だけ、前に読んでから30分たったら読む
+const OPEN_MIN=5;
 let autoFail=0;
-function autoCheck(){
+function autoCheck(opened){
   if(document.visibilityState!=='visible'||R.date!==todayStr()||!ls.get('nippousen_sqkey','')||sqBusy)return;
-  const now=new Date().toTimeString().slice(0,5);if(!AUTO_HOURS.some(([a,b])=>now>=a&&now<b))return;
+  const now=new Date().toTimeString().slice(0,5);if(!opened&&!AUTO_HOURS.some(([a,b])=>now>=a&&now<b))return;
   const last=SQ&&SQ.date===R.date?(SQ.ts||0):0;
-  if(Date.now()-Math.max(last,autoFail)<AUTO_MIN*60000)return;
-  autoFail=Date.now(); // 失敗しても30分は待つ
+  if(Date.now()-Math.max(last,autoFail)<(opened?OPEN_MIN:AUTO_MIN)*60000)return;
+  autoFail=Date.now(); // 失敗したときも、しばらく待つ（何度もログインしないように）
   fetchSquare(false,true);
 }
-setInterval(autoCheck,60000);
-document.addEventListener('visibilitychange',autoCheck);
-setTimeout(autoCheck,3000);""")
+setInterval(()=>autoCheck(false),60000);
+document.addEventListener('visibilitychange',()=>autoCheck(true));
+setTimeout(()=>autoCheck(true),1500);""")
     # ---- 屋台うなぎ（元の店）の言葉を外す ----
     # スタッフ：元の店の人は出さない（端末やスマホ同期に残っていても外す）。江夏さんは六本木でも記入している
-    d.rep("const NAMES_DEFAULT=['江夏','工藤','上原','都丸'];", "const NAMES_DEFAULT=['江夏'];\nconst OLD_STORE_NAMES=['工藤','上原','都丸','向井']; // 屋台うなぎのスタッフ")
+    d.rep("未設定なら工藤さん。買い出しは", "買い出しは")
+    d.rep("（未設定なら工藤さん）。買い出しは", "。買い出しは")
+    # 名前の一覧は書かず、前に保存した一覧は一度だけ「江夏」だけに戻す
+    d.rep("const NAMES_DEFAULT=['江夏','工藤','上原','都丸'];", "const NAMES_DEFAULT=['江夏'];\n(()=>{if(!ls.get('nippousen_names_reset1',false)){ls.set('nippousen_names',NAMES_DEFAULT);ls.set('nippousen_names_reset1',true)}})();")
     d.rep("// 以前に保存した一覧に「向井」が残っていたら「上原」に入れ替える\n(()=>{const q=ls.get('nippousen_names',null);if(q&&q.includes('向井')){ls.set('nippousen_names',q.map(n=>n==='向井'?'上原':n).filter((n,i,a)=>a.indexOf(n)===i))}})();\n", "")
-    d.rep("const getNames=()=>ls.get('nippousen_names',NAMES_DEFAULT);", "const getNames=()=>ls.get('nippousen_names',NAMES_DEFAULT).filter(n=>!OLD_STORE_NAMES.includes(n));")
+    d.rep("const getNames=()=>ls.get('nippousen_names',NAMES_DEFAULT);", "const getNames=()=>{const q=ls.get('nippousen_names',null);return Array.isArray(q)&&q.length?q:NAMES_DEFAULT};")
     # お客さんの反応・申し送りの言葉：屋台うなぎの日報から拾った言葉（安さ・おにぎり・吉野家・11時台など）を外し、どの鰻の店でも使う言葉だけに
     i0 = d.s.index('// よく使う言葉（2026年5〜10月の日報116件から多かった表現を拾ったもの）。[ボタン名, 入る文]')
     i1 = d.s.index('];', d.s.index('const KW_REACT=[', i0)) + 2
@@ -458,13 +461,24 @@ const KW_REACT=[
     d.rep('placeholder="今回のお客さんを書く（例：名古屋からの出張の方々）"', 'placeholder="今回のお客さんを書く（例：近くの会社にお勤めの方々）"')
     d.rep("placeholder='例：名古屋からの出張の方々'", "placeholder='例：近くの会社にお勤めの方々'")
     d.rep("（鰻と米は今までどおり在庫日報へ）", "")
+    # USENレジの伝票の男女の人数（詳細ページの「男性 1/女性 2」）と国（国別集計）。会計を選んだら性別・インバウンドの国に入れ、会計の一覧にも出す
+    d.rep("  if(qSqs.length){qTake=take;const tb=document.querySelector('#nRow .tk');",
+          "  const sx=qSqs.reduce((a,id)=>{const o=SQ&&SQ.orders.find(x=>x.id===id);if(o){a.m+=+o.male||0;a.f+=+o.female||0}return a},{m:0,f:0});\n"
+          "  if(sx.m||sx.f){qSex.length=0;if(sx.m)qSex.push('男性');if(sx.f)qSex.push('女性');setTimeout(renderQuick,0)} // USENレジの男女を性別に入れる\n"
+          "  const cty=qSqs.map(id=>SQ&&SQ.orders.find(x=>x.id===id)).filter(Boolean).flatMap(o=>o.countries||[])[0];\n"
+          "  if(cty){if(!qWho.some(w=>INBOUND_WORDS.includes(w)))qWho.push('インバウンド');qCountry=cty;\n"
+          "    if(!countries().includes(cty))ls.set('nippousen_countries',ls.get('nippousen_countries',[]).concat(cty));setTimeout(renderQuick,0)} // USENレジの国別集計を、インバウンドと国に入れる\n"
+          "  if(qSqs.length){qTake=take;const tb=document.querySelector('#nRow .tk');")
+    d.rep("b.innerHTML=`<b>${esc(o.time)}</b>${o.table?' '+esc(o.table):''} ${yen(o.total)}",
+          "b.innerHTML=`<b>${esc(o.time)}</b>${o.table?' '+esc(o.table):''}${o.male||o.female?' '+(o.male?'男'+o.male:'')+(o.female?'女'+o.female:''):''}${(o.countries||[]).length?' '+esc(o.countries.join('・')):''} ${yen(o.total)}")
     d.rep("/* ---------- 画面描画 ---------- */", USEN_CSV_JS + "\n/* ---------- 画面描画 ---------- */")
     return d.s
 
 
 def main():
     src = open(os.path.join(ROOT, 'nippo.html'), encoding='utf-8').read()
-    for name, fn in (('nippo-air.html', make_air), ('nippo-usen.html', make_usen)):
+    # 六本木（nippo-usen.html）は 2026-12-16 から新しい形になったので、tools/make_v2.py roppongi で作る（ここでは作らない）
+    for name, fn in (('nippo-air.html', make_air),):
         out = fn(src)
         with open(os.path.join(ROOT, name), 'w', encoding='utf-8') as f:
             f.write(out)

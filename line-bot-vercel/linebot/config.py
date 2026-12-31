@@ -23,6 +23,17 @@ def _raw_env(name, default=''):
 CHANNEL_ACCESS_TOKEN = _env('CHANNEL_ACCESS_TOKEN')
 SUPABASE_URL = _env('SUPABASE_URL')
 SUPABASE_ANON_KEY = _env('SUPABASE_ANON_KEY')
+# サーバー専用の鍵（Vercelの環境変数にだけ置く）。あればこちらを使う。
+# テーブルの保護（RLS）を入れても、サーバーはこの鍵で読み書きできる。
+SUPABASE_SERVICE_KEY = _env('SUPABASE_SERVICE_KEY')
+
+
+def supabase_headers():
+    key = SUPABASE_SERVICE_KEY or SUPABASE_ANON_KEY
+    h = {'apikey': key}
+    if not key.startswith('sb_'):  # 新しい形式の鍵（sb_secret_…）は apikey だけで送る
+        h['Authorization'] = f'Bearer {key}'
+    return h
 GEMINI_API_KEY = _env('GEMINI_API_KEY')
 GEMINI_MODEL = _env('GEMINI_MODEL', 'gemini-3.1-flash-lite') or 'gemini-3.1-flash-lite'
 CRON_SECRET = _env('CRON_SECRET')
@@ -47,6 +58,11 @@ AIRREGI_LOGIN_PASSWORD = _env('AIRREGI_LOGIN_PASSWORD')
 USEN_COMPANY_CODE = _env('USEN_COMPANY_CODE')
 USEN_USER_ID = _env('USEN_USER_ID')
 USEN_PASSWORD = _env('USEN_PASSWORD')
+# TimeTree（六本木の予約カレンダー）。公式APIは終わっているので、アカウントでログインして予定を読む（オーナーの判断・TableCheck連携までのつなぎ）
+# この連携専用のTimeTreeアカウントを作り、予約のカレンダーだけに招待して使うのがおすすめ。CALENDAR はカレンダーの名前（一部でよい）
+TIMETREE_EMAIL_USEN = _raw_env('TIMETREE_EMAIL_USEN')
+TIMETREE_PASSWORD_USEN = _raw_env('TIMETREE_PASSWORD_USEN')
+TIMETREE_CALENDAR_USEN = _raw_env('TIMETREE_CALENDAR_USEN')
 
 # 「思考トレース」Webアプリ（study.html）用。
 # MENTOR_APP_TOKEN … 設定するとAPIの呼び出しにこのトークン（HTTPヘッダ X-App-Token）が必須になる。
@@ -68,6 +84,12 @@ DASH_TOKEN = _env('DASH_TOKEN')
 # ハンバーグ日和（Airレジの店）の日報アプリの合言葉。鰻の店とは別にする。
 # 未設定のあいだは NIPPO_TOKEN で動く（切り替えの途中で止まらないように）
 NIPPO_TOKEN_AIR = _env('NIPPO_TOKEN_AIR')
+# 六本木（USENレジの店・鰻いち）の日報アプリの合言葉。別会社なので、鰻の店（NIPPO_TOKEN）とは必ず分ける。
+# 未設定なら六本木の日報アプリは使えない（鰻の店の合言葉では、六本木のデータは読めない。2026-12-09）
+NIPPO_TOKEN_USEN = _env('NIPPO_TOKEN_USEN')
+# 六本木のAI（Gemini）のキー。六本木の日報の文を整えるときだけ使う（鰻の店の GEMINI_API_KEY は使わない）。
+# 未設定なら、六本木の日報の文はAIで整えずにそのまま使う
+GEMINI_API_KEY_USEN = _env('GEMINI_API_KEY_USEN')
 # MEETING_GEMINI_MODEL … 議事録の生成に使うモデル。未設定なら通常の GEMINI_MODEL。
 #   既定の gemini-3.1-flash-lite は LINE の短い応答用に選んだ軽いモデルで、
 #   1時間の会議を深く読み解くには力不足（議題を3つにまとめてしまう等）。

@@ -113,6 +113,57 @@ def probe(path=None, find=None, method='get', data=None):
     }
 
 
+# ---------- テーブル状況（いま席にいるお客さん） ----------
+# 管理画面のトップにある「テーブル状況」。USENの説明では「店舗でのレジ会計時に最新化」される（席に着いた瞬間ではない）
+def _sel_value(html, id_re):
+    """id が id_re に合う <select> の、選ばれている値（なければ最初の空でない値）。"""
+    m = re.search(r'<select[^>]*id=["\'](%s)["\'][^>]*>(.*?)</select>' % id_re, html, re.S)
+    if not m:
+        return ''
+    opts = [(t, (re.search(r'value="([^"]*)"', t) or [None, ''])[1]) for t in re.findall(r'<option([^>]*)>', m.group(2))]
+    return unescape(next((v for a, v in opts if 'selected' in a), next((v for a, v in opts if v), '')))
+
+
+def _table_status(s, top_html):
+    """トップ画面と同じ手順で、テーブル状況のJSON（行の一覧）を取る。戻り値は (行の一覧, 送った項目名)。
+    トップ画面は、会社コード → 店舗の一覧（別に取りに行く）→ 年・月・税の表示 を送って「作成」し、そのあと一覧を取りに行く。"""
+    import datetime
+    m = re.search(r'var\s+search_company_code_\d+_\d+\s*=\s*"([^"]*)"', top_html)
+    company = m.group(1) if m else ''
+    if not company:
+        raise RuntimeError('会社コードが画面に見つかりません')
+    lst = s.post(urljoin(BASE, '/tenpo_bunseki/C_tenpo_bunseki/ajax_get_store_list'), data={'search_company_code': company}, timeout=40).text
+    stores = [v for v in re.findall(r'<option[^>]*value="([^"]*)"', lst) if v]
+    if not stores:
+        raise RuntimeError('店舗の一覧を取れませんでした')
+    now = datetime.datetime.utcnow() + datetime.timedelta(hours=9)
+    data = {'search_company_code': company, 'search_store_code': stores[0],
+            'search_year': _sel_value(top_html, r'top_search_year_\d+_\d+') or str(now.year),
+            'search_month': _sel_value(top_html, r'top_search_month_\d+_\d+') or str(now.month),
+            'change_tax': _sel_value(top_html, r'change_tax')}
+    r1 = s.post(urljoin(BASE, '/information/C_information/make_recent_table_status_data'), data=data, timeout=40)
+    r2 = s.get(urljoin(BASE, '/information/C_information/get_recent_table_status_json_data'), timeout=40)
+    try:
+        rows = r2.json()
+    except ValueError:
+        raise RuntimeError(f'テーブル状況を読めませんでした（{r1.status_code}/{r2.status_code}）')
+    return (rows if isinstance(rows, list) else []), sorted(k for k, v in data.items() if v) + [f'stores={len(stores)}']
+
+
+def probe_tables():
+    """テーブル状況の「形」だけを返す（数字は # に伏せる。顧客の名前は、あるかないかだけ）。"""
+    s, r = login()
+    rows, sent = _table_status(s, r.text)
+    mask = lambda v: re.sub(r'\d', '#', str(v))[:40]
+    from collections import Counter
+    return {'ok': True, 'sent_keys': sent, 'count': len(rows), 'keys': sorted({k for x in rows if isinstance(x, dict) for k in x}),
+            'vacancy': dict(Counter(str(x.get('vacancy')) for x in rows if isinstance(x, dict))),
+            'rows_masked': [{k: (bool(v) if k == 'customer' else mask(v)) for k, v in x.items()} for x in rows if isinstance(x, dict)][:40],
+            # 反映の遅れを見るため、卓・着席かどうか・人数・入店の時刻・最後に変わった時刻だけはそのまま返す（金額・お客さんの名前は返さない）
+            'times': [{'table': x.get('table'), 'vacancy': x.get('vacancy'), 'ninzu': x.get('ninzu'), 'in': x.get('voucherDate'), 'last': x.get('last_time')}
+                      for x in rows if isinstance(x, dict)][:40]}
+
+
 # ---------- 伝票明細の検索 ----------
 SLIP_LIST = '/slip_detail/C_slip_detail/store_table_list'
 
@@ -140,20 +191,35 @@ def _form_defaults(html):
     return data
 
 
-def search_slips(date_iso):
-    """その日の伝票明細の検索結果ページ（HTML）を返す。"""
+def _status_value(page, label):
+    """検索フォームの「状況」で、その名前（未会計 など）の選択肢の値を返す。なければ None。"""
+    m = re.search(r'<select[^>]*name="search_payment_status"[^>]*>(.*?)</select>', page, re.S)
+    for val, text in re.findall(r'<option[^>]*value="([^"]*)"[^>]*>(.*?)</option>', m.group(1) if m else '', re.S):
+        if _text(text) == label:
+            return val
+    return None
+
+
+def search_slips(date_iso, status=None):
+    """その日の伝票明細の検索結果ページ（HTML）を返す。status（未会計 など）を渡すと、その状況だけを検索する。"""
     s, _ = login()
     page = s.get(urljoin(BASE, SLIP_LIST), timeout=30).text
     ymd = date_iso.replace('-', '')
-    data = [(k, v) for k, v in _form_defaults(page) if k not in ('mode', 'search_sum_target_date_from', 'search_sum_target_date_to')]
+    skip = ('mode', 'search_sum_target_date_from', 'search_sum_target_date_to') + (('search_payment_status',) if status else ())
+    data = [(k, v) for k, v in _form_defaults(page) if k not in skip]
     data += [('mode', 'search'), ('search_sum_target_date_from', ymd), ('search_sum_target_date_to', ymd)]
+    if status:
+        val = _status_value(page, status)
+        if val is None:
+            raise RuntimeError(f'状況「{status}」が検索フォームにありません')
+        data.append(('search_payment_status', val))
     r = s.post(urljoin(BASE, SLIP_LIST), data=data, timeout=40)
     return r.text, data
 
 
-def probe_search(date_iso, find=None):
+def probe_search(date_iso, find=None, status=None):
     """検索結果の「形」だけを返す（見出し・行数・1行目の数字を伏せたもの）。find の前後のHTMLも、数字を伏せて返す。"""
-    html, sent = search_slips(date_iso)
+    html, sent = search_slips(date_iso, status)
     near = [re.sub(r'\d', '#', html[max(0, m.start() - 400):m.end() + 400]) for m in re.finditer(re.escape(find), html)][:4] if find else []
     t = re.search(r'<table[^>]*id="slip-list"[^>]*>(.*?)</table>', html, re.S) or re.search(r'<table[^>]*>(.*?)</table>', html, re.S)
     body = t.group(1) if t else ''
@@ -171,16 +237,71 @@ def probe_search(date_iso, find=None):
 
 
 # ---------- 日報アプリ向け：その日の会計の一覧 ----------
-# 続けて呼ばれたときのために、ログインしたセッションを少しの間使い回す（毎回ログインしない）
-_SESSION = {'s': None, 'at': 0}
+# 続けて呼ばれたときのために、ログインしたセッションを使い回す（毎回ログインしない）。
+# 12/22：サーバーは呼ばれるたびに別の入れ物で動くことがあるので、ログインの合言葉（クッキー）を bot_state にも保存して、
+# USENレジ側で切れる（ログイン画面に戻される）まで使い続ける。切れたときは、ログインから何分もったかを記録する（usen:sesslife）。
+_SESSION = {'s': None, 'at': 0, 'top': '', 'ck': None}
+SESS_KEY = 'usen:session'
+
+
+def _top_min(html):
+    """ログイン直後の画面から、テーブル状況に要る部分（会社コード・年・月・税の選択）だけを残す。"""
+    parts = re.findall(r'var\s+search_company_code_\d+_\d+\s*=\s*"[^"]*"', html or '')
+    for idre in (r'top_search_year_\d+_\d+', r'top_search_month_\d+_\d+', r'change_tax'):
+        m = re.search(r'<select[^>]*id=["\'](%s)["\'][^>]*>.*?</select>' % idre, html or '', re.S)
+        if m:
+            parts.append(m.group(0))
+    return '\n'.join(parts)
+
+
+def _save_session():
+    try:
+        from .supabase_client import set_state
+        ck = requests.utils.dict_from_cookiejar(_SESSION['s'].cookies)
+        if ck != _SESSION.get('ck'):
+            set_state(SESS_KEY, {'cookies': ck, 'top': _SESSION['top'], 'at': _SESSION['at']})
+            _SESSION['ck'] = ck
+    except Exception as e:
+        print('usen session save failed:', e)
 
 
 def _session():
     import time
-    if _SESSION['s'] is None or time.time() - _SESSION['at'] > 600:
-        _SESSION['s'], _ = login()
-        _SESSION['at'] = time.time()
+    if _SESSION['s'] is not None:
+        return _SESSION['s']
+    try:
+        from .supabase_client import get_state
+        st = get_state(SESS_KEY)
+    except Exception:
+        st = None
+    if st and st.get('cookies'):
+        s = requests.Session()
+        s.headers['User-Agent'] = UA
+        s.cookies.update(st['cookies'])
+        _SESSION.update(s=s, top=st.get('top') or '', at=st.get('at') or 0, ck=st['cookies'])
+        return s
+    _SESSION['s'], r = login()
+    _SESSION['top'] = _top_min(r.text)  # ログインした直後の画面（テーブル状況に要る会社コードがある。あとから開き直すとログイン画面に戻される）
+    _SESSION['at'] = time.time()
+    _SESSION['ck'] = None
+    _save_session()
     return _SESSION['s']
+
+
+def _drop_session():
+    """USENレジ側でログインが切れていた。何分もったかを残して、次はログインし直す。"""
+    import time
+    at = _SESSION.get('at') or 0
+    _SESSION.update(s=None, at=0, top='', ck=None)
+    try:
+        from .supabase_client import get_state, set_state
+        set_state(SESS_KEY, None)
+        if at:
+            life = (get_state('usen:sesslife') or [])[-19:]
+            life.append({'min': round((time.time() - at) / 60), 'at': time.strftime('%m-%d %H:%M', time.gmtime(time.time() + 9 * 3600))})
+            set_state('usen:sesslife', life)
+    except Exception as e:
+        print('usen session drop failed:', e)
 
 
 def _search(date_from, date_to):
@@ -189,15 +310,16 @@ def _search(date_from, date_to):
         s = _session()
         page = s.get(urljoin(BASE, SLIP_LIST), timeout=30).text
         if 'name="company_code"' in page:  # ログイン画面に戻された
-            _SESSION['s'] = None
+            _drop_session()
             continue
         data = [(k, v) for k, v in _form_defaults(page) if k not in ('mode', 'search_sum_target_date_from', 'search_sum_target_date_to')]
         data += [('mode', 'search'), ('search_sum_target_date_from', date_from.replace('-', '')),
                  ('search_sum_target_date_to', date_to.replace('-', ''))]
         html = s.post(urljoin(BASE, SLIP_LIST), data=data, timeout=60).text
         if 'name="company_code"' in html:
-            _SESSION['s'] = None
+            _drop_session()
             continue
+        _save_session()  # USENレジがクッキーを新しくしていたら保存し直す
         return html
     raise RuntimeError('USENレジにログインできませんでした')
 
@@ -207,19 +329,44 @@ def _yen(text):
     return int(m.group(1).replace(',', '')) if m else 0
 
 
+# 一覧の「現金:￥1,200 クレジット:￥0 電子マネー:￥0 ポイント:￥0 その他:￥0」の欄。六本木のQRコード決済はレジの「電子マネー › その他（QR）」なので「電子マネー」に入る。「その他」は掛売・商品券など
+_PAY_KEYS = (('cash', '現金'), ('credit', 'クレジット'), ('emoney', '電子マネー'), ('point', 'ポイント'), ('other', 'その他'))
+
+
+def _pays(text):
+    out = {}
+    for key, label in _PAY_KEYS:
+        m = re.search(label + r'\s*:?\s*[￥¥]?\s*(-?[\d,]+)', text)
+        out[key] = int(m.group(1).replace(',', '')) if m else 0
+    return out
+
+
 def parse_slips(html):
     """検索結果の表から、会計済みの伝票を [{id,time,total,table,guests,takeout,date,items}] にする。"""
     t = re.search(r'<table[^>]*id="slip-list"[^>]*>(.*?)</table>', html, re.S) or re.search(r'<table[^>]*>(.*?)</table>', html, re.S)
     out = []
+    rows = []
     for row in re.findall(r'<tr[^>]*>(.*?)</tr>', t.group(1) if t else '', re.S):
         cells = [_text(c) for c in re.findall(r'<td[^>]*>(.*?)</td>', row, re.S)]
-        if len(cells) < 7:
-            continue
+        if len(cells) >= 7:
+            rows.append((row, cells))
+    # 赤黒訂正の元をたどるための表：伝票番号 → (元伝票の番号, 入店, 退店)。支払取消・赤伝票の行も入れる
+    origin = {}
+    for _, cells in rows:
+        joined = ' '.join(cells)
+        num = re.sub(r'\s+', '', re.sub(r'[(（].*', '', cells[0]))
+        par = re.search(r'[(（]([^)）]*)[)）]', cells[0])
+        out_t = re.search(r'退店\s*:?\s*\d{4}/\d{1,2}/\d{1,2}\s*(\d{1,2}:\d{2})', joined)
+        in_t = re.search(r'入店\s*:?\s*\d{4}/\d{1,2}/\d{1,2}\s*(\d{1,2}:\d{2})', joined)
+        origin[num] = (re.sub(r'\s+', '', par.group(1)) if par else '',
+                       in_t.group(1).zfill(5) if in_t else '', out_t.group(1).zfill(5) if out_t else '')
+    for row, cells in rows:
         joined = ' '.join(cells)
         # 数えるのは「会計済」と「黒伝票」。赤黒訂正（会計のやり直し）では、元の伝票が「支払取消」、
-        # 打ち消しが「赤伝票」、正しい会計が「黒伝票」になる。USENの売上実績と同じく、黒伝票を売上に入れる
+        # 打ち消しが「赤伝票」、正しい会計が「黒伝票」になる。USENの売上実績と同じく、黒伝票を売上に入れる。
+        # 黒伝票をさらに取り消した「黒伝票取消」は売上に入れない（12/25 に 7,800円を二重に数えていた）
         status = cells[3]
-        if not re.search(r'会計済|黒伝票', status) or re.search(r'支払取消|赤伝票', status):
+        if not re.search(r'会計済|黒伝票', status) or re.search(r'取消|赤伝票', status):
             continue
         slip = re.sub(r'\s+', '', re.sub(r'[(（].*', '', cells[0]))  # 黒伝票は「番号 (元伝票の番号)」なので、括弧の前だけ
         args = _DETAIL_ARGS.search(row)
@@ -232,22 +379,36 @@ def parse_slips(html):
         in_t = re.search(r'入店\s*:?\s*\d{4}/\d{1,2}/\d{1,2}\s*(\d{1,2}:\d{2})', joined)
         day = re.search(r'営業日\s*:?\s*(\d{4})/(\d{1,2})/(\d{1,2})', joined)
         ppl = re.search(r'人数\s*:?\s*(\d+)', joined)
-        tm = (out_t or in_t).group(1) if (out_t or in_t) else ''
+        t_in = in_t.group(1).zfill(5) if in_t else ''
+        t_out = out_t.group(1).zfill(5) if out_t else ''
+        # 黒伝票の入店・退店は「訂正した時刻」（翌朝など）になる。元の伝票（支払取消）の時刻に戻して、
+        # 昼・夜や深夜の時間帯に正しく入るようにする。訂正をやり直すと「黒→黒」とつながるので、元までたどる
+        if '黒伝票' in status:
+            cur, seen = origin.get(slip, ('', '', ''))[0], {slip}
+            while cur and cur not in seen and cur in origin:
+                seen.add(cur)
+                parent, o_in, o_out = origin[cur]
+                if o_in:
+                    t_in, t_out = o_in, o_out
+                cur = parent
+        tm = t_out or t_in
         out.append({
             'id': 'usen-' + slip,
             'time': tm.zfill(5),
             # 入店・退店の時刻（滞在時間の集計に使う）
-            'in': in_t.group(1).zfill(5) if in_t else '',
-            'out': out_t.group(1).zfill(5) if out_t else '',
+            'in': t_in,
+            'out': t_out,
             'total': _yen(joined),
             'table': table,
             'guests': int(ppl.group(1)) if ppl else 0,
             'takeout': bool(re.search(r'テイクアウト|持ち帰り', cells[2])),
+            'pay': _pays(joined),  # 支払い方法ごとの金額（現金・クレジット・電子マネー・ポイント・その他）
             'date': f'{day.group(1)}-{int(day.group(2)):02d}-{int(day.group(3)):02d}' if day else '',
             'items': [],
             'args': list(args.groups()) if args else None,  # 詳細を開くための値（返す前に外す）
         })
-    out.sort(key=lambda o: o['time'])
+    # 営業日の中の順番：深夜（0時〜5時）の会計は、その日の最後に並べる
+    out.sort(key=lambda o: ('1' if o['time'] < '05:00' else '0') + o['time'])
     return out
 
 
@@ -272,10 +433,31 @@ def _items_from_detail(html):
     return None
 
 
+def _sexes_from_detail(html):
+    """詳細ページの「人数：3 (男性 1/女性 2/選択なし 0)」から (男性, 女性) の人数。無ければ None。"""
+    m = re.search(r'男性\s*(\d+)\s*/\s*女性\s*(\d+)', _text(html))
+    return (int(m.group(1)), int(m.group(2))) if m else None
+
+
+def _countries_from_detail(html):
+    """詳細ページの「種別・分類」の表の「国別集計」の行から国（「韓国人」→「韓国」）。日本は外す。"""
+    out = []
+    for t in re.findall(r'<table.*?</table>', html, re.S):
+        if '国別集計' not in t:
+            continue
+        for r in re.findall(r'<tr[^>]*>(.*?)</tr>', t, re.S):
+            c = [_text(x) for x in re.findall(r'<td[^>]*>(.*?)</td>', r, re.S)]
+            if len(c) >= 2 and '国別' in c[0] and c[1]:
+                name = re.sub(r'人$', '', c[1].strip())
+                if name and name != '日本' and name not in out:
+                    out.append(name)
+    return out
+
+
 def _fill_items(date_iso, list_html, orders, limit=30):
     """会計ごとの注文の中身を詳細ページから取る。会計済みの伝票は変わらないので、一度取ったら保存して使い回す。"""
     from .supabase_client import get_state, set_state
-    key = f'usen:items:{date_iso}'
+    key = f'usen:items3:{date_iso}'  # 3: 注文の中身に加えて、男女の人数・国も保存する {id: {'items': [...], 'male': n, 'female': n, 'countries': [...]}}
     cache = get_state(key) or {}
     missing = [o for o in orders if o['id'] not in cache and o.get('args')][:limit]  # 1回で開くのは最大30件（時間がかかりすぎないように。残りは次に押したときに取る）
     if missing:
@@ -289,12 +471,63 @@ def _fill_items(date_iso, list_html, orders, limit=30):
             if items is None:  # 一覧に戻されたなど。次の呼び出しでやり直す
                 page = _search(date_iso, date_iso)
                 continue
-            cache[o['id']] = items
+            sx = _sexes_from_detail(d)
+            cache[o['id']] = {'items': items, 'male': sx[0] if sx else None, 'female': sx[1] if sx else None,
+                              'countries': _countries_from_detail(d)}
             if 'name="voucher_number"' in d and 'csrf_token_name' in d:
                 page = d  # 次の詳細は、今開いたページのフォームから開く（合言葉が新しくなっている場合に備えて）
         set_state(key, cache)
     for o in orders:
-        o['items'] = cache.get(o['id'], [])
+        c = cache.get(o['id']) or {}
+        o['items'] = c.get('items', [])
+        if c.get('male') is not None:
+            o['male'], o['female'] = c['male'], c['female']
+        if c.get('countries'):
+            o['countries'] = c['countries']
+
+
+INFO_TOP = '/information/C_information/information_list'  # ログインした直後の画面（テーブル状況に要る会社コードがある）
+
+
+def _biz_today():
+    """今の営業日（朝5時までは前の日）。"""
+    import datetime
+    now = datetime.datetime.utcnow() + datetime.timedelta(hours=9)
+    if now.hour < 5:
+        now -= datetime.timedelta(days=1)
+    return now.strftime('%Y-%m-%d')
+
+
+def seated_tables():
+    """会計前の卓（テーブル状況で「空席」でない卓）を [{table, guests, in, cur}] で返す（cur はその時点の合計金額。注文の明細はUSENの管理画面に無い）。
+    テーブル状況は店舗でレジを触ると最新になる（入店した時点で入る。お客さんの名前は返さない）。"""
+    for attempt in range(2):
+        s = _session()
+        top = _SESSION.get('top') or ''
+        try:
+            rows, _ = _table_status(s, top)
+        except Exception:
+            if attempt:
+                raise
+            _drop_session()  # ログインし直して、もう一度
+            continue
+        _save_session()
+        out = []
+        for x in rows:
+            if not isinstance(x, dict) or str(x.get('vacancy') or '').strip() == '空席':
+                continue
+            t = re.search(r'(\d{1,2}):(\d{2})', str(x.get('voucherDate') or ''))
+            if not t:
+                continue
+            try:
+                n = int(re.sub(r'\D', '', str(x.get('ninzu') or '')) or 0)
+            except ValueError:
+                n = 0
+            m = re.search(r'[\d,]+', str(x.get('totalPrice') or ''))
+            cur = int(m.group(0).replace(',', '')) if m and m.group(0).replace(',', '') else 0  # その時点の合計（会計前・注文の途中）
+            out.append({'table': str(x.get('table') or '').strip(), 'guests': n, 'in': f'{int(t.group(1)):02d}:{t.group(2)}', 'cur': cur})
+        return out
+    raise RuntimeError('USENレジにログインできませんでした')
 
 
 def day_sales(date_iso):
@@ -310,8 +543,120 @@ def day_sales(date_iso):
     for o in orders:
         o.pop('args', None)
     total = sum(o['total'] for o in orders)
-    return {'ok': True, 'date': date_iso, 'total': total, 'count': len(orders), 'orders': orders,
-            'month_total': _month_before(date_iso) + total}
+    out = {'ok': True, 'date': date_iso, 'total': total, 'count': len(orders), 'orders': orders,
+           'month_total': _month_before(date_iso) + total}
+    # 今日の日報なら、会計前の卓も返す（12/19）。取れなくても売上は返す
+    if date_iso == _biz_today():
+        try:
+            out['seated'] = seated_tables()
+        except Exception as e:
+            print('usen seated failed:', e)
+    return out
+
+
+def month_days(month):
+    """日報アプリの履歴「数字の一覧」用。その月（'2026-12'）の会計を、日ごとに [[時刻, 金額, 人数, テイクアウトなら1], …] で返す。
+    時刻は入店（無ければ退店）。USENレジへの検索は月まるごとで1回だけ。結果は保存して使い回す：
+    今の月は30分、過ぎた月は月が終わったあとに読んだものをずっと使う（終わった月の数字は変わらないため）。"""
+    import calendar
+    import time
+    from datetime import date
+    from .supabase_client import get_state, set_state
+    if not re.fullmatch(r'\d{4}-\d{2}', month or ''):
+        return {'ok': False, 'error': 'month の形が違います'}
+    if not is_enabled():
+        return {'ok': False, 'error': 'USENレジのログイン情報が未設定です'}
+    y, m = int(month[:4]), int(month[5:])
+    today = date.fromisoformat(_biz_today())
+    first = date(y, m, 1)
+    last = date(y, m, calendar.monthrange(y, m)[1])
+    if first > today:
+        return {'ok': True, 'month': month, 'days': {}}
+    closed = last < today  # もう終わった月
+    end_ts = time.mktime(last.timetuple()) + 2 * 86400  # 月末の翌々日（深夜の会計が入り切ったあと）
+    key = f'usen:monthdays3:{month}'  # 3: 伝票の番号・退店の時刻・注文の中身・男女も入れた形
+    try:
+        c = get_state(key)
+        if isinstance(c, dict) and isinstance(c.get('days'), dict):
+            age = time.time() - (c.get('ts') or 0)
+            if (closed and (c.get('ts') or 0) > end_ts) or age < 1800:
+                return {'ok': True, 'month': month, 'days': c['days'], 'menu': c.get('menu') or {}, 'sex': c.get('sex') or {}, 'cached': True}
+    except Exception:
+        pass
+    days = group_days(parse_slips(_search(first.isoformat(), min(last, today).isoformat())))
+    menu, sex = _month_items(month, days)
+    try:
+        set_state(key, {'ts': time.time(), 'days': days, 'menu': menu, 'sex': sex})
+    except Exception:
+        pass
+    return {'ok': True, 'month': month, 'days': days, 'menu': menu, 'sex': sex}
+
+
+def _month_items(month, days):
+    """その月の、もう読んである注文の中身（usen:items3:日付。日報アプリでその日を開いたときに保存されたもの）を日ごとにまとめる。
+    USENレジには行かない。返すのは ({日付: {商品名: 数}}, {日付: [男性, 女性]})。その日の会計に入っている伝票の分だけ数える。"""
+    from .supabase_client import get_supabase
+    menu, sex = {}, {}
+    try:
+        rows = get_supabase('bot_state', f'key=like.usen:items3:{month}-*&select=key,value')
+    except Exception:
+        rows = []
+    for row in rows or []:
+        d = str(row.get('key') or '')[-10:]
+        cache = row.get('value') or {}
+        if not isinstance(cache, dict) or d not in days:
+            continue
+        ids = {x[4] for x in days[d] if len(x) > 4}
+        m, male, female = {}, 0, 0
+        for sid, c in cache.items():
+            if sid not in ids or not isinstance(c, dict):
+                continue
+            for it in c.get('items') or []:
+                n = str(it.get('name') or '').strip()
+                if n:
+                    m[n] = m.get(n, 0) + int(it.get('qty') or 1)
+            male += int(c.get('male') or 0)
+            female += int(c.get('female') or 0)
+        if m:
+            menu[d] = m
+        if male or female:
+            sex[d] = [male, female]
+    return menu, sex
+
+
+def export_month(month):
+    """六本木のBot(アームズ)がレジの記録を調べるための入口用。その月の会計を、日ごとに
+    [{id, time, total, guests, takeout, male, female, countries, items}, …] で返す(お客さんの名前は無い)。
+    会計の一覧は month_days(保存を使い回す)、注文の中身・男女・国は日報アプリが貯めた usen:items3 から足す。USENレジを新しく開くのは month_days の中だけ。"""
+    from urllib.parse import quote
+    from .supabase_client import get_supabase
+    r = month_days(month)
+    if not r.get('ok'):
+        return r
+    rows = get_supabase('bot_state', f'key=like.{quote("usen:items3:" + month + "-")}*&select=key,value') or []
+    detail = {x['key'].rsplit(':', 1)[1]: x.get('value') or {} for x in rows if isinstance(x, dict) and x.get('key')}
+    days = {}
+    for d, slips in (r.get('days') or {}).items():
+        dd, out = detail.get(d) or {}, []
+        for sl in slips:
+            tm, total, guests, takeout = (list(sl) + ['', 0, 0, 0])[:4]
+            oid = sl[4] if len(sl) > 4 else ''
+            c = dd.get(oid) or {}
+            out.append({'id': oid, 'time': tm, 'total': total, 'guests': guests, 'takeout': bool(takeout),
+                        'male': c.get('male'), 'female': c.get('female'),
+                        'countries': c.get('countries') or [], 'items': c.get('items') or [], 'detail': oid in dd})
+        days[d] = out
+    return {'ok': True, 'month': month, 'days': days}
+
+
+def group_days(orders):
+    """parse_slips の結果を、営業日ごとの [[入店の時刻, 金額, 人数, テイクアウトなら1, 伝票の番号, 退店の時刻], …] にまとめる（番号は、日報で直した時間・まとめた組と突き合わせるため。退店は滞在時間用）。"""
+    days = {}
+    for o in orders:
+        if not o.get('date'):
+            continue
+        days.setdefault(o['date'], []).append([o.get('in') or o.get('time') or '', int(o.get('total') or 0), int(o.get('guests') or 0), 1 if o.get('takeout') else 0, o.get('id') or '', o.get('out') or ''])
+    return days
 
 
 def _month_before(date_iso):

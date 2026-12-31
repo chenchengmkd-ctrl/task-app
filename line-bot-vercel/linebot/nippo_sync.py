@@ -61,6 +61,21 @@ def _has_content(v):
                 or (v.get('inbound') or '').strip() or v.get('talked') or v.get('review') or v.get('inv') or v.get('invh'))
 
 
+def _keep_parts(old, rep):
+    """組も記入者もまだ無い日でも、予約・メモなどは先に入っていることがある。届いた日報に無い分を残す。
+    同じ予約の中身がちがうときは、届いた方を使う。
+
+    足したときは、送ってきた端末にも届くように時刻を進める。"""
+    added = False
+    for k in ('rsvs', 'memos', 'uber', 'drafts', 'subs'):
+        a, b = old.get(k), rep.get(k)
+        if isinstance(a, dict) and a and (b is None or isinstance(b, dict)) and set(a) - set(b or {}):
+            rep[k] = {**a, **(b or {})}
+            added = True
+    if added:
+        rep['_u'] = max(_u(old), _u(rep)) + 1
+
+
 def _upsert(rows):
     if not rows:
         return True
@@ -98,12 +113,24 @@ def push(reports, shared, store=''):
         if not isinstance(rep, dict) or not _entry_ok(d):
             continue
         old = cur.get(PREFIX + d)
+        # 端末が「前に揃えたときの時刻」（_b）を付けてきたら、サーバーの中身がそのときから変わっていないかを確かめる。
+        # 変わっていれば（別の端末が先に変えた）保存せずに返し、端末側で両方の変更を合わせてから送り直させる。_b は保存しない
+        # サーバー側が空で、届いた方に中身があるときは断らない（端末が同じものを送り続けて止まらなくなる）。予約・メモなどがあれば、それは残す（下の _keep_parts）
+        base = rep.pop('_b', None)
+        if (old and base is not None and not rep.get('_del') and not old.get('_del')
+                and _u(old) != base and old != rep
+                and (_has_content(old) or not _has_content(rep))):
+            newer[d] = old
+            continue
         if _has_content(old) and not _has_content(rep) and not rep.get('_del'):
             newer[d] = old  # 空の日報で、中身のある日報を上書きしない
             continue
         if old and _u(old) > _u(rep) and not (_has_content(rep) and not _has_content(old)):
             newer[d] = old
             continue
+        # _b が無い（この端末はその日をまだ受け取っていない）ときも残す。_b が今の中身と同じなら、知っていて消したものなので戻さない
+        if old and not old.get('_del') and (base is None or _u(old) != base) and not _has_content(old):
+            _keep_parts(old, rep)
         rows.append({'key': PREFIX + d, 'value': rep})
     newer_shared = None
     if isinstance(shared, dict):
@@ -138,4 +165,8 @@ def pull(since=0, store=''):
         price_rows = get_supabase('bot_state', f'key=eq.{quote(SHARED_KEY[:-len("shared")] + "prices")}&select=value')
         if price_rows and isinstance(price_rows[0].get('value'), dict):
             out['prices'] = price_rows[0]['value'].get('items') or {}
+        # 家に届いた分(勤怠Botがレシート・納品書から記録する。キー nippo:home-adj。家の数の推定に足す。見るだけ)
+        adj_rows = get_supabase('bot_state', f'key=eq.{quote(SHARED_KEY[:-len("shared")] + "home-adj")}&select=value')
+        if adj_rows and isinstance(adj_rows[0].get('value'), dict):
+            out['homeadj'] = adj_rows[0]['value'].get('items') or {}
     return out
