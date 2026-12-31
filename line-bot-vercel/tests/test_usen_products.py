@@ -520,4 +520,12 @@ def test_menu_prices_reads_yen_marks_and_shows_only_the_shape_of_rows():
     raw = '商品コード,商品名,販売単価\r\n001,見本,￥5800\r\n002,見本2,\\1200.00\r\n003,見本3,\r\n'.encode('cp932')
     prices, shape, _ = usen.parse_menu_prices(raw)
     assert prices == {'001': 5800, '002': 1200}
-    assert shape[1] == '行の形(見出し3欄・行3欄)=###|x|￥####' and len([x for x in shape if x.startswith('行の形')]) == 2 and not any('見本' in x for x in shape[1:])
+    assert shape[1] == '行の形(見出し3欄・行3欄)=商品コードの欄=###・販売単価の欄=￥####・全部=###|x|￥####' and len([x for x in shape if x.startswith('行の形')]) == 2 and not any('見本' in x for x in shape[1:])
+
+
+def test_menu_prices_do_not_take_other_numbers_as_a_price():
+    bad = ['-500', '－３００', '△200', '10%', '1.5割', '"5,800(税込6,380)"', '2026/12/31', '12:00', '100～200', '見本2段', '1234567890', '"58,00"']
+    raw = ('商品コード,商品名,販売単価\r\n' + ''.join(f'{i:03d},見本,{v}\r\n' for i, v in enumerate(bad))
+           + '900,見本,"5,800"\r\n901,見本,5800円\r\n902,見本,５８００\r\n903,見本,"1,234,567"\r\n').encode('cp932')
+    assert usen.parse_menu_prices(raw)[0] == {'900': 5800, '901': 5800, '902': 5800, '903': 1234567}
+    assert usen._mask_cell('見本2段 100円引き') == 'x#x###x' and usen._mask_cell('  ') == '空'
