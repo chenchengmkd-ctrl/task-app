@@ -1,0 +1,223 @@
+"""USENレジの「商品設定」のCSVから、品の一覧(番号・品名・値段・バーコード・分類)を取り出す。見本は作り物の品。"""
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from linebot import usen  # noqa: E402
+
+CSV = ('商品コード,商品名,商品名カナ,商品カテゴリ①,商品カテゴリ②,販売価格,原価,バーコード,税区分\r\n'
+       '0001,見本丼 上,ミホンドン,丼,,5800,1000,4900000000011,内税\r\n'
+       '0002,"見本, ""特"" 丼",ミホン,丼,,"7,800",,0012,内税\r\n'
+       '0003,見本茶,ミホンチャ,飲みもの,ソフト,,,,内税\r\n')
+
+
+def test_reads_shift_jis_csv():
+    out = usen.parse_products_csv(CSV.encode('cp932'))
+    assert out['ok'] and out['headers'][:2] == ['商品コード', '商品名']
+    assert out['items'][0] == {'code': '0001', 'name': '見本丼 上', 'price': 5800, 'barcode': '4900000000011', 'cat': '丼'}
+
+
+def test_keeps_leading_zero_and_quoted_commas():
+    it = usen.parse_products_csv(CSV.encode('cp932'))['items'][1]
+    assert it['code'] == '0002' and it['barcode'] == '0012' and it['name'] == '見本, "特" 丼' and it['price'] == 7800
+
+
+def test_empty_price_is_none_and_name_is_not_kana():
+    it = usen.parse_products_csv(CSV.encode('cp932'))['items'][2]
+    assert it['price'] is None and it['name'] == '見本茶' and it['barcode'] == ''
+
+
+def test_utf8_bom():
+    out = usen.parse_products_csv(('\ufeff' + CSV).encode('utf-8'))
+    assert out['ok'] and out['headers'][0] == '商品コード' and len(out['items']) == 3
+
+
+def test_header_only_is_ok_and_empty():
+    out = usen.parse_products_csv(CSV.split('\r\n')[0].encode('cp932'))
+    assert out['ok'] and out['items'] == []
+
+
+def test_html_is_error():
+    out = usen.parse_products_csv('<!DOCTYPE html><html><input name="company_code"></html>'.encode('utf-8'))
+    assert not out['ok'] and out['items'] == []
+
+
+def test_unknown_headers_returns_headers_without_items():
+    out = usen.parse_products_csv('あ,い\r\n1,2\r\n'.encode('cp932'))
+    assert not out['ok'] and out['headers'] == ['あ', 'い'] and out['items'] == []
+
+
+def test_rows_without_name_are_skipped():
+    out = usen.parse_products_csv('商品コード,商品名,価格\r\n1,,100\r\n2,見本,200\r\n'.encode('cp932'))
+    assert [i['code'] for i in out['items']] == ['2']
+
+
+def test_products_sends_only_download(monkeypatch):
+    sent = []
+
+    class Resp:
+        def __init__(self, text='', content=b''):
+            self.text, self.content, self.headers = text, content, {'Content-Type': 'text/csv'}
+
+    class Sess:
+        def get(self, url, **k):
+            sent.append(('GET', url, None))
+            return Resp('<form><input type="hidden" name="csrf_token_name" value="t"><input type="hidden" name="mode" value="">'
+                        '<input type="hidden" name="surprise" value="1"><select name="search_store_code"><option value="7" selected></select>'
+                        '<input type="radio" name="options_radios" value="upload" checked><input type="file" name="userfile"></form>')
+
+        def post(self, url, data=None, **k):
+            sent.append(('POST', url, list(data)))
+            return Resp(content=CSV.encode('cp932'))
+
+    monkeypatch.setattr(usen, '_session', lambda: Sess())
+    monkeypatch.setattr(usen, '_save_session', lambda: None)
+    out = usen.products()
+    assert out['ok'] and len(out['items']) == 3
+    assert [m for m, _, _ in sent] == ['GET', 'POST']
+    assert sent[1][1].endswith('/commodity_master/C_commodity_master/commodity_list')
+    # 送るのは、確かめてある項目と download だけ(画面の値の mode・upload・ファイル・知らない項目は送らない)
+    assert sorted(sent[1][2]) == [('csrf_token_name', 't'), ('mode', 'download'), ('options_radios', 'download'), ('search_store_code', '7')]
+
+
+def test_products_relogs_once_when_session_expired(monkeypatch):
+    calls = {'drop': 0}
+
+    class Resp:
+        text, content, headers = '<input name="company_code">', b'<input name="company_code">', {}
+
+    class Sess:
+        def get(self, url, **k):
+            return Resp()
+
+    monkeypatch.setattr(usen, '_session', lambda: Sess())
+    monkeypatch.setattr(usen, '_drop_session', lambda: calls.__setitem__('drop', calls['drop'] + 1))
+    try:
+        usen.products()
+        assert False
+    except RuntimeError:
+        pass
+    assert calls['drop'] == 2
+
+
+def _call(monkeypatch, token_env, sent):
+    import app
+    monkeypatch.setattr(app.config, 'NIPPO_TOKEN_USEN', token_env)
+    monkeypatch.setattr(app.config, 'NIPPO_TOKEN', 'unagi')
+    monkeypatch.setattr(usen, 'is_enabled', lambda: True)
+    monkeypatch.setattr(usen, 'products', lambda: {'ok': True, 'headers': [], 'items': []})
+    st = {}
+    app._handle_usen_products({'HTTP_X_APP_TOKEN': sent}, lambda s, h: st.update(s=s, h=dict(h)))
+    return st
+
+
+def test_entry_token(monkeypatch):
+    assert _call(monkeypatch, '', 'x')['s'].startswith('503')
+    assert _call(monkeypatch, 'roppongi', '')['s'].startswith('401')
+    assert _call(monkeypatch, 'roppongi', 'unagi')['s'].startswith('401')  # 鰻の店の合言葉では読めない
+    ok = _call(monkeypatch, 'roppongi', 'roppongi')
+    assert ok['s'].startswith('200') and not any(k.lower().startswith('access-control') for k in ok['h'])
+
+
+def test_products_relogs_when_download_returns_login_page(monkeypatch):
+    calls = {'drop': 0, 'save': 0, 'post': 0}
+
+    class Resp:
+        def __init__(self, content=b''):
+            self.text, self.content, self.headers = '<form></form>', content, {}
+
+    class Sess:
+        def get(self, url, **k):
+            return Resp()
+
+        def post(self, url, data=None, **k):
+            calls['post'] += 1
+            return Resp(b'<html><input name="company_code"></html>' if calls['post'] == 1 else CSV.encode('cp932'))
+
+    monkeypatch.setattr(usen, '_session', lambda: Sess())
+    monkeypatch.setattr(usen, '_drop_session', lambda: calls.__setitem__('drop', calls['drop'] + 1))
+    monkeypatch.setattr(usen, '_save_session', lambda: calls.__setitem__('save', calls['save'] + 1))
+    out = usen.products()
+    assert out['ok'] and len(out['items']) == 3 and calls == {'drop': 1, 'save': 1, 'post': 2}
+
+
+def test_tab_separated():
+    out = usen.parse_products_csv('商品コード\t商品名\t価格\r\n0001\t見本\t100\r\n'.encode('cp932'))
+    assert out['ok'] and out['items'] == [{'code': '0001', 'name': '見本', 'price': 100, 'barcode': '', 'cat': ''}]
+
+
+def test_tells_which_columns_were_used():
+    out = usen.parse_products_csv(CSV.encode('cp932'))
+    assert out['cols'] == {'code': '商品コード', 'name': '商品名', 'price': '販売価格', 'barcode': 'バーコード', 'cat': '商品カテゴリ①'}
+
+
+def test_column_picking_avoids_lookalikes():
+    out = usen.parse_products_csv('会社コード,店舗コード,メニューコード,セット商品名,商品名,特別価格,値引金額,価格(税抜),価格(税込)\r\n9,8,0007,セ,見本,50,10,100,110\r\n'.encode('cp932'))
+    assert out['items'] == [{'code': '0007', 'name': '見本', 'price': 110, 'barcode': '', 'cat': ''}]
+    assert out['cols']['price'] == '価格(税込)'
+
+
+def test_odd_price_cells_do_not_break_the_whole_list():
+    out = usen.parse_products_csv('商品名,価格\r\nあ,①\r\nい,²\r\nう,５８００\r\nえ,-5\r\nお,1200.0\r\n'.encode('utf-8'))
+    assert [i['price'] for i in out['items']] == [None, None, 5800, None, 1200]
+
+
+def test_html_starting_with_comment_or_meta_is_error():
+    for h in ('<!-- x --><html></html>', '<meta charset="utf-8"><body>x</body>', 'x\n<body>商品名</body></html>'):
+        assert not usen.parse_products_csv(h.encode('utf-8'))['ok'], h
+
+
+def test_entry_other_failures(monkeypatch):
+    import app
+    monkeypatch.setattr(app.config, 'NIPPO_TOKEN_USEN', 'roppongi')
+    env = {'HTTP_X_APP_TOKEN': 'roppongi'}
+    st = {}
+    monkeypatch.setattr(usen, 'is_enabled', lambda: False)
+    app._handle_usen_products(env, lambda s, h: st.update(s=s))
+    assert st['s'].startswith('503')
+    monkeypatch.setattr(usen, 'is_enabled', lambda: True)
+    monkeypatch.setattr(usen, 'products', lambda: {'ok': False, 'error': 'x', 'headers': ['あ'], 'items': []})
+    app._handle_usen_products(env, lambda s, h: st.update(s=s))
+    assert st['s'].startswith('502')
+
+    def boom():
+        raise RuntimeError('だめ')
+    monkeypatch.setattr(usen, 'products', boom)
+    app._handle_usen_products(env, lambda s, h: st.update(s=s))
+    assert st['s'].startswith('502')
+
+
+def test_price_column_is_a_price_not_a_tax_flag():
+    out = usen.parse_products_csv('商品コード,商品名,販売価格,税込フラグ\r\n1,見本,1000,1\r\n'.encode('cp932'))
+    assert out['cols']['price'] == '販売価格' and out['items'][0]['price'] == 1000
+    out = usen.parse_products_csv('商品名,税込設定,単価(税抜)\r\n見本,1,900\r\n'.encode('cp932'))
+    assert out['cols']['price'] == '単価(税抜)' and out['items'][0]['price'] == 900  # 税抜しか無ければ、それを使う(cols で分かる)
+    out = usen.parse_products_csv('商品名,税込フラグ\r\n見本,1\r\n'.encode('cp932'))
+    assert out['cols']['price'] == '' and out['items'][0]['price'] is None
+
+
+def test_price_column_more_shapes():
+    pick = lambda head: usen.parse_products_csv((head + '\r\n' + ','.join(['1'] * (head.count(',') + 1)) + '\r\n').encode('cp932'))['cols']['price']
+    assert pick('商品名,販売価格(税抜),参考価格') == '販売価格(税抜)'  # 税抜しか無いとき、ほかの「価格」の列に逃げない
+    assert pick('商品名,単価(税抜),価格変更') == '単価(税抜)'
+    assert pick('商品名,価格(税込),価格(税抜)') == '価格(税込)'
+    assert pick('商品名,税抜価格,税込価格') == '税込価格'
+    assert pick('商品名,税抜単価,税込単価') == '税込単価'
+    assert pick('商品名,税別価格,税込価格フラグ') == '税別価格'
+    assert pick('商品名,表示価格') == '表示価格'
+    assert pick('商品名,セット価格,価格') == '価格'
+
+
+def test_price_column_shapes_from_review():
+    pick = lambda head: usen.parse_products_csv((head + '\r\n' + ','.join(['1'] * (head.count(',') + 1)) + '\r\n').encode('utf-8'))['cols']['price']
+    assert pick('商品名,価格表示,価格') == '価格'  # 値段でない列を選ばない
+    assert pick('商品名,価格表示') == ''
+    assert pick('商品名,レシート表示価格,価格') == '価格'
+    assert pick('商品名,価格変更日,価格') == '価格'
+    assert pick('商品名,税抜価格,価格(税込)') == '価格(税込)'  # 税込の列があれば税込
+    assert pick('商品名,売価(税抜),単価(税込)') == '単価(税込)'
+    assert pick('商品名,価格(税抜),店内価格(税込)') == '店内価格(税込)'
+    assert pick('商品名,販売価格(税抜),販売価格（税込）') == '販売価格（税込）'
+    assert pick('商品名,税抜販売価格,販売価格') == '販売価格'
+    assert pick('商品名,原価,仕入価格,特別価格,値引単価') == ''
