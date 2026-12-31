@@ -223,45 +223,45 @@ def test_price_column_shapes_from_review():
     assert pick('商品名,原価,仕入価格,特別価格,値引単価') == ''
 
 
-def test_products_tries_each_store_when_first_download_is_header_only(monkeypatch):
-    posts = []
-    head = '商品コード,商品名,想定販売単価\r\n'
+class _R:
+    def __init__(self, text='', content=b''):
+        self.text, self.content, self.headers = text, content, {}
 
-    class Resp:
-        def __init__(self, text='', content=b''):
-            self.text, self.content, self.headers = text, content, {}
 
+def _store_sess(options, posts, gets):
     class Sess:
         def get(self, url, **k):
-            return Resp('<form><input type="hidden" name="csrf_token_name" value="t"><select name="search_store_code">'
-                        '<option value="">選択</option><option value="11">A</option><option value="22">B</option></select></form>')
+            gets.append(1)
+            return _R('<form><input type="hidden" name="csrf_token_name" value="t%d"><select name="search_store_code">%s</select></form>' % (len(gets), options))
 
         def post(self, url, data=None, **k):
-            posts.append(dict(data))
-            store = dict(data).get('search_store_code')
-            return Resp(content=(head + ('0001,見本,100\r\n' if store == '22' else '')).encode('cp932'))
+            posts.append(sorted(data))
+            return _R(content=('商品コード,商品名,想定販売単価\r\n' + ('0001,見本,100\r\n' if dict(data).get('search_store_code') == '22' else '')).encode('cp932'))
+    return Sess()
 
-    monkeypatch.setattr(usen, '_session', lambda: Sess())
+
+def test_products_picks_the_only_store_when_first_download_is_header_only(monkeypatch):
+    posts, gets = [], []
+    monkeypatch.setattr(usen, '_session', lambda: _store_sess('<option value="">選択</option><option value="22">A</option>', posts, gets))
     monkeypatch.setattr(usen, '_save_session', lambda: None)
     out = usen.products()
-    assert [p.get('search_store_code') for p in posts] == ['', '11', '22']
-    assert all(p['mode'] == 'download' and p['options_radios'] == 'download' and set(p) <= {'csrf_token_name', 'search_store_code', 'mode', 'options_radios'} for p in posts)
+    # 2回目は、開き直した画面の新しい値(t2)で送る。送るのは読む項目だけ
+    assert posts == [[('csrf_token_name', 't1'), ('mode', 'download'), ('options_radios', 'download'), ('search_store_code', '')],
+                     [('csrf_token_name', 't2'), ('mode', 'download'), ('options_radios', 'download'), ('search_store_code', '22')]]
     assert out['ok'] and out['items'][0]['name'] == '見本' and out['cols']['price'] == '想定販売単価'
 
 
-def test_products_says_why_when_every_download_is_empty(monkeypatch):
-    class Resp:
-        def __init__(self, text='', content=b''):
-            self.text, self.content, self.headers = text, content, {}
-
-    class Sess:
-        def get(self, url, **k):
-            return Resp('<form><select name="search_store_code"><option value="11" selected>A</option></select></form>')
-
-        def post(self, url, data=None, **k):
-            return Resp(content='商品コード,商品名\r\n'.encode('cp932'))
-
-    monkeypatch.setattr(usen, '_session', lambda: Sess())
+def test_products_does_not_guess_a_store_when_there_are_several(monkeypatch):
+    posts, gets = [], []
+    monkeypatch.setattr(usen, '_session', lambda: _store_sess('<option value="">選択</option><option value="11">A</option><option value="22">B</option>', posts, gets))
     monkeypatch.setattr(usen, '_save_session', lambda: None)
     out = usen.products()
-    assert not out['ok'] and '0行' in out['error'] and out['headers'] == ['商品コード', '商品名']
+    assert len(posts) == 1 and not out['ok'] and '選択肢 2個' in out['error'] and '読み直しなし' in out['error']
+
+
+def test_products_does_not_switch_away_from_a_selected_store(monkeypatch):
+    posts, gets = [], []
+    monkeypatch.setattr(usen, '_session', lambda: _store_sess('<option value="11" selected>A</option>', posts, gets))
+    monkeypatch.setattr(usen, '_save_session', lambda: None)
+    out = usen.products()
+    assert len(posts) == 1 and not out['ok'] and '0行' in out['error'] and out['headers'] == ['商品コード', '商品名', '想定販売単価']

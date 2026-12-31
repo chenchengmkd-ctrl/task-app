@@ -737,40 +737,54 @@ def parse_products_csv(raw):
 PRODUCT_FIELDS = ('li_token', 'csrf_token_name', 'commodity_code', 'info_msg', 'search_store_code')
 
 
+def _product_download(s, store=None):
+    """商品設定の画面を開き直して(毎回、新しい画面の値を使う)、CSVをダウンロードする。戻り値は (画面, 返事)。ログイン画面に戻されたら (None, None)。
+    store を渡すと、その店を選んで送る。"""
+    page = s.get(urljoin(BASE, PRODUCT_PAGE), timeout=10).text
+    if 'name="company_code"' in page:
+        return None, None
+    data = [(k, v) for k, v in _form_defaults(page) if k in PRODUCT_FIELDS and not (store is not None and k == 'search_store_code')]
+    if store is not None:
+        data.append(('search_store_code', store))
+    data += [('mode', 'download'), ('options_radios', 'download')]
+    r = s.post(urljoin(BASE, PRODUCT_LIST), data=data, timeout=12)
+    if b'name="company_code"' in r.content[:20000]:
+        return None, None
+    return page, r
+
+
 def products():
     """商品設定のCSVをダウンロードして、品の一覧を返す。読むだけ(送るのは PRODUCT_FIELDS と mode=download だけ。ファイルは送らない)。
-    セッションは日報アプリ向けの読み込みと同じものを使い回す。切れていたら1回だけログインし直す。"""
+    セッションは日報アプリ向けの読み込みと同じものを使い回す。切れていたら1回だけログインし直す。
+    店を選ばないと見出しだけが返ることがある(2027-01-01 に本番で確認)。そのとき、画面で店が選ばれておらず、選べる店がちょうど1つなら、
+    その店を選んでもう1回だけ読む(店が2つ以上あるときは、取り違えないように試さない)。品が無いときは ok=False と理由を返す。"""
     for attempt in range(2):
         s = _session()
-        page = s.get(urljoin(BASE, PRODUCT_PAGE), timeout=15).text
-        if 'name="company_code"' in page:  # ログイン画面に戻された
+        page, r = _product_download(s)
+        if page is None:
             _drop_session()
             continue
-        base = [(k, v) for k, v in _form_defaults(page) if k in PRODUCT_FIELDS]
-        # 店を選ばないと見出しだけが返ることがある(2027-01-01 に本番で確認)。そのときは、画面の店の選択肢を順に試す(3つまで)。
+        out = parse_products_csv(r.content)
         m = re.search(r'<select[^>]*name="search_store_code"[^>]*>(.*?)</select>', page, re.S)
-        now = dict(base).get('search_store_code', '')
-        stores = [now] + [v for v in dict.fromkeys(re.findall(r'<option[^>]*value="([^"]*)"', m.group(1) if m else '')) if v and v != now][:3]
-        out, relog = None, False
-        for store in stores:
-            data = [(k, v) for k, v in base if k != 'search_store_code'] + [('search_store_code', store), ('mode', 'download'), ('options_radios', 'download')]
-            r = s.post(urljoin(BASE, PRODUCT_LIST), data=data, timeout=12)
-            if b'name="company_code"' in r.content[:20000]:
-                relog = True
-                break
-            out = parse_products_csv(r.content)
-            out['content_type'] = str(r.headers.get('Content-Type') or '')[:60]
-            if not out['ok'] or out['items']:
-                break
-        if relog:
-            _drop_session()
-            continue
+        now = dict(_form_defaults(page)).get('search_store_code', '')
+        stores = [v for v in dict.fromkeys(re.findall(r'<option[^>]*value="([^"]*)"', m.group(1) if m else '')) if v]
+        retried = False
+        if out['ok'] and not out['items'] and not now and len(stores) == 1:
+            page2, r2 = _product_download(s, stores[0])
+            if page2 is not None:
+                retried = True
+                out2 = parse_products_csv(r2.content)
+                if out2['ok']:
+                    out, r = out2, r2
         _save_session()
+        out['content_type'] = str(r.headers.get('Content-Type') or '')[:60]
         if out['ok'] and not out['items']:
             out['ok'] = False
-            out['error'] = f"レジから届いたCSVに、品の行がありませんでした(見出しのほか {out.get('rows', 0)}行。店の選び方を {len(stores)}通り試しました)"
+            out['error'] = (f"レジから届いたCSVに、品の行がありませんでした(見出しのほか {out.get('rows', 0)}行、{len(r.content)}バイト。"
+                            f"画面の店の選択肢 {len(stores)}個、選ばれている店{'あり' if now else 'なし'}、店を選んでの読み直し{'あり' if retried else 'なし'})")
         return out
     raise RuntimeError('USENレジにログインできませんでした')
+
 
 def export_month(month):
     """六本木のBot(アームズ)がレジの記録を調べるための入口用。その月の会計を、日ごとに
