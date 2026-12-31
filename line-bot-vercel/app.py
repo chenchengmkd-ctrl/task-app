@@ -12,9 +12,7 @@ import requests
 
 from linebot import config
 from linebot.router import handle_event
-from linebot.tasks import check_timed_reminders
 from linebot.recurring import check_recurring_reminders
-from linebot.planning import check_daily_plan
 from linebot.agent import send_weekly_report
 from linebot.heartbeat import push_heartbeat_commit
 from linebot.richmenu import setup_rich_menu
@@ -29,13 +27,12 @@ from linebot.line_client import push_text, get_users
 from linebot import receipt as receipt_mod
 from linebot import weekly_cf as weekly_cf_mod
 from linebot.weekly_actual import check_weekly_actual, build_weekly_actual_report
-from linebot.square import check_midday_sales
-from linebot.dash import backfill_step as dash_backfill_step
 from linebot.due import notify_step as due_notify_step
 from linebot.sns import collect_step as sns_collect_step
+from linebot.dash import backfill_step as dash_backfill_step
 
 # デプロイが反映されたかを /api/health で確認するための版数。コードを直すたびに上げる。
-APP_VERSION = 125
+APP_VERSION = 126
 
 
 def _respond(start_response, status, body, cors=False):
@@ -124,11 +121,11 @@ def _run_poll(environ, start_response):
         # 定期タスクの通知は停止中。呼び続けているのは、次回予定日だけ静かに進めるため
         # （recurring.PUSH_REMINDERS を True に戻せば通知が復活する）。
         (check_recurring_reminders, 'check_recurring_reminders'),
-        (check_timed_reminders, 'check_timed_reminders'),
-        (check_daily_plan, 'check_daily_plan'),
+        # 止めたLINEの通知(2026-12-31 依頼者): 時刻のリマインド(tasks.check_timed_reminders)・毎日の予定(planning.check_daily_plan)・
+        # 昼の売上(square.check_midday_sales)。見回りは5分おきの設定でも、実際は数時間に1回しか来ないことがあり、
+        # たまたま時刻に当たった日だけ届く状態だった。戻す時は、ここに足し、tests/test_poll_steps.py と案内の文(router.py のヘルプ・guide.html)を直す。
         (check_weekly_actual, 'check_weekly_actual'),
-        (check_midday_sales, 'check_midday_sales'),
-        (due_notify_step, 'due_notify_step'),
+        (due_notify_step, 'due_notify_step'),  # 予定ページの期日の通知(端末への通知。LINEではない)。画面に通知のオン・オフがあるので残す
         (dash_backfill_step, 'dash_backfill_step'),
         (sns_collect_step, 'sns_collect_step'),
     ):
@@ -563,6 +560,24 @@ def _handle_usen_export(environ, start_response):
     from linebot import usen
     try:
         result = usen.export_month(str(body['month']))
+    except Exception as e:
+        return _respond(start_response, '502 Bad Gateway', {'ok': False, 'error': str(e)[:200]})
+    return _respond(start_response, '200 OK' if result.get('ok') else '502 Bad Gateway', result)
+
+
+def _handle_usen_products(environ, start_response):
+    """六本木のBot(アームズ)用。USENレジの「商品設定」の品の一覧(番号・品名・値段・バーコード・分類)を返す。
+    読むだけで、保存もしない。アームズのQRオーダーのお品書きに取り込むために使う。合言葉は六本木の NIPPO_TOKEN_USEN だけ。"""
+    if not config.NIPPO_TOKEN_USEN:
+        return _respond(start_response, '503 Service Unavailable', {'ok': False, 'error': 'NIPPO_TOKEN_USEN が未設定です'})
+    if not _token_ok(environ, 'usen'):
+        return _respond(start_response, '401 Unauthorized', {'ok': False, 'error': '合言葉が違います'})
+    from linebot import usen
+    if not usen.is_enabled():
+        return _respond(start_response, '503 Service Unavailable',
+                        {'ok': False, 'error': 'USEN_COMPANY_CODE / USEN_USER_ID / USEN_PASSWORD が未設定です'})
+    try:
+        result = usen.products()
     except Exception as e:
         return _respond(start_response, '502 Bad Gateway', {'ok': False, 'error': str(e)[:200]})
     return _respond(start_response, '200 OK' if result.get('ok') else '502 Bad Gateway', result)
@@ -1018,6 +1033,9 @@ def app(environ, start_response):
 
     if path == '/api/usen_export' and method == 'POST':
         return _handle_usen_export(environ, start_response)
+
+    if path == '/api/usen_products' and method == 'POST':
+        return _handle_usen_products(environ, start_response)
 
     if path == '/api/nippo_week':
         if method == 'OPTIONS':

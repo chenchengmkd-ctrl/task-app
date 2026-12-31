@@ -224,8 +224,7 @@ def build_today_list(user_id, items, date_iso):
     finished = len(items) - len(live)
     if finished:
         msg += f'\n\n（決めた{len(items)}件のうち{finished}件は完了済みです）'
-    msg += ('\n\n終わったら番号で送ってください（例：1完了）。'
-            f'\n夜{PLAN_REVIEW_AT[0]}時に答え合わせします。')
+    msg += '\n\n終わったら番号で送ってください（例：1完了）。'  # 夜の答え合わせの通知は停止中(2026-12-31)
     return msg
 
 
@@ -264,8 +263,7 @@ def show_plan(user_id):
     plan = get_state(_plan_key(user_id, date_iso))
     if plan is None:
         return ('📋 今日やることはまだ決まっていません。\n'
-                '→ 「今日決める」と送れば、今すぐ候補が出ます。\n'
-                f'→ 自動では前日の{PLAN_PROMPT_AT[0]}時に翌日ぶんをお聞きします。')
+                '→ 「今日決める」と送れば、今すぐ候補が出ます。')
     if not (plan.get('items') or []):
         return '📋 今日は「予定なし」で決めています。決め直すなら「今日決める」と送ってください。'
     return build_today_list(user_id, plan['items'], date_iso) or '🎉 今日やると決めたぶんは全部終わりました！'
@@ -339,8 +337,7 @@ def handle_pending_plan_reply(user_id, text):
     body = '\n'.join(f"{c['num']}. {c['title']}" for c in chosen)
     msg = f'✅ {config.jp2(d)}にやること（{len(chosen)}件）\n{body}\n'
     if plan_date != config.today_iso():
-        msg += f'\n当日の朝{PLAN_MORNING_AT[0]}時にこのリストを送ります。'
-    msg += f'\n当日の夜{PLAN_REVIEW_AT[0]}時に、できたかどうか確認します。'
+        msg += '\n当日は「今日の予定」と送ると、このリストを見られます。'  # 朝・夜の自動の通知は停止中(2026-12-31)
     if missing:
         msg += f"\n\n⚠️ {'、'.join(str(n) for n in missing)} 番は候補になかったので入れていません。"
     return msg
@@ -355,8 +352,7 @@ def build_plan_review(user_id, date_iso):
     d = config.parse_date(date_iso)
     if not plan:
         return (f'📋 {config.jp2(d)}にやることは決まっていませんでした。\n\n'
-                '→ いま決めるなら「今日決める」と送ってください（候補が番号つきで出ます）。\n'
-                f'→ 自動では毎日{PLAN_PROMPT_AT[0]}時に翌日ぶんをお聞きします。')
+                '→ いま決めるなら「今日決める」と送ってください（候補が番号つきで出ます）。')
     items = plan.get('items') or []
     if not items:
         return None

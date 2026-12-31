@@ -7,6 +7,9 @@ USENレジには外部向けのAPIがないため、オーナーの判断で、�
   USEN_PASSWORD     … パスワード
 管理画面の作りが変わると読めなくなる。そのときは probe() で画面の構造を調べ直す。
 
+products() は「メニューブック管理」→「商品設定」のCSV(ダウンロード)を読んで、品の一覧(番号・品名・値段・バーコード・分類)を返す。
+読むだけで、アップロードはしない。結果は保存しない。六本木のBot(アームズ)のQRオーダーのお品書きに取り込むために使う。
+
 probe() は画面の「構造」だけを返す（メニューのリンク、フォームの項目名、表の見出し、行数）。
 売上や客の情報そのものは返さない。
 """
@@ -455,7 +458,9 @@ def _countries_from_detail(html):
 
 
 def _fill_items(date_iso, list_html, orders, limit=30):
-    """会計ごとの注文の中身を詳細ページから取る。会計済みの伝票は変わらないので、一度取ったら保存して使い回す。"""
+    """会計ごとの注文の中身を詳細ページから取る。会計済みの伝票は変わらないので、一度取ったら保存して使い回す
+    (赤伝・黒伝で直した会計は、新しい番号の黒伝票になるので、新しく読まれる)。
+    戻り値は、まだ読めていない伝票の数(注文が0件で読めた伝票と、詳細を開けない伝票は数えない)。"""
     from .supabase_client import get_state, set_state
     key = f'usen:items3:{date_iso}'  # 3: 注文の中身に加えて、男女の人数・国も保存する {id: {'items': [...], 'male': n, 'female': n, 'countries': [...]}}
     cache = get_state(key) or {}
@@ -484,6 +489,7 @@ def _fill_items(date_iso, list_html, orders, limit=30):
             o['male'], o['female'] = c['male'], c['female']
         if c.get('countries'):
             o['countries'] = c['countries']
+    return sum(1 for o in orders if o['id'] not in cache and o.get('args'))
 
 
 INFO_TOP = '/information/C_information/information_list'  # ログインした直後の画面（テーブル状況に要る会社コードがある）
@@ -593,7 +599,7 @@ def month_days(month):
 
 
 def _month_items(month, days):
-    """その月の、もう読んである注文の中身（usen:items3:日付。日報アプリでその日を開いたときに保存されたもの）を日ごとにまとめる。
+    """その月の、もう読んである注文の中身（usen:items3:日付。日報アプリでその日を開いたときと、見回り dash.backfill_step が過ぎた日を読んだときに保存されたもの）を日ごとにまとめる。
     USENレジには行かない。返すのは ({日付: {商品名: 数}}, {日付: [男性, 女性]})。その日の会計に入っている伝票の分だけ数える。"""
     from .supabase_client import get_supabase
     menu, sex = {}, {}
@@ -624,10 +630,138 @@ def _month_items(month, days):
     return menu, sex
 
 
+# ---------- 品の一覧(商品設定のCSV) ----------
+PRODUCT_PAGE = '/commodity_master/C_commodity_master/commodity_up_down'
+PRODUCT_LIST = '/commodity_master/C_commodity_master/commodity_list'
+
+
+def _col(headers, wants, avoid=()):
+    """見出しの中から、wants の言葉を含む列の番号を返す(wants の順に優先。avoid の言葉を含む列は外す)。無ければ None。"""
+    for w in wants:
+        for i, h in enumerate(headers):
+            if w in h and not any(a in h for a in avoid):
+                return i
+    return None
+
+
+_PRICE_WORDS = ('販売価格', '売価', '単価', '価格')  # 前のものほど優先
+_PRICE_AVOID = ('原価', '仕入', 'テイクアウト', '持ち帰', '持帰', '特別', '値引', '割引', '会員', 'セット', '区分', 'フラグ', '設定', '対象',
+                'レシート', '印字', 'キッチン')
+
+
+def _price_col(headers):
+    """値段の列の番号(無ければ None)。
+    1. 見出しから税の言葉(税込・税抜・税別)・かっこ・空白を取った名前が、「価格」「売価」「単価」で終わる列だけを候補にする
+       (「価格表示」「価格変更日」「税込フラグ」のような、値段でない列を選ばない)。
+    2. 候補の中で、言葉の優先(販売価格 > 売価 > 単価 > 価格)がいちばん高い名前を選ぶ。同じなら左の列。
+    3. 同じ名前の列が税込・税抜で並んでいたら税込。選んだ列が税抜で、ほかに税込の候補があれば、その税込の列にする。"""
+    cands = []
+    for i, h in enumerate(headers):
+        if any(a in h for a in _PRICE_AVOID):
+            continue
+        base = re.sub(r'税込み?|税抜き?|税別|[\s()（）\[\]［］【】・:：/／_\-]', '', h)
+        rank = next((n for n, w in enumerate(_PRICE_WORDS) if base.endswith(w)), None)
+        if rank is None:
+            continue
+        tax = 0 if '税込' in h else (2 if re.search('税抜|税別', h) else 1)  # 小さいほど優先
+        cands.append((rank, i, base, tax))
+    if not cands:
+        return None
+    rank, i, base, tax = min(cands)
+    same = min((c for c in cands if c[2] == base), key=lambda c: (c[3], c[1]))
+    if same[3] == 2:
+        inc = [c for c in cands if c[3] == 0]
+        if inc:
+            same = min(inc)
+    return same[1]
+
+
+_ZEN = str.maketrans('０１２３４５６７８９，．－', '0123456789,.-')
+
+
+def parse_products_csv(raw):
+    """商品設定のCSV(bytes)を [{code, name, price, barcode, cat}] にする。見出し(headers)と、どの見出しをどれに使ったか(cols)も返す。
+    code・barcode は文字のまま(頭の 0 を落とさない)。値段が空・数字でないときは None。品名の無い行は外す。
+    CSVでない(ログイン画面などのHTML)・品名の列が見つからないときは ok=False。
+    実際のCSVの見出しは未確認なので、見出しは言葉の当てはめで探す。取り違えに気づけるよう、cols を必ず返す。"""
+    import csv
+    import io
+    text = None
+    for enc in ('utf-8-sig', 'cp932'):
+        try:
+            text = raw.decode(enc)
+            break
+        except UnicodeDecodeError:
+            continue
+    if text is None:
+        text = raw.decode('cp932', errors='replace')
+    if re.match(r'\s*<', text) or 'name="company_code"' in text[:20000] or '</html>' in text[-2000:].lower():
+        return {'ok': False, 'error': 'CSVではなく画面が返りました(ログインが切れたか、商品設定を開く権限がありません)', 'headers': [], 'cols': {}, 'items': []}
+    first = text.split('\n', 1)[0]
+    delim = '\t' if first.count('\t') > first.count(',') else ','
+    try:
+        rows = [r for r in csv.reader(io.StringIO(text), delimiter=delim) if any(c.strip() for c in r)]
+    except csv.Error:
+        return {'ok': False, 'error': 'CSVとして読めませんでした', 'headers': [], 'cols': {}, 'items': []}
+    if not rows:
+        return {'ok': False, 'error': 'CSVが空でした', 'headers': [], 'cols': {}, 'items': []}
+    headers = [h.strip()[:40] for h in rows[0]]
+    ni = _col(headers, ('商品名', '品名', 'メニュー名'), avoid=('カナ', 'かな', 'ｶﾅ', '略', '英', 'レシート', '印字', 'キッチン', 'セット', 'カテゴリ', '分類'))
+    if ni is None:
+        return {'ok': False, 'error': 'CSVに品名の列が見つかりません', 'headers': headers, 'cols': {}, 'items': []}
+    ci = _col(headers, ('商品コード', '商品CD', '商品ＣＤ', '商品番号', 'メニューコード'),
+              avoid=('カテゴリ', 'バーコード', 'JAN', 'ＪＡＮ', '税', '店舗', '企業', '会社', '部門', '分類'))
+    pi = _price_col(headers)
+    bi = _col(headers, ('バーコード', 'JAN', 'ＪＡＮ'))
+    gi = _col(headers, ('カテゴリ', '分類', '部門'), avoid=('コード', 'CD', 'ＣＤ'))
+    cols = {k: (headers[i] if i is not None else '') for k, i in (('code', ci), ('name', ni), ('price', pi), ('barcode', bi), ('cat', gi))}
+
+    def cell(r, i):
+        return re.sub(r'\s+', ' ', r[i]).strip() if i is not None and i < len(r) else ''
+
+    items = []
+    for r in rows[1:]:
+        name = cell(r, ni)[:60]
+        if not name:
+            continue
+        digits = re.sub(r'[,\s円¥￥]', '', cell(r, pi).translate(_ZEN)).split('.')[0]
+        items.append({'code': cell(r, ci)[:40], 'name': name, 'price': int(digits) if re.fullmatch(r'[0-9]{1,9}', digits) else None,
+                      'barcode': cell(r, bi)[:40], 'cat': cell(r, gi)[:30]})
+    return {'ok': True, 'headers': headers, 'cols': cols, 'items': items}
+
+
+# CSVのダウンロードで送る項目。2026-12-30 に管理画面の形を調べて確かめた名前だけを送る(画面に他の項目が増えても送らない)。
+#   画面: /commodity_master/C_commodity_master/commodity_up_down(フォームは1つ。項目は li_token・csrf_token_name・mode・commodity_code・
+#   info_msg・search_store_code・options_radios(download / upload)・userfile)。「ダウンロード」のボタンは
+#   sendData('/commodity_master/C_commodity_master/commodity_list', 'download', '')。この画面に company_code という項目は無い。
+PRODUCT_FIELDS = ('li_token', 'csrf_token_name', 'commodity_code', 'info_msg', 'search_store_code')
+
+
+def products():
+    """商品設定のCSVをダウンロードして、品の一覧を返す。読むだけ(送るのは PRODUCT_FIELDS と mode=download だけ。ファイルは送らない)。
+    セッションは日報アプリ向けの読み込みと同じものを使い回す。切れていたら1回だけログインし直す。"""
+    for attempt in range(2):
+        s = _session()
+        page = s.get(urljoin(BASE, PRODUCT_PAGE), timeout=15).text
+        if 'name="company_code"' in page:  # ログイン画面に戻された
+            _drop_session()
+            continue
+        data = [(k, v) for k, v in _form_defaults(page) if k in PRODUCT_FIELDS]
+        data += [('mode', 'download'), ('options_radios', 'download')]
+        r = s.post(urljoin(BASE, PRODUCT_LIST), data=data, timeout=20)
+        if b'name="company_code"' in r.content[:20000]:
+            _drop_session()
+            continue
+        _save_session()
+        out = parse_products_csv(r.content)
+        out['content_type'] = str(r.headers.get('Content-Type') or '')[:60]
+        return out
+    raise RuntimeError('USENレジにログインできませんでした')
+
 def export_month(month):
     """六本木のBot(アームズ)がレジの記録を調べるための入口用。その月の会計を、日ごとに
     [{id, time, total, guests, takeout, male, female, countries, items}, …] で返す(お客さんの名前は無い)。
-    会計の一覧は month_days(保存を使い回す)、注文の中身・男女・国は日報アプリが貯めた usen:items3 から足す。USENレジを新しく開くのは month_days の中だけ。"""
+    会計の一覧は month_days(保存を使い回す)、注文の中身・男女・国は日報アプリと見回り(dash.backfill_step)が貯めた usen:items3 から足す。USENレジを新しく開くのは month_days の中だけ。"""
     from urllib.parse import quote
     from .supabase_client import get_supabase
     r = month_days(month)
