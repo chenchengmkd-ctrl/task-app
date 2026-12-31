@@ -7,7 +7,8 @@ USENレジには外部向けのAPIがないため、オーナーの判断で、�
   USEN_PASSWORD     … パスワード
 管理画面の作りが変わると読めなくなる。そのときは probe() で画面の構造を調べ直す。
 
-products() は「メニューブック管理」→「商品設定」のCSV(ダウンロード)を読んで、品の一覧(番号・品名・値段・バーコード・分類)を返す。
+products() は「メニューブック管理」→「商品設定」のCSV(ダウンロード)を読んで、品の一覧(番号・品名・バーコード・分類)を返す。
+値段は商品設定には無いので、「メニューブック設定」のCSV(ダウンロード)の「販売単価」を、商品コードで合わせて足す。
 読むだけで、アップロードはしない。結果は保存しない。六本木のBot(アームズ)のQRオーダーのお品書きに取り込むために使う。
 
 probe() は画面の「構造」だけを返す（メニューのリンク、フォームの項目名、表の見出し、行数）。
@@ -868,6 +869,8 @@ def parse_menu_prices(raw):
 
 def _add_menu_prices(s, out, t0):
     """品の一覧(out)の、値段が空の品に、メニューブックの販売単価を入れる。読むだけ。失敗しても品の一覧はそのまま返す。
+    送るのは、選択肢の取得に store_code、ダウンロードに mode=download・popup_id・店の値・options_radios=download・menu_code・ope_id(画面の既定値)と
+    画面のトークンだけ。メニューブックは4冊まで。同じ品が何冊にもあって値段が違うときは、先に読んだ冊の値段を入れ、違いのあった数を知らせる。
     どう読んだか・読めなかった理由は out['price_from'] に入れ、メニューブックのCSVの見出しを out['headers'] の後ろに足す(呼ぶ側の画面で見えるように)。"""
     store = out.pop('_store_code', '')
     note, heads = '', []
@@ -885,7 +888,9 @@ def _add_menu_prices(s, out, t0):
         books = [(unescape(v), re.sub(r'\s+', ' ', unescape(t)).strip()[:20]) for v, t in re.findall(r'<option[^>]*value="([^"]*)"[^>]*>([^<]*)', lst) if v]
         if not books:
             raise RuntimeError('メニューブックの選択肢が無い')
-        prices, used, names = {}, '', []
+        prices, used, names, differ = {}, '', [], 0
+        if len(books) > 4:
+            names.append(f'(全{len(books)}冊のうち4冊だけ)')
         for code, name in books[:4]:
             if time.time() - t0 > 38:
                 names.append('(時間切れで残りは読まず)')
@@ -900,13 +905,14 @@ def _add_menu_prices(s, out, t0):
             names.append(f'{name}={len(got)}品' if got else f'{name}=読めず({why})')
             used = used or (why if got else '')
             for k, v in got.items():
+                differ += k in prices and prices[k] != v
                 prices.setdefault(k, v)
         filled = 0
         for it in out['items']:
             if it.get('price') is None and it.get('code') in prices:
                 it['price'] = prices[it['code']]
                 filled += 1
-        note = f"メニューブック[{'、'.join(names)}] {used} → {filled}品に値段"
+        note = f"メニューブック[{'、'.join(names)}] {used} → {filled}品に値段" + (f'。冊によって値段の違う品が{int(differ)}件(先に読んだ冊の値段)' if differ else '')
         if filled:
             out['cols']['price'] = 'メニューブックの販売単価'
     except Exception as e:  # 値段が取れなくても、品名と番号は返す
@@ -915,8 +921,8 @@ def _add_menu_prices(s, out, t0):
     out['headers'] = list(out.get('headers') or []) + ['｜値段の読み取り：' + note[:300]] + (['｜メニューブックの項目：'] + heads[:36] if heads else [])
 
 
-def products():
-    """商品設定のCSVをダウンロードして、品の一覧を返す。読むだけ(送るのは PRODUCT_FIELDS と mode=download だけ。ファイルは送らない)。
+def _products():
+    """商品設定のCSVをダウンロードして、品の一覧を返す(商品設定へ送るのは PRODUCT_FIELDS と mode=download だけ)。品が取れたら、値段をメニューブックから足す。
     セッションは日報アプリ向けの読み込みと同じものを使い回す。切れていたら1回だけログインし直す。
     画面で選ばれている店では見出しだけが返ることがある(2027-01-01 に本番で確認。店の選択肢は3つ)。そのときは、ほかの店を順に読む(4つまで・30秒まで)。
     品のある店がちょうど1つなら、その店の一覧を返し、店の名前(store)も返す(呼ぶ側の画面に出して、人が確かめる)。
@@ -974,6 +980,15 @@ def products():
         out['error'] = why + '(店ごとの品の行数: ' + '、'.join(f'{n[:12]}={c}' for n, c in tried) + ')'
         return out
     raise RuntimeError('USENレジにログインできませんでした')
+
+
+def products():
+    """商品設定のCSV(品名・番号・分類)と、メニューブックのCSV(値段)を読んで、品の一覧を返す。読むだけ。
+    USENへ送るのは、ダウンロードのための項目だけ(商品設定: PRODUCT_FIELDS と mode=download。メニューブック: _add_menu_prices の説明)。ファイルは送らない。"""
+    out = _products()
+    out.pop('_store_code', None)  # 中だけで使う値は返さない
+    return out
+
 
 def export_month(month):
     """六本木のBot(アームズ)がレジの記録を調べるための入口用。その月の会計を、日ごとに

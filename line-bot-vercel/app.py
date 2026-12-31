@@ -590,7 +590,7 @@ def _handle_usen_export(environ, start_response):
 
 
 def _handle_usen_products(environ, start_response):
-    """六本木のBot(アームズ)用。USENレジの「商品設定」の品の一覧(番号・品名・値段・バーコード・分類)を返す。
+    """六本木のBot(アームズ)用。USENレジの「商品設定」の品の一覧(番号・品名・バーコード・分類)に、「メニューブック設定」の販売単価(値段)を足して返す。
     読むだけで、保存もしない。アームズのQRオーダーのお品書きに取り込むために使う。合言葉は六本木の NIPPO_TOKEN_USEN だけ。"""
     if not config.NIPPO_TOKEN_USEN:
         return _respond(start_response, '503 Service Unavailable', {'ok': False, 'error': 'NIPPO_TOKEN_USEN が未設定です'})

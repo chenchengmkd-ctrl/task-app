@@ -442,3 +442,56 @@ def test_products_still_returns_items_when_menu_book_fails(monkeypatch):
         monkeypatch.setattr(usen, '_save_session', lambda: None)
         out = usen.products()
         assert out['ok'] and len(out['items']) == 3 and all(i['price'] is None for i in out['items']) and out['price_from'], kw
+
+
+def test_menu_prices_after_switching_to_the_store_with_items(monkeypatch):
+    # 本番の道: 選ばれていた店は見出しだけ → ほかの店を読む → その店のメニューブックから値段を足す
+    posts = []
+
+    class Sess:
+        def get(self, url, **k):
+            if 'menu_up_down' in url:
+                return _R('<form><input type="hidden" name="csrf_token_name" value="m"></form>')
+            return _R('<form><select name="search_store_code"><option value="11" selected>A店</option><option value="22">B店</option></select></form>')
+
+        def post(self, url, data=None, **k):
+            d = dict(data)
+            posts.append((url.rsplit('/', 1)[1], d))
+            if 'ajax_get_menu_code_list' in url:
+                return _R('<option value="7">a</option><option value="8">b</option>')
+            if 'menu_download' in url:
+                return _R(content=('商品コード,販売単価\r\n0001,%s\r\n' % (5800 if d['menu_code'] == '7' else 6500)).encode('cp932'))
+            return _R(content=('商品コード,商品名\r\n' + ('0001,見本\r\n' if d['search_store_code'] == '22' else '')).encode('cp932'))
+    monkeypatch.setattr(usen, '_session', lambda: Sess())
+    monkeypatch.setattr(usen, '_save_session', lambda: None)
+    out = usen.products()
+    assert out['ok'] and out['store'] == 'B店' and out['items'][0]['price'] == 5800 and '_store_code' not in out
+    assert all(d.get('store_code', d.get('search_store_code')) == '22' for u, d in posts if 'menu' in u)
+    assert '違う品が1件' in out['price_from']
+
+
+def test_menu_internal_store_code_never_leaks(monkeypatch):
+    monkeypatch.setattr(usen, '_save_session', lambda: None)
+    monkeypatch.setattr(usen, '_session', lambda: _stores_sess('<option value="1" selected>A</option>', set(), bad={'1'}))
+    assert '_store_code' not in usen.products()
+    monkeypatch.setattr(usen, '_session', lambda: _stores_sess('<option value="1" selected>A</option><option value="2">B</option>', set()))
+    out = usen.products()
+    assert not out['ok'] and '_store_code' not in out
+
+
+def test_menu_login_lost_or_out_of_time_keeps_the_items(monkeypatch):
+    monkeypatch.setattr(usen, '_save_session', lambda: None)
+
+    class Sess:
+        def get(self, url, **k):
+            return _R('<input name="company_code">') if 'menu_up_down' in url else _R('<form><select name="search_store_code"><option value="22" selected>B</option></select></form>')
+
+        def post(self, url, data=None, **k):
+            return _R(content='商品コード,商品名\r\n0001,見本\r\n'.encode('cp932'))
+    monkeypatch.setattr(usen, '_session', lambda: Sess())
+    out = usen.products()
+    assert out['ok'] and len(out['items']) == 1 and 'ログインが切れた' in out['price_from']
+    clock = iter([0] + [100] * 20)
+    monkeypatch.setattr(usen.time, 'time', lambda: next(clock))
+    out = usen.products()
+    assert out['ok'] and len(out['items']) == 1 and '時間切れ' in out['price_from']
