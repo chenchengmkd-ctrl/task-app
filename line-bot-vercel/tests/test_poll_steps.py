@@ -20,10 +20,10 @@ def run(monkeypatch):
 
 
 def test_poll_runs_only_what_is_still_in_use(monkeypatch):
-    """2026-12-31 依頼者: 毎日の予定・昼の売上・期限の通知・時刻のリマインドは止める。週の実績と、伝票の読み直しは残す。"""
+    """2026-12-31 依頼者: 毎日の予定・昼の売上・時刻のリマインド(LINE)は止める。週の実績・予定ページの期日の通知(端末)・伝票の読み直しは残す。"""
     ran, status = run(monkeypatch)
     assert status.startswith('200')
-    assert ran == ['check_recurring_reminders', 'check_weekly_actual', 'dash_backfill_step']
+    assert ran == ['check_recurring_reminders', 'check_weekly_actual', 'due_notify_step', 'dash_backfill_step']
 
 
 def test_poll_needs_the_secret(monkeypatch):

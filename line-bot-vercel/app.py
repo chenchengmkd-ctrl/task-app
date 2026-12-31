@@ -27,10 +27,11 @@ from linebot.line_client import push_text, get_users
 from linebot import receipt as receipt_mod
 from linebot import weekly_cf as weekly_cf_mod
 from linebot.weekly_actual import check_weekly_actual, build_weekly_actual_report
+from linebot.due import notify_step as due_notify_step
 from linebot.dash import backfill_step as dash_backfill_step
 
 # デプロイが反映されたかを /api/health で確認するための版数。コードを直すたびに上げる。
-APP_VERSION = 124
+APP_VERSION = 125
 
 
 def _respond(start_response, status, body, cors=False):
@@ -119,10 +120,11 @@ def _run_poll(environ, start_response):
         # 定期タスクの通知は停止中。呼び続けているのは、次回予定日だけ静かに進めるため
         # （recurring.PUSH_REMINDERS を True に戻せば通知が復活する）。
         (check_recurring_reminders, 'check_recurring_reminders'),
-        # 止めた通知(2026-12-31 依頼者): 時刻のリマインド(check_timed_reminders)・毎日の予定(check_daily_plan)・
-        # 昼の売上(check_midday_sales)・期限の通知(due.notify_step)。見回りは5分おきの設定でも、実際は数時間に1回しか
-        # 来ないことがあり、たまたま時刻に当たった日だけ届く状態だった。戻す時は、ここに足し、tests/test_poll_steps.py を直す。
+        # 止めたLINEの通知(2026-12-31 依頼者): 時刻のリマインド(tasks.check_timed_reminders)・毎日の予定(planning.check_daily_plan)・
+        # 昼の売上(square.check_midday_sales)。見回りは5分おきの設定でも、実際は数時間に1回しか来ないことがあり、
+        # たまたま時刻に当たった日だけ届く状態だった。戻す時は、ここに足し、tests/test_poll_steps.py と案内の文(router.py のヘルプ・guide.html)を直す。
         (check_weekly_actual, 'check_weekly_actual'),
+        (due_notify_step, 'due_notify_step'),  # 予定ページの期日の通知(端末への通知。LINEではない)。画面に通知のオン・オフがあるので残す
         (dash_backfill_step, 'dash_backfill_step'),
     ):
         try:
