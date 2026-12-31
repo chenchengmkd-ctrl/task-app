@@ -676,8 +676,11 @@ def parse_products_csv(raw):
         return {'ok': False, 'error': 'CSVに品名の列が見つかりません', 'headers': headers, 'cols': {}, 'items': []}
     ci = _col(headers, ('商品コード', '商品CD', '商品ＣＤ', '商品番号', 'メニューコード'),
               avoid=('カテゴリ', 'バーコード', 'JAN', 'ＪＡＮ', '税', '店舗', '企業', '会社', '部門', '分類'))
-    pi = _col(headers, ('税込価格', '税込', '販売価格', '売価', '単価', '価格'),
-              avoid=('原価', '仕入', 'テイクアウト', '持ち帰', '持帰', '特別', '値引', '割引', '会員', 'セット', '区分'))
+    price_avoid = ('原価', '仕入', 'テイクアウト', '持ち帰', '持帰', '特別', '値引', '割引', '会員', 'セット', '区分', 'フラグ', '設定', '表示', '対象')
+    price_words = ('税込価格', '販売価格', '売価', '単価', '価格')  # 「価格」などの言葉が入った列だけを値段にする(「税込フラグ」のような列は選ばない)
+    pi = _col(headers, price_words, avoid=price_avoid + ('税抜', '税別'))  # 税込と税抜が並んでいたら税込
+    if pi is None:
+        pi = _col(headers, price_words, avoid=price_avoid)
     bi = _col(headers, ('バーコード', 'JAN', 'ＪＡＮ'))
     gi = _col(headers, ('カテゴリ', '分類', '部門'), avoid=('コード', 'CD', 'ＣＤ'))
     cols = {k: (headers[i] if i is not None else '') for k, i in (('code', ci), ('name', ni), ('price', pi), ('barcode', bi), ('cat', gi))}

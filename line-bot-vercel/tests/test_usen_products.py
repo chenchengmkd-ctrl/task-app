@@ -186,3 +186,12 @@ def test_entry_other_failures(monkeypatch):
     monkeypatch.setattr(usen, 'products', boom)
     app._handle_usen_products(env, lambda s, h: st.update(s=s))
     assert st['s'].startswith('502')
+
+
+def test_price_column_is_a_price_not_a_tax_flag():
+    out = usen.parse_products_csv('商品コード,商品名,販売価格,税込フラグ\r\n1,見本,1000,1\r\n'.encode('cp932'))
+    assert out['cols']['price'] == '販売価格' and out['items'][0]['price'] == 1000
+    out = usen.parse_products_csv('商品名,税込設定,単価(税抜)\r\n見本,1,900\r\n'.encode('cp932'))
+    assert out['cols']['price'] == '単価(税抜)' and out['items'][0]['price'] == 900  # 税抜しか無ければ、それを使う(cols で分かる)
+    out = usen.parse_products_csv('商品名,税込フラグ\r\n見本,1\r\n'.encode('cp932'))
+    assert out['cols']['price'] == '' and out['items'][0]['price'] is None
