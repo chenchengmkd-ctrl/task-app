@@ -251,12 +251,48 @@ def test_products_picks_the_only_store_when_first_download_is_header_only(monkey
     assert out['ok'] and out['items'][0]['name'] == '見本' and out['cols']['price'] == '想定販売単価'
 
 
-def test_products_does_not_guess_a_store_when_there_are_several(monkeypatch):
+def test_products_looks_through_stores_and_takes_the_only_one_with_items(monkeypatch):
+    # 2027-01-01: 本番で、選ばれていた店は見出しだけだった(店は3つ)。品のある店が1つだけなら、その店のものを返し、店の名前も返す
     posts, gets = [], []
-    monkeypatch.setattr(usen, '_session', lambda: _store_sess('<option value="">選択</option><option value="11">A</option><option value="22">B</option>', posts, gets))
+    monkeypatch.setattr(usen, '_session', lambda: _store_sess('<option value="11" selected>A店</option><option value="22">B店</option><option value="33">C店</option>', posts, gets))
     monkeypatch.setattr(usen, '_save_session', lambda: None)
     out = usen.products()
-    assert len(posts) == 1 and not out['ok'] and '選択肢 2個' in out['error'] and '読み直しなし' in out['error']
+    assert [dict(p)['search_store_code'] for p in posts] == ['11', '22', '33'] and len(gets) == 3
+    assert all(sorted(k for k, _ in p) == ['csrf_token_name', 'mode', 'options_radios', 'search_store_code'] and dict(p)['mode'] == 'download' for p in posts)
+    assert out['ok'] and out['store'] == 'B店' and out['items'][0]['name'] == '見本'
+
+
+def test_products_does_not_choose_between_two_stores_with_items(monkeypatch):
+    posts = []
+
+    class Sess:
+        def get(self, url, **k):
+            return _R('<form><select name="search_store_code"><option value="">選択</option><option value="11">A店</option><option value="22">B店</option></select></form>')
+
+        def post(self, url, data=None, **k):
+            posts.append(dict(data)['search_store_code'])
+            return _R(content=('商品名,価格\r\n' + ('見本,100\r\n' if posts[-1] else '')).encode('cp932'))
+    monkeypatch.setattr(usen, '_session', lambda: Sess())
+    monkeypatch.setattr(usen, '_save_session', lambda: None)
+    out = usen.products()
+    assert posts == ['', '11', '22'] and not out['ok'] and '2つ以上' in out['error'] and 'A店=1' in out['error'] and 'B店=1' in out['error'] and out['items'] == []
+
+
+def test_products_relogs_when_session_dies_between_stores(monkeypatch):
+    n = {'get': 0, 'drop': 0}
+
+    class Sess:
+        def get(self, url, **k):
+            n['get'] += 1
+            return _R('<input name="company_code">' if n['get'] == 2 else '<form><select name="search_store_code"><option value="11" selected>A</option><option value="22">B</option></select></form>')
+
+        def post(self, url, data=None, **k):
+            return _R(content=('商品名,価格\r\n' + ('見本,100\r\n' if dict(data)['search_store_code'] == '22' else '')).encode('cp932'))
+    monkeypatch.setattr(usen, '_session', lambda: Sess())
+    monkeypatch.setattr(usen, '_save_session', lambda: None)
+    monkeypatch.setattr(usen, '_drop_session', lambda: n.__setitem__('drop', n['drop'] + 1))
+    out = usen.products()
+    assert out['ok'] and out['store'] == 'B' and n['drop'] == 1
 
 
 def test_products_does_not_switch_away_from_a_selected_store(monkeypatch):
@@ -264,7 +300,7 @@ def test_products_does_not_switch_away_from_a_selected_store(monkeypatch):
     monkeypatch.setattr(usen, '_session', lambda: _store_sess('<option value="11" selected>A</option>', posts, gets))
     monkeypatch.setattr(usen, '_save_session', lambda: None)
     out = usen.products()
-    assert len(posts) == 1 and not out['ok'] and '0行' in out['error'] and out['headers'] == ['商品コード', '商品名', '想定販売単価']
+    assert len(posts) == 1 and not out['ok'] and '品の行がありません' in out['error'] and 'A=0' in out['error'] and out['headers'] == ['商品コード', '商品名', '想定販売単価']
 
 
 def test_selected_store_is_read_wherever_selected_is_written():
