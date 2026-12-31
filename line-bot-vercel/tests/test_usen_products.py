@@ -396,7 +396,7 @@ MENU_CSV = '店舗コード,メニューブック名,商品コード,商品名,�
 
 def test_menu_prices_use_hanbai_tanka_not_soutei():
     prices, heads, used = usen.parse_menu_prices(MENU_CSV.encode('cp932'))
-    assert prices == {'0001': 5800, '0002': 1200} and used.startswith('販売単価') and '商品コード' in heads
+    assert prices == {'0001': 5800, '0002': 1200} and used.startswith('販売単価') and '商品コード' in heads[0]
     assert usen.parse_menu_prices(b'<html></html>')[0] == {} and usen.parse_menu_prices('商品名,販売単価\r\nあ,1\r\n'.encode('cp932'))[0] == {}
 
 
@@ -427,7 +427,7 @@ def test_products_fills_prices_from_menu_book(monkeypatch):
     out = usen.products()
     assert [(i['code'], i['price']) for i in out['items']] == [('0001', 5800), ('0002', 1200), ('0009', None)]
     assert out['cols']['price'] == 'メニューブックの販売単価' and '2品に値段' in out['price_from'] and '_store_code' not in out
-    assert any(h.startswith('｜値段の読み取り') for h in out['headers']) and '販売単価' in out['headers']
+    assert any(h.startswith('｜値段の読み取り') for h in out['headers']) and any('販売単価' in h for h in out['headers'][-2:])
     # メニューブックへ送るのは、読むための項目だけ(画面の upload・ファイルは送らない)
     dl = dict([p for p in posts if p[0] == 'menu_download'][0][1])
     assert dl == {'csrf_token_name': 'm', 'mode': 'download', 'popup_id': '', 'h_search_store_code': '22', 'search_store_code': '22',
@@ -495,3 +495,16 @@ def test_menu_login_lost_or_out_of_time_keeps_the_items(monkeypatch):
     monkeypatch.setattr(usen.time, 'time', lambda: next(clock))
     out = usen.products()
     assert out['ok'] and len(out['items']) == 1 and '時間切れ' in out['price_from']
+
+
+def test_menu_prices_from_a_csv_split_into_sections():
+    # 本番の形: [..] の区切りの行で表が分かれていて、品の表は後ろにある
+    raw = (',[メニューブック基本情報]\r\nメニューブックコード,メニューブック名\r\n3,見本の冊\r\n'
+           ',[カテゴリ情報]\r\nカテゴリコード,カテゴリ名\r\n11,見本の分類\r\n'
+           ',[商品情報]\r\nカテゴリコード,商品コード,商品名,想定販売単価,販売単価\r\n11,00000000145,見本,,5800\r\n11,00000000146,見本2,100,"1,200"\r\n'
+           ',[サブメニュー情報]\r\nサブメニューコード,名前\r\n00000000145,9999\r\n').encode('cp932')
+    prices, shape, used = usen.parse_menu_prices(raw)
+    assert prices == {'00000000145': 5800, '00000000146': 1200} and used.startswith('販売単価')
+    assert shape[0] == '[メニューブック基本情報]' and '[商品情報]' in shape and not any('見本の冊' in x or '5800' in x for x in shape)
+    none = usen.parse_menu_prices(',[メニューブック基本情報]\r\nメニューブックコード,メニューブック名\r\n3,見本の冊\r\n'.encode('cp932'))
+    assert none[0] == {} and none[1] == ['[メニューブック基本情報]', '見出し=メニューブックコード・メニューブック名'] and '見つからない' in none[2]
