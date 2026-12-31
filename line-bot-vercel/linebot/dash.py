@@ -430,7 +430,7 @@ def backfill_step(push_text_fn=None, get_users_fn=None):
             st = get_state(key) or {}
             try:
                 since = (today - date.fromisoformat(st.get('today') or '')).days
-            except ValueError:
+            except (ValueError, TypeError):  # 無い・形がおかしい時は、やり直す
                 since = BACKFILL_EVERY
             if not 0 <= since < BACKFILL_EVERY:  # BACKFILL_EVERY 日たったら、昨日からやり直す（その間は、途中なら続きだけ読む）
                 st = {'today': today.isoformat(), 'cursor': (today - timedelta(days=1)).isoformat()}

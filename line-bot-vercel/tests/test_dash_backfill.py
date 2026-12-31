@@ -176,3 +176,12 @@ def test_unfinished_walk_continues_on_the_next_day(w, monkeypatch):
     n = len(w.searched)
     dash.backfill_step()
     assert w.searched[n] < last  # 昨日からやり直さず、続きから
+
+
+def test_broken_saved_day_starts_over(w):
+    """保存の日付がおかしくても止まらず、昨日からやり直す。"""
+    for bad in (20261231, 'x', None, '2099-01-01'):
+        w.state['dash:backfill:usen'] = {'today': bad, 'cursor': '2026-12-01'}
+        w.searched.clear()
+        dash.backfill_step()
+        assert w.searched and w.searched[0] == '2026-12-30', bad
