@@ -7,6 +7,9 @@ USENレジには外部向けのAPIがないため、オーナーの判断で、�
   USEN_PASSWORD     … パスワード
 管理画面の作りが変わると読めなくなる。そのときは probe() で画面の構造を調べ直す。
 
+products() は「メニューブック管理」→「商品設定」のCSV(ダウンロード)を読んで、品の一覧(番号・品名・値段・バーコード・分類)を返す。
+読むだけで、アップロードはしない。結果は保存しない。六本木のBot(アームズ)のQRオーダーのお品書きに取り込むために使う。
+
 probe() は画面の「構造」だけを返す（メニューのリンク、フォームの項目名、表の見出し、行数）。
 売上や客の情報そのものは返さない。
 """
@@ -622,6 +625,83 @@ def _month_items(month, days):
         if male or female:
             sex[d] = [male, female]
     return menu, sex
+
+
+# ---------- 品の一覧(商品設定のCSV) ----------
+PRODUCT_PAGE = '/commodity_master/C_commodity_master/commodity_up_down'
+PRODUCT_LIST = '/commodity_master/C_commodity_master/commodity_list'
+
+
+def _col(headers, wants, avoid=()):
+    """見出しの中から、wants の言葉を含む列の番号を返す(wants の順に優先。avoid の言葉を含む列は外す)。無ければ None。"""
+    for w in wants:
+        for i, h in enumerate(headers):
+            if w in h and not any(a in h for a in avoid):
+                return i
+    return None
+
+
+def parse_products_csv(raw):
+    """商品設定のCSV(bytes)を [{code, name, price, barcode, cat}] にする。見出し(headers)も返す。
+    code・barcode は文字のまま(頭の 0 を落とさない)。値段が空・数字でないときは None。品名の無い行は外す。
+    CSVでない(ログイン画面などのHTML)・品名の列が見つからないときは ok=False。"""
+    import csv
+    import io
+    text = None
+    for enc in ('utf-8-sig', 'cp932'):
+        try:
+            text = raw.decode(enc)
+            break
+        except UnicodeDecodeError:
+            continue
+    if text is None:
+        text = raw.decode('cp932', errors='replace')
+    if re.match(r'\s*<(!doctype|html|\?xml|head|body|script|div|form|input)\b', text, re.I) or 'name="company_code"' in text[:20000]:
+        return {'ok': False, 'error': 'CSVではなく画面が返りました(ログインが切れたか、商品設定を開く権限がありません)', 'headers': [], 'items': []}
+    rows = [r for r in csv.reader(io.StringIO(text)) if any(c.strip() for c in r)]
+    if not rows:
+        return {'ok': False, 'error': 'CSVが空でした', 'headers': [], 'items': []}
+    headers = [h.strip()[:40] for h in rows[0]]
+    ni = _col(headers, ('商品名', '品名', 'メニュー名'), avoid=('カナ', 'かな', 'ｶﾅ', '略', '英', 'レシート', '印字', 'キッチン'))
+    if ni is None:
+        return {'ok': False, 'error': 'CSVに品名の列が見つかりません', 'headers': headers, 'items': []}
+    ci = _col(headers, ('商品コード', '商品CD', '商品ＣＤ', '商品番号', 'コード'), avoid=('カテゴリ', 'バーコード', 'JAN', 'ＪＡＮ', '税', '店舗', '企業', '部門'))
+    pi = _col(headers, ('販売価格', '売価', '税込価格', '単価', '価格', '金額'), avoid=('原価', '仕入', 'テイクアウト', '持ち帰', '持帰'))
+    bi = _col(headers, ('バーコード', 'JAN', 'ＪＡＮ'))
+    gi = _col(headers, ('カテゴリ', '分類', '部門'), avoid=('コード', 'CD'))
+    cell = lambda r, i: r[i].strip() if i is not None and i < len(r) else ''
+    items = []
+    for r in rows[1:]:
+        name = cell(r, ni)[:60]
+        if not name:
+            continue
+        digits = re.sub(r'[,，\s円¥￥]', '', cell(r, pi))
+        digits = digits.split('.')[0]
+        items.append({'code': cell(r, ci)[:40], 'name': name, 'price': int(digits) if digits.isdigit() else None,
+                      'barcode': cell(r, bi)[:40], 'cat': cell(r, gi)[:30]})
+    return {'ok': True, 'headers': headers, 'items': items}
+
+
+def products():
+    """商品設定のCSVをダウンロードして、品の一覧を返す。読むだけ(送るのは mode=download だけ。アップロードはしない)。
+    セッションは日報アプリ向けの読み込みと同じものを使い回す。切れていたら1回だけログインし直す。"""
+    for attempt in range(2):
+        s = _session()
+        page = s.get(urljoin(BASE, PRODUCT_PAGE), timeout=20).text
+        if 'name="company_code"' in page:  # ログイン画面に戻された
+            _drop_session()
+            continue
+        data = [(k, v) for k, v in _form_defaults(page) if k not in ('mode', 'options_radios', 'userfile')]
+        data += [('mode', 'download'), ('options_radios', 'download')]
+        r = s.post(urljoin(BASE, PRODUCT_LIST), data=data, timeout=30)
+        if b'name="company_code"' in r.content[:20000]:
+            _drop_session()
+            continue
+        _save_session()
+        out = parse_products_csv(r.content)
+        out['content_type'] = str(r.headers.get('Content-Type') or '')[:60]
+        return out
+    raise RuntimeError('USENレジにログインできませんでした')
 
 
 def export_month(month):

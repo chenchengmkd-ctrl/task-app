@@ -34,7 +34,7 @@ from linebot.dash import backfill_step as dash_backfill_step
 from linebot.due import notify_step as due_notify_step
 
 # デプロイが反映されたかを /api/health で確認するための版数。コードを直すたびに上げる。
-APP_VERSION = 124
+APP_VERSION = 125
 
 
 def _respond(start_response, status, body, cors=False):
@@ -562,6 +562,24 @@ def _handle_usen_export(environ, start_response):
     return _respond(start_response, '200 OK' if result.get('ok') else '502 Bad Gateway', result)
 
 
+def _handle_usen_products(environ, start_response):
+    """六本木のBot(アームズ)用。USENレジの「商品設定」の品の一覧(番号・品名・値段・バーコード・分類)を返す。
+    読むだけで、保存もしない。アームズのQRオーダーのお品書きに取り込むために使う。合言葉は六本木の NIPPO_TOKEN_USEN だけ。"""
+    if not config.NIPPO_TOKEN_USEN:
+        return _respond(start_response, '503 Service Unavailable', {'ok': False, 'error': 'NIPPO_TOKEN_USEN が未設定です'})
+    if not _token_ok(environ, 'usen'):
+        return _respond(start_response, '401 Unauthorized', {'ok': False, 'error': '合言葉が違います'})
+    from linebot import usen
+    if not usen.is_enabled():
+        return _respond(start_response, '503 Service Unavailable',
+                        {'ok': False, 'error': 'USEN_COMPANY_CODE / USEN_USER_ID / USEN_PASSWORD が未設定です'})
+    try:
+        result = usen.products()
+    except Exception as e:
+        return _respond(start_response, '502 Bad Gateway', {'ok': False, 'error': str(e)[:200]})
+    return _respond(start_response, '200 OK' if result.get('ok') else '502 Bad Gateway', result)
+
+
 def _store_token(store):
     """その店の日報アプリの合言葉。ハンバーグ日和（air）は NIPPO_TOKEN_AIR（未設定なら NIPPO_TOKEN）、
     六本木（usen）は NIPPO_TOKEN_USEN だけ（別会社なので、鰻の店の合言葉には戻さない）、ほかは NIPPO_TOKEN。"""
@@ -977,6 +995,9 @@ def app(environ, start_response):
 
     if path == '/api/usen_export' and method == 'POST':
         return _handle_usen_export(environ, start_response)
+
+    if path == '/api/usen_products' and method == 'POST':
+        return _handle_usen_products(environ, start_response)
 
     if path == '/api/nippo_week':
         if method == 'OPTIONS':
