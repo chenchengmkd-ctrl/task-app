@@ -824,7 +824,7 @@ def _product_store_names(page):
 
 # 値段は「商品設定」のCSVには無く(想定販売単価は空)、「メニューブック設定」のCSVの「販売単価」にある(2027-01-01 に管理画面の形を調べた)。
 #   画面: /menu_master/C_menu_master/menu_up_down(項目は li_token・csrf_token_name・mode・popup_id・h_search_store_code・search_store_code・
-#   options_radios・ope_id(新規/編集。既定は新規で、そのままだと品の無いひな形が返る)・menu_code(メニューブック。店を選ぶと ajax_get_menu_code_list が選択肢を返す)・userfile)。
+#   options_radios・ope_id(新規/編集。既定は新規で、その値で送ると品の行の無いCSVが返った)・menu_code(メニューブック。店を選ぶと ajax_get_menu_code_list が選択肢を返す)・userfile)。
 #   「ダウンロード」のボタンは sendData('menu_master/C_menu_master/menu_download','download')。CSVの項目は55個(中身の見出しは未確認)。
 MENU_PAGE = '/menu_master/C_menu_master/menu_up_down'
 MENU_CODES = '/menu_master/C_menu_master/ajax_get_menu_code_list'
@@ -905,7 +905,7 @@ def parse_menu_prices(raw):
 
 def _menu_edit_value(page):
     """メニューブックの画面の「新規/編集」(ope_id)のうち、「編集」の値。見つからなければ ''。
-    「新規」(画面の既定)でダウンロードすると、品の入っていないひな形が返る(本番で確認)。今の中身を読むには「編集」で送る。"""
+    「新規」(画面の既定)の値で送ったら、品の行の無いCSVが返った(本番で確認)。ひな形が返ったと見て、今の中身を読むために「編集」で送る(編集で中身が返るかは未確認)。"""
     for m in re.finditer(r'<input\b[^>]*\bname="ope_id"[^>]*>', page):
         label = re.sub(r'<[^>]+>', '', page[m.end():].split('</label>', 1)[0])
         v = re.search(r'\bvalue="([^"]*)"', m.group(0))
