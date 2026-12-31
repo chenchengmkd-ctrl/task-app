@@ -1,0 +1,18 @@
+  <!-- 鰻の在庫・発注（六本木。まだ使い始めていない枠。店長用の設定の「鰻の在庫」をオンにすると出る。アームズの /api/eel に送る） -->
+  <div class="card" id="unaCard" style="display:none">
+    <h2>鰻<span class="sub">閉店時に、冷凍庫・冷蔵庫（解凍済み）・仕込み済みを尾で数えて入れます。「鰻の数を確定」でアームズに送ると、レジの出数との差・明日解凍する量・発注の目安が出ます（LINEには送りません）</span></h2>
+    <div class="row">
+      <div><label class="t">冷凍庫（尾）<span class="prv" id="unaPrev_frozen"></span></label><select class="cnt eel" data-una="frozen" data-max="100" data-step="0.5"></select></div>
+      <div><label class="t">冷蔵庫・解凍済み（尾）<span class="prv" id="unaPrev_thawed"></span></label><select class="cnt eel" data-una="thawed" data-max="60" data-step="0.5"></select></div>
+      <div><label class="t">仕込み済み（尾）<span class="prv" id="unaPrev_prepped"></span></label><select class="cnt eel" data-una="prepped" data-max="60" data-step="0.5"></select></div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <div><label class="t">今日届いた（尾）</label><select class="cnt eel" data-una="received" data-max="100" data-step="0.5"></select></div>
+      <div><label class="t">焦がした・ロス（尾）</label><select class="cnt eel" data-una="loss" data-max="30" data-step="0.5"></select></div>
+    </div>
+    <div class="hint" id="unaTotal"></div>
+    <div style="margin-top:10px"><label class="t">メモ（任意）</label><textarea data-una="note" style="min-height:60px"></textarea></div>
+    <button class="reg new" id="unaSend" style="margin-top:16px">鰻の数を確定</button>
+    <div class="hint">冷凍庫・冷蔵庫・仕込み済みの3つが入るまでは押せません。届いた・ロスは無い日は空のままで大丈夫です</div>
+    <div id="unaResult" style="margin-top:12px"></div>
+  </div>

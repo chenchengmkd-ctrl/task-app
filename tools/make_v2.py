@@ -295,7 +295,7 @@ def roppongi(d):
     d.s = re.sub(r'^const VENDOR_PRESET=\[.*\];$', 'const VENDOR_PRESET=[];', d.s, count=1, flags=re.M)
     d.rep('const STOCK_BOT=true;', 'const STOCK_BOT=false;')
     # 鰻・米（屋台うなぎの在庫日報）・レジ金（アームズがまだ受け取れない）・テスト伝票は、はじめは切っておく（店長用の設定でオンにできる）
-    d.rep('const FEAT_OFF=[];', "const FEAT_OFF=['eel','reji','demo'];")
+    d.rep('const FEAT_OFF=[];', "const FEAT_OFF=['eel','reji','demo','una'];")
     # 来店経緯：六本木はスレッズ・Xのアカウントが無いので外す（2026-12-16）。始めたら「＋追加」で足せる。前の日報で数があった日は、その日の日報にはそのまま出る
     d.rep("const SRC_BASE=['リピーター','インスタ','スレッズ','X','看板',", "const SRC_BASE=['リピーター','インスタ','看板',")
     # 日報は「日報を確定」（2026-12-16 に「LINEで送る」から変えた）：アームズに渡して預け、スタッフのLINEグループで「日報」と送るとアームズが投稿する
@@ -364,6 +364,29 @@ def roppongi(d):
           f'-webkit-mask:url(data:image/png;base64,{logo}) center/contain no-repeat;mask:url(data:image/png;base64,{logo}) center/contain no-repeat;'
           'animation:pop .5s cubic-bezier(.3,.7,.4,1.4)}')
 
+    una(d)
+
+
+def una(d):
+    """六本木の鰻の在庫・発注（2027-01。まだ使い始めていない枠）：在庫タブに「鰻」を足す。店長用の設定の「鰻の在庫」をオンにすると出る。
+    閉店時の数をアームズ（unaichi-bot）の /api/eel に送り、レジとの差・解凍と発注の目安を出す。画面は una.html、動きは una.js"""
+    d.rep('<button data-st="eel">鰻・米</button><button data-st="stock">棚卸・発注</button>',
+          '<button data-st="eel">鰻・米</button><button data-st="una">鰻</button><button data-st="stock">棚卸・発注</button>')
+    d.rep('  <div class="card" id="rejiCard">', part('una.html') + '  <div class="card" id="rejiCard">')
+    a = "  eelSending=false;b.disabled=false;renderEel();\n};\n"
+    d.rep(a, a + part('una.js'))
+    d.rep("  renderEel();renderReji();\n", "  renderEel();renderUna();renderReji();\n")
+    d.rep("const parts={eel:['eelCard'],stock:['stockCard','stockBringCard',null]};", "const parts={eel:['eelCard'],una:['unaCard'],stock:['stockCard','stockBringCard',null]};")
+    d.rep("    ['eelCard','stockCard'].forEach(id=>", "    ['eelCard','unaCard','stockCard'].forEach(id=>")
+    d.rep("  function marks(){const sent={eel:'eelSend',stock:'stockSend'};", "  function marks(){const sent={eel:'eelSend',una:'unaSend',stock:'stockSend'};")
+    d.rep("['eelSend','stockSend'].forEach(id=>{const e=$(id);if(e)mo.observe", "['eelSend','unaSend','stockSend'].forEach(id=>{const e=$(id);if(e)mo.observe")
+    d.rep("['stock','棚卸・発注','在庫タブの「棚卸・発注」'],", "['stock','棚卸・発注','在庫タブの「棚卸・発注」'],['una','鰻の在庫','在庫タブの「鰻」（閉店時の数・レジとの差・解凍と発注の目安。準備中）'],")
+    d.rep("""  const seg=$('stSeg');if(seg){const eb=seg.querySelector('[data-st=eel]'),sb=seg.querySelector('[data-st=stock]');sh(eb,feat('eel'));sh(sb,feat('stock'));
+    sh(seg,feat('eel')&&feat('stock'));if(page==='stock'){const k=feat('eel')?(feat('stock')?null:'eel'):'stock';if(k)(k==='eel'?eb:sb).click()}}
+  sh(document.querySelector('[data-tab=stock]'),feat('eel')||feat('stock'));""", """  const seg=$('stSeg');if(seg){const on=['eel','una','stock'].filter(k=>feat(k));
+    seg.querySelectorAll('button[data-st]').forEach(b=>sh(b,on.includes(b.dataset.st)));sh(seg,on.length>1);
+    if(page==='stock'&&on.length){const cur=seg.querySelector('button.on');if(!cur||!on.includes(cur.dataset.st))seg.querySelector(`[data-st=${on[0]}]`).click()}}
+  sh(document.querySelector('[data-tab=stock]'),feat('eel')||feat('una')||feat('stock'));""")
 
 def preview(d, prefix):
     """切り替え前の確認版：本番とは別の保存場所に、初回だけ今の六本木のデータを写す。同期・LINEへの送信はしない。"""

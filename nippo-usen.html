@@ -1150,7 +1150,7 @@ body.quick-rec #deep,body.quick-rec .sheet-bg,body.quick-rec .deep-bg{visibility
 <!-- ===== 在庫・棚卸 ===== -->
 <div class="page" id="p-stock">
   <div class="pagehead">在庫<small>閉店時に数えて、それぞれ「確定」を押します。品目・発注先は「設定」で変えられます</small></div>
-  <div class="seg" id="stSeg"><button data-st="eel">鰻・米</button><button data-st="stock">棚卸・発注</button></div>
+  <div class="seg" id="stSeg"><button data-st="eel">鰻・米</button><button data-st="una">鰻</button><button data-st="stock">棚卸・発注</button></div>
   <!-- 在庫タブは数える欄が一番上。発注先・数える日・品目リストは「設定」ページ（2026-12-01 オーナーの要望） -->
   <div class="st-wrap"><div class="st-main">
   <!-- 鰻・米（今までLINEに手で書いていた在庫日報。2026-12-11 オーナーの要望でアプリから送る） -->
@@ -1174,6 +1174,24 @@ body.quick-rec #deep,body.quick-rec .sheet-bg,body.quick-rec .deep-bg{visibility
     <div style="margin-top:10px"><label class="t">メモ（任意）</label><textarea data-eel="note" style="min-height:60px"></textarea></div>
     <button class="reg new" id="eelSend" style="margin-top:16px">鰻・米を確定</button>
     <div class="hint" id="eelSendHint">「鰻・米を確定」を押すとアームズが預かり、日報・鰻・米・在庫が全部そろうと、退勤などへの返信でスタッフのLINEグループに投稿します（返信なのでLINEの送信数を使いません）。鰻ストッカー・スタート・残り鰻・米の3つが入るまでは押せません</div>
+  </div>
+  <!-- 鰻の在庫・発注（六本木。まだ使い始めていない枠。店長用の設定の「鰻の在庫」をオンにすると出る。アームズの /api/eel に送る） -->
+  <div class="card" id="unaCard" style="display:none">
+    <h2>鰻<span class="sub">閉店時に、冷凍庫・冷蔵庫（解凍済み）・仕込み済みを尾で数えて入れます。「鰻の数を確定」でアームズに送ると、レジの出数との差・明日解凍する量・発注の目安が出ます（LINEには送りません）</span></h2>
+    <div class="row">
+      <div><label class="t">冷凍庫（尾）<span class="prv" id="unaPrev_frozen"></span></label><select class="cnt eel" data-una="frozen" data-max="100" data-step="0.5"></select></div>
+      <div><label class="t">冷蔵庫・解凍済み（尾）<span class="prv" id="unaPrev_thawed"></span></label><select class="cnt eel" data-una="thawed" data-max="60" data-step="0.5"></select></div>
+      <div><label class="t">仕込み済み（尾）<span class="prv" id="unaPrev_prepped"></span></label><select class="cnt eel" data-una="prepped" data-max="60" data-step="0.5"></select></div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <div><label class="t">今日届いた（尾）</label><select class="cnt eel" data-una="received" data-max="100" data-step="0.5"></select></div>
+      <div><label class="t">焦がした・ロス（尾）</label><select class="cnt eel" data-una="loss" data-max="30" data-step="0.5"></select></div>
+    </div>
+    <div class="hint" id="unaTotal"></div>
+    <div style="margin-top:10px"><label class="t">メモ（任意）</label><textarea data-una="note" style="min-height:60px"></textarea></div>
+    <button class="reg new" id="unaSend" style="margin-top:16px">鰻の数を確定</button>
+    <div class="hint">冷凍庫・冷蔵庫・仕込み済みの3つが入るまでは押せません。届いた・ロスは無い日は空のままで大丈夫です</div>
+    <div id="unaResult" style="margin-top:12px"></div>
   </div>
   <div class="card" id="rejiCard">
     <h2>レジ金<span class="sub">お札・硬貨の枚数を選ぶと金額と合計を自動で出します。本日の現金売上は、USENレジの精算画面を見て入れます</span></h2>
@@ -2025,7 +2043,7 @@ function renderStock(){
         +`<small style="color:var(--muted)">　${h?'お店 '+c.n+'＋家 '+h.n+'＝'+totalCount(it):'在庫 '+c.n}${esc(it.unit||'')}（${md(c.date)}）${it.place?'・'+esc(it.place):''}</small></div>`}).join('')+'</div>'}).join('')
     :'<div class="hint">今、発注が必要なものはありません</div>';
   $('stockDate').textContent=md(R.date)+' の棚卸';
-  renderEel();renderReji();
+  renderEel();renderUna();renderReji();
   $('stockSend').style.display=$('stockSendHint').style.display=STOCK_BOT&&items.length?'':'none';
   {const n=stockLeft().length;$('stockSend').textContent=n?`在庫を確定（あと${n}品目）`:'在庫を確定';$('stockSend').style.opacity=n?'.55':'';
     doneBtn('stockSend','stockCard',R.stockSent,n?null:JSON.stringify(stockSnap()),'在庫')}
@@ -2497,6 +2515,63 @@ $('eelSend').onclick=async()=>{
     stashDone(j,'アームズが鰻・米を預かりました');
   }catch(e){toast('送れませんでした：'+(e.message||'通信エラー'))}
   eelSending=false;b.disabled=false;renderEel();
+};
+// ----- 鰻の在庫・発注（六本木。まだ使い始めていない枠） -----
+// その日の日報の R.una = {frozen,thawed,prepped(尾。閉店時),received(今日届いた),loss(焦がした等),note} に入れる（日報と一緒に同期）。
+// 「鰻の数を確定」でアームズの /api/eel に送り、返ってきた出数との差・見通しを下に出す。LINEには送らない。
+const EEL_API='https://unaichi-bot.vercel.app/api/eel';
+const UNA_REQ=[['frozen','冷凍庫'],['thawed','冷蔵庫・解凍済み'],['prepped','仕込み済み']];
+const UNA_LABEL={frozen:'冷凍庫（尾）',thawed:'冷蔵庫・解凍済み（尾）',prepped:'仕込み済み（尾）',received:'今日届いた（尾）',loss:'焦がした・ロス（尾）'};
+const unaVal=k=>{const v=(R.una||{})[k];return v==null?'':String(v)};
+const unaNum=k=>unaVal(k).trim()===''?null:+unaVal(k);
+const unaLeft=()=>UNA_REQ.filter(([k])=>unaNum(k)==null);
+const unaTotal=()=>unaLeft().length?null:Math.round(UNA_REQ.reduce((a,[k])=>a+unaNum(k),0)*10)/10;
+const unaSig=()=>JSON.stringify(['frozen','thawed','prepped','received','loss','note'].map(unaVal));
+function setUna(k,v){R.una=Object.assign({},R.una);if(v==null||String(v).trim()==='')delete R.una[k];else R.una[k]=v;save();renderUna()}
+function prevUna(){const a=allReports();const k=Object.keys(a).filter(x=>x<R.date&&a[x].una&&a[x].una.frozen!=null).sort().pop();return k?Object.assign({date:k},a[k].una):null}
+function renderUna(){
+  const card=$('unaCard');if(!card)return;
+  card.querySelectorAll('[data-una]').forEach(el=>{const k=el.dataset.una;
+    if(el.tagName==='SELECT'){fillEelSelect(el,unaVal(k));el.onchange=()=>{const v=pickEel(el,UNA_LABEL[k]||k);if(v===undefined){fillEelSelect(el,unaVal(k));return}setUna(k,v)}}
+    else{if(document.activeElement!==el)el.value=unaVal(k);el.oninput=()=>{R.una=Object.assign({},R.una);if(el.value.trim())R.una.note=el.value;else delete R.una.note;save()}}});
+  const p=prevUna(),pl=p?md(p.date)+'：':'';
+  ['frozen','thawed','prepped'].forEach(k=>{const e=$('unaPrev_'+k);if(e)e.textContent=p&&p[k]!=null?pl+p[k]+'尾':''});
+  const t=unaTotal();$('unaTotal').textContent=t==null?'':`合計 ${t}尾`;
+  const left=unaLeft();
+  $('unaSend').textContent=left.length?`鰻の数を確定（あと${left.length}つ）`:'鰻の数を確定';$('unaSend').style.opacity=left.length?'.55':'';
+  if(!left.length)doneBtn('unaSend','unaCard',R.unaSent,unaSig(),'鰻の数');else doneBtn('unaSend','unaCard',null);
+}
+// アームズの返事を読みやすく。数字が無いもの（メニューの尾数が未設定・前の日の数が無い・レジがまだ）は理由を書く
+function unaResultHtml(j){
+  const c=j.check||{},p=j.plan||{},L=[];
+  if(c.diff!=null)L.push(`<b>レジとの差：${c.diff>0?'+':''}${c.diff}尾</b>（前の日 ${c.prev_total}尾 − レジの出数 ${c.register_used}尾 → ${c.expected}尾のはず）`);
+  else if(c.count_used!=null)L.push(`今日使った鰻：${c.count_used}尾（数えた数から）。レジとの差は、${(j.settings||{}).perMenu&&Object.keys(j.settings.perMenu).length?'レジの記録がそろうと（翌朝）':'メニューごとの尾数を設定すると'}出ます`);
+  else L.push('前の営業日の数が無いため、使った量と差はまだ出ません');
+  if(p.forecast_next!=null){
+    L.push(`${md(p.next_day)} の見込み：${p.forecast_next}尾`);
+    L.push(`明日解凍する量：<b>${p.thaw}尾</b>${p.frozen_short?'（冷凍庫の分では足りません）':''}`);
+    if(p.days_left!=null)L.push(`今ある鰻で：あと約${p.days_left}営業日`);
+    L.push(p.order>0?`<b style="color:#b91c1c">発注の目安：${p.order}尾</b>${p.supplier?'（'+esc(p.supplier)+'）':''}（発注済みでまだ届いていない分は引いていません）`:'発注の目安：今は不要');
+  }else L.push('過去の記録がまだ少ないため、見通しはまだ出ません');
+  return '<div class="hint" style="line-height:1.8">'+L.map(x=>'・'+x).join('<br>')+'</div>';
+}
+let unaSending=false;
+$('unaSend').onclick=async()=>{
+  if(unaSending)return;
+  const left=unaLeft();
+  if(left.length){alert(`まだ入っていない欄があるため、送れません\n\n${left.map(([,l])=>'・'+l).join('\n')}\n\n0の時は 0 を入れてください。`);return}
+  const key=ls.get('nippousen_sqkey','');
+  if(!key){toast('設定で合言葉を入れると、アームズに送れます');return}
+  unaSending=true;const b=$('unaSend');b.disabled=true;b.textContent='送っています…';
+  try{
+    const rec={};['frozen','thawed','prepped','received','loss'].forEach(k=>{if(unaNum(k)!=null)rec[k]=unaNum(k)});if(unaVal('note').trim())rec.note=unaVal('note').trim();
+    const res=await fetch(EEL_API,{method:'POST',headers:{'Content-Type':'application/json','X-App-Token':key},body:JSON.stringify({date:R.date,record:rec})});
+    const j=await res.json().catch(()=>({}));
+    if(!res.ok||!j.ok)throw new Error(j.error||res.status);
+    R.unaSent=sentNow(unaSig());save();
+    $('unaResult').innerHTML=unaResultHtml(j);toast('アームズが鰻の数を受け取りました');
+  }catch(e){toast('送れませんでした：'+(e.message||'通信エラー'))}
+  unaSending=false;b.disabled=false;renderUna();
 };
 $('stockAdd').onclick=()=>{const it={id:Date.now(),name:'',cat:'備品',unit:'',freq:'daily',wds:[1,5],mday:25,mdays:[10,25],par:'',qty:'',ounit:'',vendor:'',place:'',memo:''};
   saveStockItems(stockItems().concat(it));stockOpen=it.id;renderStockItems();
@@ -3226,21 +3301,21 @@ $('p-end').addEventListener('input',()=>setTimeout(renderChk,0));$('p-end').addE
   if(n>n0){const b=document.querySelector('#flow [data-step=form]');if(b){b.classList.remove('bump');void b.offsetWidth;b.classList.add('bump')}}n0=n}}
 // 在庫：上の切り替え（鰻・米／棚卸・発注）。レジ金は「③ 締め・送信」へ移したで1つずつ出す。まだ確定していないものには赤い点
 (()=>{const seg=$('stSeg');if(!seg)return;const knob=document.createElement('span');knob.className='knob';seg.prepend(knob);
-  const parts={eel:['eelCard'],stock:['stockCard','stockBringCard',null]};
+  const parts={eel:['eelCard'],una:['unaCard'],stock:['stockCard','stockBringCard',null]};
   const side=document.querySelector('#p-stock .st-side');
   let cur=ls.get('nippousen_stseg','eel');if(!parts[cur])cur='eel';
   function show(k){cur=k;ls.set('nippousen_stseg',k);
-    ['eelCard','stockCard'].forEach(id=>{const e=$(id);if(e)e.style.display=parts[k].includes(id)?'':'none'});
+    ['eelCard','unaCard','stockCard'].forEach(id=>{const e=$(id);if(e)e.style.display=parts[k].includes(id)?'':'none'});
     if(side)side.style.display=k==='stock'?'':'none';
     seg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.st===k));
     const on=seg.querySelector('button.on');if(on){knob.style.width=on.offsetWidth+'px';knob.style.transform=`translateX(${on.offsetLeft-4}px)`}
     const pg=$('p-stock');pg.classList.remove('enter');void pg.offsetWidth;pg.classList.add('enter')}
-  function marks(){const sent={eel:'eelSend',stock:'stockSend'};
+  function marks(){const sent={eel:'eelSend',una:'unaSend',stock:'stockSend'};
     seg.querySelectorAll('button').forEach(b=>{const btn=$(sent[b.dataset.st]);const done=btn&&/確定済み/.test(btn.textContent);
       b.querySelectorAll('.dot,.ok').forEach(x=>x.remove());const m=document.createElement('span');m.className=done?'ok':'dot';m.textContent=done?'✓':'';b.appendChild(m)})}
   seg.querySelectorAll('button').forEach(b=>b.onclick=()=>show(b.dataset.st));
   {const _go=go;go=function(p){_go.apply(this,arguments);if(p==='stock'){show(cur);marks()}}}
-  const mo=new MutationObserver(marks);['eelSend','stockSend'].forEach(id=>{const e=$(id);if(e)mo.observe(e,{subtree:true,childList:true,characterData:true})});
+  const mo=new MutationObserver(marks);['eelSend','unaSend','stockSend'].forEach(id=>{const e=$(id);if(e)mo.observe(e,{subtree:true,childList:true,characterData:true})});
   addEventListener('resize',()=>{if(page==='stock')show(cur)});
 })();
 
@@ -3673,10 +3748,10 @@ drawDemo();
    使う機能：お店ごとに、いらない欄を消せる（設定 › 使う機能）。消しても、入れたデータは消えない */
 const FEATS=[['rsv','ご予約','記録の画面の「ご予約」'],['ctx','どなたと一緒・どんな集まり','記録の画面の「どなたと一緒？」（お店の中だけの情報）'],['dohan','同伴','「どなたと一緒？」に同伴を出す（バー・ラウンジ向け）'],
   ['mem','おひとりずつの内訳','性別・年代・食べたもの'],['inb','インバウンド','海外のお客さんの欄（国）'],['rev','口コミ','海外のお客さんに口コミをお願いしたか・投稿'] ,
-  ['reji','レジ金','締め・送信のレジ金'],['stock','棚卸・発注','在庫タブの「棚卸・発注」'],['demo','テスト伝票','記録の画面の「テスト伝票で試す」']];
+  ['reji','レジ金','締め・送信のレジ金'],['stock','棚卸・発注','在庫タブの「棚卸・発注」'],['una','鰻の在庫','在庫タブの「鰻」（閉店時の数・レジとの差・解凍と発注の目安。準備中）'],['demo','テスト伝票','記録の画面の「テスト伝票で試す」']];
 const featAll=()=>ls.get('nippousen_features',{});
 // お店ごとに、はじめは切っておく機能（店長用の設定でオンにできる）。作るときに make_v2.py が入れる
-const FEAT_OFF=['eel','reji','demo'];
+const FEAT_OFF=['eel','reji','demo','una'];
 const feat=k=>{if(k==='eel')return false;const a=featAll();return k in a?a[k]!==false:!FEAT_OFF.includes(k)};
 if(typeof SHARED_KEYS!=='undefined'&&!SHARED_KEYS.includes('nippousen_features'))SHARED_KEYS.push('nippousen_features'); // お店の全部の端末で同じにする
 const LANGS=['英語','中国語','韓国語','日本語','翻訳アプリ','身ぶり'];
@@ -3772,9 +3847,10 @@ function applyFeats(){const sh=(el,on)=>{if(el)el.style.display=on?'':'none'};
   if(!feat('ctx')){sh($('nvRel'),false);sh($('nvPurBox'),false);sh($('oldRel'),false);sh($('dpDohan'),false)}else{sh($('dpDohan'),true)}
   sh($('memSec'),feat('mem'));sh($('inbSec'),feat('inb'));sh($('revSec'),feat('rev'));
   const rc=$('rejiCard');sh(rc,feat('reji'));sh($('demoBox'),feat('demo')||demoOn());
-  const seg=$('stSeg');if(seg){const eb=seg.querySelector('[data-st=eel]'),sb=seg.querySelector('[data-st=stock]');sh(eb,feat('eel'));sh(sb,feat('stock'));
-    sh(seg,feat('eel')&&feat('stock'));if(page==='stock'){const k=feat('eel')?(feat('stock')?null:'eel'):'stock';if(k)(k==='eel'?eb:sb).click()}}
-  sh(document.querySelector('[data-tab=stock]'),feat('eel')||feat('stock'));const rs=$('revSum');if(rs)sh(rs,feat('rev'))}
+  const seg=$('stSeg');if(seg){const on=['eel','una','stock'].filter(k=>feat(k));
+    seg.querySelectorAll('button[data-st]').forEach(b=>sh(b,on.includes(b.dataset.st)));sh(seg,on.length>1);
+    if(page==='stock'&&on.length){const cur=seg.querySelector('button.on');if(!cur||!on.includes(cur.dataset.st))seg.querySelector(`[data-st=${on[0]}]`).click()}}
+  sh(document.querySelector('[data-tab=stock]'),feat('eel')||feat('una')||feat('stock'));const rs=$('revSum');if(rs)sh(rs,feat('rev'))}
 // 送信前のチェック：レジ金を使わないお店では出さない
 {const _rk=renderChk;renderChk=function(){_rk.apply(this,arguments);if(feat('reji'))return;
   [...document.querySelectorAll('#chkList button')].forEach(b=>{if(b.textContent.includes('レジ金'))b.remove()});
@@ -4177,7 +4253,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='0b3c98a（2026-12-31の版をもとに）';
+const V2_BUILD='f4560f4（2026-12-31の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippousen_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippousen_errlog',l.slice(0,20))};

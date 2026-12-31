@@ -1,0 +1,57 @@
+// ----- 鰻の在庫・発注（六本木。まだ使い始めていない枠） -----
+// その日の日報の R.una = {frozen,thawed,prepped(尾。閉店時),received(今日届いた),loss(焦がした等),note} に入れる（日報と一緒に同期）。
+// 「鰻の数を確定」でアームズの /api/eel に送り、返ってきた出数との差・見通しを下に出す。LINEには送らない。
+const EEL_API='https://unaichi-bot.vercel.app/api/eel';
+const UNA_REQ=[['frozen','冷凍庫'],['thawed','冷蔵庫・解凍済み'],['prepped','仕込み済み']];
+const UNA_LABEL={frozen:'冷凍庫（尾）',thawed:'冷蔵庫・解凍済み（尾）',prepped:'仕込み済み（尾）',received:'今日届いた（尾）',loss:'焦がした・ロス（尾）'};
+const unaVal=k=>{const v=(R.una||{})[k];return v==null?'':String(v)};
+const unaNum=k=>unaVal(k).trim()===''?null:+unaVal(k);
+const unaLeft=()=>UNA_REQ.filter(([k])=>unaNum(k)==null);
+const unaTotal=()=>unaLeft().length?null:Math.round(UNA_REQ.reduce((a,[k])=>a+unaNum(k),0)*10)/10;
+const unaSig=()=>JSON.stringify(['frozen','thawed','prepped','received','loss','note'].map(unaVal));
+function setUna(k,v){R.una=Object.assign({},R.una);if(v==null||String(v).trim()==='')delete R.una[k];else R.una[k]=v;save();renderUna()}
+function prevUna(){const a=allReports();const k=Object.keys(a).filter(x=>x<R.date&&a[x].una&&a[x].una.frozen!=null).sort().pop();return k?Object.assign({date:k},a[k].una):null}
+function renderUna(){
+  const card=$('unaCard');if(!card)return;
+  card.querySelectorAll('[data-una]').forEach(el=>{const k=el.dataset.una;
+    if(el.tagName==='SELECT'){fillEelSelect(el,unaVal(k));el.onchange=()=>{const v=pickEel(el,UNA_LABEL[k]||k);if(v===undefined){fillEelSelect(el,unaVal(k));return}setUna(k,v)}}
+    else{if(document.activeElement!==el)el.value=unaVal(k);el.oninput=()=>{R.una=Object.assign({},R.una);if(el.value.trim())R.una.note=el.value;else delete R.una.note;save()}}});
+  const p=prevUna(),pl=p?md(p.date)+'：':'';
+  ['frozen','thawed','prepped'].forEach(k=>{const e=$('unaPrev_'+k);if(e)e.textContent=p&&p[k]!=null?pl+p[k]+'尾':''});
+  const t=unaTotal();$('unaTotal').textContent=t==null?'':`合計 ${t}尾`;
+  const left=unaLeft();
+  $('unaSend').textContent=left.length?`鰻の数を確定（あと${left.length}つ）`:'鰻の数を確定';$('unaSend').style.opacity=left.length?'.55':'';
+  if(!left.length)doneBtn('unaSend','unaCard',R.unaSent,unaSig(),'鰻の数');else doneBtn('unaSend','unaCard',null);
+}
+// アームズの返事を読みやすく。数字が無いもの（メニューの尾数が未設定・前の日の数が無い・レジがまだ）は理由を書く
+function unaResultHtml(j){
+  const c=j.check||{},p=j.plan||{},L=[];
+  if(c.diff!=null)L.push(`<b>レジとの差：${c.diff>0?'+':''}${c.diff}尾</b>（前の日 ${c.prev_total}尾 − レジの出数 ${c.register_used}尾 → ${c.expected}尾のはず）`);
+  else if(c.count_used!=null)L.push(`今日使った鰻：${c.count_used}尾（数えた数から）。レジとの差は、${(j.settings||{}).perMenu&&Object.keys(j.settings.perMenu).length?'レジの記録がそろうと（翌朝）':'メニューごとの尾数を設定すると'}出ます`);
+  else L.push('前の営業日の数が無いため、使った量と差はまだ出ません');
+  if(p.forecast_next!=null){
+    L.push(`${md(p.next_day)} の見込み：${p.forecast_next}尾`);
+    L.push(`明日解凍する量：<b>${p.thaw}尾</b>${p.frozen_short?'（冷凍庫の分では足りません）':''}`);
+    if(p.days_left!=null)L.push(`今ある鰻で：あと約${p.days_left}営業日`);
+    L.push(p.order>0?`<b style="color:#b91c1c">発注の目安：${p.order}尾</b>${p.supplier?'（'+esc(p.supplier)+'）':''}（発注済みでまだ届いていない分は引いていません）`:'発注の目安：今は不要');
+  }else L.push('過去の記録がまだ少ないため、見通しはまだ出ません');
+  return '<div class="hint" style="line-height:1.8">'+L.map(x=>'・'+x).join('<br>')+'</div>';
+}
+let unaSending=false;
+$('unaSend').onclick=async()=>{
+  if(unaSending)return;
+  const left=unaLeft();
+  if(left.length){alert(`まだ入っていない欄があるため、送れません\n\n${left.map(([,l])=>'・'+l).join('\n')}\n\n0の時は 0 を入れてください。`);return}
+  const key=ls.get('nippov2_sqkey','');
+  if(!key){toast('設定で合言葉を入れると、アームズに送れます');return}
+  unaSending=true;const b=$('unaSend');b.disabled=true;b.textContent='送っています…';
+  try{
+    const rec={};['frozen','thawed','prepped','received','loss'].forEach(k=>{if(unaNum(k)!=null)rec[k]=unaNum(k)});if(unaVal('note').trim())rec.note=unaVal('note').trim();
+    const res=await fetch(EEL_API,{method:'POST',headers:{'Content-Type':'application/json','X-App-Token':key},body:JSON.stringify({date:R.date,record:rec})});
+    const j=await res.json().catch(()=>({}));
+    if(!res.ok||!j.ok)throw new Error(j.error||res.status);
+    R.unaSent=sentNow(unaSig());save();
+    $('unaResult').innerHTML=unaResultHtml(j);toast('アームズが鰻の数を受け取りました');
+  }catch(e){toast('送れませんでした：'+(e.message||'通信エラー'))}
+  unaSending=false;b.disabled=false;renderUna();
+};
