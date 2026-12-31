@@ -13,6 +13,7 @@ function setUna(k,v){R.una=Object.assign({},R.una);if(v==null||String(v).trim()=
 function prevUna(){const a=allReports();const k=Object.keys(a).filter(x=>x<R.date&&a[x].una&&a[x].una.frozen!=null).sort().pop();return k?Object.assign({date:k},a[k].una):null}
 function renderUna(){
   const card=$('unaCard');if(!card)return;
+  {const r=$('unaResult');if(r.dataset.date&&r.dataset.date!==R.date){r.innerHTML='';delete r.dataset.date}}  // 別の日の結果を残さない
   card.querySelectorAll('[data-una]').forEach(el=>{const k=el.dataset.una;
     if(el.tagName==='SELECT'){fillEelSelect(el,unaVal(k));el.onchange=()=>{const v=pickEel(el,UNA_LABEL[k]||k);if(v===undefined){fillEelSelect(el,unaVal(k));return}setUna(k,v)}}
     else{if(document.activeElement!==el)el.value=unaVal(k);el.oninput=()=>{R.una=Object.assign({},R.una);if(el.value.trim())R.una.note=el.value;else delete R.una.note;save()}}});
@@ -25,7 +26,10 @@ function renderUna(){
 }
 // アームズの返事を読みやすく。数字が無いもの（メニューの尾数が未設定・前の日の数が無い・レジがまだ）は理由を書く
 function unaResultHtml(j){
-  const c=j.check||{},p=j.plan||{},L=[];
+  const N=x=>{const v=Number(x);return Number.isFinite(v)?v:0};  // 数字だけを画面に入れる
+  const c0=j.check||{},p0=j.plan||{},L=[];
+  const c={},p={};['diff','prev_total','register_used','expected','count_used'].forEach(k=>c[k]=c0[k]==null?null:N(c0[k]));
+  ['forecast_next','thaw','days_left','order'].forEach(k=>p[k]=p0[k]==null?null:N(p0[k]));p.frozen_short=!!p0.frozen_short;p.supplier=String(p0.supplier||'');p.next_day=/^\d{4}-\d{2}-\d{2}$/.test(p0.next_day||'')?p0.next_day:R.date;
   if(c.diff!=null)L.push(`<b>レジとの差：${c.diff>0?'+':''}${c.diff}尾</b>（前の日 ${c.prev_total}尾 − レジの出数 ${c.register_used}尾 → ${c.expected}尾のはず）`);
   else if(c.count_used!=null)L.push(`今日使った鰻：${c.count_used}尾（数えた数から）。レジとの差は、${(j.settings||{}).perMenu&&Object.keys(j.settings.perMenu).length?'レジの記録がそろうと（翌朝）':'メニューごとの尾数を設定すると'}出ます`);
   else L.push('前の営業日の数が無いため、使った量と差はまだ出ません');
@@ -51,7 +55,7 @@ $('unaSend').onclick=async()=>{
     const j=await res.json().catch(()=>({}));
     if(!res.ok||!j.ok)throw new Error(j.error||res.status);
     R.unaSent=sentNow(unaSig());save();
-    $('unaResult').innerHTML=unaResultHtml(j);toast('アームズが鰻の数を受け取りました');
+    $('unaResult').innerHTML=unaResultHtml(j);$('unaResult').dataset.date=R.date;toast('アームズが鰻の数を受け取りました');
   }catch(e){toast('送れませんでした：'+(e.message||'通信エラー'))}
   unaSending=false;b.disabled=false;renderUna();
 };
