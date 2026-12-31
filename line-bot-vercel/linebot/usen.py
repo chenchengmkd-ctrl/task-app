@@ -455,7 +455,9 @@ def _countries_from_detail(html):
 
 
 def _fill_items(date_iso, list_html, orders, limit=30):
-    """会計ごとの注文の中身を詳細ページから取る。会計済みの伝票は変わらないので、一度取ったら保存して使い回す。"""
+    """会計ごとの注文の中身を詳細ページから取る。会計済みの伝票は変わらないので、一度取ったら保存して使い回す
+    (赤伝・黒伝で直した会計は、新しい番号の黒伝票になるので、新しく読まれる)。
+    戻り値は、まだ読めていない伝票の数(注文が0件で読めた伝票と、詳細を開けない伝票は数えない)。"""
     from .supabase_client import get_state, set_state
     key = f'usen:items3:{date_iso}'  # 3: 注文の中身に加えて、男女の人数・国も保存する {id: {'items': [...], 'male': n, 'female': n, 'countries': [...]}}
     cache = get_state(key) or {}
@@ -484,6 +486,7 @@ def _fill_items(date_iso, list_html, orders, limit=30):
             o['male'], o['female'] = c['male'], c['female']
         if c.get('countries'):
             o['countries'] = c['countries']
+    return sum(1 for o in orders if o['id'] not in cache and o.get('args'))
 
 
 INFO_TOP = '/information/C_information/information_list'  # ログインした直後の画面（テーブル状況に要る会社コードがある）
@@ -593,7 +596,7 @@ def month_days(month):
 
 
 def _month_items(month, days):
-    """その月の、もう読んである注文の中身（usen:items3:日付。日報アプリでその日を開いたときに保存されたもの）を日ごとにまとめる。
+    """その月の、もう読んである注文の中身（usen:items3:日付。日報アプリでその日を開いたときと、見回り dash.backfill_step が過ぎた日を読んだときに保存されたもの）を日ごとにまとめる。
     USENレジには行かない。返すのは ({日付: {商品名: 数}}, {日付: [男性, 女性]})。その日の会計に入っている伝票の分だけ数える。"""
     from .supabase_client import get_supabase
     menu, sex = {}, {}
@@ -627,7 +630,7 @@ def _month_items(month, days):
 def export_month(month):
     """六本木のBot(アームズ)がレジの記録を調べるための入口用。その月の会計を、日ごとに
     [{id, time, total, guests, takeout, male, female, countries, items}, …] で返す(お客さんの名前は無い)。
-    会計の一覧は month_days(保存を使い回す)、注文の中身・男女・国は日報アプリが貯めた usen:items3 から足す。USENレジを新しく開くのは month_days の中だけ。"""
+    会計の一覧は month_days(保存を使い回す)、注文の中身・男女・国は日報アプリと見回り(dash.backfill_step)が貯めた usen:items3 から足す。USENレジを新しく開くのは month_days の中だけ。"""
     from urllib.parse import quote
     from .supabase_client import get_supabase
     r = month_days(month)

@@ -189,10 +189,14 @@ def _costs(today_iso):
 
 # ---------- 店の数字（日・週・月）：屋台うなぎ＝Square（勤怠アプリの日ごとの集計）、ハンバーグ日和＝Airレジ、鰻いち＝USENレジ ----------
 # 売上・組数はレジに期間まとめて1回問い合わせて出す。注文の中身（出数・Airレジの人数）はレジを1件ずつ開くので、
-# 読んだ分だけ使い、残りは5分おきの見回り（backfill_step）と「続きを読む」（fill）で少しずつ貯めていく。
+# 読んだ分だけ使い、残りは見回り（backfill_step）と「続きを読む」（fill）で少しずつ貯めていく。
+# 見回りは GitHub Actions が5分おきに呼ぶ設定だが、実際には数時間に1回しか来ないことがある（2026-12 の実績）。
+# そのため、1回の見回りで、時間の中で何日分も進む。
 import re as _re
 
 BACKFILL_DAYS = 45
+BACKFILL_SEC = 12   # 1回の見回りで、店ごとに使う秒数（見回りは60秒の中でほかの確認もする）
+BACKFILL_TRIES = 3  # 同じ日が、進まないまま何回続いたら先へ行くか（次の日に、昨日からやり直す）
 
 
 def _hm(t):
@@ -375,16 +379,18 @@ def store_range(sid, start, end):
 
 
 def _fill_day(sid, day):
-    """その日の注文の中身を最大30件読む。→ 全部読めたら True"""
+    """その日の注文の中身を最大30件読む。→ 読み残しの数（0 なら全部読めた）。
+    USENレジは、注文が0件の伝票・詳細を開けない伝票を読み残しに数えない（そこで止まって、前の日へ進めなくなるため）。"""
     if sid == 'air':
         from . import airregi_web
         r = airregi_web.day_sales(day)
-        return bool(r.get('ok')) and all(o.get('cash') is not None for o in r.get('orders') or [])
+        if not r.get('ok'):
+            return 1
+        return sum(1 for o in r.get('orders') or [] if o.get('cash') is None)
     from . import usen
     html = usen._search(day, day)
     orders = [o for o in usen.parse_slips(html) if not o.get('date') or o['date'] == day]
-    usen._fill_items(day, html, orders)
-    return all(o.get('items') for o in orders)
+    return usen._fill_items(day, html, orders)
 
 
 def fill(sid, start, end, budget_sec=35):
@@ -397,7 +403,7 @@ def fill(sid, start, end, budget_sec=35):
             done = False
             break
         try:
-            if not _fill_day(sid, d):
+            if _fill_day(sid, d):
                 done = False
                 break
         except Exception as e:
@@ -406,7 +412,10 @@ def fill(sid, start, end, budget_sec=35):
 
 
 def backfill_step(push_text_fn=None, get_users_fn=None):
-    """5分おきの見回りから呼ばれる。昨日から順にさかのぼり、注文の中身を読み残している日を30件ずつ読む（店ごとに1日分）。"""
+    """見回りから呼ばれる。昨日から順にさかのぼり、注文の中身を読み残している日を読む（1日に開くのは30件まで）。
+    店ごとに BACKFILL_SEC 秒の中で、読み終えた日は次々に前の日へ進む。日が変わったら昨日からやり直すので、
+    前の日に直された伝票（赤伝・黒伝の黒伝票）も、次の日に拾う。
+    読めない伝票がある日は、BACKFILL_TRIES 回続けて進まなければ先へ行く（その日より前が読まれないままにならないように）。"""
     today = date.fromisoformat(config.today_iso())
     for sid in ('usen', 'air'):
         try:
@@ -420,12 +429,21 @@ def backfill_step(push_text_fn=None, get_users_fn=None):
             st = get_state(key) or {}
             if st.get('today') != today.isoformat():  # 日が変わったら昨日からやり直す
                 st = {'today': today.isoformat(), 'cursor': (today - timedelta(days=1)).isoformat()}
-            cur = date.fromisoformat(st['cursor'])
-            if (today - cur).days > BACKFILL_DAYS:
-                continue
-            if _fill_day(sid, cur.isoformat()):
-                st['cursor'] = (cur - timedelta(days=1)).isoformat()
-            set_state(key, st)
+            t0 = time.time()
+            while True:
+                cur = date.fromisoformat(st['cursor'])
+                if (today - cur).days > BACKFILL_DAYS:
+                    break
+                left = _fill_day(sid, cur.isoformat())
+                stuck = left and st.get('left') == left  # 前の見回りから、読み残しが減っていない
+                st['tries'] = ((st.get('tries') or 0) + 1 if stuck else 1) if left else 0
+                st['left'] = left
+                moved = not left or st['tries'] >= BACKFILL_TRIES
+                if moved:
+                    st = {'today': st['today'], 'cursor': (cur - timedelta(days=1)).isoformat()}
+                set_state(key, st)
+                if not moved or time.time() - t0 >= BACKFILL_SEC:
+                    break  # 読み残しのある日は、次の見回りで続きを読む
         except Exception as e:
             print('dash backfill error', sid, e)
 
