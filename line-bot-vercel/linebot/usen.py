@@ -117,6 +117,40 @@ def probe(path=None, find=None, method='get', data=None):
     }
 
 
+def look_path_ok(path):
+    """調査で開いてよい行き先か。USEN の中の「/言葉/言葉…」だけ(// で始まる別のホスト・改行・記号は通さない)。
+    ログアウトや、消す・変える・登録する名前の行き先も通さない(読むだけにするため)。"""
+    if not isinstance(path, str) or not re.fullmatch(r'(?:/[A-Za-z0-9_]+){1,6}/?', path):
+        return False
+    return not re.search(r'logout|delete|remove|update|regist|insert|save|edit|upload|import|send|exec', path, re.I)
+
+
+def look(path=None, find=None):
+    """一時的な調査用。画面の「形」（リンク・表の見出し・項目名・画面の行き先）だけを返す。数字はすべて # に伏せる。読むだけ（GET）。"""
+    s, r = login()
+    if path:
+        r = s.get(urljoin(BASE, path), timeout=30)
+    html = r.text
+    mask = lambda t: re.sub(r'\d', '#', t)
+    links, seen = [], set()
+    for attrs, label in re.findall(r'<a([^>]*)>(.*?)</a>', html, re.S):
+        t = _text(label)[:30]
+        href = (re.search(r'href="([^"]*)"', attrs) or [None, ''])[1]
+        oc = (re.search(r'onclick="([^"]*)"', attrs) or [None, ''])[1]
+        key = (t, href, oc[:80])
+        if t and key not in seen:
+            seen.add(key)
+            links.append({'text': mask(t), 'href': mask(unescape(href))[:120], 'onclick': mask(unescape(oc))[:120]})
+    return {'ok': True, 'url': mask(r.url), 'status': r.status_code,
+            'title': mask(_text((re.search(r'<title>(.*?)</title>', html, re.S) or [None, ''])[1])[:60]),
+            'links': links[:250],
+            'forms': [{'action': mask(f['action']), 'method': f['method'], 'fields': [{'name': mask(x['name']), 'type': x['type']} for x in f['fields']]}
+                      for f in _forms(html, r.url)[:6]],
+            'tables': [{'headers': [mask(h) for h in t['headers']], 'rows': t['rows']} for t in _tables(html)],
+            'paths': sorted(set(mask(x) for x in re.findall(r'''["'](/?[A-Za-z0-9_]+/C_[A-Za-z0-9_]+(?:/[A-Za-z0-9_]+)?)["']''', html)))[:200],
+            'near': [mask(html[max(0, m.start() - 300):m.end() + 300]) for m in re.finditer(re.escape(find), html)][:6] if find else []}
+
+
 # ---------- テーブル状況（いま席にいるお客さん） ----------
 # 管理画面のトップにある「テーブル状況」。USENの説明では「店舗でのレジ会計時に最新化」される（席に着いた瞬間ではない）
 def _sel_value(html, id_re):
@@ -713,22 +747,26 @@ def parse_products_csv(raw):
     ci = _col(headers, ('商品コード', '商品CD', '商品ＣＤ', '商品番号', 'メニューコード'),
               avoid=('カテゴリ', 'バーコード', 'JAN', 'ＪＡＮ', '税', '店舗', '企業', '会社', '部門', '分類'))
     pi = _price_col(headers)
-    bi = _col(headers, ('バーコード', 'JAN', 'ＪＡＮ'))
+    bi = _col(headers, ('バーコード', 'スキャンコード', 'JAN', 'ＪＡＮ'))  # 「スキャンコード」は 2027-01-01 に本番の見出しで確認
+    di = headers.index('削除') if '削除' in headers else None  # 消した品の印(同上)。中身の形は未確認なので、印らしい値だけを見る
     gi = _col(headers, ('カテゴリ', '分類', '部門'), avoid=('コード', 'CD', 'ＣＤ'))
     cols = {k: (headers[i] if i is not None else '') for k, i in (('code', ci), ('name', ni), ('price', pi), ('barcode', bi), ('cat', gi))}
 
     def cell(r, i):
         return re.sub(r'\s+', ' ', r[i]).strip() if i is not None and i < len(r) else ''
 
-    items = []
+    items, deleted = [], 0
     for r in rows[1:]:
         name = cell(r, ni)[:60]
         if not name:
             continue
+        if cell(r, di).lower() in ('1', '削除', '削除済', '済', '○', 'true', 'on', 'y', 'yes'):
+            deleted += 1
+            continue
         digits = re.sub(r'[,\s円¥￥]', '', cell(r, pi).translate(_ZEN)).split('.')[0]
         items.append({'code': cell(r, ci)[:40], 'name': name, 'price': int(digits) if re.fullmatch(r'[0-9]{1,9}', digits) else None,
                       'barcode': cell(r, bi)[:40], 'cat': cell(r, gi)[:30]})
-    return {'ok': True, 'headers': headers, 'cols': cols, 'items': items, 'rows': len(rows) - 1}
+    return {'ok': True, 'headers': headers, 'cols': cols, 'items': items, 'rows': len(rows) - 1, 'deleted': deleted}
 
 
 # CSVのダウンロードで送る項目。2026-12-30 に管理画面の形を調べて確かめた名前だけを送る(画面に他の項目が増えても送らない)。
