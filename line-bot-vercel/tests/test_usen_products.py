@@ -404,7 +404,7 @@ def _menu_sess(posts, books='<option value="7">ランチ</option>', menu_csv=MEN
     class Sess:
         def get(self, url, **k):
             if 'menu_up_down' in url:
-                return _R('<form><input type="hidden" name="csrf_token_name" value="m"><input type="radio" name="ope_id" value="2" checked>'
+                return _R('<form><input type="hidden" name="csrf_token_name" value="m"><label><input type="radio" name="ope_id" disabled value="1" checked><span></span> 新規 </label><label><input type="radio" name="ope_id" disabled value="2"><span></span> 編集 </label>'
                           '<input type="radio" name="options_radios" value="upload" checked><input type="file" name="userfile"></form>')
             return _R('<form><input type="hidden" name="csrf_token_name" value="t"><select name="search_store_code"><option value="22" selected>B店</option></select></form>')
 
@@ -451,7 +451,7 @@ def test_menu_prices_after_switching_to_the_store_with_items(monkeypatch):
     class Sess:
         def get(self, url, **k):
             if 'menu_up_down' in url:
-                return _R('<form><input type="hidden" name="csrf_token_name" value="m"></form>')
+                return _R('<form><input type="hidden" name="csrf_token_name" value="m"><label><input type="radio" name="ope_id" value="2">編集</label></form>')
             return _R('<form><select name="search_store_code"><option value="11" selected>A店</option><option value="22">B店</option></select></form>')
 
         def post(self, url, data=None, **k):
@@ -529,3 +529,17 @@ def test_menu_prices_do_not_take_other_numbers_as_a_price():
            + '900,見本,"5,800"\r\n901,見本,5800円\r\n902,見本,５８００\r\n903,見本,"1,234,567"\r\n').encode('cp932')
     assert usen.parse_menu_prices(raw)[0] == {'900': 5800, '901': 5800, '902': 5800, '903': 1234567}
     assert usen._mask_cell('見本2段 100円引き') == 'x#x###x' and usen._mask_cell('  ') == '空'
+
+
+def test_menu_download_uses_edit_not_new(monkeypatch):
+    # 画面の既定は「新規」(=品の無いひな形が返る)。「編集」の値で送る。「編集」が画面に無ければ、送らずにあきらめる
+    assert usen._menu_edit_value('<label><input name="ope_id" value="1" checked>新規</label><label><input name="ope_id" value="2">編集</label>') == '2'
+    assert usen._menu_edit_value('<label><input name="ope_id" value="1" checked>新規</label>') == ''
+    posts = []
+    sess = _menu_sess(posts)
+    get = sess.get
+    type(sess).get = lambda self, url, **k: _R('<form></form>') if 'menu_up_down' in url else get(url, **k)
+    monkeypatch.setattr(usen, '_session', lambda: sess)
+    monkeypatch.setattr(usen, '_save_session', lambda: None)
+    out = usen.products()
+    assert out['ok'] and '編集' in out['price_from'] and not [p for p in posts if 'menu' in p[0]]

@@ -824,7 +824,7 @@ def _product_store_names(page):
 
 # 値段は「商品設定」のCSVには無く(想定販売単価は空)、「メニューブック設定」のCSVの「販売単価」にある(2027-01-01 に管理画面の形を調べた)。
 #   画面: /menu_master/C_menu_master/menu_up_down(項目は li_token・csrf_token_name・mode・popup_id・h_search_store_code・search_store_code・
-#   options_radios・ope_id(新規/編集)・menu_code(メニューブック。店を選ぶと ajax_get_menu_code_list が選択肢を返す)・userfile)。
+#   options_radios・ope_id(新規/編集。既定は新規で、その値で送ると品の行の無いCSVが返った)・menu_code(メニューブック。店を選ぶと ajax_get_menu_code_list が選択肢を返す)・userfile)。
 #   「ダウンロード」のボタンは sendData('menu_master/C_menu_master/menu_download','download')。CSVの項目は55個(中身の見出しは未確認)。
 MENU_PAGE = '/menu_master/C_menu_master/menu_up_down'
 MENU_CODES = '/menu_master/C_menu_master/ajax_get_menu_code_list'
@@ -903,9 +903,20 @@ def parse_menu_prices(raw):
     return prices, shape[:14], used
 
 
+def _menu_edit_value(page):
+    """メニューブックの画面の「新規/編集」(ope_id)のうち、「編集」の値。見つからなければ ''。
+    「新規」(画面の既定)の値で送ったら、品の行の無いCSVが返った(本番で確認)。ひな形が返ったと見て、今の中身を読むために「編集」で送る(編集で中身が返るかは未確認)。"""
+    for m in re.finditer(r'<input\b[^>]*\bname="ope_id"[^>]*>', page):
+        label = re.sub(r'<[^>]+>', '', page[m.end():].split('</label>', 1)[0])
+        v = re.search(r'\bvalue="([^"]*)"', m.group(0))
+        if '編集' in label and v and v.group(1):
+            return unescape(v.group(1))
+    return ''
+
+
 def _add_menu_prices(s, out, t0):
     """品の一覧(out)の、値段が空の品に、メニューブックの販売単価を入れる。読むだけ。失敗しても品の一覧はそのまま返す。
-    送るのは、選択肢の取得に store_code、ダウンロードに mode=download・popup_id・店の値・options_radios=download・menu_code・ope_id(画面の既定値)と
+    送るのは、選択肢の取得に store_code、ダウンロードに mode=download・popup_id・店の値・options_radios=download・menu_code・ope_id(「編集」の値。今の中身を読むため。送り先はダウンロードだけ)と
     画面のトークンだけ。メニューブックは4冊まで。同じ品が何冊にもあって値段が違うときは、先に読んだ冊の値段を入れ、違いのあった数を知らせる。
     どう読んだか・読めなかった理由は out['price_from'] に入れ、メニューブックのCSVの形(区切り・見出しの行・品の行2つぶんの形。parse_menu_prices の説明)を out['headers'] の後ろに足す(呼ぶ側の画面で見えるように)。"""
     store = out.pop('_store_code', '')
@@ -920,6 +931,9 @@ def _add_menu_prices(s, out, t0):
             raise RuntimeError('ログインが切れた')
         base = dict(_form_defaults(page))
         tok = [(k, base[k]) for k in ('li_token', 'csrf_token_name') if k in base]
+        edit = _menu_edit_value(page)
+        if not edit:
+            raise RuntimeError('画面に「編集」の選択が見つからない')
         lst = s.post(urljoin(BASE, MENU_CODES), data=tok + [('store_code', store)], timeout=8).text
         books = [(unescape(v), re.sub(r'\s+', ' ', unescape(t)).strip()[:20]) for v, t in re.findall(r'<option[^>]*value="([^"]*)"[^>]*>([^<]*)', lst) if v]
         if not books:
@@ -933,8 +947,7 @@ def _add_menu_prices(s, out, t0):
                 break
             data = tok + [('mode', 'download'), ('popup_id', ''), ('h_search_store_code', store), ('search_store_code', store),
                           ('options_radios', 'download'), ('menu_code', code)]
-            if base.get('ope_id'):
-                data.append(('ope_id', base['ope_id']))
+            data.append(('ope_id', edit))
             r = s.post(urljoin(BASE, MENU_DOWNLOAD), data=data, timeout=10)
             got, h, why = parse_menu_prices(r.content)
             heads = heads or h
