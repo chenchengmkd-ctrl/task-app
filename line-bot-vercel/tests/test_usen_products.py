@@ -2,9 +2,19 @@
 import os
 import sys
 
+import pytest
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from linebot import usen  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _menu_book_only_in_its_own_tests(request, monkeypatch):
+    """値段をメニューブックから足す所は、名前に menu の付くテストでだけ動かす(ほかは、商品設定の読み取りだけを見る)。"""
+    if 'menu' not in request.node.name:
+        monkeypatch.setattr(usen, '_add_menu_prices', lambda s, out, t0: out.pop('_store_code', None))
+
 
 CSV = ('商品コード,商品名,商品名カナ,商品カテゴリ①,商品カテゴリ②,販売価格,原価,バーコード,税区分\r\n'
        '0001,見本丼 上,ミホンドン,丼,,5800,1000,4900000000011,内税\r\n'
@@ -379,3 +389,56 @@ def test_scan_code_and_deleted_rows():
     out = usen.parse_products_csv('商品コード,商品名,スキャンコード,削除\r\n1,あ,4900000000001,\r\n2,い,,1\r\n3,う,,0\r\n'.encode('cp932'))
     assert out['cols']['barcode'] == 'スキャンコード' and out['deleted'] == 1
     assert [(i['name'], i['barcode']) for i in out['items']] == [('あ', '4900000000001'), ('う', '')]
+
+
+MENU_CSV = '店舗コード,メニューブック名,商品コード,商品名,想定販売単価,販売単価,内税・外税\r\n1,A,0001,見本,,5800,1\r\n1,A,0002,見本2,,"1,200",1\r\n1,A,0001,見本,,9999,1\r\n1,A,0003,値段なし,,,1\r\n'
+
+
+def test_menu_prices_use_hanbai_tanka_not_soutei():
+    prices, heads, used = usen.parse_menu_prices(MENU_CSV.encode('cp932'))
+    assert prices == {'0001': 5800, '0002': 1200} and used.startswith('販売単価') and '商品コード' in heads
+    assert usen.parse_menu_prices(b'<html></html>')[0] == {} and usen.parse_menu_prices('商品名,販売単価\r\nあ,1\r\n'.encode('cp932'))[0] == {}
+
+
+def _menu_sess(posts, books='<option value="7">ランチ</option>', menu_csv=MENU_CSV, fail=False):
+    class Sess:
+        def get(self, url, **k):
+            if 'menu_up_down' in url:
+                return _R('<form><input type="hidden" name="csrf_token_name" value="m"><input type="radio" name="ope_id" value="2" checked>'
+                          '<input type="radio" name="options_radios" value="upload" checked><input type="file" name="userfile"></form>')
+            return _R('<form><input type="hidden" name="csrf_token_name" value="t"><select name="search_store_code"><option value="22" selected>B店</option></select></form>')
+
+        def post(self, url, data=None, **k):
+            posts.append((url.rsplit('/', 1)[1], sorted(data)))
+            if fail and 'menu' in url:
+                raise RuntimeError('だめ')
+            if 'ajax_get_menu_code_list' in url:
+                return _R(books)
+            if 'menu_download' in url:
+                return _R(content=menu_csv.encode('cp932'))
+            return _R(content='商品コード,商品名,想定販売単価\r\n0001,見本,\r\n0002,見本2,\r\n0009,メニューに無い,\r\n'.encode('cp932'))
+    return Sess()
+
+
+def test_products_fills_prices_from_menu_book(monkeypatch):
+    posts = []
+    monkeypatch.setattr(usen, '_session', lambda: _menu_sess(posts))
+    monkeypatch.setattr(usen, '_save_session', lambda: None)
+    out = usen.products()
+    assert [(i['code'], i['price']) for i in out['items']] == [('0001', 5800), ('0002', 1200), ('0009', None)]
+    assert out['cols']['price'] == 'メニューブックの販売単価' and '2品に値段' in out['price_from'] and '_store_code' not in out
+    assert any(h.startswith('｜値段の読み取り') for h in out['headers']) and '販売単価' in out['headers']
+    # メニューブックへ送るのは、読むための項目だけ(画面の upload・ファイルは送らない)
+    dl = dict([p for p in posts if p[0] == 'menu_download'][0][1])
+    assert dl == {'csrf_token_name': 'm', 'mode': 'download', 'popup_id': '', 'h_search_store_code': '22', 'search_store_code': '22',
+                  'options_radios': 'download', 'menu_code': '7', 'ope_id': '2'}
+    assert dict([p for p in posts if p[0] == 'ajax_get_menu_code_list'][0][1]) == {'csrf_token_name': 'm', 'store_code': '22'}
+
+
+def test_products_still_returns_items_when_menu_book_fails(monkeypatch):
+    for kw in ({'fail': True}, {'books': ''}, {'menu_csv': '<html>'}):
+        posts = []
+        monkeypatch.setattr(usen, '_session', lambda: _menu_sess(posts, **kw))
+        monkeypatch.setattr(usen, '_save_session', lambda: None)
+        out = usen.products()
+        assert out['ok'] and len(out['items']) == 3 and all(i['price'] is None for i in out['items']) and out['price_from'], kw

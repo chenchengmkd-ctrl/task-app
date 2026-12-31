@@ -821,6 +821,100 @@ def _product_store_names(page):
     return out
 
 
+# 値段は「商品設定」のCSVには無く(想定販売単価は空)、「メニューブック設定」のCSVの「販売単価」にある(2027-01-01 に管理画面の形を調べた)。
+#   画面: /menu_master/C_menu_master/menu_up_down(項目は li_token・csrf_token_name・mode・popup_id・h_search_store_code・search_store_code・
+#   options_radios・ope_id(新規/編集)・menu_code(メニューブック。店を選ぶと ajax_get_menu_code_list が選択肢を返す)・userfile)。
+#   「ダウンロード」のボタンは sendData('menu_master/C_menu_master/menu_download','download')。CSVの項目は55個(中身の見出しは未確認)。
+MENU_PAGE = '/menu_master/C_menu_master/menu_up_down'
+MENU_CODES = '/menu_master/C_menu_master/ajax_get_menu_code_list'
+MENU_DOWNLOAD = '/menu_master/C_menu_master/menu_download'
+
+
+def parse_menu_prices(raw):
+    """メニューブックのCSV(bytes)から {商品コード: 販売単価} を作る。戻り値は (その辞書, 見出し, 使った見出しの説明)。読めなければ ({}, 見出し, 理由)。
+    値段の列は、見出しが「販売単価」(「想定」の付かないもの)。同じ商品コードが何度も出たら最初の値段。"""
+    import csv
+    import io
+    text = None
+    for enc in ('utf-8-sig', 'cp932'):
+        try:
+            text = raw.decode(enc)
+            break
+        except UnicodeDecodeError:
+            continue
+    if text is None or re.match(r'\s*<', text) or 'name="company_code"' in text[:20000]:
+        return {}, [], 'CSVではない返事'
+    first = text.split('\n', 1)[0]
+    try:
+        rows = [r for r in csv.reader(io.StringIO(text), delimiter='\t' if first.count('\t') > first.count(',') else ',') if any(c.strip() for c in r)]
+    except csv.Error:
+        return {}, [], 'CSVとして読めない'
+    if not rows:
+        return {}, [], '空'
+    headers = [h.strip()[:40] for h in rows[0]]
+    ci = _col(headers, ('商品コード', '商品CD', '商品ＣＤ'), avoid=('カテゴリ', '元', 'サブ', 'セット', '親'))
+    cands = [i for i, h in enumerate(headers) if '販売単価' in h and '想定' not in h]
+    pi = next((i for i in cands if '税込' in headers[i]), cands[0] if cands else None)
+    if ci is None or pi is None:
+        return {}, headers, '商品コードか販売単価の列が見つからない'
+    prices = {}
+    for r in rows[1:]:
+        code = r[ci].strip() if ci < len(r) else ''
+        digits = re.sub(r'[,\s円¥￥]', '', (r[pi] if pi < len(r) else '').translate(_ZEN)).split('.')[0]
+        if code and re.fullmatch(r'[0-9]{1,9}', digits) and code not in prices:
+            prices[code] = int(digits)
+    return prices, headers, f'{headers[pi]}(商品コードの列: {headers[ci]})'
+
+
+def _add_menu_prices(s, out, t0):
+    """品の一覧(out)の、値段が空の品に、メニューブックの販売単価を入れる。読むだけ。失敗しても品の一覧はそのまま返す。
+    どう読んだか・読めなかった理由は out['price_from'] に入れ、メニューブックのCSVの見出しを out['headers'] の後ろに足す(呼ぶ側の画面で見えるように)。"""
+    store = out.pop('_store_code', '')
+    note, heads = '', []
+    try:
+        if not store:
+            raise RuntimeError('店が決まっていない')
+        if time.time() - t0 > 30:
+            raise RuntimeError('時間切れ')
+        page = s.get(urljoin(BASE, MENU_PAGE), timeout=8).text
+        if 'name="company_code"' in page:
+            raise RuntimeError('ログインが切れた')
+        base = dict(_form_defaults(page))
+        tok = [(k, base[k]) for k in ('li_token', 'csrf_token_name') if k in base]
+        lst = s.post(urljoin(BASE, MENU_CODES), data=tok + [('store_code', store)], timeout=8).text
+        books = [(unescape(v), re.sub(r'\s+', ' ', unescape(t)).strip()[:20]) for v, t in re.findall(r'<option[^>]*value="([^"]*)"[^>]*>([^<]*)', lst) if v]
+        if not books:
+            raise RuntimeError('メニューブックの選択肢が無い')
+        prices, used, names = {}, '', []
+        for code, name in books[:4]:
+            if time.time() - t0 > 38:
+                names.append('(時間切れで残りは読まず)')
+                break
+            data = tok + [('mode', 'download'), ('popup_id', ''), ('h_search_store_code', store), ('search_store_code', store),
+                          ('options_radios', 'download'), ('menu_code', code)]
+            if base.get('ope_id'):
+                data.append(('ope_id', base['ope_id']))
+            r = s.post(urljoin(BASE, MENU_DOWNLOAD), data=data, timeout=10)
+            got, h, why = parse_menu_prices(r.content)
+            heads = heads or h
+            names.append(f'{name}={len(got)}品' if got else f'{name}=読めず({why})')
+            used = used or (why if got else '')
+            for k, v in got.items():
+                prices.setdefault(k, v)
+        filled = 0
+        for it in out['items']:
+            if it.get('price') is None and it.get('code') in prices:
+                it['price'] = prices[it['code']]
+                filled += 1
+        note = f"メニューブック[{'、'.join(names)}] {used} → {filled}品に値段"
+        if filled:
+            out['cols']['price'] = 'メニューブックの販売単価'
+    except Exception as e:  # 値段が取れなくても、品名と番号は返す
+        note = f'メニューブックから値段を読めず: {type(e).__name__} {str(e)[:60]}'
+    out['price_from'] = note[:300]
+    out['headers'] = list(out.get('headers') or []) + ['｜値段の読み取り：' + note[:300]] + (['｜メニューブックの項目：'] + heads[:36] if heads else [])
+
+
 def products():
     """商品設定のCSVをダウンロードして、品の一覧を返す。読むだけ(送るのは PRODUCT_FIELDS と mode=download だけ。ファイルは送らない)。
     セッションは日報アプリ向けの読み込みと同じものを使い回す。切れていたら1回だけログインし直す。
@@ -840,7 +934,10 @@ def products():
         names = _product_store_names(page)
         label = lambda v: (names.get(v) or (f'名前の無い店{stores.index(v) + 1}' if v in stores else '画面で決まっている店')) if v else '店を選ばない'
         out['store'] = label(now) if now else ''
+        out['_store_code'] = now
         if not out['ok'] or out['items']:
+            if out['ok']:
+                _add_menu_prices(s, out, t0)
             _save_session()
             return out
         # 読めていない店が1つでも残ったら(数が多い・時間切れ・CSVでない返事)、「品のある店は1つだけ」と言えないので選ばない
@@ -861,13 +958,16 @@ def products():
             elif o2['items']:
                 o2['content_type'] = out['content_type']
                 o2['store'] = label(store)
+                o2['_store_code'] = store
                 found.append(o2)
         if relog:
             _drop_session()
             continue
-        _save_session()
         if len(found) == 1 and not unsure:
+            _add_menu_prices(s, found[0], t0)
+            _save_session()
             return found[0]
+        _save_session()
         out['ok'] = False
         why = ('品のある店が2つ以上ありました。どの店のものかを選べないので、取り込みませんでした' if len(found) > 1
                else '読めていない店が残ったので、取り込みませんでした' if found or unsure else 'レジから届いたCSVに、品の行がありませんでした')
