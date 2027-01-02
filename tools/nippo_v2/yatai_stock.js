@@ -60,7 +60,7 @@ function renderBringToday(){let card=$('ysBringCard');const pg=$('p-stock');if(!
   const L=bringToday(),ord=stockItems().filter(it=>it.name&&fromHome(it)&&needOrder(it)); // 発注先が「家から」の品目（一斗缶から詰め替える など）
   card.style.display=stockItems().some(it=>it.name&&(it.home||fromHome(it)))?'':'none';
   const ids=new Set(L.map(it=>String(it.id))),nextL=stockItems().filter(it=>it.name&&!ids.has(String(it.id))&&needBring(it));
-  card.innerHTML='<h2>家から持ってくるもの<span class="sub">前の日に数えた時点で、お店の数が補充点以下だった品目</span></h2>'
+  card.innerHTML='<h2>家から持ってくるもの<span class="sub">お店の数が少なくなった品目（家に置いているもの・家から補充するもの）</span></h2>'
     +(L.length?L.map(it=>{const c=lastCount(it.id,R.date),h=curHome(it),got=(R.brought||{})[it.id],no=(R.nobring||{})[it.id];
       return `<div class="ys-row${got?' ok':no?' no':''}"><div class="tx"><b>${esc(it.name)}</b>${it.bring?`　<span class="ys-q">${it.bring}${esc(it.unit||'')} 目安</span>`:''}`
         +`<small>${md(c.date)} お店 ${c.n}${esc(it.unit||'')}・補充点 ${it.refill}${esc(it.unit||'')}・家 ${h?(h.est?'推定 ':'')+h.n+esc(it.unit||''):'未入力'}</small></div>`
