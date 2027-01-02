@@ -53,16 +53,21 @@ function ysUnbring(it){const n=+(R.brought||{})[it.id]||0;if(!n||!confirm(`${it.
   // 持ってきた後に数えた品目は、数えた数はそのまま（持ってきた分はもう入っている）。家の数だけ戻す
   setCount('invh',it,r2((h?+h.n:0)+n));delete R.brought[it.id];if(!Object.keys(R.brought).length)delete R.brought;save();renderStock()}
 function renderBringToday(){let card=$('ysBringCard');const pg=$('p-stock');if(!pg)return;
-  if(!card){card=document.createElement('div');card.className='card';card.id='ysBringCard';const seg=$('stSeg');(seg||pg.firstChild).before(card)}
+  // 棚卸・発注の中（発注が必要なものの上。iPad では右の列）に置く。前からの「次に家から持ってくるもの」はこの中の1行にまとめる
+  const side=pg.querySelector('.st-side');
+  if(!card){card=document.createElement('div');card.className='card';card.id='ysBringCard';if(side)side.prepend(card);else{const seg=$('stSeg');(seg||pg.firstChild).before(card)}}
+  const old=$('stockBringCard');if(old)old.classList.add('ys-hide');
   const L=bringToday(),homeAny=stockItems().some(it=>it.name&&it.home);card.style.display=homeAny?'':'none';
-  card.innerHTML='<h2>今日家から持ってくるもの<span class="sub">前の日までに数えた時点で、お店の数が補充点以下だった品目。持ってきたら数を入れます</span></h2>'
+  const ids=new Set(L.map(it=>String(it.id))),nextL=stockItems().filter(it=>it.name&&!ids.has(String(it.id))&&needBring(it));
+  card.innerHTML='<h2>家から持ってくるもの<span class="sub">前の日に数えた時点で、お店の数が補充点以下だった品目</span></h2>'
     +(L.length?L.map(it=>{const c=lastCount(it.id,R.date),h=curHome(it),got=(R.brought||{})[it.id],no=(R.nobring||{})[it.id];
       return `<div class="ys-row${got?' ok':no?' no':''}"><div class="tx"><b>${esc(it.name)}</b>${it.bring?`　<span class="ys-q">${it.bring}${esc(it.unit||'')} 目安</span>`:''}`
         +`<small>${md(c.date)} お店 ${c.n}${esc(it.unit||'')}・補充点 ${it.refill}${esc(it.unit||'')}・家 ${h?(h.est?'推定 ':'')+h.n+esc(it.unit||''):'未入力'}</small></div>`
         +(got?`<span class="ys-st">✓ ${got}${esc(it.unit||'')} 持ってきた</span><button class="link" data-unbring="${esc(String(it.id))}">取り消す</button>`
           :`<span class="ys-btns"><button class="small-btn${no?'':' ys-go'}" data-bring="${esc(String(it.id))}">持ってきた</button>`
            +`<button class="small-btn ys-no${no?' on':''}" data-nobring="${esc(String(it.id))}">${no?'持ってこなかった（明日も出ます）':'持ってこなかった'}</button></span>`)+'</div>'}).join('')
-    :'<div class="hint">今日、家から持ってくるものはありません</div>')}
+    :'<div class="hint">今日、家から持ってくるものはありません</div>')
+    +(nextL.length?`<div class="ys-next">次回：${nextL.map(it=>esc(it.name)+(it.bring?` ${it.bring}${esc(it.unit||'')}`:'')).join('・')}</div>`:'')}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ord],[data-noord],[data-unord],[data-unno],[data-bring],[data-nobring],[data-unbring]');if(!b)return;
   const d=b.dataset,it=ysItem(d.ord||d.noord||d.unord||d.unno||d.bring||d.nobring||d.unbring);if(!it)return;
   if(d.ord)ysOrder(it);else if(d.noord)ysMark('noorder',it.id,1);else if(d.unord)ysMark('ordered',it.id,null);else if(d.unno)ysMark('noorder',it.id,null);
