@@ -40,7 +40,7 @@
   #ysBringCard .ys-btns{margin-top:0;flex:0 0 auto;flex-direction:column;gap:5px}#ysBringCard .ys-btns .small-btn{padding:6px 10px;font-size:12.5px;white-space:nowrap}
   .ys-next{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-size:13px;color:var(--muted)}
   /* 発注した・発注しない：品目と同じ行に */
-  #stockOrder .ys-btns{display:inline-flex;margin:4px 0 0 6px;vertical-align:middle}#stockOrder .ys-btns .small-btn{padding:5px 10px;font-size:12.5px}
+  #stockOrder .ys-btns{vertical-align:middle}#stockOrder .ys-btns .small-btn{padding:5px 10px;font-size:12.5px}
   /* 締めの客数：0人の経緯は押すと出す */
   #srcSum:not(.all) span.z{display:none}#srcSum .ys-zero{grid-column:1/-1;justify-self:start;margin-top:4px;font-size:13px}
   /* レジ金：2列 */
@@ -48,4 +48,23 @@
   #rejiRows>.row{display:grid!important;grid-template-columns:1fr auto;grid-template-areas:"l a" "s s";gap:4px 6px;margin-top:0!important;background:var(--soft);border-radius:14px;padding:8px 10px}
   #rejiRows>.row>div{flex:none!important;min-width:0}#rejiRows>.row>div:nth-child(1){grid-area:l}#rejiRows>.row>div:nth-child(2){grid-area:s}#rejiRows>.row>div:nth-child(3){grid-area:a;font-size:13px;color:var(--muted)}
   #rejiRows select.cnt{width:100%;min-width:0}
+  /* iPad：鰻・米のタブ（右の列が無い時）は横いっぱいに使い、6つの欄を1段に */
+  @media (min-width:1000px){.st-wrap:has(>.st-side[style*="none"])>.st-main{grid-column:1/-1}}
+  @media (min-width:700px){.ys-eelgrid{grid-template-columns:repeat(6,minmax(0,1fr))}}
+  /* 今日あったことの数（ロスなど）：名前・数・理由を1行に */
+  #eelEvBox>div:has(>select.cnt){display:grid;grid-template-columns:minmax(0,auto) 120px;align-items:center;gap:6px 10px;margin-top:10px}
+  #eelEvBox>div:has(>select.cnt)>label.t{margin:0}#eelEvBox>div:has(>select.cnt)>select.cnt{min-width:0;width:120px}
+  #eelEvBox>div:has(>select.cnt)>.chips{grid-column:1/-1;margin-top:0!important}
+  @media (min-width:700px){#eelEvBox>div:has(>select.cnt){grid-template-columns:auto 120px 1fr}#eelEvBox>div:has(>select.cnt)>.chips{grid-column:auto}}
+  /* 棚卸・発注：詰まりすぎないよう余白を足す */
+  .stock-grid{gap:12px!important}.stock-grid>.cust{padding:14px 14px!important;line-height:1.55}
+  #stockCount .q-label{margin-top:16px}
+  #stockOrder>div>div{margin-top:10px!important;padding-bottom:8px;border-bottom:1px dashed var(--line)}#stockOrder>div>div:last-child{border-bottom:0}
+  #stockOrder .ys-btns{display:flex;margin:8px 0 2px}
+  #ysBringCard .ys-row{padding:12px 0}
+  /* 品目リスト：入っていない情報 */
+  .ys-miss{background:var(--warn-bg,#fef3c7);border-radius:16px;padding:12px 14px;margin:0 0 12px}.ys-miss>b{display:block;color:var(--warn,#b45309)}.ys-miss>small{display:block;color:var(--muted);margin:2px 0 6px}
+  .ys-miss.ok{background:var(--ok-bg,#dcfce7);color:var(--ok-ink,#15803d);font-weight:700;font-size:14px}
+  .ys-miss-row{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;padding:8px 0;border-top:1px solid rgba(0,0,0,.06);background:none}
+  .ys-miss-row span{font-weight:700;flex:0 0 auto;max-width:45%}.ys-miss-row small{flex:1;min-width:0;color:var(--warn,#b45309);text-align:right}
   @media (prefers-reduced-motion:reduce){*{transition:none!important}}

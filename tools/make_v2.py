@@ -289,7 +289,7 @@ def ui(d, usen=True):
     i = d.s.rindex("</script>")
     # 屋台うなぎ（usen=False）は、USENレジだけの部品（テスト伝票・会計前の卓）と六本木のお知らせを入れない
     only = (lambda n: part(n) if usen else '')
-    d.s = d.s[:i] + part('tail.js') + part('deep.js') + only('demo.js') + part('feat.js') + part('rules.js') + part('end.js') + part('regs.js') + part('cty.js') + part('report.js') + part('split.js') + part('tidy.js') + part('admin.js') + part('polish.js') + part('schema.js') + part('shift.js') + part('notes.js') + part('voice.js') + only('news.js') + part('update.js') + part('forecast.js') + part('short.js') + part('ux.js') + part('color.js') + part('rsv.js') + part('free.js') + part('uber.js') + part('prevedit.js') + part('repeat.js') + part('memofill.js') + part('draft.js') + only('seat.js') + part('review.js') + part('closecheck.js') + part('precheck.js') + part('editmerge.js') + part('nav.js') + part('syncmerge.js') + part('fix1221.js') + part('fix1222.js') + part('fix1223.js') + part('fix1224.js') + part('histsum.js') + part('regsync.js') + part('fix1228.js') + part('rename.js') + part('tabguard.js') + ('' if usen else part('yatai_stock.js') + part('yatai_nav.js')) + (part('trial.js') if getattr(d, 'trial', False) else '') + part('gate.js') + d.s[i:]
+    d.s = d.s[:i] + part('tail.js') + part('deep.js') + only('demo.js') + part('feat.js') + part('rules.js') + part('end.js') + part('regs.js') + part('cty.js') + part('report.js') + part('split.js') + part('tidy.js') + part('admin.js') + part('polish.js') + part('schema.js') + part('shift.js') + part('notes.js') + part('voice.js') + only('news.js') + part('update.js') + part('forecast.js') + part('short.js') + part('ux.js') + part('color.js') + part('rsv.js') + part('free.js') + part('uber.js') + part('prevedit.js') + part('repeat.js') + part('memofill.js') + part('draft.js') + only('seat.js') + part('review.js') + part('closecheck.js') + part('precheck.js') + part('editmerge.js') + part('nav.js') + part('syncmerge.js') + part('fix1221.js') + part('fix1222.js') + part('fix1223.js') + part('fix1224.js') + part('histsum.js') + part('regsync.js') + part('fix1228.js') + part('rename.js') + part('tabguard.js') + ('' if usen else part('yatai_stock.js') + part('yatai_nav.js') + part('yatai_miss.js')) + (part('trial.js') if getattr(d, 'trial', False) else '') + part('gate.js') + d.s[i:]
 
 
 
@@ -355,8 +355,8 @@ def yatai(d):
     # 上の流れに「4 在庫」「5 鰻と米」を足す（2027-01-02 依頼者）。押すと在庫の画面のその欄へ移り、確定すると✓（R.stockSent・R.eelSent）
     d.rep('<button data-step="end"><i>3</i><b>締め・送信</b><small id="flEnd"></small></button>',
           '<button data-step="end"><i>3</i><b>締め・送信</b><small id="flEnd"></small></button>\n'
-          '    <button data-step="inv"><i>4</i><b>在庫</b><small id="flInv"></small></button>\n'
-          '    <button data-step="eel"><i>5</i><b>鰻と米</b><small id="flEel"></small></button>')
+          '    <button data-step="eel"><i>4</i><b>鰻と米</b><small id="flEel"></small></button>\n'
+          '    <button data-step="inv"><i>5</i><b>在庫</b><small id="flInv"></small></button>')  # 在庫の画面の切り替え（鰻・米｜棚卸・発注）と同じ順（2027-01-02 依頼者）
     d.rep("$('flowWrap').style.display=['start','form','end','prev'].includes(p)?'block':'none';",
           "flowSub=p==='stock'?(ls.get('nippov2_stseg','eel')==='stock'?'inv':'eel'):'';$('flowWrap').style.display=['start','form','end','prev','stock'].includes(p)?'block':'none';")
     d.rep("if(s!=='start'&&!R.started){toast('先に「① 開始」で記入者と天気を選んでください');go('start');return}go(s)});",
@@ -372,7 +372,7 @@ def yatai(d):
     d.rep("const n=(R.customers||[]).length,cur=page==='prev'?'end':page;", "const n=(R.customers||[]).length,cur=page==='prev'?'end':page==='stock'?flowSub:page;")
     d.rep("$('flEnd').textContent=R.sent?'送信済み':'売上確認・日報を確定';",
           "$('flEnd').textContent=R.sent?'送信済み':'売上確認・日報を確定';$('flInv').textContent=R.stockSent?'確定済み':'数えて確定';$('flEel').textContent=R.eelSent?'確定済み':'数えて確定';")
-    d.rep("b.querySelector('i').textContent=st[k]&&k!==cur?'✓':({start:1,form:2,end:3}[k])", "b.querySelector('i').textContent=st[k]&&k!==cur?'✓':({start:1,form:2,end:3,inv:4,eel:5}[k])")
+    d.rep("b.querySelector('i').textContent=st[k]&&k!==cur?'✓':({start:1,form:2,end:3}[k])", "b.querySelector('i').textContent=st[k]&&k!==cur?'✓':({start:1,form:2,end:3,eel:4,inv:5}[k])")
     # 5つ並ぶので、せまい画面では横に送れるようにする
     d.rep("</style>", "  .flow{overflow-x:auto;scrollbar-width:none}.flow::-webkit-scrollbar{display:none}.flow button{flex:1 0 0;min-width:108px}.flow button b{white-space:nowrap}\n</style>")
     # 今日家から持ってくるもの（持ってきた・持ってこなかった）と、発注した・発注しない（2027-01-02 依頼者。部品は yatai_stock.js）
@@ -447,10 +447,63 @@ def yatai(d):
     d.rep("    b.onclick=()=>{ls.set('nippov2_stock_group',k);renderStock()};tabs.appendChild(b)});",
           "    b.onclick=()=>{ls.set('nippov2_stock_group',k);renderStock()};tabs.appendChild(b)});\n"
           "  tabs.classList.add('ys-tabs');tabs.querySelectorAll('.tabl').forEach(x=>x.remove());{const sp=[...tabs.children].find(x=>x.tagName==='SPAN');if(sp){sp.className='ys-div';sp.style.cssText=''}}")
+    # 「はじめての日報」の案内を、上の流れの5つに合わせる（2027-01-02 依頼者）
+    d.rep('<b>はじめての日報（3ステップ）</b>', '<b>はじめての日報（5ステップ）</b>')
+    d.rep('<li>③ 締め・送信：営業が終わったら、売上を確認して「日報を確定」を押す</li></ol>',
+          '<li>③ 締め・送信：営業が終わったら、売上・レジ金を確認して「日報を確認する」→「この内容で確定」を押す</li>'
+          '<li>④ 鰻と米：閉店時に鰻と米を数えて「鰻・米を確定」を押す</li>'
+          '<li>⑤ 在庫：閉店時に棚卸をして「在庫を確定」を押す。家から持ってくるもの・発注が必要なものもここで確認</li></ol>'
+          '<div class="hint" style="margin-top:6px">右下の丸いボタンで、次の手順へ進めます。確定したものは、最後の人の「退勤」のときにLINEグループへ送られます</div>')
+    # 在庫の並べ方は「数える日ごと」だけ（置き場所ごとは使わない。2027-01-02 依頼者）
+    d.rep("  const grpBy=ls.get('nippov2_stock_group','freq');", "  const grpBy='freq';")
+    d.rep("  tabs.classList.add('ys-tabs');", "  {const dv=[...tabs.children].findIndex(x=>x.tagName==='SPAN'&&!x.classList.contains('tabl'));if(dv>=0)[...tabs.children].slice(dv).forEach(x=>x.remove())}\n  tabs.classList.add('ys-tabs');")
+    # 設定の「メニューの短い名前」は六本木用なので出さない（2027-01-02 依頼者。短くする処理そのものは今のまま）
+    d.rep("if(nx)nx.after(g);else pg.appendChild(g); // 「日報」のまとまりの中へ", "g.style.display='none';if(nx)nx.after(g);else pg.appendChild(g); // 「日報」のまとまりの中へ")
     # 締めの客数：1人以上の経緯を先に出し、0人の経緯は押すと出す
     d.rep(".map(s=>`<span class=\"${sc[s]?'':'z'}\"><i style=", ".sort((a,b)=>(sc[b]?1:0)-(sc[a]?1:0)).map(s=>`<span class=\"${sc[s]?'':'z'}\"><i style=")
     d.rep("${sc[s]}人</b></span>`).join('');",
           "${sc[s]}人</b></span>`).join('')+(Object.keys(sc).some(s=>sources().includes(s)&&!sc[s])?'<button class=\"link ys-zero\" onclick=\"this.parentNode.classList.toggle(\\'all\\');this.textContent=this.parentNode.classList.contains(\\'all\\')?\\'0人の経緯を閉じる\\':\\'0人の経緯も見る\\'\">'+($('srcSum').classList.contains('all')?'0人の経緯を閉じる':'0人の経緯も見る')+'</button>':'');")
+    # 古くなった画面の文を今の作りに合わせる（2027-01-02 依頼者「陳腐化しているものを一通り」。表示の文だけ）
+    for a_, b_ in [
+        # 予約の「ほか ▾」で、隠した「TimeTreeから取り込む」を出し直さない
+        ("const ids=['rsvImp','rsvImg','rsvAdd']", "const ids=['rsvImg','rsvAdd']"),
+        # コピーは使わない
+        ('<button class="copy-link" id="btnCopy">文をコピーする</button>', '<button class="copy-link" id="btnCopy" style="display:none">文をコピーする</button>'),
+        ('この文でコピー・日報の確定（送信）をします', 'この文で日報を確定します'),
+        ('共有メニュー（メール・コピーなど）で送りますか？', '共有メニュー（メール・LINEなど）で送りますか？'),
+        # 本番なのに「試作版」
+        ('（試作版の分だけ）', ''),
+        ('この端末の試作版のデータ（', 'この端末の日報のデータ（'),
+        ('この試作版で書き出したファイルではありません', 'この日報アプリで書き出したファイルではありません'),
+        # 記録の画面
+        ('上で人数と来店経緯を選んで「記録する」を押すと、ここに並びます', '上のSquareの会計の「記録 ›」を押すと、ここに並びます'),
+        ('営業が終わったら：③ 締め・送信へ ›', '営業が終わったら ③ 締め・送信へ ›'),
+        ('23時台：サラリーマン中心、若い方が多い', '12時台：サラリーマン中心、若い方が多い'),
+        ('決済は深夜、注文はディナー', '注文は12時、会計は13時'),
+        # 在庫・設定の場所の案内（設定は下のタブ、数える日は設定の中の別の画面）
+        ('上の「設定」の「在庫：品目リスト」で登録してください', '下の「設定」→「品目リスト」で登録してください'),
+        ('日にちは上の「数える日」で', '日にちは設定の「数える日」で'),
+        # 使う機能：同伴・おひとりずつの内訳は屋台うなぎでは使わない。④⑤の名前に合わせる
+        ("['dohan','同伴','「どなたと一緒？」に同伴を出す（バー・ラウンジ向け）'],\n  ['mem','おひとりずつの内訳','性別・年代・食べたもの'],", "\n  "),
+        ("['eel','鰻・米の在庫','在庫タブの「鰻・米」'],['stock','棚卸・発注','在庫タブの「棚卸・発注」']", "['eel','④ 鰻と米','在庫の画面の「鰻・米」（切ると上の流れの④も消えます）'],['stock','⑤ 在庫（棚卸・発注）','在庫の画面の「棚卸・発注」（切ると上の流れの⑤も消えます）']"),
+        ("['soloMem','おひとり（1名）','「どなたと一緒？」「おひとりずつの内訳」を隠す']", "['soloMem','おひとり（1名）','「どなたと一緒？」を隠す']"),
+        ('お店の中のこと（どんなお客さん〜内訳）・海外のお客さん・口コミを隠す', 'お店の中のこと（どんなお客さん〜反応）・海外のお客さん・口コミを隠す'),
+        # 番号・日付のずれ
+        ('日報の「④ 着地予想」＝', '日報の「着地予想」の行＝'),
+        ('「前の形」を押すと、12/17までの書き方に戻ります', '「前の形」を押すと、前の書き方に戻ります'),
+        ('の会計の合計です（Uber Eatsを足しています）', "の会計の合計です${feat('uber')?'（Uber Eatsを足しています）':''}"),
+        # 確定したときの説明を、確認の文（白洲が預かって、そろったら投稿）にそろえる
+        ("['「鰻・米を確定」を押すと','確定すると、最後の人の「退勤」のときに日報と一緒にLINEグループへ送られます']", "['「鰻・米を確定」を押すと','確定すると白洲が預かり、日報・鰻と米・在庫がそろうと、最後の人の「退勤」のときにLINEグループへ投稿されます']"),
+        ("['「レジ金を確定」を押すと','確定すると、最後の人の「退勤」のときに日報と一緒にLINEグループへ送られます']", "['「レジ金を確定」を押すと','確定すると白洲が預かり、日報と一緒に、最後の人の「退勤」のときにLINEグループへ投稿されます']"),
+        ("['「在庫を確定」を押すと','確定すると、最後の人の「退勤」のときにLINEグループへ送られます']", "['「在庫を確定」を押すと','確定すると白洲が預かり、日報・鰻と米・在庫がそろうと、最後の人の「退勤」のときにLINEグループへ投稿されます']"),
+    ]:
+        assert d.s.count(a_) == 1, (a_, d.s.count(a_))
+        d.s = d.s.replace(a_, b_)
+    # 日報を確定したら、次の日へ移らず同じ日の ④ 鰻と米（無ければ ⑤ 在庫）へ進む（③ のあとに ④⑤ を入れる流れ。2027-01-02）
+    d.rep("  const nd=nextDay(sentDate);SQ=null;autoToday=true;\n  load(allReports()[nd]||blank(nd));go('start');\n  toast(`送信しました。${+nd.slice(5,7)}/${+nd.slice(8,10)}の開始画面です`);",
+          "  const nx=flowFeat('eel')?'eel':flowFeat('stock')?'inv':'';const fb=nx&&document.querySelector('#flow [data-step=\"'+nx+'\"]');\n"
+          "  if(fb){fb.click();toast(`日報を白洲に預けました。次は ${nx==='eel'?'④ 鰻と米':'⑤ 在庫'}`);return}\n"
+          "  const nd=nextDay(sentDate);SQ=null;autoToday=true;\n  load(allReports()[nd]||blank(nd));go('start');\n  toast(`送信しました。${+nd.slice(5,7)}/${+nd.slice(8,10)}の開始画面です`);")
     # 店のアイコン（屋台うなぎの絵。2027-01-02 依頼者）：ホーム画面とタブのアイコン
     d.rep("<link rel=\"icon\" href=\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%9D%3C/text%3E%3C/svg%3E\">",
           '<link rel="icon" type="image/png" href="line-assets/yatai-icon-192.png">\n<link rel="apple-touch-icon" href="line-assets/yatai-icon-180.png">')
