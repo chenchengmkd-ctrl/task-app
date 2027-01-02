@@ -405,7 +405,10 @@ def yatai(d):
     d.rep("}catch(e){syncMsg='⚠️ 同期できませんでした（'+(e.message||'通信エラー')+'）。電波が戻ったら自動で送り直します'}",
           "}catch(e){syncMsg='⚠️ ほかの端末と合わせられませんでした（'+ysPlainErr(e)+'）。電波が戻ったら自動で送り直します'}")
     d.rep("async function fetchSquare(manual){", "function ysPlainErr(e){const m=String(e&&e.message||'');if(/[ぁ-んァ-ン一-龥]/.test(m))return m;\n"
-          "  if(m==='401'||m==='403')return '合言葉が違います';return '電波が弱いか、相手の調子が悪いようです'}\nasync function fetchSquare(manual){")
+          "  if(m==='401'||m==='403')return '合言葉が違います';\n"
+          "  // 通信が切れた・相手が日本語でない返事をした（電波・サーバーの不調）ときだけ電波のせいにする。それ以外（画面の不具合など）は中身を残す\n"
+          "  if(/^\\d+$/.test(m)||(e&&e.name==='SyntaxError')||/Failed to fetch|Load failed|NetworkError|network|abort|timeout/i.test(m))return '電波が弱いか、相手の調子が悪いようです';\n"
+          "  return '思わぬエラー：'+m}\nasync function fetchSquare(manual){")
     d.rep("。合言葉を確認してください。", "。電波を確かめて、それでもだめなら合言葉を確かめてください。")
     # ひらがな → 漢字・言葉遣い（ふつう漢字で書く所だけ。「こと」「ください」などの仮名で書く言葉はそのまま）
     for a_, b_ in [
