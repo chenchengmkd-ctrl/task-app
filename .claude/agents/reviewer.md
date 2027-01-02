@@ -24,7 +24,7 @@ tools: Read, Grep, Glob, Bash
 
 - **論理の間違い** … 条件の向きが逆、境界(0件、日付をまたぐ時刻、月末、ちょうどその時刻)、空や未入力のときの動き、同じ操作を2回したとき
 - **後ろの処理が消えていないか** … コメントや文字列の閉じ忘れ、`return` の置き場所、途中で止まる例外。書き方は正しくても、後ろの関数が動かなくなっていないか(`tools/check.py` では見つからない)
-- **自動で作るファイル** … `nippo2.html`・`nippo-usen-next.html`・`nippo-usen.html`・`nippo-next.html`・`nippo-air.html`・`flyer-data.js` を手で直していないか。`nippo.html` や `tools/nippo_v2/` を直したのに、作り直していない版がないか。道具が「置き換える場所が見つからない」で止まらないか
+- **自動で作るファイル** … `nippo.html`・`nippo2.html`・`nippo-usen-next.html`・`nippo-usen.html`・`nippo-next.html`・`nippo-air.html`・`flyer-data.js` を手で直していないか。もと(`tools/nippo_base.txt`)や `tools/nippo_v2/` を直したのに、作り直していない版がないか。道具が「置き換える場所が見つからない」で止まらないか
 - **店・版の取り違え** … 保存場所の名前の頭(`nippo_`・`nippov2_`・`nippousen_`・`nippousenx_`・`nippoyx_`・`nippoair_`)が混ざっていないか。試作・確認版から同期や LINE への送信が出ないか(`V2_TEST`。試作の卓のQRの受付だけは unaichi-bot につながる)。ある店だけの変更が、ほかの店の版に入っていないか
 - **保存したデータ** … データの形を変えたとき、前の形で保存した端末で開けるか。消える・二重になる・ほかの端末の分を上書きする道がないか。`SCHEMA.md` を直したか
 - **公開されて困るもの** … このリポジトリと画面は公開。秘密の値、個人情報、売上の実データが、コード・コメント・見本・ログに入っていないか

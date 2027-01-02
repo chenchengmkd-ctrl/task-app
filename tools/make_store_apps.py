@@ -1,9 +1,9 @@
-"""他店舗用の日報アプリを、今の店の nippo.html から作る。
+"""他店舗用の日報アプリを、屋台うなぎの前の日報（もと：tools/nippo_base.txt。2027-01-02 まで nippo.html）から作る。
 
   python3 tools/make_store_apps.py
 
-nippo.html を直したら、これを実行し直すと nippo-air.html / nippo-usen.html にも反映される。
-置き換える場所が見つからないとエラーで止まる（nippo.html 側の書き方が変わったときは、ここを合わせる）。
+tools/nippo_base.txt を直したら、これを実行し直すと nippo-air.html / nippo-usen.html にも反映される。
+置き換える場所が見つからないとエラーで止まる（tools/nippo_base.txt 側の書き方が変わったときは、ここを合わせる）。
 
 - nippo-air.html  … Airレジの店（ハンバーグ日和）。LINEは hamburg-biyori-bot から送る。「Airレジ更新」を押すと、サーバーがAirレジの管理画面（取引履歴）から会計を取ってくる
 - nippo-usen.html … USENレジの店（六本木）。サーバーがUSENレジの管理画面（伝票明細）から会計を取ってくる。
@@ -476,7 +476,7 @@ const KW_REACT=[
 
 
 def main():
-    src = open(os.path.join(ROOT, 'nippo.html'), encoding='utf-8').read()
+    src = open(os.path.join(ROOT, 'tools', 'nippo_base.txt'), encoding='utf-8').read()
     # 六本木（nippo-usen.html）は 2026-12-16 から新しい形になったので、tools/make_v2.py roppongi で作る（ここでは作らない）
     for name, fn in (('nippo-air.html', make_air),):
         out = fn(src)
