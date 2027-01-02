@@ -324,6 +324,16 @@ def yatai(d):
     # 「外の様子」の時間帯のボタン：屋台の昼の営業（10時台〜14時台）。時間帯を分けないので、六本木の夜の時間にしない
     d.rep("if(!h||!h.from||!h.to)h={from:'17:00',to:'03:00'};", "if(!h||!h.from||!h.to)h={from:'10:00',to:'15:00'};")
     d.rep('placeholder="理由（例：20時台に満席で2組、完売で1組）"', 'placeholder="理由（例：12時台に満席で2組、完売で1組）"')
+    # 人数：Square の会計には人数が無いので、会計を押して開く画面では「人数・時間を直す」をはじめから開いておく。
+    # 伝票カードから画面を開かずに記録する速い道は、人数が分からないので画面を開く（選んだ新規・きっかけ／リピーターは入れておく）
+    d.rep("fx.classList.toggle('on',!s.length);", "fx.classList.toggle('on',!s.length||!s.some(o=>+o.guests));")
+    d.rep("function quickRec(o,first,src){const n0=R.customers.length;",
+          "function quickRec(o,first,src){if(!+o.guests){try{openDeep(o.id,null);dFirst=first;qSrcs={[first==='rep'?'リピーター':src]:Math.max(1,+qN||1)};renderSrc();drawDeep();updCommitText()}catch(e){}return}\n  const n0=R.customers.length;")
+    # TimeTree の取り込みは六本木だけ（サーバーが断る）。屋台うなぎは「画像から」と「手で足す」
+    d.rep('<button class="link" id="rsvImp">TimeTreeから取り込む</button>', '<button class="link" id="rsvImp" style="display:none">TimeTreeから取り込む</button>')
+    d.rep("「TimeTreeから取り込む」を押すと、TimeTreeの予約カレンダーから今日の予約を読んで、ここに並べます（スクショは「画像から」）", "予約があれば「＋手で足す」か、予約の画面のスクショを「画像から」で読み込めます")
+    # 一括の置き換えで意味が変わるコメントを直す（屋台うなぎは六本木の合言葉を写さない）
+    d.rep("（合言葉はUSENレジを読めるよう六本木のもの）", "（合言葉も今の日報のもの）")
     # 気温は神田
     d.rep("const TEMP_AT=[35.6628,139.7314]; // 六本木", "const TEMP_AT=[35.6918,139.7709]; // 神田")
     d.rep("その日の六本木の気温", "その日の神田の気温")
