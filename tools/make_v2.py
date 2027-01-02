@@ -360,6 +360,10 @@ def yatai_preview(d):
     """屋台うなぎの確認版：今の屋台うなぎの日報（nippo.html）とは別に保存し、同期・LINEへの送信はしない。"""
     d.rep('試作版：本番の日報とは別に保存しています（同期・LINE送信なし）', '新しい画面の確認版：今の日報とは別に保存しています（同期・LINE送信なし）')
     d.rep('<title>日報</title>', '<title>日報（新しい画面・確認版）</title>')
+    # 合言葉の確かめだけは、止めていない通信で聞く（同期の入口に「何も取らない読み取り」を1回送るだけ。2027-01-02
+    # 止めたままだと、今の日報と保存場所が別の端末（ホーム画面に置いた今の日報など）で「つながりません」になって開けなかった）
+    d.rep("{const _f=window.fetch;window.fetch=function(u,o){", "{const _f=window.fetch;window.V2_RAW_FETCH=_f;window.fetch=function(u,o){")
+    d.rep("async function gateCheck(key){try{const r=await fetch(SYNC_API,", "async function gateCheck(key){try{const r=await (window.V2_RAW_FETCH||fetch)(SYNC_API,")
     # ホーム画面に置いた時、今の日報（「日報」）と見分けられるように
     d.rep('<meta name="apple-mobile-web-app-title" content="日報">', '<meta name="apple-mobile-web-app-title" content="日報（確認版）">')
 

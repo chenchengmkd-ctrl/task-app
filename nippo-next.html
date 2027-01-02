@@ -1301,7 +1301,7 @@ const V2_TEST=true;
   ['nippoyx_sync_init','nippoyx_sync_since','nippoyx_dirty','nippoyx_shared_dirty'].forEach(k=>localStorage.removeItem(k));
   localStorage.setItem('nippoyx_seeded','1')})();
 // 送る通信は止める（白洲・同期）。Square・AIのまとめ直しの読み取りだけ通す
-{const _f=window.fetch;window.fetch=function(u,o){const s=String(u);
+{const _f=window.fetch;window.V2_RAW_FETCH=_f;window.fetch=function(u,o){const s=String(u);
   if(V2_TEST&&(/line-kintai|unaichi-bot|hamburg-biyori|nippo_sync/.test(s)))return Promise.reject(new Error('試作版のため送信しません'));
   return _f.apply(this,arguments)}}
 var SYNC_API='https://task-app-nine-liard.vercel.app/api/nippo_sync',SYNC_STORE='';
@@ -4037,7 +4037,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='fd8e5c4（2027-01-02の版をもとに）';
+const V2_BUILD='2d59537（2027-01-02の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippoyx_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippoyx_errlog',l.slice(0,20))};
@@ -6548,7 +6548,7 @@ try{tgMark()}catch(e){}
    ※ 日報・常連などのお店のデータは、もともとサーバー側で合言葉が無いと読めない。これは画面の入口の鍵。
    ※ 手元のファイル（file:）で開いたときは出さない（テスト用） */
 const GATE_KEY='nippoyx_sqkey';
-async function gateCheck(key){try{const r=await fetch(SYNC_API,{method:'POST',headers:{'Content-Type':'application/json','X-App-Token':key},
+async function gateCheck(key){try{const r=await (window.V2_RAW_FETCH||fetch)(SYNC_API,{method:'POST',headers:{'Content-Type':'application/json','X-App-Token':key},
     body:JSON.stringify({store:SYNC_STORE,op:'pull',since:Date.now()+864e5})});return r.status===401?'bad':r.ok?'ok':'net'}catch(e){return 'net'}}
 function gateShow(msg){if($('gate'))return;document.body.classList.add('gate-on');
   const g=document.createElement('div');g.id='gate';
