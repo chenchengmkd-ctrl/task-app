@@ -1,0 +1,31 @@
+  /* ===== 屋台うなぎの見た目（2027-01-02 依頼者：数字のずれ・押した感・立体感。make_v2.py の yatai だけ。六本木は変えない） ===== */
+  /* 数字の幅をそろえる（桁が縦にそろい、数が変わっても横にずれない） */
+  body{font-variant-numeric:tabular-nums}
+  .big,.stat .big,#guestTotal,[id^=rejiAmt],.src-grid,.sumline,.flow button i,select.cnt{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
+  /* 数を選ぶ欄：数字を真ん中に */
+  select.cnt{text-align:center;text-align-last:center;font-weight:700;font-size:17px;min-width:88px}
+  /* 客数の内訳：名前は左、人数は右にそろえる */
+  .src-grid{gap:4px 18px}
+  .src-grid span{display:flex;justify-content:space-between;gap:6px;border-bottom:1px dotted var(--line);padding:3px 0}
+  /* レジ金の行：金種・枚数・金額を3列にそろえる */
+  #rejiBox .row,[data-reji]{font-variant-numeric:tabular-nums}
+  [id^=rejiAmt]{font-weight:700}
+
+  /* 立体感：カード・流れ・下のタブに、やわらかい影を重ねる */
+  .card{box-shadow:0 1px 2px rgba(15,23,42,.06),0 6px 18px rgba(15,23,42,.06);border:1px solid rgba(15,23,42,.04)}
+  .flow button{box-shadow:0 1px 2px rgba(15,23,42,.06),0 3px 10px rgba(15,23,42,.05)}
+  .flow button.cur{box-shadow:0 2px 4px rgba(15,23,42,.08),0 8px 20px rgba(37,99,235,.18)!important}
+  .tabbar{box-shadow:0 2px 6px rgba(15,23,42,.08),0 14px 34px rgba(15,23,42,.14)}
+  input[type=text],input[type=number],input[type=date],input[type=password],textarea,select.cnt,.datebox{box-shadow:inset 0 1px 2px rgba(15,23,42,.06)}
+
+  /* ボタン：ふだんは少し浮かせ、押すと沈む（押した感） */
+  .commit,.done-btn,.small-btn,.chip,.ord,.reg,.src-btns button,.n-row button,.o-row button,.ke-btn,.mic-btn,.flow button,.tabbar button,.sumline,.seg button,.bar button,.b1,.b2,.ys-btns .small-btn{
+    transition:transform .08s ease,box-shadow .12s ease,filter .12s ease,background-color .12s ease;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+  .commit:not(.off),.done-btn,.bar button,.b1,.b2{box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 2px 4px rgba(15,23,42,.12),0 6px 14px rgba(37,99,235,.22)}
+  .chip,.small-btn,.ord,.reg,.n-row button,.o-row button,.src-btns button{box-shadow:0 1px 2px rgba(15,23,42,.08)}
+  .chip.on,.n-row button.on,.o-row button.on,.ord.on,.src-btns button.sel{box-shadow:0 2px 6px rgba(37,99,235,.28)}
+  .commit:active,.done-btn:active,.small-btn:active,.chip:active,.ord:active,.reg:active,.src-btns button:active,.n-row button:active,.o-row button:active,.ke-btn:active,
+  .mic-btn:active,.flow button:active,.sumline:active,.seg button:active,.bar button:active,.b1:active,.b2:active,.link:active{transform:translateY(1px) scale(.97);filter:brightness(.94);box-shadow:0 0 0 rgba(0,0,0,0)!important}
+  .tabbar button:active{transform:scale(.92)}
+  .commit.off:active{transform:none;filter:none}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
