@@ -12,7 +12,7 @@
   [id^=rejiAmt]{font-weight:700}
 
   /* 立体感：カード・流れ・下のタブに、やわらかい影を重ねる */
-  .card{box-shadow:0 1px 2px rgba(15,23,42,.07),0 8px 22px rgba(15,23,42,.09)!important;border:1px solid rgba(15,23,42,.04)} /* 前からの :root .card・テーマの影より強くする */
+  :root body .card{box-shadow:0 1px 2px rgba(15,23,42,.07),0 8px 22px rgba(15,23,42,.09);border:1px solid rgba(15,23,42,.04)} /* 前からの :root .card より少し強く。管理・開発者用の平らなカード（#adminBody・#devBody）はそのまま */
   .flow button{box-shadow:0 1px 2px rgba(15,23,42,.06),0 3px 10px rgba(15,23,42,.05)}
   .flow button.cur{box-shadow:0 2px 4px rgba(15,23,42,.08),0 8px 20px rgba(37,99,235,.18)!important}
   .tabbar{box-shadow:0 2px 6px rgba(15,23,42,.08),var(--shadow,0 14px 34px rgba(15,23,42,.14))}

@@ -1040,7 +1040,7 @@ body.quick-rec #deep,body.quick-rec .sheet-bg,body.quick-rec .deep-bg{visibility
   [id^=rejiAmt]{font-weight:700}
 
   /* 立体感：カード・流れ・下のタブに、やわらかい影を重ねる */
-  .card{box-shadow:0 1px 2px rgba(15,23,42,.07),0 8px 22px rgba(15,23,42,.09)!important;border:1px solid rgba(15,23,42,.04)} /* 前からの :root .card・テーマの影より強くする */
+  :root body .card{box-shadow:0 1px 2px rgba(15,23,42,.07),0 8px 22px rgba(15,23,42,.09);border:1px solid rgba(15,23,42,.04)} /* 前からの :root .card より少し強く。管理・開発者用の平らなカード（#adminBody・#devBody）はそのまま */
   .flow button{box-shadow:0 1px 2px rgba(15,23,42,.06),0 3px 10px rgba(15,23,42,.05)}
   .flow button.cur{box-shadow:0 2px 4px rgba(15,23,42,.08),0 8px 20px rgba(37,99,235,.18)!important}
   .tabbar{box-shadow:0 2px 6px rgba(15,23,42,.08),var(--shadow,0 14px 34px rgba(15,23,42,.14))}
@@ -2557,7 +2557,7 @@ let sqBusy=false,sqErr='';
 function ysPlainErr(e){const m=String(e&&e.message||'');if(/[ぁ-んァ-ン一-龥]/.test(m))return m;
   if(m==='401'||m==='403')return '合言葉が違います';
   // 通信が切れた・相手が日本語でない返事をした（電波・サーバーの不調）ときだけ電波のせいにする。それ以外（画面の不具合など）は中身を残す
-  if(/^\d+$/.test(m)||(e&&e.name==='SyntaxError')||/Failed to fetch|Load failed|NetworkError|network|abort|timeout/i.test(m))return '電波が弱いか、相手の調子が悪いようです';
+  if(/^\d+$/.test(m)||(e&&e.name==='SyntaxError')||(e&&e.name==='AbortError')||/^(Failed to fetch|Load failed|NetworkError when attempting to fetch resource\.?|The network connection was lost\.?)$/.test(m))return '電波が弱いか、相手の調子が悪いようです';
   return '思わぬエラー：'+m}
 async function fetchSquare(manual){
   const key=ls.get('nippo_sqkey','');if(!key||sqBusy)return;
@@ -4084,7 +4084,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='564178c（2027-01-02の版をもとに）';
+const V2_BUILD='2a2893e（2027-01-02の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippo_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippo_errlog',l.slice(0,20))};
