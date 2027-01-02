@@ -5,9 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#eef5fc">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="日報">
+<meta name="apple-mobile-web-app-title" content="日報（確認版）">
 <title>日報（新しい画面・確認版）</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%9D%3C/text%3E%3C/svg%3E">
+<link rel="icon" type="image/png" href="line-assets/yatai-icon-192.png">
+<link rel="apple-touch-icon" href="line-assets/yatai-icon-180.png">
 <style>
   :root{--bg:#f6f5f3;--card:#fff;--ink:#1a1a1a;--muted:#8a8680;--line:#e8e5e0;--soft:#f1efec;--rep:#2f6f4f;--warn:#b45309;
     --g:linear-gradient(135deg,#ff9a3c 0%,#ff5e62 100%);--g-green:linear-gradient(135deg,#34d399 0%,#059669 100%);--g-soft:linear-gradient(135deg,#fff1e2 0%,#ffe3e0 100%);--accent:#e8552d}
@@ -4036,7 +4037,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='212cd8e（2027-01-02の版をもとに）';
+const V2_BUILD='c650d35（2027-01-02の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippoyx_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippoyx_errlog',l.slice(0,20))};

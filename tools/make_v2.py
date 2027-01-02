@@ -337,6 +337,9 @@ def yatai(d):
     d.rep("「TimeTreeから取り込む」を押すと、TimeTreeの予約カレンダーから今日の予約を読んで、ここに並べます（スクショは「画像から」）", "予約があれば「＋手で足す」か、予約の画面のスクショを「画像から」で読み込めます")
     # 一括の置き換えで意味が変わるコメントを直す（屋台うなぎは六本木の合言葉を写さない）
     d.rep("（合言葉はUSENレジを読めるよう六本木のもの）", "（合言葉も今の日報のもの）")
+    # 店のアイコン（屋台うなぎの絵。2027-01-02 依頼者）：ホーム画面とタブのアイコン
+    d.rep("<link rel=\"icon\" href=\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%9D%3C/text%3E%3C/svg%3E\">",
+          '<link rel="icon" type="image/png" href="line-assets/yatai-icon-192.png">\n<link rel="apple-touch-icon" href="line-assets/yatai-icon-180.png">')
     # 気温は神田
     d.rep("const TEMP_AT=[35.6628,139.7314]; // 六本木", "const TEMP_AT=[35.6918,139.7709]; // 神田")
     d.rep("その日の六本木の気温", "その日の神田の気温")
@@ -352,6 +355,8 @@ def yatai_preview(d):
     """屋台うなぎの確認版：今の屋台うなぎの日報（nippo.html）とは別に保存し、同期・LINEへの送信はしない。"""
     d.rep('試作版：本番の日報とは別に保存しています（同期・LINE送信なし）', '新しい画面の確認版：今の日報とは別に保存しています（同期・LINE送信なし）')
     d.rep('<title>日報</title>', '<title>日報（新しい画面・確認版）</title>')
+    # ホーム画面に置いた時、今の日報（「日報」）と見分けられるように
+    d.rep('<meta name="apple-mobile-web-app-title" content="日報">', '<meta name="apple-mobile-web-app-title" content="日報（確認版）">')
 
 
 def roppongi(d):
