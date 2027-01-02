@@ -253,6 +253,9 @@
   .req{background:transparent;color:var(--req);border:1px solid var(--req-line)}
   .tag{background:var(--soft);color:var(--ink)}
   .tag.rep,.reg-tag{background:var(--ok-bg);color:var(--ok-ink)}
+  /* 在庫の「家から」「○本 発注」の札：もとの濃い色の背景に、上の濃い緑の文字が重なって読めなかった（2027-01-02）。薄い背景に濃い文字にする */
+  .reg-tag[style*="#dc2626"]{background:#fee2e2!important;color:#b91c1c;font-weight:700}
+  .reg-tag[style*="#ea580c"]{background:#ffedd5!important;color:#c2410c;font-weight:700}
   .reg.new{background:var(--sel);color:var(--sel-ink);border-radius:999px}
   .reg.addb{background:transparent;border:1.5px dashed var(--dash);color:var(--ink);border-radius:16px}
   .cust{border-color:var(--line);border-radius:18px}
@@ -4037,7 +4040,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='bead584（2027-01-02の版をもとに）';
+const V2_BUILD='d1247fa（2027-01-02の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippoyx_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippoyx_errlog',l.slice(0,20))};
