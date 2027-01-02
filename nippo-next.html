@@ -1020,7 +1020,7 @@ body.quick-rec #deep,body.quick-rec .sheet-bg,body.quick-rec .deep-bg{visibility
 @media(max-width:480px){#revSec.rev-row>.sec small.opt-t{display:none}}
 @media(max-width:420px){#revSec.rev-row{column-gap:8px}#revSec.rev-row>.rev2.rev-yn{gap:6px}#revSec.rev-row>.rev2.rev-yn button{font-size:13px;padding:10px 2px;letter-spacing:-.02em}}
 @media(max-width:340px){#revSec.rev-row{grid-template-columns:1fr}#revSec.rev-row>.rev2.rev-yn{grid-template-columns:1fr 1fr;max-width:none}}
-  .flow{overflow-x:auto;scrollbar-width:none}.flow::-webkit-scrollbar{display:none}.flow button{flex:1 0 auto;min-width:92px}
+  .flow{overflow-x:auto;scrollbar-width:none}.flow::-webkit-scrollbar{display:none}.flow button{flex:1 0 0;min-width:108px}.flow button b{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -2459,7 +2459,7 @@ function renderEel(){
       if(k==='burned'){const w=document.createElement('div');w.className='chips';w.style.marginTop='8px';
         const why=()=>(R.eel||{}).lossWhy==='落とした'?'落とした':'焦がした';
         ['焦がした','落とした'].forEach(t=>{const c=document.createElement('button');c.className='chip'+(why()===t?' on':'');c.textContent=t;
-          c.onclick=()=>{R.eel=Object.assign({},R.eel);if(t==='焦がした')delete R.eel.lossWhy;else R.eel.lossWhy=t;save();w.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x.textContent===why()))};w.appendChild(c)});
+          c.onclick=()=>{R.eel=Object.assign({},R.eel);if(t==='焦がした')delete R.eel.lossWhy;else R.eel.lossWhy=t;save();renderEel();w.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x.textContent===why()))};w.appendChild(c)});
         d.appendChild(w)}}
     box.appendChild(d)})}
   document.querySelectorAll('[data-eel]').forEach(el=>{bindEel(el);if(el.tagName==='SELECT')fillEelSelect(el,eelVal(el.dataset.eel));else if(document.activeElement!==el)el.value=eelVal(el.dataset.eel)});
@@ -2827,6 +2827,7 @@ document.querySelectorAll('#stSeg [data-st]').forEach(b=>b.addEventListener('cli
 {const _re=renderEel;renderEel=function(){const r=_re.apply(this,arguments);renderFlow();return r}}
 // 上の流れ（① 開始 → ② 会計を記録 → ③ 締め・送信）：済んだところに ✓、今いるところを強調
 var flowSub='';
+function flowFeat(k){const a=ls.get('nippoyx_features',{});return !(k in a)||a[k]!==false}
 function renderFlow(){
   if(!$('flow'))return;
   const d=new Date(R.date+'T00:00'),md=`${d.getMonth()+1}/${d.getDate()}（${'日月火水木金土'[d.getDay()]}）`;
@@ -2835,7 +2836,7 @@ function renderFlow(){
   $('flStart').textContent=R.started?`${md} ${R.weather||''}・${R.who||''}`:'記入者・天気';
   $('flForm').textContent=n?`${n}組 記録済み`:'1組ずつ記録';
   $('flEnd').textContent=R.sent?'送信済み':'売上確認・日報を確定';$('flInv').textContent=R.stockSent?'確定済み':'数えて確定';$('flEel').textContent=R.eelSent?'確定済み':'数えて確定';
-  document.querySelectorAll('#flow [data-step]').forEach(b=>{const k=b.dataset.step;b.classList.toggle('cur',k===cur);b.classList.toggle('done',!!st[k]&&k!==cur);b.querySelector('i').textContent=st[k]&&k!==cur?'✓':({start:1,form:2,end:3,inv:4,eel:5}[k])});
+  document.querySelectorAll('#flow [data-step]').forEach(b=>{const k=b.dataset.step;if(k==='inv'||k==='eel')b.style.display=flowFeat(k==='inv'?'stock':'eel')?'':'none';b.classList.toggle('cur',k===cur);b.classList.toggle('done',!!st[k]&&k!==cur);b.querySelector('i').textContent=st[k]&&k!==cur?'✓':({start:1,form:2,end:3,inv:4,eel:5}[k])});
   const past=R.date!==todayStr();$('pastBar').style.display=past?'flex':'none';
   if(past)$('pastTxt').textContent=`${md}の日報を開いています`;
 }
@@ -4054,7 +4055,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='d00c5e1（2027-01-02の版をもとに）';
+const V2_BUILD='5543dcb（2027-01-02の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippoyx_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippoyx_errlog',l.slice(0,20))};

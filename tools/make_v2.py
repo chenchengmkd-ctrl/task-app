@@ -350,7 +350,7 @@ def yatai(d):
           "      if(k==='burned'){const w=document.createElement('div');w.className='chips';w.style.marginTop='8px';\n"
           "        const why=()=>(R.eel||{}).lossWhy==='落とした'?'落とした':'焦がした';\n"
           "        ['焦がした','落とした'].forEach(t=>{const c=document.createElement('button');c.className='chip'+(why()===t?' on':'');c.textContent=t;\n"
-          "          c.onclick=()=>{R.eel=Object.assign({},R.eel);if(t==='焦がした')delete R.eel.lossWhy;else R.eel.lossWhy=t;save();w.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x.textContent===why()))};w.appendChild(c)});\n"
+          "          c.onclick=()=>{R.eel=Object.assign({},R.eel);if(t==='焦がした')delete R.eel.lossWhy;else R.eel.lossWhy=t;save();renderEel();w.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x.textContent===why()))};w.appendChild(c)});\n"
           "        d.appendChild(w)}}")
     # 上の流れに「4 在庫」「5 鰻と米」を足す（2027-01-02 依頼者）。押すと在庫の画面のその欄へ移り、確定すると✓（R.stockSent・R.eelSent）
     d.rep('<button data-step="end"><i>3</i><b>締め・送信</b><small id="flEnd"></small></button>',
@@ -365,14 +365,16 @@ def yatai(d):
           "document.querySelectorAll('#stSeg [data-st]').forEach(b=>b.addEventListener('click',()=>{if(page==='stock'){flowSub=b.dataset.st==='stock'?'inv':'eel';renderFlow()}}));\n"
           "{const _rk=renderStock;renderStock=function(){const r=_rk.apply(this,arguments);renderFlow();return r}}\n"
           "{const _re=renderEel;renderEel=function(){const r=_re.apply(this,arguments);renderFlow();return r}}")
-    d.rep("function renderFlow(){", "var flowSub='';\nfunction renderFlow(){")
+    # 使う機能で「鰻・米」「棚卸・発注」を切ったら、4・5も出さない（feat は後ろで作られるので、保存された設定を直接読む。どちらも FEAT_OFF に無い）
+    d.rep("function renderFlow(){", "var flowSub='';\nfunction flowFeat(k){const a=ls.get('nippov2_features',{});return !(k in a)||a[k]!==false}\nfunction renderFlow(){")
+    d.rep("document.querySelectorAll('#flow [data-step]').forEach(b=>{const k=b.dataset.step;", "document.querySelectorAll('#flow [data-step]').forEach(b=>{const k=b.dataset.step;if(k==='inv'||k==='eel')b.style.display=flowFeat(k==='inv'?'stock':'eel')?'':'none';")
     d.rep("const st={start:R.started,form:n>0,end:!!R.sent};", "const st={start:R.started,form:n>0,end:!!R.sent,inv:!!R.stockSent,eel:!!R.eelSent};")
     d.rep("const n=(R.customers||[]).length,cur=page==='prev'?'end':page;", "const n=(R.customers||[]).length,cur=page==='prev'?'end':page==='stock'?flowSub:page;")
     d.rep("$('flEnd').textContent=R.sent?'送信済み':'売上確認・日報を確定';",
           "$('flEnd').textContent=R.sent?'送信済み':'売上確認・日報を確定';$('flInv').textContent=R.stockSent?'確定済み':'数えて確定';$('flEel').textContent=R.eelSent?'確定済み':'数えて確定';")
     d.rep("b.querySelector('i').textContent=st[k]&&k!==cur?'✓':({start:1,form:2,end:3}[k])", "b.querySelector('i').textContent=st[k]&&k!==cur?'✓':({start:1,form:2,end:3,inv:4,eel:5}[k])")
     # 5つ並ぶので、せまい画面では横に送れるようにする
-    d.rep("</style>", "  .flow{overflow-x:auto;scrollbar-width:none}.flow::-webkit-scrollbar{display:none}.flow button{flex:1 0 auto;min-width:92px}\n</style>")
+    d.rep("</style>", "  .flow{overflow-x:auto;scrollbar-width:none}.flow::-webkit-scrollbar{display:none}.flow button{flex:1 0 0;min-width:108px}.flow button b{white-space:nowrap}\n</style>")
     # 店のアイコン（屋台うなぎの絵。2027-01-02 依頼者）：ホーム画面とタブのアイコン
     d.rep("<link rel=\"icon\" href=\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%9D%3C/text%3E%3C/svg%3E\">",
           '<link rel="icon" type="image/png" href="line-assets/yatai-icon-192.png">\n<link rel="apple-touch-icon" href="line-assets/yatai-icon-180.png">')
