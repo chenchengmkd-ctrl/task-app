@@ -249,8 +249,8 @@ def ui(d, usen=True):
     # 「どんなお客さん」は、ほかの欄と重なる言葉を外す（カップル・ご夫婦・家族連れ→どんな組、インバウンド・海外の方→国、久しぶり→常連の来店履歴）
     d.rep("const KW_WHO=['出張の方','観光の方','近隣の会社','近所にお住まい','仕事で神田に来られる方','サラリーマン','カップル','ご夫婦','家族連れ','鰻好きの方','インバウンド','海外の方','久しぶりのご来店','以前から気になっていた'];",
           "const KW_WHO=['出張の方','観光の方','近隣の会社','近所にお住まい','仕事でこの辺りに来られる方','サラリーマン','鰻好きの方','以前から気になっていた'];" if usen else
-          # 屋台うなぎは「どなたと一緒・どんな集まり」を使わない（六本木向け）ので、今までの言葉（カップル・ご夫婦・家族連れ・久しぶり）を残す。国は「海外のお客さん」の欄で入れる
-          "const KW_WHO=['出張の方','観光の方','近隣の会社','近所にお住まい','仕事で神田に来られる方','サラリーマン','カップル','ご夫婦','家族連れ','鰻好きの方','久しぶりのご来店','以前から気になっていた'];")
+          # 屋台うなぎ：誰と来たか（カップル・ご夫婦・家族連れ）は「どなたと一緒」で入れるので外す（2027-01-02 依頼者）。国は「海外のお客さん」の欄で入れる
+          "const KW_WHO=['出張の方','観光の方','近隣の会社','近所にお住まい','仕事で神田に来られる方','サラリーマン','鰻好きの方','久しぶりのご来店','以前から気になっていた'];")
     d.rep("const KW_TITLE={'nippov2_kw_who':'どんなお客さん',", "const KW_TITLE={'nippov2_kw_who':'どんなお客さん',")
     # 設定：見た目を一番上に。見出しで分ける（一覧の形は tail.js で作る）
     d.rep(f'<div class="page" id="p-set">\n  <div class="card">\n    <h2>{reg}連携・スマホ同期</h2>',
@@ -310,8 +310,8 @@ def yatai(d):
     d.rep('<h1>日報<small>新UI試作</small><small id="hDate"></small></h1>', '<h1>日報<small id="hDate"></small></h1>')
     # テスト伝票（demo.js）は入れないので、使う機能の「テスト伝票」を Uber Eats に（はじめは切っておく）
     d.rep("['demo','テスト伝票','記録の画面の「テスト伝票で試す」']];", "['uber','Uber Eats','記録の画面の「Uber Eats」']];")
-    # 六本木向けの欄（どなたと一緒・どんな集まり・同伴・おひとりずつの内訳）も切る。今までの屋台うなぎの日報にあった欄だけにする（2027-01-02 依頼者）
-    d.rep('const FEAT_OFF=[];', "const FEAT_OFF=['uber','ctx','dohan','mem'];\nconst demoOn=()=>false;")
+    # 六本木向けの欄（同伴・おひとりずつの内訳）は切る。「どなたと一緒・どんな集まり」は使う（2027-01-02 依頼者。家族・恋人と一緒 などを入れる）
+    d.rep('const FEAT_OFF=[];', "const FEAT_OFF=['uber','dohan','mem'];\nconst demoOn=()=>false;")
     d.rep("function drawUber(){", "function drawUber(){if(!feat('uber')){const c=$('uberCard');if(c)c.remove();return}")
     # 時間帯を分けない（SLOTS=null）ので、時間帯ごとの数は「営業」1つにまとめる
     d.rep("const ubBands=()=>SLOTS.map(", "const ubBands=()=>(SLOTS||[['営業','00:00']]).map(")
@@ -341,7 +341,7 @@ def yatai(d):
     # 店のアイコン（屋台うなぎの絵。2027-01-02 依頼者）：ホーム画面とタブのアイコン
     d.rep("<link rel=\"icon\" href=\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%9D%3C/text%3E%3C/svg%3E\">",
           '<link rel="icon" type="image/png" href="line-assets/yatai-icon-192.png">\n<link rel="apple-touch-icon" href="line-assets/yatai-icon-180.png">')
-    # 「どなたと一緒・どんな集まり」(ctx)を切っているので、伝票のメモからの自動入力でも入れず、日報の文にも出さない
+    # 「どなたと一緒・どんな集まり」(ctx)を設定で切ったときは、伝票のメモからの自動入力でも入れず、日報の文にも出さない
     d.rep("if(f.with&&!dWith&&(n>1||f.with==='おひとり')){", "if(feat('ctx')&&f.with&&!dWith&&(n>1||f.with==='おひとり')){")
     d.rep("if(f.purpose&&!dPurpose&&n>1){", "if(feat('ctx')&&f.purpose&&!dPurpose&&n>1){")
     d.rep("const ctxText=c=>{", "const ctxText=c=>{if(!feat('ctx'))return '';")
