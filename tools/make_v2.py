@@ -289,7 +289,7 @@ def ui(d, usen=True):
     i = d.s.rindex("</script>")
     # 屋台うなぎ（usen=False）は、USENレジだけの部品（テスト伝票・会計前の卓）と六本木のお知らせを入れない
     only = (lambda n: part(n) if usen else '')
-    d.s = d.s[:i] + part('tail.js') + part('deep.js') + only('demo.js') + part('feat.js') + part('rules.js') + part('end.js') + part('regs.js') + part('cty.js') + part('report.js') + part('split.js') + part('tidy.js') + part('admin.js') + part('polish.js') + part('schema.js') + part('shift.js') + part('notes.js') + part('voice.js') + only('news.js') + part('update.js') + part('forecast.js') + part('short.js') + part('ux.js') + part('color.js') + part('rsv.js') + part('free.js') + part('uber.js') + part('prevedit.js') + part('repeat.js') + part('memofill.js') + part('draft.js') + only('seat.js') + part('review.js') + part('closecheck.js') + part('precheck.js') + part('editmerge.js') + part('nav.js') + part('syncmerge.js') + part('fix1221.js') + part('fix1222.js') + part('fix1223.js') + part('fix1224.js') + part('histsum.js') + part('regsync.js') + part('fix1228.js') + part('rename.js') + part('tabguard.js') + (part('trial.js') if getattr(d, 'trial', False) else '') + part('gate.js') + d.s[i:]
+    d.s = d.s[:i] + part('tail.js') + part('deep.js') + only('demo.js') + part('feat.js') + part('rules.js') + part('end.js') + part('regs.js') + part('cty.js') + part('report.js') + part('split.js') + part('tidy.js') + part('admin.js') + part('polish.js') + part('schema.js') + part('shift.js') + part('notes.js') + part('voice.js') + only('news.js') + part('update.js') + part('forecast.js') + part('short.js') + part('ux.js') + part('color.js') + part('rsv.js') + part('free.js') + part('uber.js') + part('prevedit.js') + part('repeat.js') + part('memofill.js') + part('draft.js') + only('seat.js') + part('review.js') + part('closecheck.js') + part('precheck.js') + part('editmerge.js') + part('nav.js') + part('syncmerge.js') + part('fix1221.js') + part('fix1222.js') + part('fix1223.js') + part('fix1224.js') + part('histsum.js') + part('regsync.js') + part('fix1228.js') + part('rename.js') + part('tabguard.js') + ('' if usen else part('yatai_stock.js')) + (part('trial.js') if getattr(d, 'trial', False) else '') + part('gate.js') + d.s[i:]
 
 
 
@@ -338,6 +338,27 @@ def yatai(d):
     # 一括の置き換えで意味が変わるコメントを直す（屋台うなぎは六本木の合言葉を写さない）
     if '（合言葉はUSENレジを読めるよう六本木のもの）' in d.s:  # 確認版（test_mode）のときだけある文
         d.rep("（合言葉はUSENレジを読めるよう六本木のもの）", "（合言葉も今の日報のもの）")
+    # 今日家から持ってくるもの（持ってきた・持ってこなかった）と、発注した・発注しない（2027-01-02 依頼者。部品は yatai_stock.js）
+    d.rep("const need=items.filter(it=>needOrder(it)&&!fromHome(it));", "const need=items.filter(it=>needOrder(it)&&!fromHome(it)&&!ordHide(it)&&!noOrder(it));")
+    d.rep("${it.place?'・'+esc(it.place):''}</small></div>`}).join('')+'</div>'}).join('')", "${it.place?'・'+esc(it.place):''}</small>${ysOrdBtns(it)}</div>`}).join('')+'</div>'}).join('')")
+    d.rep("const byV={};items.filter(it=>needOrder(it)&&!fromHome(it)).forEach(", "const byV={};items.filter(it=>needOrder(it)&&!fromHome(it)&&!ordActive(it)&&!noOrder(it)).forEach(")
+    d.rep("  return {date:R.date,writer:R.who||'',bring,orders,rows};",
+          "  // 発注した品目（届くまで）・今日発注しない品目。白洲は14時のリスト・「今日の発注」に出さない\n"
+          "  const ordered=items.filter(it=>!fromHome(it)&&ordActive(it)).map(it=>{const o=ordActive(it),v=vendorOf(it.vendor);return {id:it.id,name:it.name,qty:o.q!=null?o.q+(o.u||''):'',vendor:it.vendor||'',date:o.date,arrive:o.arrive||'',late:ordLate(o)}});\n"
+          "  const skipped=items.filter(it=>!fromHome(it)&&noOrder(it)&&needOrder(it)).map(it=>{const c=curCount(it),h=curHome(it);return {id:it.id,name:it.name,cd:[c&&c.date,h&&h.date].filter(Boolean).sort().pop()||''}});\n"
+          "  return {date:R.date,writer:R.who||'',bring,orders,rows,ordered,skipped};")
+    d.rep("+(needOrder(it)&&!fromHome(it)?`<span class=\"reg-tag\" style=\"background:#dc2626\">", "+(ordHide(it)?'<span class=\"reg-tag\">発注済み</span>':'')+(needOrder(it)&&!fromHome(it)&&!ordHide(it)&&!noOrder(it)?`<span class=\"reg-tag\" style=\"background:#dc2626\">")
+    d.rep("line.append(mv);row.appendChild(line)", "row.appendChild(line)")
+    # 持ってきただけでまだ数えていない品目は、数える欄を空のまま出す（お店の数には持ってきた分が入っている）
+    d.rep("const lc=lastCount(it.id,R.date),v=(R.inv||{})[it.id];", "const lc=lastCount(it.id,R.date),v=(R.bringc||{})[it.id]?undefined:(R.inv||{})[it.id];")  # 品目ごとの「持ってきた」は、上の「今日家から持ってくるもの」へ
+    d.rep("const stockLeft=()=>stockItems().filter(it=>it.name&&stockDue(it)&&(R.inv||{})[it.id]==null);",
+          "const stockLeft=()=>stockItems().filter(it=>it.name&&stockDue(it)&&((R.inv||{})[it.id]==null||(R.bringc||{})[it.id]));")
+    d.rep("    setCount(key,it,val);\n    if(key==='invh')", "    setCount(key,it,val);if(key==='inv'&&R.bringc&&R.bringc[it.id]){delete R.bringc[it.id];if(!Object.keys(R.bringc).length)delete R.bringc}\n    if(key==='invh')")
+    d.rep("</style>", "  .ys-btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.ys-btns .small-btn{padding:6px 12px;font-size:13px}.ys-btns .ys-go{background:var(--sel,#2563eb);color:#fff}\n"
+          "  .ys-no.on{background:#fef3c7;color:#92400e}.ys-late{display:block;color:#b45309;font-weight:700;margin-top:4px}\n"
+          "  .ys-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;padding:10px 0;border-top:1px solid var(--line)}.ys-row:first-of-type{border-top:none}\n"
+          "  .ys-row .tx{flex:1;min-width:180px}.ys-row small{display:block;color:var(--muted)}.ys-row.ok b{color:var(--muted)}.ys-st{color:#047857;font-weight:700}.ys-q{color:#c2410c;font-weight:700}\n"
+          "  .ys-done{margin-top:10px;padding-top:8px;border-top:1px dashed var(--line);font-size:14px}.ys-done>b{display:block;margin-top:6px;font-size:13px;color:var(--muted)}.ys-done small{color:var(--muted)}.ys-done .link{margin-left:8px;font-size:12px}\n</style>")
     # 店のアイコン（屋台うなぎの絵。2027-01-02 依頼者）：ホーム画面とタブのアイコン
     d.rep("<link rel=\"icon\" href=\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%9D%3C/text%3E%3C/svg%3E\">",
           '<link rel="icon" type="image/png" href="line-assets/yatai-icon-192.png">\n<link rel="apple-touch-icon" href="line-assets/yatai-icon-180.png">')
