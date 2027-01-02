@@ -1,5 +1,5 @@
 /* ===== 屋台うなぎ：今日家から持ってくるもの・発注した／発注しない（2027-01-02 依頼者。make_v2.py の yatai だけ） =====
-   今日家から持ってくるもの（在庫の画面の一番上）：家にも置いている品目で、今日より前に最後に数えたお店の数が補充点以下、家に残っているもの。
+   家から持ってくるもの（在庫の「棚卸・発注」の中、発注が必要なものの上）：家にも置いている品目で、今日より前に最後に数えたお店の数が補充点以下、家に残っているもの。
      「持ってきた」：数を入れると、お店の数に足し、家の数から引く（今までの品目ごとの「持ってきた」と同じ）。今日数えたことにはしない（R.bringc。
        閉店で数えると消える）。「持ってこなかった」：その日の印だけ（R.nobring）。持ってくるか、数えて補充点を上回るか、家が0になるまで、次の日もまた出る。
    発注した（R.ordered {品目id:{q,u,arrive}}）：発注した日より後に数えて発注点を上回るまで「発注が必要なもの」から外し、下に「発注済み」と出す。
@@ -53,16 +53,24 @@ function ysUnbring(it){const n=+(R.brought||{})[it.id]||0;if(!n||!confirm(`${it.
   // 持ってきた後に数えた品目は、数えた数はそのまま（持ってきた分はもう入っている）。家の数だけ戻す
   setCount('invh',it,r2((h?+h.n:0)+n));delete R.brought[it.id];if(!Object.keys(R.brought).length)delete R.brought;save();renderStock()}
 function renderBringToday(){let card=$('ysBringCard');const pg=$('p-stock');if(!pg)return;
-  if(!card){card=document.createElement('div');card.className='card';card.id='ysBringCard';const seg=$('stSeg');(seg||pg.firstChild).before(card)}
-  const L=bringToday(),homeAny=stockItems().some(it=>it.name&&it.home);card.style.display=homeAny?'':'none';
-  card.innerHTML='<h2>今日家から持ってくるもの<span class="sub">前の日までに数えた時点で、お店の数が補充点以下だった品目。持ってきたら数を入れます</span></h2>'
+  // 棚卸・発注の中（発注が必要なものの上。iPad では右の列）に置く。前からの「次に家から持ってくるもの」はこの中の1行にまとめる
+  const side=pg.querySelector('.st-side');
+  if(!card){card=document.createElement('div');card.className='card';card.id='ysBringCard';if(side)side.prepend(card);else{const seg=$('stSeg');(seg||pg.firstChild).before(card)}}
+  const old=$('stockBringCard');if(old)old.classList.add('ys-hide');
+  const L=bringToday(),ord=stockItems().filter(it=>it.name&&fromHome(it)&&needOrder(it)); // 発注先が「家から」の品目（一斗缶から詰め替える など）
+  card.style.display=stockItems().some(it=>it.name&&(it.home||fromHome(it)))?'':'none';
+  const ids=new Set(L.map(it=>String(it.id))),nextL=stockItems().filter(it=>it.name&&!ids.has(String(it.id))&&needBring(it));
+  card.innerHTML='<h2>家から持ってくるもの<span class="sub">お店の数が少なくなった品目（家に置いているもの・家から補充するもの）</span></h2>'
     +(L.length?L.map(it=>{const c=lastCount(it.id,R.date),h=curHome(it),got=(R.brought||{})[it.id],no=(R.nobring||{})[it.id];
       return `<div class="ys-row${got?' ok':no?' no':''}"><div class="tx"><b>${esc(it.name)}</b>${it.bring?`　<span class="ys-q">${it.bring}${esc(it.unit||'')} 目安</span>`:''}`
         +`<small>${md(c.date)} お店 ${c.n}${esc(it.unit||'')}・補充点 ${it.refill}${esc(it.unit||'')}・家 ${h?(h.est?'推定 ':'')+h.n+esc(it.unit||''):'未入力'}</small></div>`
         +(got?`<span class="ys-st">✓ ${got}${esc(it.unit||'')} 持ってきた</span><button class="link" data-unbring="${esc(String(it.id))}">取り消す</button>`
           :`<span class="ys-btns"><button class="small-btn${no?'':' ys-go'}" data-bring="${esc(String(it.id))}">持ってきた</button>`
            +`<button class="small-btn ys-no${no?' on':''}" data-nobring="${esc(String(it.id))}">${no?'持ってこなかった（明日も出ます）':'持ってこなかった'}</button></span>`)+'</div>'}).join('')
-    :'<div class="hint">今日、家から持ってくるものはありません</div>')}
+    :ord.length?'':'<div class="hint">今日、家から持ってくるものはありません</div>')
+    +ord.map(it=>{const c=curCount(it),v=vendorOf(it.vendor);return `<div class="ys-row"><div class="tx"><b>${esc(it.name)}</b>　<span class="ys-q">${orderQty(it)}${esc(ounitOf(it))}${esc(perText(it))} 持ってくる</span>`
+      +`<small>お店 ${c?c.n:'—'}${esc(it.unit||'')}${c?'（'+md(c.date)+'）':''}${v?'・'+esc(v.memo||v.name):''}</small></div></div>`}).join('')
+    +(nextL.length?`<div class="ys-next">次回：${nextL.map(it=>esc(it.name)+(it.bring?` ${it.bring}${esc(it.unit||'')}`:'')).join('・')}</div>`:'')}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ord],[data-noord],[data-unord],[data-unno],[data-bring],[data-nobring],[data-unbring]');if(!b)return;
   const d=b.dataset,it=ysItem(d.ord||d.noord||d.unord||d.unno||d.bring||d.nobring||d.unbring);if(!it)return;
   if(d.ord)ysOrder(it);else if(d.noord)ysMark('noorder',it.id,1);else if(d.unord)ysMark('ordered',it.id,null);else if(d.unno)ysMark('noorder',it.id,null);

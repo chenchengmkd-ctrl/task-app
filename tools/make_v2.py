@@ -289,7 +289,7 @@ def ui(d, usen=True):
     i = d.s.rindex("</script>")
     # 屋台うなぎ（usen=False）は、USENレジだけの部品（テスト伝票・会計前の卓）と六本木のお知らせを入れない
     only = (lambda n: part(n) if usen else '')
-    d.s = d.s[:i] + part('tail.js') + part('deep.js') + only('demo.js') + part('feat.js') + part('rules.js') + part('end.js') + part('regs.js') + part('cty.js') + part('report.js') + part('split.js') + part('tidy.js') + part('admin.js') + part('polish.js') + part('schema.js') + part('shift.js') + part('notes.js') + part('voice.js') + only('news.js') + part('update.js') + part('forecast.js') + part('short.js') + part('ux.js') + part('color.js') + part('rsv.js') + part('free.js') + part('uber.js') + part('prevedit.js') + part('repeat.js') + part('memofill.js') + part('draft.js') + only('seat.js') + part('review.js') + part('closecheck.js') + part('precheck.js') + part('editmerge.js') + part('nav.js') + part('syncmerge.js') + part('fix1221.js') + part('fix1222.js') + part('fix1223.js') + part('fix1224.js') + part('histsum.js') + part('regsync.js') + part('fix1228.js') + part('rename.js') + part('tabguard.js') + ('' if usen else part('yatai_stock.js')) + (part('trial.js') if getattr(d, 'trial', False) else '') + part('gate.js') + d.s[i:]
+    d.s = d.s[:i] + part('tail.js') + part('deep.js') + only('demo.js') + part('feat.js') + part('rules.js') + part('end.js') + part('regs.js') + part('cty.js') + part('report.js') + part('split.js') + part('tidy.js') + part('admin.js') + part('polish.js') + part('schema.js') + part('shift.js') + part('notes.js') + part('voice.js') + only('news.js') + part('update.js') + part('forecast.js') + part('short.js') + part('ux.js') + part('color.js') + part('rsv.js') + part('free.js') + part('uber.js') + part('prevedit.js') + part('repeat.js') + part('memofill.js') + part('draft.js') + only('seat.js') + part('review.js') + part('closecheck.js') + part('precheck.js') + part('editmerge.js') + part('nav.js') + part('syncmerge.js') + part('fix1221.js') + part('fix1222.js') + part('fix1223.js') + part('fix1224.js') + part('histsum.js') + part('regsync.js') + part('fix1228.js') + part('rename.js') + part('tabguard.js') + ('' if usen else part('yatai_stock.js') + part('yatai_nav.js')) + (part('trial.js') if getattr(d, 'trial', False) else '') + part('gate.js') + d.s[i:]
 
 
 
@@ -430,6 +430,27 @@ def yatai(d):
     d.rep("map(s=>`<span class=\"${sc[s]?'':'z'}\">${esc(s)}：${sc[s]}人</span>`)", "map(s=>`<span class=\"${sc[s]?'':'z'}\"><i style=\"font-style:normal\">${esc(s)}</i><b style=\"font-weight:${sc[s]?700:400}\">${sc[s]}人</b></span>`)")
     # ボタンを押したとき、対応している端末（Android など）は短く震わせる（押した感）
     d.rep("</body>", "<script>document.addEventListener('click',e=>{if(e.target.closest('button,.chip,.cust,label.regchk')&&navigator.vibrate)try{navigator.vibrate(8)}catch(_){}},true)</script>\n</body>")
+    # 場所の使い方と次の手順（2027-01-02 依頼者：丸いボタンで次の手順へ・下のタブは在庫を常連の前に・鰻と米を詰める・「持ってくるもの」を上から動かす。部品は yatai_nav.js）
+    _reg = '  <button data-tab="reg"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>常連</button>\n'
+    _stk = '  <button data-tab="stock"><svg viewBox="0 0 24 24"><path d="M3.5 7.5L12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5L12 12l8.5-4.5M12 12v9"/></svg>在庫</button>\n'
+    d.rep(_reg + _stk, _stk + _reg)
+    d.rep("const TAB_ORDER=['today','reg','stock','hist','set'];", "const TAB_ORDER=['today','stock','reg','hist','set'];")
+    # 鰻と米：6つの欄を3列に（鰻ストッカー・スタート・残り／米袋・米冷蔵・米冷凍庫）
+    d.rep('今までの在庫日報と同じ形で送ります</span></h2>\n    <div class="row">', '今までの在庫日報と同じ形で送ります</span></h2>\n    <div class="ys-eelgrid"><div class="row">')
+    d.rep('data-eel="riceFreezer" data-max="10" data-step="0.05" data-unit="kg"></select></div>\n    </div>',
+          'data-eel="riceFreezer" data-max="10" data-step="0.05" data-unit="kg"></select></div>\n    </div></div>')
+    # 今日あったこと：ボタンの名前を短くして横に並べる（入れる欄の名前・LINEの文はそのまま）
+    d.rep("['fridge','鰻を冷蔵庫に入れた',", "['fridge','冷蔵庫に入れた',")
+    d.rep("['burned','ロス（焦がした・落とした）',", "['burned','ロス',")
+    d.rep("['added','営業中に追加で仕込んだ',", "['added','追加で仕込んだ',")
+    # 在庫の「表示」「並べ方」を1行に（横に送れる）
+    d.rep("    b.onclick=()=>{ls.set('nippov2_stock_group',k);renderStock()};tabs.appendChild(b)});",
+          "    b.onclick=()=>{ls.set('nippov2_stock_group',k);renderStock()};tabs.appendChild(b)});\n"
+          "  tabs.classList.add('ys-tabs');tabs.querySelectorAll('.tabl').forEach(x=>x.remove());{const sp=[...tabs.children].find(x=>x.tagName==='SPAN');if(sp){sp.className='ys-div';sp.style.cssText=''}}")
+    # 締めの客数：1人以上の経緯を先に出し、0人の経緯は押すと出す
+    d.rep(".map(s=>`<span class=\"${sc[s]?'':'z'}\"><i style=", ".sort((a,b)=>(sc[b]?1:0)-(sc[a]?1:0)).map(s=>`<span class=\"${sc[s]?'':'z'}\"><i style=")
+    d.rep("${sc[s]}人</b></span>`).join('');",
+          "${sc[s]}人</b></span>`).join('')+(Object.keys(sc).some(s=>sources().includes(s)&&!sc[s])?'<button class=\"link ys-zero\" onclick=\"this.parentNode.classList.toggle(\\'all\\');this.textContent=this.parentNode.classList.contains(\\'all\\')?\\'0人の経緯を閉じる\\':\\'0人の経緯も見る\\'\">'+($('srcSum').classList.contains('all')?'0人の経緯を閉じる':'0人の経緯も見る')+'</button>':'');")
     # 店のアイコン（屋台うなぎの絵。2027-01-02 依頼者）：ホーム画面とタブのアイコン
     d.rep("<link rel=\"icon\" href=\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%9D%3C/text%3E%3C/svg%3E\">",
           '<link rel="icon" type="image/png" href="line-assets/yatai-icon-192.png">\n<link rel="apple-touch-icon" href="line-assets/yatai-icon-180.png">')

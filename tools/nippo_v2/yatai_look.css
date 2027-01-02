@@ -28,4 +28,24 @@
   .mic-btn:active,.flow button:active,.sumline:active,.seg button:active,.bar button:active,.b1:active,.b2:active,.link:active{transform:translateY(1px) scale(.97);filter:brightness(.94);box-shadow:0 0 0 rgba(0,0,0,0)!important}
   .tabbar button:active{transform:scale(.92)}
   .commit.off:active{transform:none;filter:none}
+  /* 鰻と米：3列 */
+  .ys-eelgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 8px}.ys-eelgrid .row{display:contents}.ys-eelgrid .row>div{min-width:0}
+  .ys-eelgrid label.t{font-size:12px;line-height:1.3;min-height:2.6em;display:block}.ys-eelgrid select.cnt{min-width:0;width:100%;font-size:16px;padding-left:4px;padding-right:4px}
+  /* 在庫の表示・並べ方：1行で横に送る */
+  .ys-tabs{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;gap:6px;padding-bottom:2px}.ys-tabs::-webkit-scrollbar{display:none}
+  .ys-tabs .chip{flex:0 0 auto;white-space:nowrap;padding:6px 11px;font-size:13px}.ys-tabs .ys-div{flex:0 0 1px;align-self:stretch;background:var(--line);margin:4px 4px}
+  /* 家から持ってくるもの：名前とボタンを1行に */
+  .ys-hide{display:none!important}
+  #ysBringCard .ys-row{flex-wrap:nowrap;align-items:center}#ysBringCard .ys-row .tx{flex:1 1 auto;min-width:0}#ysBringCard .ys-row small{font-size:11.5px}
+  #ysBringCard .ys-btns{margin-top:0;flex:0 0 auto;flex-direction:column;gap:5px}#ysBringCard .ys-btns .small-btn{padding:6px 10px;font-size:12.5px;white-space:nowrap}
+  .ys-next{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-size:13px;color:var(--muted)}
+  /* 発注した・発注しない：品目と同じ行に */
+  #stockOrder .ys-btns{display:inline-flex;margin:4px 0 0 6px;vertical-align:middle}#stockOrder .ys-btns .small-btn{padding:5px 10px;font-size:12.5px}
+  /* 締めの客数：0人の経緯は押すと出す */
+  #srcSum:not(.all) span.z{display:none}#srcSum .ys-zero{grid-column:1/-1;justify-self:start;margin-top:4px;font-size:13px}
+  /* レジ金：2列 */
+  #rejiRows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px}
+  #rejiRows>.row{display:grid!important;grid-template-columns:1fr auto;grid-template-areas:"l a" "s s";gap:4px 6px;margin-top:0!important;background:var(--soft);border-radius:14px;padding:8px 10px}
+  #rejiRows>.row>div{flex:none!important;min-width:0}#rejiRows>.row>div:nth-child(1){grid-area:l}#rejiRows>.row>div:nth-child(2){grid-area:s}#rejiRows>.row>div:nth-child(3){grid-area:a;font-size:13px;color:var(--muted)}
+  #rejiRows select.cnt{width:100%;min-width:0}
   @media (prefers-reduced-motion:reduce){*{transition:none!important}}
