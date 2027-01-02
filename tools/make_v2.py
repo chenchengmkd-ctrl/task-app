@@ -450,7 +450,7 @@ def yatai(d):
     # 締めの客数：1人以上の経緯を先に出し、0人の経緯は押すと出す
     d.rep(".map(s=>`<span class=\"${sc[s]?'':'z'}\"><i style=", ".sort((a,b)=>(sc[b]?1:0)-(sc[a]?1:0)).map(s=>`<span class=\"${sc[s]?'':'z'}\"><i style=")
     d.rep("${sc[s]}人</b></span>`).join('');",
-          "${sc[s]}人</b></span>`).join('')+(Object.keys(sc).some(s=>sources().includes(s)&&!sc[s])?'<button class=\"link ys-zero\" onclick=\"this.parentNode.classList.toggle(\\'all\\');this.textContent=this.parentNode.classList.contains(\\'all\\')?\\'0人の経緯を閉じる\\':\\'0人の経緯も見る\\'\">0人の経緯も見る</button>':'');")
+          "${sc[s]}人</b></span>`).join('')+(Object.keys(sc).some(s=>sources().includes(s)&&!sc[s])?'<button class=\"link ys-zero\" onclick=\"this.parentNode.classList.toggle(\\'all\\');this.textContent=this.parentNode.classList.contains(\\'all\\')?\\'0人の経緯を閉じる\\':\\'0人の経緯も見る\\'\">'+($('srcSum').classList.contains('all')?'0人の経緯を閉じる':'0人の経緯も見る')+'</button>':'');")
     # 店のアイコン（屋台うなぎの絵。2027-01-02 依頼者）：ホーム画面とタブのアイコン
     d.rep("<link rel=\"icon\" href=\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%9D%3C/text%3E%3C/svg%3E\">",
           '<link rel="icon" type="image/png" href="line-assets/yatai-icon-192.png">\n<link rel="apple-touch-icon" href="line-assets/yatai-icon-180.png">')

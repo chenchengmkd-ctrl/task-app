@@ -11,7 +11,9 @@
     const cur=stSub(),order=['end','inv','eel'].filter(k=>k==='end'||stepBtn(k)),i=order.indexOf(cur);
     return {next:i>=0?order[i+1]||null:null,back:i>0?order[i-1]:null}}
   function goStep(k){if(k==='end'){go('end');scrollTo(0,0);return}const b=stepBtn(k);if(b)b.click()}
-  nx.onclick=()=>{const p=plan();if(p.next)goStep(p.next)};bk.onclick=()=>{const p=plan();if(p.back)goStep(p.back)};
+  // 素早く2回押しても1つずつ進むよう、押した直後は少し受け付けない
+  let lock=0;const once=f=>()=>{if(Date.now()<lock)return;lock=Date.now()+600;f()};
+  nx.onclick=once(()=>{const p=plan();if(p.next)goStep(p.next)});bk.onclick=once(()=>{const p=plan();if(p.back)goStep(p.back)});
   function upd(){const a=document.activeElement,typing=a&&/^(TEXTAREA|INPUT|SELECT)$/.test(a.tagName);
     const free=R.started&&!typing&&!(typeof sending!=='undefined'&&sending)&&!document.querySelector('.sheet-bg,#peSheet,#newBuildLock,.free-ask,#memoSheet');
     const p=free?plan():{};

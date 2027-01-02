@@ -2727,7 +2727,7 @@ function renderCustomers(){
 }
 function renderCounts(){$('custCount').textContent=R.customers.length?R.customers.length+'組':'';
   $('guestTotal').textContent=guestTotal()+'人';const sc=srcCounts();
-  $('srcSum').innerHTML=Object.keys(sc).filter(s=>sources().includes(s)||sc[s]).sort((a,b)=>(sc[b]?1:0)-(sc[a]?1:0)).map(s=>`<span class="${sc[s]?'':'z'}"><i style="font-style:normal">${esc(s)}</i><b style="font-weight:${sc[s]?700:400}">${sc[s]}人</b></span>`).join('')+(Object.keys(sc).some(s=>sources().includes(s)&&!sc[s])?'<button class="link ys-zero" onclick="this.parentNode.classList.toggle(\'all\');this.textContent=this.parentNode.classList.contains(\'all\')?\'0人の経緯を閉じる\':\'0人の経緯も見る\'">0人の経緯も見る</button>':'');
+  $('srcSum').innerHTML=Object.keys(sc).filter(s=>sources().includes(s)||sc[s]).sort((a,b)=>(sc[b]?1:0)-(sc[a]?1:0)).map(s=>`<span class="${sc[s]?'':'z'}"><i style="font-style:normal">${esc(s)}</i><b style="font-weight:${sc[s]?700:400}">${sc[s]}人</b></span>`).join('')+(Object.keys(sc).some(s=>sources().includes(s)&&!sc[s])?'<button class="link ys-zero" onclick="this.parentNode.classList.toggle(\'all\');this.textContent=this.parentNode.classList.contains(\'all\')?\'0人の経緯を閉じる\':\'0人の経緯も見る\'">'+($('srcSum').classList.contains('all')?'0人の経緯を閉じる':'0人の経緯も見る')+'</button>':'');
 }
 function editor(c){
   const e=document.createElement('div');e.className='ed';
@@ -4120,7 +4120,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='8369db4（2027-01-02の版をもとに）';
+const V2_BUILD='b2fb0ac（2027-01-02の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippoyx_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippoyx_errlog',l.slice(0,20))};
@@ -6625,7 +6625,7 @@ let tgST=null;window.addEventListener('storage',e=>{if(!e||e.key!==TG_K)return;c
 setInterval(()=>{if(!document.hidden&&!tgST)try{tgCheck()}catch(e){}},5000);
 try{tgMark()}catch(e){}
 /* ===== 屋台うなぎ：今日家から持ってくるもの・発注した／発注しない（2027-01-02 依頼者。make_v2.py の yatai だけ） =====
-   今日家から持ってくるもの（在庫の画面の一番上）：家にも置いている品目で、今日より前に最後に数えたお店の数が補充点以下、家に残っているもの。
+   家から持ってくるもの（在庫の「棚卸・発注」の中、発注が必要なものの上）：家にも置いている品目で、今日より前に最後に数えたお店の数が補充点以下、家に残っているもの。
      「持ってきた」：数を入れると、お店の数に足し、家の数から引く（今までの品目ごとの「持ってきた」と同じ）。今日数えたことにはしない（R.bringc。
        閉店で数えると消える）。「持ってこなかった」：その日の印だけ（R.nobring）。持ってくるか、数えて補充点を上回るか、家が0になるまで、次の日もまた出る。
    発注した（R.ordered {品目id:{q,u,arrive}}）：発注した日より後に数えて発注点を上回るまで「発注が必要なもの」から外し、下に「発注済み」と出す。
@@ -6683,7 +6683,8 @@ function renderBringToday(){let card=$('ysBringCard');const pg=$('p-stock');if(!
   const side=pg.querySelector('.st-side');
   if(!card){card=document.createElement('div');card.className='card';card.id='ysBringCard';if(side)side.prepend(card);else{const seg=$('stSeg');(seg||pg.firstChild).before(card)}}
   const old=$('stockBringCard');if(old)old.classList.add('ys-hide');
-  const L=bringToday(),homeAny=stockItems().some(it=>it.name&&it.home);card.style.display=homeAny?'':'none';
+  const L=bringToday(),ord=stockItems().filter(it=>it.name&&fromHome(it)&&needOrder(it)); // 発注先が「家から」の品目（一斗缶から詰め替える など）
+  card.style.display=stockItems().some(it=>it.name&&(it.home||fromHome(it)))?'':'none';
   const ids=new Set(L.map(it=>String(it.id))),nextL=stockItems().filter(it=>it.name&&!ids.has(String(it.id))&&needBring(it));
   card.innerHTML='<h2>家から持ってくるもの<span class="sub">前の日に数えた時点で、お店の数が補充点以下だった品目</span></h2>'
     +(L.length?L.map(it=>{const c=lastCount(it.id,R.date),h=curHome(it),got=(R.brought||{})[it.id],no=(R.nobring||{})[it.id];
@@ -6692,7 +6693,9 @@ function renderBringToday(){let card=$('ysBringCard');const pg=$('p-stock');if(!
         +(got?`<span class="ys-st">✓ ${got}${esc(it.unit||'')} 持ってきた</span><button class="link" data-unbring="${esc(String(it.id))}">取り消す</button>`
           :`<span class="ys-btns"><button class="small-btn${no?'':' ys-go'}" data-bring="${esc(String(it.id))}">持ってきた</button>`
            +`<button class="small-btn ys-no${no?' on':''}" data-nobring="${esc(String(it.id))}">${no?'持ってこなかった（明日も出ます）':'持ってこなかった'}</button></span>`)+'</div>'}).join('')
-    :'<div class="hint">今日、家から持ってくるものはありません</div>')
+    :ord.length?'':'<div class="hint">今日、家から持ってくるものはありません</div>')
+    +ord.map(it=>{const c=curCount(it),v=vendorOf(it.vendor);return `<div class="ys-row"><div class="tx"><b>${esc(it.name)}</b>　<span class="ys-q">${orderQty(it)}${esc(ounitOf(it))}${esc(perText(it))} 持ってくる</span>`
+      +`<small>お店 ${c?c.n:'—'}${esc(it.unit||'')}${c?'（'+md(c.date)+'）':''}${v?'・'+esc(v.memo||v.name):''}</small></div></div>`}).join('')
     +(nextL.length?`<div class="ys-next">次回：${nextL.map(it=>esc(it.name)+(it.bring?` ${it.bring}${esc(it.unit||'')}`:'')).join('・')}</div>`:'')}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ord],[data-noord],[data-unord],[data-unno],[data-bring],[data-nobring],[data-unbring]');if(!b)return;
   const d=b.dataset,it=ysItem(d.ord||d.noord||d.unord||d.unno||d.bring||d.nobring||d.unbring);if(!it)return;
@@ -6713,7 +6716,9 @@ try{renderStock()}catch(e){console.warn(e)}
     const cur=stSub(),order=['end','inv','eel'].filter(k=>k==='end'||stepBtn(k)),i=order.indexOf(cur);
     return {next:i>=0?order[i+1]||null:null,back:i>0?order[i-1]:null}}
   function goStep(k){if(k==='end'){go('end');scrollTo(0,0);return}const b=stepBtn(k);if(b)b.click()}
-  nx.onclick=()=>{const p=plan();if(p.next)goStep(p.next)};bk.onclick=()=>{const p=plan();if(p.back)goStep(p.back)};
+  // 素早く2回押しても1つずつ進むよう、押した直後は少し受け付けない
+  let lock=0;const once=f=>()=>{if(Date.now()<lock)return;lock=Date.now()+600;f()};
+  nx.onclick=once(()=>{const p=plan();if(p.next)goStep(p.next)});bk.onclick=once(()=>{const p=plan();if(p.back)goStep(p.back)});
   function upd(){const a=document.activeElement,typing=a&&/^(TEXTAREA|INPUT|SELECT)$/.test(a.tagName);
     const free=R.started&&!typing&&!(typeof sending!=='undefined'&&sending)&&!document.querySelector('.sheet-bg,#peSheet,#newBuildLock,.free-ask,#memoSheet');
     const p=free?plan():{};
