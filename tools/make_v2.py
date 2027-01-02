@@ -342,10 +342,12 @@ def yatai(d):
     d.rep("<link rel=\"icon\" href=\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%9D%3C/text%3E%3C/svg%3E\">",
           '<link rel="icon" type="image/png" href="line-assets/yatai-icon-192.png">\n<link rel="apple-touch-icon" href="line-assets/yatai-icon-180.png">')
     # 「どなたと一緒・どんな集まり」(ctx)を設定で切ったときは、伝票のメモからの自動入力でも入れず、日報の文にも出さない
-    d.rep("if(f.with&&!dWith&&(n>1||f.with==='おひとり')){", "if(feat('ctx')&&f.with&&!dWith&&(n>1||f.with==='おひとり')){")
-    d.rep("if(f.purpose&&!dPurpose&&n>1){", "if(feat('ctx')&&f.purpose&&!dPurpose&&n>1){")
-    d.rep("const ctxText=c=>{", "const ctxText=c=>{if(!feat('ctx'))return '';")
-    d.rep("function shortCtx(c){", "function shortCtx(c){if(!feat('ctx'))return '';")
+    # feat は後ろ（feat.js）で作られるので、読み込みの途中（今日の組がある端末で開いたとき）に呼ぶと止まる（2027-01-02 丸いボタン・日報のボタンが出なかった）。
+    # 保存された設定を直接読む ctxOn を使う（屋台うなぎは ctx をはじめから使う＝FEAT_OFF に無い）
+    d.rep("const ctxText=c=>{", "function ctxOn(){const a=ls.get('nippov2_features',{});return !('ctx' in a)||a.ctx!==false}\nconst ctxText=c=>{if(!ctxOn())return '';")
+    d.rep("if(f.with&&!dWith&&(n>1||f.with==='おひとり')){", "if(ctxOn()&&f.with&&!dWith&&(n>1||f.with==='おひとり')){")
+    d.rep("if(f.purpose&&!dPurpose&&n>1){", "if(ctxOn()&&f.purpose&&!dPurpose&&n>1){")
+    d.rep("function shortCtx(c){", "function shortCtx(c){if(!ctxOn())return '';")
     # 気温は神田
     d.rep("const TEMP_AT=[35.6628,139.7314]; // 六本木", "const TEMP_AT=[35.6918,139.7709]; // 神田")
     d.rep("その日の六本木の気温", "その日の神田の気温")

@@ -75,6 +75,9 @@
   .req{background:transparent;color:var(--req);border:1px solid var(--req-line)}
   .tag{background:var(--soft);color:var(--ink)}
   .tag.rep,.reg-tag{background:var(--ok-bg);color:var(--ok-ink)}
+  /* 在庫の「家から」「○本 発注」の札：もとの濃い色の背景に、上の濃い緑の文字が重なって読めなかった（2027-01-02）。薄い背景に濃い文字にする */
+  .reg-tag[style*="#dc2626"]{background:#fee2e2!important;color:#b91c1c;font-weight:700}
+  .reg-tag[style*="#ea580c"]{background:#ffedd5!important;color:#c2410c;font-weight:700}
   .reg.new{background:var(--sel);color:var(--sel-ink);border-radius:999px}
   .reg.addb{background:transparent;border:1.5px dashed var(--dash);color:var(--ink);border-radius:16px}
   .cust{border-color:var(--line);border-radius:18px}

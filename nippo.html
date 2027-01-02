@@ -253,6 +253,9 @@
   .req{background:transparent;color:var(--req);border:1px solid var(--req-line)}
   .tag{background:var(--soft);color:var(--ink)}
   .tag.rep,.reg-tag{background:var(--ok-bg);color:var(--ok-ink)}
+  /* 在庫の「家から」「○本 発注」の札：もとの濃い色の背景に、上の濃い緑の文字が重なって読めなかった（2027-01-02）。薄い背景に濃い文字にする */
+  .reg-tag[style*="#dc2626"]{background:#fee2e2!important;color:#b91c1c;font-weight:700}
+  .reg-tag[style*="#ea580c"]{background:#ffedd5!important;color:#c2410c;font-weight:700}
   .reg.new{background:var(--sel);color:var(--sel-ink);border-radius:999px}
   .reg.addb{background:transparent;border:1.5px dashed var(--dash);color:var(--ink);border-radius:16px}
   .cust{border-color:var(--line);border-radius:18px}
@@ -3172,7 +3175,8 @@ const PURPOSE=[['普段使い',[]],['接待',['取引先','社内','会食・打
   ['お祝い・誕生日',['誕生日','記念日','昇進・合格']],['デート',[]],['同伴',['キャバクラ','クラブ','ラウンジ']],['観光・出張',['観光','出張']]];
 // お店の中だけの情報（DMの提案には使わない）。あとでAIに渡すときは、これ以外だけを渡す
 const PRIVATE_KEYS=['with','purpose','purposeSub','dohan','members','rel','relSub','comment','label'];
-const ctxText=c=>{if(!feat('ctx'))return '';const a=[];const w=normW(c.with),WS={'上司・先輩・取引先':'目上の方','恋人・夫婦':'パートナー','同期・同僚':'同僚','部下・後輩':'部下・後輩'};if(w&&w!=='同伴')a.push(w==='おひとり'?w:w==='夫婦'?'ご夫婦':(WS[w]||w)+(w==='家族'&&c.withSub?'（'+c.withSub+'）':'')+'と');if(c.purpose)a.push(c.purpose+(c.purposeSub?'（'+c.purposeSub+'）':''));
+function ctxOn(){const a=ls.get('nippo_features',{});return !('ctx' in a)||a.ctx!==false}
+const ctxText=c=>{if(!ctxOn())return '';const a=[];const w=normW(c.with),WS={'上司・先輩・取引先':'目上の方','恋人・夫婦':'パートナー','同期・同僚':'同僚','部下・後輩':'部下・後輩'};if(w&&w!=='同伴')a.push(w==='おひとり'?w:w==='夫婦'?'ご夫婦':(WS[w]||w)+(w==='家族'&&c.withSub?'（'+c.withSub+'）':'')+'と');if(c.purpose)a.push(c.purpose+(c.purposeSub?'（'+c.purposeSub+'）':''));
   return a.length?a.join('、'):relText(c)}; // 同伴の「お客さん○・キャスト○」は出さない（男女の人数を見れば分かるので、入力もやめた。12/18）
 const isDohan=()=>LAYOUT()==='new'?dPurpose==='同伴':dRel==='同伴';
 function roleList(){if(LAYOUT()==='old')return ROLE[dRel]||[];
@@ -4022,7 +4026,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='506c198（2027-01-02の版をもとに）';
+const V2_BUILD='c382d1b（2027-01-02の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippo_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippo_errlog',l.slice(0,20))};
@@ -4544,7 +4548,7 @@ function shortLabel(l){let ps=oneLine(TT(l)).split('・').map(s=>s.trim()).filte
   return ps.join('・')}
 function shortWho(c){const n=+c.n||1,sx=[...new Set(c.sex||[])],ag=[...new Set(c.age||[])];
   return (sx.length>=2?'男女':sx[0]||'')+n+'名'+(ag.length?'（'+ag.join('・')+'）':'')}
-function shortCtx(c){if(!feat('ctx'))return '';const w=normW(c.with),WS={'上司・先輩・取引先':'目上の方','恋人・夫婦':'パートナー','同期・同僚':'同僚'};
+function shortCtx(c){if(!ctxOn())return '';const w=normW(c.with),WS={'上司・先輩・取引先':'目上の方','恋人・夫婦':'パートナー','同期・同僚':'同僚'};
   let wt=!w||w==='同伴'||(w==='おひとり'&&(+c.n||1)<=1)?'':w==='おひとり'?w:w==='夫婦'?'ご夫婦':(WS[w]||w).replace(/、/g,'・')+(w==='家族'&&c.withSub?'（'+c.withSub+'）':'')+'と';
   const p=c.purpose?c.purpose+(c.purposeSub?'（'+c.purposeSub+'）':''):'';
   if(p&&c.purpose==='デート'&&/^(恋人|パートナー)と$/.test(wt))wt='';
@@ -5276,8 +5280,8 @@ function memoFillApply(f,memo){const did=[],n=qN||1;
   if(f.ages.length&&!qAge.length){f.ages.slice(0,Math.max(1,n)).forEach(a=>qAge.push(a));did.push(qAge.join('・'))}
   f.who.forEach(t=>{if(!qWho.includes(t)){qWho.push(t);did.push(t)}});
   if(f.whoText&&!qWhoText.trim()){qWhoText=f.whoText;did.push(f.whoText)}
-  if(feat('ctx')&&f.with&&!dWith&&(n>1||f.with==='おひとり')){dWith=f.with;did.push(f.with==='おひとり'?f.with:f.with==='夫婦'?'ご夫婦':f.with+'と')}
-  if(feat('ctx')&&f.purpose&&!dPurpose&&n>1){dPurpose=f.purpose;dPSub='';did.push(f.purpose)}
+  if(ctxOn()&&f.with&&!dWith&&(n>1||f.with==='おひとり')){dWith=f.with;did.push(f.with==='おひとり'?f.with:f.with==='夫婦'?'ご夫婦':f.with+'と')}
+  if(ctxOn()&&f.purpose&&!dPurpose&&n>1){dPurpose=f.purpose;dPSub='';did.push(f.purpose)}
   if(dFirst==='rep'){if(f.repN>=2&&!dRepN){dRepN=f.repN;dRepHand=true;did.push(f.repN+'回目')}if(f.repGap&&!dRepGap){dRepGap=f.repGap;dRepHand=true;did.push(f.repGap)}}
   // メモの残り（お客さんの言葉・様子）だけを「お客さんの反応」に残す
   const cur=qReactText.trim();if(did.length&&mfSub(f.react||'',memo)&&(cur===memo.trim()||(mfSet!=null&&cur===mfSet.trim()))){qReactText=f.react||'';mfSet=qReactText;(qSqs||[]).forEach(id=>memoUsed.add(id))}
