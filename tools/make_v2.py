@@ -338,6 +338,8 @@ def yatai(d):
     # 一括の置き換えで意味が変わるコメントを直す（屋台うなぎは六本木の合言葉を写さない）
     if '（合言葉はUSENレジを読めるよう六本木のもの）' in d.s:  # 確認版（test_mode）のときだけある文
         d.rep("（合言葉はUSENレジを読めるよう六本木のもの）", "（合言葉も今の日報のもの）")
+    # 営業報告の【新規】の中、知ったきっかけ（〈グーグル　3組〉）ごとの間を1行空ける（2027-01-02 依頼者。見やすく）
+    d.rep("forEach(s=>{out.push(`〈${s}　${g[s].length}組〉`)", "forEach((s,gi)=>{if(gi)out.push('');out.push(`〈${s}　${g[s].length}組〉`)")
     # 店のアイコン（屋台うなぎの絵。2027-01-02 依頼者）：ホーム画面とタブのアイコン
     d.rep("<link rel=\"icon\" href=\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%9D%3C/text%3E%3C/svg%3E\">",
           '<link rel="icon" type="image/png" href="line-assets/yatai-icon-192.png">\n<link rel="apple-touch-icon" href="line-assets/yatai-icon-180.png">')
