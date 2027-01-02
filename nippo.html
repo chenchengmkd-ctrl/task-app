@@ -1187,7 +1187,7 @@ body.quick-rec #deep,body.quick-rec .sheet-bg,body.quick-rec .deep-bg{visibility
     </div>
   </div>
 
-  <div class="hint" style="margin:4px 4px 14px">入力できたら下の「日報を確定」を押します。白洲が預かり、日報・鰻・米・在庫が全部そろうとスタッフのLINEグループに投稿されます。押したあと、明日の開始画面に進みます。</div>
+  <div class="hint" style="margin:4px 4px 14px">入力できたら下の「日報を確定」を押します。白洲が預かり、日報・鰻・米・在庫が全部そろうとスタッフのLINEグループに投稿されます。押したあと、④ 鰻と米 に進みます。</div>
 </div>
 
 <!-- ===== はじめの設定（日付・記入者・天気）===== -->
@@ -2997,7 +2997,7 @@ function nextDay(d){const x=new Date(d+'T00:00');x.setDate(x.getDate()+1);return
 function afterSent(){
   const sentDate=R.date;R.sent=true;save();
   const nx=flowFeat('eel')?'eel':flowFeat('stock')?'inv':'';const fb=nx&&document.querySelector('#flow [data-step="'+nx+'"]');
-  if(fb){fb.click();toast(`日報を白洲に預けました。次は ${nx==='eel'?'④ 鰻と米':'⑤ 在庫'}`);return}
+  if(fb){fb.click();toast(`日報を確定しました。次は ${nx==='eel'?'④ 鰻と米':'⑤ 在庫'}`);return}
   const nd=nextDay(sentDate);SQ=null;autoToday=true;
   load(allReports()[nd]||blank(nd));go('start');
   toast(`送信しました。${+nd.slice(5,7)}/${+nd.slice(8,10)}の開始画面です`);
@@ -3045,7 +3045,8 @@ function load(o){R=JSON.parse(JSON.stringify(o));R.customers=R.customers||[];if(
   renderAll();save();renderShareBtn()}
 
 // アプリを開き直したとき・1分ごとにSquareを読み直す（会計直後に開けば最新の会計が出る）
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(page==='form'||page==='end')){
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(page==='stock'||page==='start')&&autoToday&&R.date<todayStr()){SQ=null;load(allReports()[todayStr()]||blank());if(page==='stock'){renderStock();renderEel()}else go('start');return}
+  if(!document.hidden&&(page==='form'||page==='end')){
   if(autoToday&&R.date<todayStr()){/* 開きっぱなしで日をまたいだら今日の日報へ */SQ=null;load(allReports()[todayStr()]||blank());go(R.started?'form':'start')}
   fetchSquare(false)}});
 setInterval(()=>{if(!document.hidden&&(page==='form'||page==='end'))fetchSquare(false)},60000);
@@ -4127,7 +4128,7 @@ function wrapRows(){document.querySelectorAll('#dpBody .scroll-row').forEach(r=>
    ・開発者用：試作の切り替え（記録の画面の並び）、版・保存容量、エラーの記録、データの書き出し・読み込み・消す
    どちらも合言葉で開く（別々の合言葉）。設定の画面を出ると閉じる。
    スタッフがうっかり触らないようにするためのもの（本当の鍵ではない：端末に保存した合言葉と見比べるだけ） */
-const V2_BUILD='88a2843（2027-01-02の版をもとに）';
+const V2_BUILD='a47b002（2027-01-02の版をもとに）';
 // エラーの記録（開発者用で見る。直近20件をこの端末に残す）
 const errLog=()=>ls.get('nippo_errlog',[]);
 const pushErr=m=>{const l=errLog();l.unshift({t:new Date().toLocaleString('ja-JP'),p:typeof page!=='undefined'?page:'',m:String(m).slice(0,300)});ls.set('nippo_errlog',l.slice(0,20))};
@@ -6762,7 +6763,9 @@ function renderMissing(){const list=$('stockItems');if(!list)return;let box=$('y
 document.addEventListener('click',e=>{const b=e.target.closest('[data-miss]');if(!b)return;
   // 今の一覧の「直す」と同じく、その品目・発注先の編集を開く
   const id=b.dataset.mid,vendor=b.dataset.miss==='vendor';
-  if(vendor){const v=vendors().find(x=>String(x.id)===id);if(!v)return;vendorOpen=v.id;renderVendors()}
+  if(vendor){const v=vendors().find(x=>String(x.id)===id);if(!v)return;vendorOpen=v.id;
+    const vc=$('vendorList')&&$('vendorList').closest('#p-set > .card');const i=vc?setCards.indexOf(vc):-1;if(i>=0)openSetSub(i); // 発注先は別のカード
+    renderVendors()}
   else{const it=stockItems().find(x=>String(x.id)===id);if(!it)return;stockOpen=it.id;renderStockItems()}
   const row=document.querySelector(`#${vendor?'vendorList':'stockItems'} .cust.open`);if(row)row.scrollIntoView({behavior:'smooth',block:'center'})});
 {const _rsi=renderStockItems;renderStockItems=function(){const r=_rsi.apply(this,arguments);try{renderMissing()}catch(e){console.warn(e)}return r}}

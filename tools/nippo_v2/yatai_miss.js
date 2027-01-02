@@ -23,7 +23,9 @@ function renderMissing(){const list=$('stockItems');if(!list)return;let box=$('y
 document.addEventListener('click',e=>{const b=e.target.closest('[data-miss]');if(!b)return;
   // 今の一覧の「直す」と同じく、その品目・発注先の編集を開く
   const id=b.dataset.mid,vendor=b.dataset.miss==='vendor';
-  if(vendor){const v=vendors().find(x=>String(x.id)===id);if(!v)return;vendorOpen=v.id;renderVendors()}
+  if(vendor){const v=vendors().find(x=>String(x.id)===id);if(!v)return;vendorOpen=v.id;
+    const vc=$('vendorList')&&$('vendorList').closest('#p-set > .card');const i=vc?setCards.indexOf(vc):-1;if(i>=0)openSetSub(i); // 発注先は別のカード
+    renderVendors()}
   else{const it=stockItems().find(x=>String(x.id)===id);if(!it)return;stockOpen=it.id;renderStockItems()}
   const row=document.querySelector(`#${vendor?'vendorList':'stockItems'} .cust.open`);if(row)row.scrollIntoView({behavior:'smooth',block:'center'})});
 {const _rsi=renderStockItems;renderStockItems=function(){const r=_rsi.apply(this,arguments);try{renderMissing()}catch(e){console.warn(e)}return r}}

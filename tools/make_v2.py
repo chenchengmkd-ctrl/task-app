@@ -352,7 +352,7 @@ def yatai(d):
           "        ['焦がした','落とした'].forEach(t=>{const c=document.createElement('button');c.className='chip'+(why()===t?' on':'');c.textContent=t;\n"
           "          c.onclick=()=>{R.eel=Object.assign({},R.eel);if(t==='焦がした')delete R.eel.lossWhy;else R.eel.lossWhy=t;save();renderEel();w.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x.textContent===why()))};w.appendChild(c)});\n"
           "        d.appendChild(w)}}")
-    # 上の流れに「4 在庫」「5 鰻と米」を足す（2027-01-02 依頼者）。押すと在庫の画面のその欄へ移り、確定すると✓（R.stockSent・R.eelSent）
+    # 上の流れに「4 鰻と米」「5 在庫」を足す（2027-01-02 依頼者）。押すと在庫の画面のその欄へ移り、確定すると✓（R.stockSent・R.eelSent）
     d.rep('<button data-step="end"><i>3</i><b>締め・送信</b><small id="flEnd"></small></button>',
           '<button data-step="end"><i>3</i><b>締め・送信</b><small id="flEnd"></small></button>\n'
           '    <button data-step="eel"><i>4</i><b>鰻と米</b><small id="flEel"></small></button>\n'
@@ -502,8 +502,13 @@ def yatai(d):
     # 日報を確定したら、次の日へ移らず同じ日の ④ 鰻と米（無ければ ⑤ 在庫）へ進む（③ のあとに ④⑤ を入れる流れ。2027-01-02）
     d.rep("  const nd=nextDay(sentDate);SQ=null;autoToday=true;\n  load(allReports()[nd]||blank(nd));go('start');\n  toast(`送信しました。${+nd.slice(5,7)}/${+nd.slice(8,10)}の開始画面です`);",
           "  const nx=flowFeat('eel')?'eel':flowFeat('stock')?'inv':'';const fb=nx&&document.querySelector('#flow [data-step=\"'+nx+'\"]');\n"
-          "  if(fb){fb.click();toast(`日報を白洲に預けました。次は ${nx==='eel'?'④ 鰻と米':'⑤ 在庫'}`);return}\n"
+          "  if(fb){fb.click();toast(`日報を確定しました。次は ${nx==='eel'?'④ 鰻と米':'⑤ 在庫'}`);return}\n"
           "  const nd=nextDay(sentDate);SQ=null;autoToday=true;\n  load(allReports()[nd]||blank(nd));go('start');\n  toast(`送信しました。${+nd.slice(5,7)}/${+nd.slice(8,10)}の開始画面です`);")
+    # 日報を確定したあとは在庫の画面にいるので、開き直して日をまたいでいたら、在庫・開始の画面でも今日の日報に替える
+    d.rep("document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(page==='form'||page==='end')){",
+          "document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(page==='stock'||page==='start')&&autoToday&&R.date<todayStr()){SQ=null;load(allReports()[todayStr()]||blank());if(page==='stock'){renderStock();renderEel()}else go('start');return}\n"
+          "  if(!document.hidden&&(page==='form'||page==='end')){")
+    d.rep('押したあと、明日の開始画面に進みます。', '押したあと、④ 鰻と米 に進みます。')
     # 店のアイコン（屋台うなぎの絵。2027-01-02 依頼者）：ホーム画面とタブのアイコン
     d.rep("<link rel=\"icon\" href=\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%9D%3C/text%3E%3C/svg%3E\">",
           '<link rel="icon" type="image/png" href="line-assets/yatai-icon-192.png">\n<link rel="apple-touch-icon" href="line-assets/yatai-icon-180.png">')
