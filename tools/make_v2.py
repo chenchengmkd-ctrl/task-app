@@ -248,7 +248,9 @@ def ui(d, usen=True):
           '  <div class="seg" id="stSeg"><button data-st="eel">鰻・米</button><button data-st="stock">棚卸・発注</button></div>')
     # 「どんなお客さん」は、ほかの欄と重なる言葉を外す（カップル・ご夫婦・家族連れ→どんな組、インバウンド・海外の方→国、久しぶり→常連の来店履歴）
     d.rep("const KW_WHO=['出張の方','観光の方','近隣の会社','近所にお住まい','仕事で神田に来られる方','サラリーマン','カップル','ご夫婦','家族連れ','鰻好きの方','インバウンド','海外の方','久しぶりのご来店','以前から気になっていた'];",
-          "const KW_WHO=['出張の方','観光の方','近隣の会社','近所にお住まい','" + ('仕事でこの辺りに来られる方' if usen else '仕事で神田に来られる方') + "','サラリーマン','鰻好きの方','以前から気になっていた'];")
+          "const KW_WHO=['出張の方','観光の方','近隣の会社','近所にお住まい','仕事でこの辺りに来られる方','サラリーマン','鰻好きの方','以前から気になっていた'];" if usen else
+          # 屋台うなぎは「どなたと一緒・どんな集まり」を使わない（六本木向け）ので、今までの言葉（カップル・ご夫婦・家族連れ・久しぶり）を残す。国は「海外のお客さん」の欄で入れる
+          "const KW_WHO=['出張の方','観光の方','近隣の会社','近所にお住まい','仕事で神田に来られる方','サラリーマン','カップル','ご夫婦','家族連れ','鰻好きの方','久しぶりのご来店','以前から気になっていた'];")
     d.rep("const KW_TITLE={'nippov2_kw_who':'どんなお客さん',", "const KW_TITLE={'nippov2_kw_who':'どんなお客さん',")
     # 設定：見た目を一番上に。見出しで分ける（一覧の形は tail.js で作る）
     d.rep(f'<div class="page" id="p-set">\n  <div class="card">\n    <h2>{reg}連携・スマホ同期</h2>',
@@ -308,7 +310,8 @@ def yatai(d):
     d.rep('<h1>日報<small>新UI試作</small><small id="hDate"></small></h1>', '<h1>日報<small id="hDate"></small></h1>')
     # テスト伝票（demo.js）は入れないので、使う機能の「テスト伝票」を Uber Eats に（はじめは切っておく）
     d.rep("['demo','テスト伝票','記録の画面の「テスト伝票で試す」']];", "['uber','Uber Eats','記録の画面の「Uber Eats」']];")
-    d.rep('const FEAT_OFF=[];', "const FEAT_OFF=['uber'];\nconst demoOn=()=>false;")
+    # 六本木向けの欄（どなたと一緒・どんな集まり・同伴・おひとりずつの内訳）も切る。今までの屋台うなぎの日報にあった欄だけにする（2027-01-02 依頼者）
+    d.rep('const FEAT_OFF=[];', "const FEAT_OFF=['uber','ctx','dohan','mem'];\nconst demoOn=()=>false;")
     d.rep("function drawUber(){", "function drawUber(){if(!feat('uber')){const c=$('uberCard');if(c)c.remove();return}")
     # 時間帯を分けない（SLOTS=null）ので、時間帯ごとの数は「営業」1つにまとめる
     d.rep("const ubBands=()=>SLOTS.map(", "const ubBands=()=>(SLOTS||[['営業','00:00']]).map(")
@@ -328,7 +331,7 @@ def yatai(d):
     # 伝票カードから画面を開かずに記録する速い道は、人数が分からないので画面を開く（選んだ新規・きっかけ／リピーターは入れておく）
     d.rep("fx.classList.toggle('on',!s.length);", "fx.classList.toggle('on',!s.length||!s.some(o=>+o.guests));")
     d.rep("function quickRec(o,first,src){const n0=R.customers.length;",
-          "function quickRec(o,first,src){if(!+o.guests){try{openDeep(o.id,null);dFirst=first;qSrcs={[first==='rep'?'リピーター':src]:Math.max(1,+qN||1)};renderSrc();drawDeep();updCommitText()}catch(e){}return}\n  const n0=R.customers.length;")
+          "function quickRec(o,first,src){if(!+o.guests){try{openDeep(o.id,null);dFirst=first;qSrcs={[first==='rep'?'リピーター':src]:Math.max(1,+qN||1)};renderSrc();drawDeep();updCommitText()}catch(e){}sqOpen=null;return}\n  const n0=R.customers.length;")
     # TimeTree の取り込みは六本木だけ（サーバーが断る）。屋台うなぎは「画像から」と「手で足す」
     d.rep('<button class="link" id="rsvImp">TimeTreeから取り込む</button>', '<button class="link" id="rsvImp" style="display:none">TimeTreeから取り込む</button>')
     d.rep("「TimeTreeから取り込む」を押すと、TimeTreeの予約カレンダーから今日の予約を読んで、ここに並べます（スクショは「画像から」）", "予約があれば「＋手で足す」か、予約の画面のスクショを「画像から」で読み込めます")
