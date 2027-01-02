@@ -5,7 +5,7 @@
 1. Python … 構文エラーが無いか(全部の .py)
 2. JavaScript … 全部の HTML の中の <script> と、単体の .js / .gs に構文エラーが無いか(node --check)。
    tools/nippo_v2/ の部品は断片なので、できあがった HTML の側で確かめる
-3. 自動で作るファイル … nippo.html と tools/nippo_v2/ から作り直した結果が、置いてあるファイルと同じか
+3. 自動で作るファイル … tools/nippo_base.txt と tools/nippo_v2/ から作り直した結果が、置いてあるファイルと同じか
    (手で直してしまった・作り直し忘れた・作る道具が壊れた、を見つける)。
    「版」の日付(いちばん新しいコミットの日)だけは、コミットするたびに変わるので比べない
 4. テスト … line-bot-vercel/tests/ があれば pytest を回す
@@ -32,7 +32,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # 分かっていて、今は直していないもの {確認の名前: 理由(日付つき)}
 KNOWN = {
-    'make:nippo-air.html': '2026-12-28: tools/make_store_apps.py が今の nippo.html に追いついておらず、作り直せない。'
+    'make:nippo-air.html': '2026-12-28: tools/make_store_apps.py が今のもと(tools/nippo_base.txt。12/28 当時は nippo.html)に追いついておらず、作り直せない。'
                            '合わない「置き換える場所」は3か所(下に出るのは最初の1か所だけ)。12/20 の時点ですでに止まっていた。'
                            '既知の間は、nippo-air.html を手で直しても、ここでは見つけられない',
 }
@@ -123,14 +123,14 @@ def check_generated():
         have = open(os.path.join(ROOT, name), encoding='utf-8').read()
         same = BUILD_RE.sub(r'\1\2', made) == BUILD_RE.sub(r'\1\2', have)
         out.append((f'make:{name}', '' if same else
-                    '作り直した結果と違います(手で直したか、作り直し忘れ)。nippo.html か tools/ を直して、道具を実行し直してください'))
+                    '作り直した結果と違います(手で直したか、作り直し忘れ)。tools/nippo_base.txt か tools/ を直して、道具を実行し直してください'))
 
     try:
         import make_store_apps
         import make_v2
     except BaseException as e:
         return [('make:tools', f'道具を読み込めません: {type(e).__name__}: {e}')]
-    src = lambda: open(os.path.join(ROOT, 'nippo.html'), encoding='utf-8').read()
+    src = lambda: open(os.path.join(ROOT, 'tools', 'nippo_base.txt'), encoding='utf-8').read()
     compare('nippo-air.html', lambda: make_store_apps.make_air(src()))
     for target, name in make_v2.TARGETS.items():
         compare(name, lambda t=target: make_v2.build(t))

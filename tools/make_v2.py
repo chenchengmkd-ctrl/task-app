@@ -2,12 +2,12 @@
 
   python3 tools/make_v2.py
 
-- 機能は屋台うなぎの日報（nippo.html）をそのまま使う（鰻・米、レジ金、在庫、常連、AIのまとめ直しなど）
+- 機能は屋台うなぎの前の日報（もと：tools/nippo_base.txt。2027-01-02 まで nippo.html）をそのまま使う（鰻・米、レジ金、在庫、常連、AIのまとめ直しなど）
 - レジまわりだけ USENレジ（六本木の nippo-usen.html と同じ読み取り。PDF・CSVの読み込み、開くたびの自動読み込み）
 - その上に、新しい見た目と使い勝手（tools/nippo_v2/ の CSS・JS）を重ねる
 - 試作の間は、保存場所を本番と分け、同期・LINEへの送信はしない（V2_TEST）
 
-nippo.html を直したら、これを実行し直すと nippo2.html にも反映される。
+tools/nippo_base.txt を直したら、これを実行し直すと全部の版に反映される。
 置き換える場所が見つからないとエラーで止まる。
 """
 import os
@@ -336,7 +336,8 @@ def yatai(d):
     d.rep('<button class="link" id="rsvImp">TimeTreeから取り込む</button>', '<button class="link" id="rsvImp" style="display:none">TimeTreeから取り込む</button>')
     d.rep("「TimeTreeから取り込む」を押すと、TimeTreeの予約カレンダーから今日の予約を読んで、ここに並べます（スクショは「画像から」）", "予約があれば「＋手で足す」か、予約の画面のスクショを「画像から」で読み込めます")
     # 一括の置き換えで意味が変わるコメントを直す（屋台うなぎは六本木の合言葉を写さない）
-    d.rep("（合言葉はUSENレジを読めるよう六本木のもの）", "（合言葉も今の日報のもの）")
+    if '（合言葉はUSENレジを読めるよう六本木のもの）' in d.s:  # 確認版（test_mode）のときだけある文
+        d.rep("（合言葉はUSENレジを読めるよう六本木のもの）", "（合言葉も今の日報のもの）")
     # 店のアイコン（屋台うなぎの絵。2027-01-02 依頼者）：ホーム画面とタブのアイコン
     d.rep("<link rel=\"icon\" href=\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%9D%3C/text%3E%3C/svg%3E\">",
           '<link rel="icon" type="image/png" href="line-assets/yatai-icon-192.png">\n<link rel="apple-touch-icon" href="line-assets/yatai-icon-180.png">')
@@ -357,7 +358,7 @@ def yatai(d):
 
 
 def yatai_preview(d):
-    """屋台うなぎの確認版：今の屋台うなぎの日報（nippo.html）とは別に保存し、同期・LINEへの送信はしない。"""
+    """屋台うなぎの確認版：屋台うなぎの本番（nippo.html）とは別に保存し、同期・LINEへの送信はしない。"""
     d.rep('試作版：本番の日報とは別に保存しています（同期・LINE送信なし）', '新しい画面の確認版：今の日報とは別に保存しています（同期・LINE送信なし）')
     d.rep('<title>日報</title>', '<title>日報（新しい画面・確認版）</title>')
     # 合言葉の確かめだけは、止めていない通信で聞く（同期の入口に「何も取らない読み取り」を1回送るだけ。2027-01-02
@@ -468,7 +469,7 @@ def lineqr(d):
 
 
 def build(target):
-    src = open(os.path.join(ROOT, 'nippo.html'), encoding='utf-8').read()
+    src = open(os.path.join(ROOT, 'tools', 'nippo_base.txt'), encoding='utf-8').read()  # もと（前の屋台うなぎの日報。2027-01-02 まで nippo.html）
     d = Doc(src)
     d.trial = False  # 日報の追加案（trial.js・前週比・客単価・取りこぼし・週報月報など）。12/22 いったん全部なし。また試すときは target in ('proto', 'roppongi-preview')
     usen = not target.startswith('yatai')
@@ -477,7 +478,7 @@ def build(target):
         usen_register(d)
     else:
         yatai_register(d)
-    if target != 'roppongi':
+    if target not in ('roppongi', 'yatai'):
         test_mode(d, usen)
     ui(d, usen)
     if not usen:
@@ -499,21 +500,23 @@ def build(target):
         day = ''
     d.rep("const V2_BUILD='__V2_BUILD__';", f"const V2_BUILD='{h}（{day}の版をもとに）';")
     # 保存場所の名前：試作は nippov2_、六本木の本番は今の六本木の日報と同じ nippousen_、確認版は nippousenx_
-    prefix = {'proto': None, 'roppongi': 'nippousen_', 'roppongi-preview': 'nippousenx_', 'yatai-preview': 'nippoyx_'}[target]
+    prefix = {'proto': None, 'roppongi': 'nippousen_', 'roppongi-preview': 'nippousenx_', 'yatai-preview': 'nippoyx_', 'yatai': 'nippo_'}[target]
     if prefix:
         d.s = d.s.replace('nippov2_', prefix)
     return d.s
 
 
 TARGETS = {'proto': 'nippo2.html', 'roppongi-preview': 'nippo-usen-next.html', 'roppongi': 'nippo-usen.html',
-           'yatai-preview': 'nippo-next.html'}  # 屋台うなぎの新しい画面の確認版（2027-01-02）
+           'yatai-preview': 'nippo-next.html',  # 屋台うなぎの新しい画面の確認版（2027-01-02）
+           'yatai': 'nippo.html'}  # 屋台うなぎの本番（2027-01-02 から新しい画面。前の画面は tools/nippo_base.txt が「もと」として残る）
 
 
 def main():
     """python3 tools/make_v2.py                   … 試作版 nippo2.html
        python3 tools/make_v2.py roppongi-preview  … 六本木の切り替え前の確認版 nippo-usen-next.html
        python3 tools/make_v2.py roppongi          … 六本木の本番 nippo-usen.html（2026-12-16 から新しい形。前の版は nippo-usen-old.html）
-       python3 tools/make_v2.py yatai-preview     … 屋台うなぎの新しい画面の確認版 nippo-next.html（Square・白洲のまま。2027-01-02）"""
+       python3 tools/make_v2.py yatai-preview     … 屋台うなぎの新しい画面の確認版 nippo-next.html（Square・白洲のまま。2027-01-02）
+       python3 tools/make_v2.py yatai             … 屋台うなぎの本番 nippo.html（2027-01-02 から新しい画面）"""
     targets = sys.argv[1:] or ['proto']
     for t in targets:
         out = build(t)

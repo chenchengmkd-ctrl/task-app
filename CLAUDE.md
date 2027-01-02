@@ -29,19 +29,20 @@ python3 tools/check.py
 
 | 作られるファイル | もと | 作り直し方 |
 |---|---|---|
-| `nippo2.html`(試作) | `nippo.html` + `tools/nippo_v2/` | `python3 tools/make_v2.py` |
+| `nippo.html`(屋台うなぎの本番。2027-01-02 から新しい画面) | `tools/nippo_base.txt` + `tools/nippo_v2/` | `python3 tools/make_v2.py yatai` |
+| `nippo2.html`(試作) | `tools/nippo_base.txt` + `tools/nippo_v2/` | `python3 tools/make_v2.py` |
 | `nippo-usen-next.html`(六本木の確認版) | 同上 | `python3 tools/make_v2.py roppongi-preview` |
 | `nippo-next.html`(屋台うなぎの新しい画面の確認版。Square・白洲のまま) | 同上 | `python3 tools/make_v2.py yatai-preview` |
 | `nippo-usen.html`(六本木の本番) | 同上 | `python3 tools/make_v2.py roppongi` |
-| `nippo-air.html`(ハンバーグ日和) | `nippo.html` | `python3 tools/make_store_apps.py` |
+| `nippo-air.html`(ハンバーグ日和) | `tools/nippo_base.txt` | `python3 tools/make_store_apps.py` |
 | `flyer-data.js` | 地図データ | `tools/split_flyer_data.md` の手順。手で編集しない |
 
-- 直すのは「もと」(`nippo.html`・`tools/nippo_v2/` の部品・`tools/make_*.py`)。`nippo.html` を直したら、上の表の版を全部作り直して、同じコミットに入れる。`tools/make_v2.py` は `tools/make_store_apps.py` の部品も使うので、そちらを直した時も同じ。
+- 直すのは「もと」(`tools/nippo_base.txt`・`tools/nippo_v2/` の部品・`tools/make_*.py`)。`tools/nippo_base.txt` は 2027-01-02 まで本番だった屋台うなぎの前の画面で、公開される所で開けないように `.txt` にしてある。`nippo.html` はもう手で直さない。「もと」を直したら、上の表の版を全部作り直して、同じコミットに入れる。`tools/make_v2.py` は `tools/make_store_apps.py` の部品も使うので、そちらを直した時も同じ。
 - 作り直すと、ファイルの中の「版」の日付(いちばん新しいコミットの日)だけが変わることがある。`tools/check.py` はそこを比べないので、日付だけのために作り直さなくてよい。
-- `nippo.html` の文面や書き方を変えると、道具が「置き換える場所が見つからない」で止まることがある。そのときは道具の側を合わせる。止まったまま進めない。
-- **未決(2026-12-28)**: `tools/make_store_apps.py` が今は止まる。今の `nippo.html` と合わない「置き換える場所」が3か所あり、12/20 の時点ですでに止まっていた。`nippo-air.html` がいつの `nippo.html` から作られた版かは分かっていない。直すか、ハンバーグ日和の版をどうするかは依頼者に聞く。
+- `tools/nippo_base.txt` の文面や書き方を変えると、道具が「置き換える場所が見つからない」で止まることがある。そのときは道具の側を合わせる。止まったまま進めない。
+- **未決(2026-12-28)**: `tools/make_store_apps.py` が今は止まる。今のもと(`tools/nippo_base.txt`。当時は `nippo.html`)と合わない「置き換える場所」が3か所あり、12/20 の時点ですでに止まっていた。`nippo-air.html` がいつの `nippo.html` から作られた版かは分かっていない。直すか、ハンバーグ日和の版をどうするかは依頼者に聞く。
 - `nippo-usen-old.html` は前の版の控え。直さない。
-- 屋台うなぎの新しい画面(`yatai-preview`。2027-01-02〜)は、六本木と同じ部品に Square・白洲の名前のまま・時間帯を分けない形を重ねる(`make_v2.py` の `yatai_register`・`yatai`)。USENレジだけの部品(テスト伝票・会計前の卓)と六本木のお知らせは入れない。本番の切り替え(`nippo.html` を新しい画面にする)は未決で、そのときは「もと」の置き場所と、白洲の日報の読み取り(line-kintai-vercel `kintai/daily_report.py`。短い形)を合わせる。
+- 屋台うなぎの新しい画面(`yatai-preview`。2027-01-02〜)は、六本木と同じ部品に Square・白洲の名前のまま・時間帯を分けない形を重ねる(`make_v2.py` の `yatai_register`・`yatai`)。USENレジだけの部品(テスト伝票・会計前の卓)と六本木のお知らせは入れない。2027-01-02 に本番(`nippo.html`。`make_v2.py yatai`)もこの画面にした(保存場所は今までの `nippo_`、同期・白洲への送信あり)。白洲の日報の読み取り(line-kintai-vercel `kintai/daily_report.py`)は、前の形と新しい短い形の両方を読む。確認版 `nippo-next.html` は残してある。
 
 ## 守ること
 
