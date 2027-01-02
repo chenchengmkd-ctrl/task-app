@@ -340,6 +340,39 @@ def yatai(d):
         d.rep("（合言葉はUSENレジを読めるよう六本木のもの）", "（合言葉も今の日報のもの）")
     # 営業報告の【新規】の中、知ったきっかけ（〈グーグル　3組〉）ごとの間を1行空ける（2027-01-02 依頼者。見やすく）
     d.rep("forEach(s=>{out.push(`〈${s}　${g[s].length}組〉`)", "forEach((s,gi)=>{if(gi)out.push('');out.push(`〈${s}　${g[s].length}組〉`)")
+    # 鰻のロス：1つの欄で尾数を入れ、理由（焦がした・落とした）を選ぶ（2027-01-02 依頼者）。理由は R.eel.lossWhy（無ければ焦がした）。
+    # LINE は「N尾焦がしました（ロス）」「N尾落としました（ロス）」。白洲は「N尾焦…」「N尾落と…」のどちらもロスとして読む
+    d.rep("['burned','焦がした（ロス）','焦がした鰻（尾）','num']", "['burned','ロス（焦がした・落とした）','ロスの鰻（尾）','num']")
+    d.rep("burned:'焦がした鰻（尾）'", "burned:'ロスの鰻（尾）'")
+    d.rep("尾焦がしました（ロス）`);", "尾${(R.eel||{}).lossWhy==='落とした'?'落としました':'焦がしました'}（ロス）`);")
+    d.rep('}else d.innerHTML=`<label class="t">${esc(title)}</label><select class="cnt eel" data-eel="${k}" data-max="30" data-step="0.5"></select>`;',
+          '}else{d.innerHTML=`<label class="t">${esc(title)}</label><select class="cnt eel" data-eel="${k}" data-max="30" data-step="0.5"></select>`;\n'
+          "      if(k==='burned'){const w=document.createElement('div');w.className='chips';w.style.marginTop='8px';\n"
+          "        const why=()=>(R.eel||{}).lossWhy==='落とした'?'落とした':'焦がした';\n"
+          "        ['焦がした','落とした'].forEach(t=>{const c=document.createElement('button');c.className='chip'+(why()===t?' on':'');c.textContent=t;\n"
+          "          c.onclick=()=>{R.eel=Object.assign({},R.eel);if(t==='焦がした')delete R.eel.lossWhy;else R.eel.lossWhy=t;save();w.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x.textContent===why()))};w.appendChild(c)});\n"
+          "        d.appendChild(w)}}")
+    # 上の流れに「4 在庫」「5 鰻と米」を足す（2027-01-02 依頼者）。押すと在庫の画面のその欄へ移り、確定すると✓（R.stockSent・R.eelSent）
+    d.rep('<button data-step="end"><i>3</i><b>締め・送信</b><small id="flEnd"></small></button>',
+          '<button data-step="end"><i>3</i><b>締め・送信</b><small id="flEnd"></small></button>\n'
+          '    <button data-step="inv"><i>4</i><b>在庫</b><small id="flInv"></small></button>\n'
+          '    <button data-step="eel"><i>5</i><b>鰻と米</b><small id="flEel"></small></button>')
+    d.rep("$('flowWrap').style.display=['start','form','end','prev'].includes(p)?'block':'none';",
+          "flowSub=p==='stock'?(ls.get('nippov2_stseg','eel')==='stock'?'inv':'eel'):'';$('flowWrap').style.display=['start','form','end','prev','stock'].includes(p)?'block':'none';")
+    d.rep("if(s!=='start'&&!R.started){toast('先に「① 開始」で記入者と天気を選んでください');go('start');return}go(s)});",
+          "if(s!=='start'&&!R.started){toast('先に「① 開始」で記入者と天気を選んでください');go('start');return}\n"
+          "  if(s==='inv'||s==='eel'){go('stock');const sb=document.querySelector('#stSeg [data-st=\"'+(s==='inv'?'stock':'eel')+'\"]');if(sb)sb.click();flowSub=s;renderFlow();scrollTo(0,0);return}go(s)});\n"
+          "document.querySelectorAll('#stSeg [data-st]').forEach(b=>b.addEventListener('click',()=>{if(page==='stock'){flowSub=b.dataset.st==='stock'?'inv':'eel';renderFlow()}}));\n"
+          "{const _rk=renderStock;renderStock=function(){const r=_rk.apply(this,arguments);renderFlow();return r}}\n"
+          "{const _re=renderEel;renderEel=function(){const r=_re.apply(this,arguments);renderFlow();return r}}")
+    d.rep("function renderFlow(){", "var flowSub='';\nfunction renderFlow(){")
+    d.rep("const st={start:R.started,form:n>0,end:!!R.sent};", "const st={start:R.started,form:n>0,end:!!R.sent,inv:!!R.stockSent,eel:!!R.eelSent};")
+    d.rep("const n=(R.customers||[]).length,cur=page==='prev'?'end':page;", "const n=(R.customers||[]).length,cur=page==='prev'?'end':page==='stock'?flowSub:page;")
+    d.rep("$('flEnd').textContent=R.sent?'送信済み':'売上確認・日報を確定';",
+          "$('flEnd').textContent=R.sent?'送信済み':'売上確認・日報を確定';$('flInv').textContent=R.stockSent?'確定済み':'数えて確定';$('flEel').textContent=R.eelSent?'確定済み':'数えて確定';")
+    d.rep("b.querySelector('i').textContent=st[k]&&k!==cur?'✓':({start:1,form:2,end:3}[k])", "b.querySelector('i').textContent=st[k]&&k!==cur?'✓':({start:1,form:2,end:3,inv:4,eel:5}[k])")
+    # 5つ並ぶので、せまい画面では横に送れるようにする
+    d.rep("</style>", "  .flow{overflow-x:auto;scrollbar-width:none}.flow::-webkit-scrollbar{display:none}.flow button{flex:1 0 auto;min-width:92px}\n</style>")
     # 店のアイコン（屋台うなぎの絵。2027-01-02 依頼者）：ホーム画面とタブのアイコン
     d.rep("<link rel=\"icon\" href=\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%9D%3C/text%3E%3C/svg%3E\">",
           '<link rel="icon" type="image/png" href="line-assets/yatai-icon-192.png">\n<link rel="apple-touch-icon" href="line-assets/yatai-icon-180.png">')
