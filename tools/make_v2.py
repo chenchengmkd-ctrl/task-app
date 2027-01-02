@@ -398,6 +398,38 @@ def yatai(d):
           "  .ys-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;padding:10px 0;border-top:1px solid var(--line)}.ys-row:first-of-type{border-top:none}\n"
           "  .ys-row .tx{flex:1;min-width:180px}.ys-row small{display:block;color:var(--muted)}.ys-row.ok b{color:var(--muted)}.ys-st{color:#047857;font-weight:700}.ys-q{color:#c2410c;font-weight:700}\n"
           "  .ys-done{margin-top:10px;padding-top:8px;border-top:1px dashed var(--line);font-size:14px}.ys-done>b{display:block;margin-top:6px;font-size:13px;color:var(--muted)}.ys-done small{color:var(--muted)}.ys-done .link{margin-left:8px;font-size:12px}\n</style>")
+    # 見た目と言葉（2027-01-02 依頼者：数字のずれ・押した感・立体感・ひらがなを漢字に・言葉遣い。初めてのスタッフにも分かるように）
+    d.rep("</style>", part('yatai_look.css') + "</style>")
+    # 通信の失敗は、英語のエラー（Unexpected end of JSON input など）をそのまま出さず、分かる言葉にする（サーバーの日本語の理由はそのまま）
+    d.rep("}catch(e){sqErr=e.message||'通信エラー';", "}catch(e){sqErr=ysPlainErr(e);")
+    d.rep("}catch(e){syncMsg='⚠️ 同期できませんでした（'+(e.message||'通信エラー')+'）。電波が戻ったら自動で送り直します'}",
+          "}catch(e){syncMsg='⚠️ ほかの端末と合わせられませんでした（'+ysPlainErr(e)+'）。電波が戻ったら自動で送り直します'}")
+    d.rep("async function fetchSquare(manual){", "function ysPlainErr(e){const m=String(e&&e.message||'');if(/[ぁ-んァ-ン一-龥]/.test(m))return m;\n"
+          "  if(m==='401'||m==='403')return '合言葉が違います';\n"
+          "  // 通信が切れた・相手が日本語でない返事をした（電波・サーバーの不調）ときだけ電波のせいにする。それ以外（画面の不具合など）は中身を残す\n"
+          "  if(/^\\d+$/.test(m)||(e&&e.name==='SyntaxError')||(e&&e.name==='AbortError')||/^(Failed to fetch|Load failed|NetworkError when attempting to fetch resource\\.?|The network connection was lost\\.?)$/.test(m))return '電波が弱いか、相手の調子が悪いようです';\n"
+          "  return '思わぬエラー：'+m}\nasync function fetchSquare(manual){")
+    d.rep("。合言葉を確認してください。", "。電波を確かめて、それでもだめなら合言葉を確かめてください。")
+    # ひらがな → 漢字・言葉遣い（ふつう漢字で書く所だけ。「こと」「ください」などの仮名で書く言葉はそのまま）
+    for a_, b_ in [
+        ('今日の日報をはじめる', '今日の日報を始める'),
+        ('ひとことずつ', '一言ずつ'),
+        ('まだ入っていません（押して入れる）', '未入力（押して入力）'),
+        ('深掘りまだ', '詳細 未入力'),
+        ('だいたいの数（日報に「約」と付ける）', '大体の数（日報に「約」と付ける）'),
+        ('売上を直す<span class="sub">ふだんは', '売上を直す<span class="sub">普段は'),
+        ('3. 合計（たまっている現金売上・円）', '3. 合計（手元に溜まっている現金売上・円）'),
+        ('回数・注文が自動でたまります', '回数・注文が自動で記録されます'),
+        ('予約の画面のスクショを「画像から」で読み込めます', '予約画面のスクリーンショットを「画像から」で読み込めます'),
+        ('今日あったこと（あった時だけ押す）', '今日あったこと（あった時だけ押します）'),
+        ('なければ0のまま（1組以上あった日だけ日報に出ます）', '無ければ0のまま（1組以上あった日だけ日報に出ます）'),
+    ]:
+        assert d.s.count(a_) == 1, (a_, d.s.count(a_))
+        d.s = d.s.replace(a_, b_)
+    # 客数の内訳：名前と人数を分け、人数を右にそろえる
+    d.rep("map(s=>`<span class=\"${sc[s]?'':'z'}\">${esc(s)}：${sc[s]}人</span>`)", "map(s=>`<span class=\"${sc[s]?'':'z'}\"><i style=\"font-style:normal\">${esc(s)}</i><b style=\"font-weight:${sc[s]?700:400}\">${sc[s]}人</b></span>`)")
+    # ボタンを押したとき、対応している端末（Android など）は短く震わせる（押した感）
+    d.rep("</body>", "<script>document.addEventListener('click',e=>{if(e.target.closest('button,.chip,.cust,label.regchk')&&navigator.vibrate)try{navigator.vibrate(8)}catch(_){}},true)</script>\n</body>")
     # 店のアイコン（屋台うなぎの絵。2027-01-02 依頼者）：ホーム画面とタブのアイコン
     d.rep("<link rel=\"icon\" href=\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%9D%3C/text%3E%3C/svg%3E\">",
           '<link rel="icon" type="image/png" href="line-assets/yatai-icon-192.png">\n<link rel="apple-touch-icon" href="line-assets/yatai-icon-180.png">')
