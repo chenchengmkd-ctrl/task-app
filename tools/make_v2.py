@@ -346,7 +346,9 @@ def yatai(d):
           "  // 発注した品目（届くまで）・今日発注しない品目。白洲は14時のリスト・「今日の発注」に出さない\n"
           "  const ordered=items.filter(it=>!fromHome(it)&&ordActive(it)).map(it=>{const o=ordActive(it),v=vendorOf(it.vendor);return {id:it.id,name:it.name,qty:o.q!=null?o.q+(o.u||''):'',vendor:it.vendor||'',date:o.date,arrive:o.arrive||'',late:ordLate(o)}});\n"
           "  const skipped=items.filter(it=>!fromHome(it)&&noOrder(it)&&needOrder(it)).map(it=>{const c=curCount(it),h=curHome(it);return {id:it.id,name:it.name,cd:[c&&c.date,h&&h.date].filter(Boolean).sort().pop()||''}});\n"
-          "  return {date:R.date,writer:R.who||'',bring,orders,rows,ordered,skipped};")
+          "  return Object.assign({date:R.date,writer:R.who||'',bring,orders,rows},ordered.length?{ordered}:{},skipped.length?{skipped}:{});")  # 無い日は前と同じ形（前に確定した日の✓が消えないように）
+    # 前からある「家から持ってくるもの」（今日の数で判断）は、次の日に持ってくるもの。上の「今日家から持ってくるもの」と分かるように見出しを変える
+    d.rep('<h2>家から持ってくるもの<span class="sub">お店の数が「補充点」以下で、家に残っている品目</span></h2>', '<h2>次に家から持ってくるもの<span class="sub">今の数で、お店の数が「補充点」以下で、家に残っている品目</span></h2>')
     d.rep("+(needOrder(it)&&!fromHome(it)?`<span class=\"reg-tag\" style=\"background:#dc2626\">", "+(ordHide(it)?'<span class=\"reg-tag\">発注済み</span>':'')+(needOrder(it)&&!fromHome(it)&&!ordHide(it)&&!noOrder(it)?`<span class=\"reg-tag\" style=\"background:#dc2626\">")
     d.rep("line.append(mv);row.appendChild(line)", "row.appendChild(line)")
     # 持ってきただけでまだ数えていない品目は、数える欄を空のまま出す（お店の数には持ってきた分が入っている）

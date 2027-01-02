@@ -6,8 +6,9 @@
      届く予定の日を過ぎても足りなければ「まだ届いていない？」としてまた出す。発注しない（R.noorder {品目id:1}）：その日だけ外す。
    白洲には在庫の文（stockSnap の ordered・skipped）で渡す。白洲の14時のリストも nippo:r の ordered・noorder を読んで同じ判断をする（order_list.active_order） */
 function ysAll(){return Object.assign({},allReports(),R&&R.date?{[R.date]:R}:{})}
-function ysHomeAt(id,d,a){const x=(a[d]&&a[d].invh||{})[id];if(x!=null)return +x;
-  const k=Object.keys(a).filter(y=>y<d&&a[y].invh&&a[y].invh[id]!=null).sort().pop();return k?+a[k].invh[id]:0}
+// d の日の家の数：その日（か、その前）に数えた家の数＋その後 d までに家へ届いた分（curHome・白洲の order_list._home_at と同じ）
+function ysHomeAt(id,d,a){const k=Object.keys(a).filter(y=>y<=d&&a[y].invh&&a[y].invh[id]!=null).sort().pop();
+  const add=homeAdj(id).filter(x=>(!k||x.date>k)&&x.date<=d).reduce((s,x)=>s+(+x.n||0),0);return (k?+a[k].invh[id]:0)+add}
 // 「発注した」品目が、まだ届いていなければ {date,q,u,arrive}（白洲の order_list.active_order と同じ判断）
 function ordActive(it){const a=ysAll();let o=null;
   Object.keys(a).filter(d=>d<=R.date&&a[d].ordered&&a[d].ordered[it.id]).forEach(d=>{if(!o||d>o.date)o=Object.assign({date:d},a[d].ordered[it.id])});
@@ -47,9 +48,9 @@ function ysBring(it){const w=prompt(`${it.name}を家から何${it.unit||''}持�
   if(R.nobring){delete R.nobring[it.id];if(!Object.keys(R.nobring).length)delete R.nobring}
   save();renderStock();toast(`${it.name}：家から${+w}${it.unit||''}持ってきました`)}
 function ysUnbring(it){const n=+(R.brought||{})[it.id]||0;if(!n||!confirm(`${it.name}の「持ってきた ${n}${it.unit||''}」を取り消しますか？\n（お店の数・家の数を戻します）`))return;
-  const c=curCount(it),h=curHome(it);
+  const h=curHome(it);
   if((R.bringc||{})[it.id]){delete R.inv[it.id];if(!Object.keys(R.inv).length)delete R.inv;delete R.bringc[it.id];if(!Object.keys(R.bringc).length)delete R.bringc}
-  else setCount('inv',it,r2(Math.max(0,(c?+c.n:0)-n)));
+  // 持ってきた後に数えた品目は、数えた数はそのまま（持ってきた分はもう入っている）。家の数だけ戻す
   setCount('invh',it,r2((h?+h.n:0)+n));delete R.brought[it.id];if(!Object.keys(R.brought).length)delete R.brought;save();renderStock()}
 function renderBringToday(){let card=$('ysBringCard');const pg=$('p-stock');if(!pg)return;
   if(!card){card=document.createElement('div');card.className='card';card.id='ysBringCard';const seg=$('stSeg');(seg||pg.firstChild).before(card)}
@@ -67,4 +68,4 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-ord],[data
   if(d.ord)ysOrder(it);else if(d.noord)ysMark('noorder',it.id,1);else if(d.unord)ysMark('ordered',it.id,null);else if(d.unno)ysMark('noorder',it.id,null);
   else if(d.bring)ysBring(it);else if(d.unbring)ysUnbring(it);else if(d.nobring)ysMark('nobring',it.id,(R.nobring||{})[it.id]?null:1)});
 {const _rsY=renderStock;renderStock=function(){const r=_rsY.apply(this,arguments);try{renderBringToday();const el=$('stockOrder');if(el&&!el.querySelector('.ys-done'))el.insertAdjacentHTML('beforeend',ysOrdDone())}catch(e){console.warn(e)}return r}}
-renderStock();
+try{renderStock()}catch(e){console.warn(e)}
