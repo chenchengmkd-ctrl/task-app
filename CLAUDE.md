@@ -31,19 +31,21 @@ python3 tools/check.py
 |---|---|---|
 | `nippo2.html`(試作) | `nippo.html` + `tools/nippo_v2/` | `python3 tools/make_v2.py` |
 | `nippo-usen-next.html`(六本木の確認版) | 同上 | `python3 tools/make_v2.py roppongi-preview` |
+| `nippo-next.html`(屋台うなぎの新しい画面の確認版。Square・白洲のまま) | 同上 | `python3 tools/make_v2.py yatai-preview` |
 | `nippo-usen.html`(六本木の本番) | 同上 | `python3 tools/make_v2.py roppongi` |
 | `nippo-air.html`(ハンバーグ日和) | `nippo.html` | `python3 tools/make_store_apps.py` |
 | `flyer-data.js` | 地図データ | `tools/split_flyer_data.md` の手順。手で編集しない |
 
-- 直すのは「もと」(`nippo.html`・`tools/nippo_v2/` の部品・`tools/make_*.py`)。`nippo.html` を直したら、上の4つを全部作り直して、同じコミットに入れる。`tools/make_v2.py` は `tools/make_store_apps.py` の部品も使うので、そちらを直した時も同じ。
+- 直すのは「もと」(`nippo.html`・`tools/nippo_v2/` の部品・`tools/make_*.py`)。`nippo.html` を直したら、上の表の版を全部作り直して、同じコミットに入れる。`tools/make_v2.py` は `tools/make_store_apps.py` の部品も使うので、そちらを直した時も同じ。
 - 作り直すと、ファイルの中の「版」の日付(いちばん新しいコミットの日)だけが変わることがある。`tools/check.py` はそこを比べないので、日付だけのために作り直さなくてよい。
 - `nippo.html` の文面や書き方を変えると、道具が「置き換える場所が見つからない」で止まることがある。そのときは道具の側を合わせる。止まったまま進めない。
 - **未決(2026-12-28)**: `tools/make_store_apps.py` が今は止まる。今の `nippo.html` と合わない「置き換える場所」が3か所あり、12/20 の時点ですでに止まっていた。`nippo-air.html` がいつの `nippo.html` から作られた版かは分かっていない。直すか、ハンバーグ日和の版をどうするかは依頼者に聞く。
 - `nippo-usen-old.html` は前の版の控え。直さない。
+- 屋台うなぎの新しい画面(`yatai-preview`。2027-01-02〜)は、六本木と同じ部品に Square・白洲の名前のまま・時間帯を分けない形を重ねる(`make_v2.py` の `yatai_register`・`yatai`)。USENレジだけの部品(テスト伝票・会計前の卓)と六本木のお知らせは入れない。本番の切り替え(`nippo.html` を新しい画面にする)は未決で、そのときは「もと」の置き場所と、白洲の日報の読み取り(line-kintai-vercel `kintai/daily_report.py`。短い形)を合わせる。
 
 ## 守ること
 
-- 店ごと・版ごとに、端末の中の保存場所(`localStorage` の名前の頭)を分けてある: 屋台うなぎ `nippo_`、試作 `nippov2_`、六本木の本番 `nippousen_`、六本木の確認版 `nippousenx_`、ハンバーグ日和 `nippoair_`。混ぜない。保存するデータの形を変えるときは、前の形で保存した端末でも開けるようにし、`tools/nippo_v2/SCHEMA.md` を直す。
+- 店ごと・版ごとに、端末の中の保存場所(`localStorage` の名前の頭)を分けてある: 屋台うなぎ `nippo_`、試作 `nippov2_`、六本木の本番 `nippousen_`、六本木の確認版 `nippousenx_`、屋台うなぎの新しい画面の確認版 `nippoyx_`、ハンバーグ日和 `nippoair_`。混ぜない。保存するデータの形を変えるときは、前の形で保存した端末でも開けるようにし、`tools/nippo_v2/SCHEMA.md` を直す。
 - 試作・確認版は、同期と LINE への送信をしない(`V2_TEST`)。例外は試作(`nippo2.html`)の卓のQRの受付だけで、unaichi-bot の `/api/checkins`・`/api/checkin_slip` には実際につながり、受付と伝票の結びつけが保存される。本番の版に試作用の設定を持ち込まない。逆も同じ。
 - Bot の秘密の値は Vercel の環境変数だけ。`line-bot-vercel/.env.example` にあるのは名前の一部で、全部は `line-bot-vercel/linebot/config.py` などコードの側を見る。画面(HTML)に秘密の値を書かない。
 - 時刻は日本時間。`line-bot-vercel/vercel.json` の定期実行は UTC で書く。5分おきの確認は GitHub Actions(`.github/workflows/line-bot-poll.yml`)が呼ぶ。
